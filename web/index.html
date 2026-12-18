@@ -173,12 +173,23 @@
     </div>
     <ul class="vei-raad" id="vei-raad" hidden></ul>
     <div class="lokal" id="lokal"><p class="liten">Henter status fra ruteren og antennen …</p></div>
+    <details class="hjelp mer" id="ant-mer" hidden><summary>Mer om antennen</summary>
+      <div class="lokal" id="ant-mer-inn"></div>
+      <div class="himmel" id="himmel-boks" hidden>
+        <canvas id="himmel" width="123" height="123" role="img" aria-label="Kart over himmelen sett fra antennen. Rødt er hindret sikt."></canvas>
+        <div><span class="etikett">Himmelen sett fra antennen</span><p class="liten" id="himmel-tekst"></p><p class="liten">Kartet kommer fra antennen, oppdateres hvert kvarter og blir på maskinen din.</p></div>
+      </div>
+    </details>
     <details class="hjelp"><summary>Hva betyr dette?</summary>
       <p>Internett går fra maskinen din til <b>ruteren</b>, videre til <b>Starlink-antennen</b>, opp til en satellitt og ned til et <b>Starlink-punkt</b> på bakken. Programmet måler hvert ledd, så du ser hvor det stopper.</p>
       <p><b>Ruteren:</b> svarer den raskt (noen få ms), er hjemmenettet i orden. Svarer den tregt eller ikke i det hele tatt, ligger problemet i Wi-Fi, kabel eller ruter, ikke hos Starlink.</p>
       <p><b>Hindring:</b> hvor stor del av tiden noe står i veien mellom antennen og satellittene, for eksempel trær, pipe eller snø. Under 0,5 % merkes knapt. Over 2 % gir korte brudd i samtaler og spill.</p>
       <p><b>Årsak til brudd:</b> antennen vet ofte selv hvorfor linja falt ut. Da står det i bruddlista lenger ned.</p>
-      <p class="nerd-bare">Nerd: antennen leses med get_status over gRPC på 192.168.100.1:9200 (bare lesing). Ruteren er maskinens standard gateway hvis du ikke har skrevet en annen. Har du egen ruter uten rute til 192.168.100.1, finner ikke programmet antennen. Serienummeret til antennen leses ikke.</p>
+      <p><b>Signal og kabel:</b> signalet er antennens eget mål på hvor godt den hører satellittene. Kabelen til ruteren skal stå på 1 Gbit/s. Står den på 100 Mbit/s, er det kabelen eller pluggene som bremser.</p>
+      <p><b>Antennens egen bruddlogg:</b> antennen fører sin egen liste over brudd. Programmet setter den ved siden av sin egen. Ser bare programmet et brudd, hadde antennen kontakt med Starlink, og feilen lå i hjemmenettet eller lenger ute på internett. Antennen teller også utfall på under 3 sekunder, som programmet ikke regner som brudd.</p>
+      <p><b>Strømforbruk:</b> hva antennen trekker, i snitt det siste kvarteret. Det stiger når den smelter snø.</p>
+      <p><b>Bare lesing:</b> programmet spør antennen om status, historikk og hindringskart. Det kan ikke starte den på nytt, parkere den eller endre innstillinger. Posisjon og serienummer leses ikke, og ingenting av dette sendes fra maskinen din.</p>
+      <p class="nerd-bare">Nerd: antennen leses med get_status (hvert 10. sekund), get_history og dish_get_obstruction_map (hvert 15. minutt) over gRPC på 192.168.100.1:9200. Alle tre er bare lesing. Ruteren er maskinens standard gateway hvis du ikke har skrevet en annen. Har du egen ruter uten rute til 192.168.100.1, finner ikke programmet antennen. Serienummeret til antennen leses ikke.</p>
     </details>
   </div>
 

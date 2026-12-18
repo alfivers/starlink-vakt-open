@@ -239,3 +239,9 @@ pre.sendt{max-height:320px;overflow:auto;padding:12px;border:1px solid var(--lin
 .lagrelinje .feil{margin:0}
 @media (max-width:560px){.gruppe>summary{flex-wrap:wrap;gap:2px 12px}.gruppe .g-naa{flex-basis:100%;order:3;white-space:normal}}
 @media (prefers-reduced-motion:reduce){.gruppe>summary::after{transition:none}}
+/* Mer om antennen: ekstra rader og hindringskartet */
+details.mer summary::before{content:"+"}
+details.mer .lokal{margin-top:10px}
+.himmel{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:14px}
+.himmel canvas{width:200px;height:200px;border-radius:50%;border:1px solid var(--line);background:var(--panel2);image-rendering:pixelated;flex:none}
+.himmel>div{flex:1;min-width:200px}

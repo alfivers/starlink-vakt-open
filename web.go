@@ -62,6 +62,13 @@ func (a *App) startWeb(ctx context.Context) error {
 	mux.HandleFunc("/api/innstillinger", a.endring(a.apiInnstillinger))
 	mux.HandleFunc("/api/diagnose", a.apiDiagnose)
 	mux.HandleFunc("/api/sendt", a.apiSendt)
+	mux.HandleFunc("/api/himmel", func(w http.ResponseWriter, r *http.Request) { // hindringskartet fra antennen, bare til oversikten
+		if h := a.lokal.himmelKart(); h != nil {
+			svarJSON(w, map[string]any{"r": h.R, "c": h.C, "d": intListe(h.D)})
+			return
+		}
+		svarJSON(w, map[string]any{"r": 0})
+	})
 	mux.HandleFunc("/api/pause", a.endring(func(w http.ResponseWriter, r *http.Request, b []byte) {
 		var in struct {
 			Pause bool `json:"pause"`
@@ -294,7 +301,7 @@ func (a *App) apiStatus(w http.ResponseWriter, r *http.Request) {
 		"oppetid":    map[string]any{"d1": oppetid(86400), "d7": oppetid(7 * 86400), "d30": oppetid(30 * 86400)},
 		"siste_fart": a.lager.sisteFart(), "fart7": snitt7, "egen7": egen7, "sammen": sam, "kan_endre": fraMaskinen(r),
 		"autostart": harAutostart(), "id": cfg.ID, "punkt": pkt, "ko_timer": a.iKo(t),
-		"ruter": cfg.Ruter, "lokal": a.lokal.status(), "sted": sted, "ping_hver": cfg.PingHver,
+		"ruter": cfg.Ruter, "lokal": a.lokalMedSml(), "sted": sted, "ping_hver": cfg.PingHver,
 	}
 	ut["dom"] = a.dom(t)
 	ut["uker"] = a.ukene(t)
@@ -319,7 +326,7 @@ func (a *App) apiStatus(w http.ResponseWriter, r *http.Request) {
 		ut["token"] = a.token // nettleseren kan bare lese dette fra vår egen side (ingen CORS-hoder)
 	} else {
 		// Andre på hjemmenettet ser målingene, men ikke enhetens ID, postnummeret, stedet eller ruterens adresse.
-		lok := a.lokal.status()
+		lok := a.lokalMedSml()
 		lok.Ruter = ""
 		ut["id"], ut["ruter"], ut["postnr"], ut["sted"], ut["lokal"] = "", "", "", nil, lok
 	}
@@ -725,4 +732,25 @@ func (a *App) apiTilbakemelding(w http.ResponseWriter, r *http.Request, b []byte
 		return
 	}
 	svarJSON(w, map[string]any{"ok": true})
+}
+
+// lokalMedSml er statusen for hjemmenettet, med antennens bruddlogg satt opp mot programmets egen.
+func (a *App) lokalMedSml() LokalStatus {
+	s := a.lokal.status()
+	if h := s.Hist; h != nil {
+		h.Sml = sammenlignBrudd(a.lager.alleBrudd(h.Fra), h.Brudd, h.Fra)
+		if n := len(h.Brudd); n > 50 {
+			h.Brudd = h.Brudd[n-50:]
+		}
+	}
+	return s
+}
+
+// intListe gjør bytes om til tall, så JSON blir en vanlig liste og ikke base64.
+func intListe(b []uint8) []int {
+	ut := make([]int, len(b))
+	for i, x := range b {
+		ut[i] = int(x)
+	}
+	return ut
 }

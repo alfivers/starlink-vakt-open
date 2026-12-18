@@ -8,7 +8,7 @@ Programmet finnes for Windows, macOS (Apple-brikke og Intel) og Linux/Raspberry 
 
 ## Hva det gjør (og bare det)
 1. Pinger `1.1.1.1`, `8.8.8.8`, `vg.no` og ruteren din, aldri samtidig, så ofte du velger (2, 5, 10, 30 eller 60 sekunder, standard 5). ICMP når systemet tillater det, ellers TCP. Svarer ikke målene, spørres `9.9.9.9` før det regnes som brudd. To ganger i minuttet måles et navneoppslag, hvert femte minutt en kryptert tilkobling til `vg.no`, og én gang i timen om IPv6 virker (mot `2606:4700:4700::1111`). På Starlink pinges også første punkt i Starlinks nett (`100.64.0.1`).
-2. Leser status fra Starlink-antennen (`192.168.100.1`, bare lesing) hvis den finnes på nettet ditt.
+2. Leser fra Starlink-antennen (`192.168.100.1`) hvis den finnes på nettet ditt: status hvert 10. sekund, og bruddlogg, strømforbruk og hindringskart hvert 15. minutt. Det er tre faste lesespørsmål (`get_status`, `get_history`, `dish_get_obstruction_map`). Koden inneholder ingen kommandoer til antennen, og en test (`TestSporsmalTilAntennenErBareLesing`) passer på det. Posisjon og serienummer leses ikke. Det som leses her, blir på maskinen.
 3. Tester farten mot Cloudflare (`speed.cloudflare.com`) så ofte du velger, høyst én gang i timen. Standard er én gang i døgnet.
 4. Sender anonyme sammendrag til `https://starlink.iversenonline.no`: tall per time (ping, tap, brudd, fart), nettype, abonnement, postnummer og en tilfeldig enhets-ID. Ikke navn, e-post, adresse, IP-adresse, ruteradresse, nettnavn eller Wi-Fi-signal. Det som sendes, er definert i `sender.go`. Du velger dette i veiviseren, og kan slette alt fra programmet. Tar du bort krysset, brukes programmet bare lokalt og ingenting sendes.
 5. Ser etter nye versjoner hver time og installerer bare filer som er signert med nøkkelen i `pubkey.go` (Ed25519) og har riktig kontrollsum.
@@ -31,6 +31,7 @@ Personvern og hva som sendes er beskrevet på <https://starlink.iversenonline.no
 | `main.go`, `app.go` | oppstart, innstillinger, samtykke |
 | `maaler.go`, `ping_*.go` | ping, minuttsammendrag, brudd |
 | `vei*.go` | ledd for ledd: ruter, antenne, Wi-Fi |
+| `lokal.go`, `antenne.go` | ruteren og Starlink-antennen (bare lesing) |
 | `fart.go` | fartstest |
 | `lager.go` | lokal lagring (JSON-linjer per dag, 400 dager) |
 | `sender.go` | timesammendrag, øyeblikksbilder og sendeløkka |

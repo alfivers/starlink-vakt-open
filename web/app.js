@@ -315,11 +315,61 @@
     if (!d) { lokalRad(boks, 'Antennen', l.dish_feil ? 'Ikke funnet' : 'Leter …', l.dish_feil ? 'Får ikke kontakt med 192.168.100.1. Vanlig med egen ruter. Resten av målingene virker som før.' : ''); return; }
     if (d.sperre) lokalRad(boks, 'Antennen', 'Sperret', sperreNavn[d.sperre] || d.sperre, 'daarlig');
     else if (d.aarsak) lokalRad(boks, 'Antennen', 'Ikke på nett', (kodeNavn[d.aarsak] || d.aarsak) + (nerd ? ' (' + d.aarsak + ')' : ''), 'daarlig');
-    else lokalRad(boks, 'Antennen', 'På nett', d.oppe ? 'Har stått på i ' + oppetidTekst(d.oppe) : '', 'godt');
-    lokalRad(boks, 'Hindring', komma(d.hindring, d.hindring < 1 ? 2 : 1) + ' %', d.hindret_naa ? 'Sikten er hindret akkurat nå' : d.hindring < 0.5 ? 'Fri sikt' : d.hindring < 2 ? 'Litt i veien' : 'Mye i veien, vurder å flytte antennen', d.hindret_naa || d.hindring >= 2 ? 'daarlig' : d.hindring >= 0.5 ? 'middels' : 'godt');
+    else lokalRad(boks, 'Antennen', 'På nett', (d.oppe ? 'Har stått på i ' + oppetidTekst(d.oppe) : '') + (d.oppstart ? ' · sist startet: ' + d.oppstart : ''), 'godt');
+    lokalRad(boks, 'Hindring', komma(d.hindring, d.hindring < 1 ? 2 : 1) + ' %', (d.hindret_naa ? 'Sikten er hindret akkurat nå' : d.hindring < 0.5 ? 'Fri sikt' : d.hindring < 2 ? 'Litt i veien' : 'Mye i veien, vurder å flytte antennen') + (d.hindr_sek > 0 && d.hindr_mellom > 0 ? ' · typisk ' + varighet(Math.round(d.hindr_sek)) + ' hver gang, ' + varighet(d.hindr_mellom) + ' mellom' : ''), d.hindret_naa || d.hindring >= 2 ? 'daarlig' : d.hindring >= 0.5 ? 'middels' : 'godt');
     lokalRad(boks, 'Antennens egen ping', ms(d.pop_ping), 'Til Starlink-punktet' + (d.pop_tap > 0 ? ' · ' + komma(d.pop_tap) + ' % tap' : ''), (karakterPing(d.pop_ping) || [''])[0]);
     if (nerd) lokalRad(boks, 'Trafikk nå', komma(d.ned) + ' / ' + komma(d.opp), 'Mbit/s ned/opp' + (d.hw ? ' · ' + d.hw : '') + (d.sw ? ' · ' + d.sw : ''));
+    visAntenneMer(boks, d, l.hist);
     (d.varsler || []).forEach(function (v) { lokalRad(boks, 'Varsel fra antennen', varselNavn[v] || v, nerd ? v : '', v === 'is_heating' || v === 'install_pending' || v === 'is_power_save_idle' ? '' : 'middels'); });
+  }
+
+  // ---------- Mer fra antennen: signal, kabel, strøm, bruddlogg, retning og hindringskart ----------
+  function kompass(g) { g = ((g % 360) + 360) % 360; return ['nord', 'nordøst', 'øst', 'sørøst', 'sør', 'sørvest', 'vest', 'nordvest'][Math.round(g / 45) % 8]; }
+  function stor(t) { return t ? t.charAt(0).toUpperCase() + t.slice(1) : ''; }
+  var himmelTid = 0;
+  function visAntenneMer(boks, d, h) {
+    if (d.signal > 0 || d.signal_lavt) lokalRad(boks, 'Signal', d.signal > 0 ? Math.round(d.signal) + ' %' : 'Lavt', d.signal_lavt ? 'Lavt over tid. Sjekk sikten og om det ligger snø på antennen' : 'Antennens eget mål på signalet', d.signal_lavt ? 'daarlig' : '');
+    if (d.kabel > 0) lokalRad(boks, 'Kabel til ruteren', d.kabel >= 1000 ? komma(d.kabel / 1000, d.kabel % 1000 ? 1 : 0) + ' Gbit/s' : d.kabel + ' Mbit/s', d.kabel < 1000 ? 'Farten kan ikke bli høyere enn dette. Sjekk plugger og kabel' : 'Som den skal', d.kabel < 1000 ? 'middels' : 'godt');
+    if (d.strup_ned || d.strup_opp) lokalRad(boks, 'Fartsgrense fra Starlink', 'Ja', (d.strup_ned ? 'Ned: ' + d.strup_ned : '') + (d.strup_ned && d.strup_opp ? ' · ' : '') + (d.strup_opp ? 'Opp: ' + d.strup_opp : ''), 'middels');
+    if (d.oppd) lokalRad(boks, 'Oppdatering av antennen', stor(d.oppd) + (d.oppd_pst > 0 && d.oppd_pst < 100 ? ' ' + Math.round(d.oppd_pst) + ' %' : ''), d.oppd_omstart ? 'Starter på nytt ' + tid(d.oppd_omstart, true) + '. Det gir et kort brudd' : 'Antennen starter på nytt av seg selv, ofte om natten', d.oppd === 'feilet' ? 'middels' : '');
+    if (d.batteri) lokalRad(boks, 'Batteri', d.batteri.pst + ' %', d.batteri.lader ? 'Lader' : d.batteri.min ? 'Holder i ca. ' + varighet(d.batteri.min * 60) : 'Lader ikke', !d.batteri.lader && d.batteri.pst <= 20 ? 'daarlig' : '');
+    if (h && h.watt > 0) lokalRad(boks, 'Strømforbruk', Math.round(h.watt) + ' W', 'Snitt siste kvarter' + (h.watt_maks > h.watt ? ' · topp ' + Math.round(h.watt_maks) + ' W' : '') + ' · ca. ' + komma(h.watt * 24 / 1000, 1) + ' kWh i døgnet');
+    var m = h && h.sml;
+    if (m) {
+      var u = 'Siden ' + tid(m.fra, true) + ' · programmet målte ' + m.egne;
+      if (m.korte) u += ' · ' + m.korte + ' korte utfall under 3 sek';
+      if (m.bare_egne) u += ' · ' + m.bare_egne + ' så bare programmet (antennen hadde kontakt, så feilen lå et annet sted)';
+      if (m.bare_ant) u += ' · ' + m.bare_ant + ' så bare antennen';
+      lokalRad(boks, 'Antennens egen bruddlogg', m.antenne + ' brudd', u, m.antenne || m.egne ? 'middels' : 'godt');
+    }
+    var mer = $('ant-mer'), inn = $('ant-mer-inn'); if (!mer) return;
+    inn.textContent = '';
+    if (d.retning) {
+      var skjev = d.onsket_hoyde > 0 && (Math.abs(d.onsket_hoyde - d.hoyde) > 5 || Math.abs(((d.onsket_asimut - d.asimut + 540) % 360) - 180) > 10);
+      lokalRad(inn, 'Antennen peker mot', kompass(d.asimut), komma(d.hoyde, 0) + '° over horisonten' + (nerd ? ' · retning ' + komma(d.asimut, 0) + '°' + (d.helning ? ' · helning ' + komma(d.helning, 0) + '°' : '') : '') + (skjev ? ' · den vil helst peke mot ' + kompass(d.onsket_asimut) + ', ' + komma(d.onsket_hoyde, 0) + '° opp' : ''), skjev ? 'middels' : '');
+    }
+    if (d.gps_sat > 0 || d.gps_ok) lokalRad(inn, 'GPS', d.gps_sat ? d.gps_sat + ' satellitter' : 'I orden', d.gps_ok ? 'Antennen vet hvor den står. Programmet leser ikke posisjonen' : 'Antennen har ikke funnet posisjonen sin ennå', d.gps_ok ? '' : 'middels');
+    if (d.smelting) lokalRad(inn, 'Snøsmelting', { auto: 'Automatisk', paa: 'Alltid på', av: 'Av' }[d.smelting] || d.smelting, d.smelting === 'av' ? 'Snø på antennen smeltes ikke. Endres i Starlink-appen' : 'Valgt i Starlink-appen');
+    if (d.smelting) lokalRad(inn, 'Strømsparing om natta', d.stromspar ? 'På' : 'Av', d.stromspar ? 'Antennen hviler i tidsrommet du har valgt i appen. Da er nettet nede' : 'Valgt i Starlink-appen');
+    if (d.hindr_maalt > 0) lokalRad(inn, 'Sikten er målt i', varighet(Math.round(d.hindr_maalt)), d.hindr_maalt < 43200 ? 'Tallet for hindring er usikkert det første halve døgnet' : 'Lenge nok til at tallet for hindring er til å stole på');
+    if (nerd && d.luke > 0) lokalRad(inn, 'Ledig sendeluke om', komma(d.luke, 1) + ' s', 'Høyt tall betyr at antennen venter på tur i nettet');
+    if (nerd && (d.hw || d.sw)) lokalRad(inn, 'Maskinvare og programvare', d.hw || '–', d.sw || '');
+    var harKart = !!(h && h.himmel);
+    $('himmel-boks').hidden = !harKart;
+    mer.hidden = !inn.childNodes.length && !harKart;
+    if (harKart && h.tid !== himmelTid) { himmelTid = h.tid; hent('/api/himmel').then(tegnHimmel).catch(function () { himmelTid = 0; }); }
+  }
+  function tegnHimmel(k) {
+    var c = $('himmel'); if (!c || !k || !k.r || !k.d || k.d.length !== k.r * k.c) return;
+    c.width = k.c; c.height = k.r;
+    var g = c.getContext('2d'), bilde = g.createImageData(k.c, k.r), maalt = 0, sperret = 0;
+    for (var i = 0; i < k.d.length; i++) {
+      var v = k.d[i], p = i * 4; if (!v) continue; // 0 = ikke målt: gjennomsiktig
+      var fri = (v - 1) / 100; maalt++; if (fri < 0.5) sperret++;
+      bilde.data[p] = Math.round(232 - 190 * fri); bilde.data[p + 1] = Math.round(70 + 110 * fri); bilde.data[p + 2] = Math.round(70 + 150 * fri); bilde.data[p + 3] = 255;
+    }
+    g.putImageData(bilde, 0, 0);
+    settTekst('himmel-tekst', maalt ? 'Blått er fri sikt, rødt er hindret. ' + (sperret ? komma(100 * sperret / maalt, 1) + ' % av den målte himmelen er hindret.' : 'Ingen hindringer i det antennen har målt.') + ' Midten er rett opp, og kartet fylles ut etter hvert som satellittene passerer.' : 'Antennen har ikke målt himmelen ennå.');
   }
 
   // ---------- Sted på kart ----------

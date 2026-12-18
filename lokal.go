@@ -7,8 +7,9 @@ package main
 // (Wi-Fi, kabel eller ruter).
 //
 // Antennen har et eget lokalt grensesnitt på den faste adressen 192.168.100.1 (gRPC, uten innlogging).
-// Programmet stiller bare ett spørsmål, «get_status», som kun leser. Det sender aldri kommandoer som
-// omstart, parkering eller innstillinger. Svaret tolkes for hånd (protobuf), med grenser på alt.
+// Programmet stiller tre faste spørsmål som kun leser: status («get_status») hvert 10. sekund, og
+// historikk og hindringskart hvert 15. minutt (se antenne.go). Det sender aldri kommandoer som
+// omstart, parkering eller innstillinger. Svarene tolkes for hånd (protobuf), med grenser på alt.
 // Serienummeret til antennen og posisjonen leses ikke ut og lagres ikke.
 
 import (
@@ -52,6 +53,33 @@ type DishStatus struct {
 	Aarsak     string   `json:"aarsak,omitempty"`   // antennens egen årsak til pågående brudd (f.eks. OBSTRUCTED)
 	Varsler    []string `json:"varsler,omitempty"`  // varsler antennen selv melder
 	Sperre     string   `json:"sperre,omitempty"`   // hvis abonnementet er sperret (f.eks. NO_ACTIVE_ACCOUNT)
+
+	// Nyere felt (se antenne.go). Tomme når antennen ikke oppgir dem. Ingen av dem sendes fra maskinen.
+	Signal       float32      `json:"signal,omitempty"`        // antennens eget mål på signalet, 0 til 100
+	SignalOk     bool         `json:"signal_ok,omitempty"`     // signalet er over støygulvet
+	SignalLavt   bool         `json:"signal_lavt,omitempty"`   // signalet har vært lavt lenge
+	Kabel        int          `json:"kabel,omitempty"`         // farten på kabelen til ruteren, Mbit/s
+	Oppstart     string       `json:"oppstart,omitempty"`      // hvorfor antennen sist startet
+	Oppd         string       `json:"oppd,omitempty"`          // programvareoppdatering som pågår
+	OppdPst      float32      `json:"oppd_pst,omitempty"`      // hvor langt den er kommet, prosent
+	OppdOmstart  int64        `json:"oppd_omstart,omitempty"`  // planlagt omstart, unix
+	StrupNed     string       `json:"strup_ned,omitempty"`     // hvorfor farten ned er begrenset
+	StrupOpp     string       `json:"strup_opp,omitempty"`     // hvorfor farten opp er begrenset
+	HindrSek     float32      `json:"hindr_sek,omitempty"`     // typisk lengde på en hindring, sekunder
+	HindrMellom  float32      `json:"hindr_mellom,omitempty"`  // typisk tid mellom hindringene, sekunder
+	HindrMaalt   float32      `json:"hindr_maalt,omitempty"`   // hvor lenge antennen har målt sikten, sekunder
+	Retning      bool         `json:"retning,omitempty"`       // retningen under er kjent
+	Asimut       float32      `json:"asimut,omitempty"`        // kompassretning, grader
+	Hoyde        float32      `json:"hoyde,omitempty"`         // vinkel over horisonten, grader
+	OnsketAsimut float32      `json:"onsket_asimut,omitempty"` // retningen antennen helst vil ha
+	OnsketHoyde  float32      `json:"onsket_hoyde,omitempty"`
+	Helning      float32      `json:"helning,omitempty"`
+	GpsOk        bool         `json:"gps_ok,omitempty"`
+	GpsSat       int          `json:"gps_sat,omitempty"`
+	Smelting     string       `json:"smelting,omitempty"`  // snøsmelting: auto, paa, av
+	Stromspar    bool         `json:"stromspar,omitempty"` // strømsparing om natta er slått på
+	Batteri      *DishBatteri `json:"batteri,omitempty"`
+	Luke         float32      `json:"luke,omitempty"` // sekunder til første ledige sendeluke
 }
 
 var dishAarsaker = map[uint64]string{0: "UNKNOWN", 1: "BOOTING", 2: "STOWED", 3: "THERMAL_SHUTDOWN", 4: "NO_SCHEDULE", 5: "NO_SATS",
@@ -177,6 +205,8 @@ func tolkDishSvar(b []byte) (s DishStatus, ok bool) {
 						s.Hw = renTekst(d)
 					} else if nr == 3 {
 						s.Sw = renTekst(d)
+					} else if nr == 1001 {
+						s.Oppstart = tolkOppstart(d)
 					}
 				})
 			}
@@ -192,13 +222,26 @@ func tolkDishSvar(b []byte) (s DishStatus, ok bool) {
 			s.PopTap = r1(pbFloat(wt, v, 0, 1) * 100)
 		case 1004: // obstruction_stats
 			if wt == 2 {
+				var varer, mellom float32
+				var gyldig bool
 				pbLes(d, func(nr, wt int, v uint64, d []byte) {
 					if nr == 1 {
 						s.Hindring = float32(math.Round(float64(pbFloat(wt, v, 0, 1))*10000) / 100)
 					} else if nr == 5 && wt == 0 {
 						s.HindretNaa = v != 0
+					} else if nr == 4 {
+						s.HindrMaalt = pbFloat(wt, v, 0, 1e7)
+					} else if nr == 6 {
+						varer = r1(pbFloat(wt, v, 0, 3600))
+					} else if nr == 7 {
+						mellom = float32(math.Round(float64(pbFloat(wt, v, 0, 1e6))))
+					} else if nr == 8 && wt == 0 {
+						gyldig = v != 0
 					}
 				})
+				if gyldig {
+					s.HindrSek, s.HindrMellom = varer, mellom
+				}
 			}
 		case 1005: // alerts: bare sanne verdier sendes
 			if wt == 2 {
@@ -229,6 +272,8 @@ func tolkDishSvar(b []byte) (s DishStatus, ok bool) {
 			if wt == 0 {
 				s.Sperre = dishSperrer[v]
 			}
+		default:
+			tolkEkstra(&s, nr, wt, v, d)
 		}
 	})
 	sort.Strings(s.Varsler)
@@ -256,16 +301,30 @@ var dishKlientWeb = &http.Client{
 }
 
 // dishSporsmal er Request{get_status: {}} pakket som én gRPC-melding: flagg 0, lengde 3, felt 1004 (tomt).
-// Dette er det eneste programmet noen gang sender til antennen.
+// Programmet sender bare dette og de to spørsmålene i antenne.go til antennen.
 var dishSporsmal = []byte{0, 0, 0, 0, 3, 0xE2, 0x3E, 0x00}
 
 func hentDish(ctx context.Context, web bool) (DishStatus, error) {
-	var s DishStatus
+	b, err := spoerDish(ctx, web, dishSporsmal)
+	if err != nil {
+		return DishStatus{}, err
+	}
+	s, ok := tolkDishSvar(b)
+	if !ok {
+		return s, errors.New("svaret var ikke en status fra en Starlink-antenne")
+	}
+	s.Tid = time.Now().Unix()
+	return s, nil
+}
+
+// spoerDish sender ett av de faste spørsmålene og gir tilbake svaret uten gRPC-rammen.
+func spoerDish(ctx context.Context, web bool, sporsmal []byte) ([]byte, error) {
+	var s []byte
 	adr, typ, kl := "http://"+dishIP+":9200/SpaceX.API.Device.Device/Handle", "application/grpc", dishKlient
 	if web {
 		adr, typ, kl = "http://"+dishIP+":9201/SpaceX.API.Device.Device/Handle", "application/grpc-web+proto", dishKlientWeb
 	}
-	req, err := http.NewRequestWithContext(ctx, "POST", adr, bytes.NewReader(dishSporsmal))
+	req, err := http.NewRequestWithContext(ctx, "POST", adr, bytes.NewReader(sporsmal))
 	if err != nil {
 		return s, err
 	}
@@ -294,12 +353,7 @@ func hentDish(ctx context.Context, web bool) (DishStatus, error) {
 	if l <= 0 || l > len(b)-5 {
 		return s, errors.New("avkortet svar fra antennen")
 	}
-	s, ok := tolkDishSvar(b[5 : 5+l])
-	if !ok {
-		return s, errors.New("svaret var ikke en status fra en Starlink-antenne")
-	}
-	s.Tid = time.Now().Unix()
-	return s, nil
+	return b[5 : 5+l], nil
 }
 
 // ---------- prøver og årsak ----------
@@ -327,6 +381,7 @@ type LokalStatus struct {
 	RuterTid   int64       `json:"ruter_tid,omitempty"`
 	Dish       *DishStatus `json:"dish,omitempty"`
 	DishFeil   string      `json:"dish_feil,omitempty"`
+	Hist       *DishHist   `json:"hist,omitempty"` // antennens bruddlogg og strømforbruk
 	Vei        []Ledd      `json:"vei,omitempty"`  // leddene på veien ut, i rekkefølge
 	Wifi       *Wifi       `json:"wifi,omitempty"` // trådløs forbindelse, nil på kabel
 }
@@ -339,6 +394,8 @@ type Lokal struct {
 	dp         []dishProeve
 	dish       *DishStatus
 	dishFeil   string
+	hist       *DishHist
+	himmel     *Himmel
 	paa        bool
 	vei        []Ledd
 	wifi       *Wifi
@@ -474,6 +531,7 @@ func (l *Lokal) dishLokke(ctx context.Context, valgt func() (string, bool), temp
 	web := false
 	feilRad := 0
 	vent := lokalHver
+	nesteHist := time.Now().Add(20 * time.Second)
 	for {
 		select {
 		case <-ctx.Done():
@@ -482,7 +540,7 @@ func (l *Lokal) dishLokke(ctx context.Context, valgt func() (string, bool), temp
 		}
 		if _, paa := valgt(); !paa {
 			l.mu.Lock()
-			l.dish, l.dishFeil, l.dp = nil, "", nil
+			l.dish, l.dishFeil, l.dp, l.hist, l.himmel = nil, "", nil, nil, nil
 			l.mu.Unlock()
 			vent = 10 * time.Second
 			continue
@@ -527,6 +585,10 @@ func (l *Lokal) dishLokke(ctx context.Context, valgt func() (string, bool), temp
 			l.dp = append([]dishProeve(nil), l.dp[len(l.dp)-lokalBehold/2:]...)
 		}
 		l.mu.Unlock()
+		if time.Now().After(nesteHist) { // bruddlogg, strøm og hindringskart: hentes sjelden
+			nesteHist = time.Now().Add(histHver)
+			l.hentHistorikk(ctx, web)
+		}
 	}
 }
 
@@ -543,6 +605,11 @@ func (l *Lokal) status() LokalStatus {
 	if l.dish != nil {
 		d := *l.dish
 		s.Dish = &d
+		if l.hist != nil {
+			h := *l.hist
+			h.Brudd = append([]DishBrudd(nil), h.Brudd...)
+			s.Hist = &h
+		}
 	}
 	s.Vei = append([]Ledd(nil), l.vei...)
 	if len(s.Vei) > 0 && s.Vei[0].Adr == s.Ruter { // første ledd er ruteren, som måles i ruterLokke

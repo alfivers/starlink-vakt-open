@@ -33,7 +33,7 @@ func (a *App) hjemmeVurdering(t int64) (tittel, tekst string) {
 		return "", "" // for lite å gå på
 	}
 	med, rt, it := median(rm), rtap/float64(rn), itap/float64(in)
-	lok := a.lokal.status()
+	lok := a.lokalMedSml()
 	svakt := lok.Wifi != nil && lok.Wifi.Signal > 0 && lok.Wifi.Signal < 40
 	switch {
 	case rt >= 2 && it < 1:
@@ -95,7 +95,7 @@ func (a *App) diagnoseTekst() string {
 	nett := a.cfg.Nett
 	a.mu.Unlock()
 	naa := a.maal.naa()
-	lok := a.lokal.status()
+	lok := a.lokalMedSml()
 	mm := a.lager.minutter(t - 86400)
 	bb := a.lager.alleBrudd(t - 86400)
 	var l strings.Builder
@@ -138,6 +138,17 @@ func (a *App) diagnoseTekst() string {
 		l.WriteString("\n")
 		if d := lok.Dish; d != nil {
 			fmt.Fprintf(&l, "Antennen melder: hindring %.1f %%, ping til Starlink-punktet %.0f ms, tap %.1f %%, programvare %s\n", d.Hindring, d.PopPing, d.PopTap, d.Sw)
+			if d.Signal > 0 || d.Kabel > 0 {
+				fmt.Fprintf(&l, "Signalkvalitet %.0f %%, kabel til ruteren %d Mbit/s\n", d.Signal, d.Kabel)
+			}
+			if h := lok.Hist; h != nil {
+				if h.Watt > 0 {
+					fmt.Fprintf(&l, "Strømforbruk siste kvarter: %.0f W i snitt, %.0f W på det meste\n", h.Watt, h.WattMaks)
+				}
+				if s := h.Sml; s != nil {
+					fmt.Fprintf(&l, "Antennens egen bruddlogg siden %s: %d brudd på minst 3 sekunder (programmet målte %d), og %d kortere utfall\n", time.Unix(s.Fra, 0).Format("02.01. 15:04"), s.Antenne, s.Egne, s.Korte)
+				}
+			}
 			if len(d.Varsler) > 0 {
 				l.WriteString("Varsler fra antennen: " + strings.Join(d.Varsler, ", ") + "\n")
 			}
@@ -238,7 +249,28 @@ func antenneRaad(d *DishStatus) []string {
 		}
 	}
 	if d.Oppe > 0 && d.Oppe < 24*3600 {
-		ut = append(ut, "Antennen startet på nytt "+time.Unix(d.Tid-int64(d.Oppe), 0).Format("02.01. kl. 15:04")+". Et brudd rundt det tidspunktet skyldes omstarten (ofte en programvareoppdatering), ikke noe hos deg.")
+		hvorfor := "ofte en programvareoppdatering"
+		if d.Oppstart != "" {
+			hvorfor = "antennen oppgir: " + d.Oppstart
+		}
+		ut = append(ut, "Antennen startet på nytt "+time.Unix(d.Tid-int64(d.Oppe), 0).Format("02.01. kl. 15:04")+". Et brudd rundt det tidspunktet skyldes omstarten ("+hvorfor+").")
+	}
+	if d.Kabel > 0 && d.Kabel < 1000 {
+		ut = append(ut, fmt.Sprintf("Kabelen mellom antennen og ruteren er koblet opp på %d Mbit/s. Farten kan ikke bli høyere enn det. Sjekk pluggene, og bytt kabel hvis det varer.", d.Kabel))
+	}
+	if d.SignalLavt {
+		ut = append(ut, "Antennen melder at signalet har vært lavt lenge. Sjekk om noe skygger for antennen, eller om det ligger snø på den.")
+	}
+	if d.StrupNed != "" {
+		ut = append(ut, "Farten ned er "+d.StrupNed+". Det er Starlink som holder igjen, ikke en feil hos deg.")
+	} else if d.StrupOpp != "" {
+		ut = append(ut, "Farten opp er "+d.StrupOpp+". Det er Starlink som holder igjen, ikke en feil hos deg.")
+	}
+	if d.Oppd == "venter på omstart" {
+		ut = append(ut, "Antennen har ny programvare klar og starter snart på nytt. Det gir et kort brudd, ofte om natten.")
+	}
+	if d.Batteri != nil && !d.Batteri.Lader && d.Batteri.Pst <= 20 {
+		ut = append(ut, fmt.Sprintf("Batteriet i antennen er på %d %% og lades ikke.", d.Batteri.Pst))
 	}
 	return ut
 }
@@ -286,7 +318,7 @@ func (a *App) dom(t int64) map[string]any {
 	if n > 0 {
 		ut["tap_a"], ut["tap_b"] = la/float64(n), lb/float64(n)
 	}
-	lok := a.lokal.status()
+	lok := a.lokalMedSml()
 	ut["antenne"] = antenneRaad(lok.Dish)
 	for _, l := range lok.Vei {
 		if l.Adr == starlinkPunkt && l.Sett {
