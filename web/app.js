@@ -552,7 +552,7 @@
       [['v-a', n.A], ['v-b', n.B], ['v-v', n.V]].forEach(function (x) { var k = karakterPing(x[1]); fargeTall(x[0], k ? k[0] : ''); });
       var e7 = s.egen7;
       if (e7) {
-        var stab = e7.jitter < 10 && e7.tap < 1 ? ['godt', 'Stabil'] : e7.jitter < 20 && e7.tap < 3 ? ['middels', 'Litt ujevn'] : ['daarlig', 'Ujevn'];
+        var stab = e7.jitter < 15 && e7.tap < 1 ? ['godt', 'Stabil'] : e7.jitter < 30 && e7.tap < 3 ? ['middels', 'Litt ujevn'] : ['daarlig', 'Ujevn'];
         settTekst('v-stab', stab[1]); fargeTall('v-stab', stab[0]);
         settTekst('v-stab-u', 'Jitter ' + komma(e7.jitter) + ' ms · tap ' + komma(e7.tap, 2) + ' %' + (nerd ? ' · median ping ' + ms(e7.ping) : ''));
       }
