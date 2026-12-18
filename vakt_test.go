@@ -3,6 +3,7 @@ package main
 import (
 	"crypto/ed25519"
 	"encoding/hex"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -125,5 +126,23 @@ func TestMonster(t *testing.T) {
 	}
 	if tekst := m.tekst(); !strings.Contains(tekst, "topper hvert 15. sekund") {
 		t.Errorf("fant ikke mønsteret: %q", tekst)
+	}
+}
+
+// To funksjoner med samme navn i oversikten gjør at den siste stille overtar for den første (skjedde i 0.4.0).
+func TestIngenDobleFunksjoner(t *testing.T) {
+	b, err := webFiler.ReadFile("web/app.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sett := map[string]bool{}
+	for _, m := range regexp.MustCompile(`(?m)^  function ([A-Za-z0-9_]+)\(`).FindAllStringSubmatch(string(b), -1) {
+		if sett[m[1]] {
+			t.Errorf("funksjonen %s er definert to ganger i web/app.js", m[1])
+		}
+		sett[m[1]] = true
+	}
+	if len(sett) < 20 {
+		t.Fatalf("fant bare %d funksjoner, mønsteret treffer ikke", len(sett))
 	}
 }

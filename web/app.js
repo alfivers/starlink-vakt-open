@@ -461,7 +461,7 @@
       settTekst('v-fart-u', f ? 'Mbit/s ned/opp, ' + tid(f.t, true) : 'Ingen ennå');
       settTekst('v-fart7', s.fart7 ? Math.round(s.fart7.ned) + ' / ' + Math.round(s.fart7.opp) : '–');
       settTekst('v-fart7-u', s.fart7 ? 'median av ' + s.fart7.n + ' tester' : '');
-      visDom(s);
+      visFeilsted(s);
       if (s.pause) { pille.textContent = 'Satt på pause'; pille.className = 'pille warn'; }
       else if (st.send_feil) { pille.textContent = 'Sending feilet'; pille.className = 'pille warn'; }
       else if (n.Brudd) { pille.textContent = 'Brudd nå'; pille.className = 'pille bad'; }
@@ -502,7 +502,7 @@
   }
 
   // ---------- Hvor ligger feilen: vurdering, råd fra antennen og tallene bak ----------
-  function visDom(s) {
+  function visFeilsted(s) {
     var d = s.dom, kort = $('domkort'); if (!kort) return;
     kort.hidden = !d || !s.godtatt; if (!d) return;
     settTekst('dom-tekst', d.uten_nett ? 'Maskinen er ikke koblet til noe nett akkurat nå. Det telles ikke som brudd på linja.' : d.tekst);
