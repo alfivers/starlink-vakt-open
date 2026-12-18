@@ -40,10 +40,6 @@ jobs:
         include:
           - maskin: macos-latest
             arch: arm64
-          - maskin: macos-14
-            arch: arm64
-          - maskin: macos-26
-            arch: arm64
           - maskin: macos-15-intel
             arch: amd64
     runs-on: ${{ matrix.maskin }}
