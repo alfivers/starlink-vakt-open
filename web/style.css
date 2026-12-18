@@ -225,3 +225,18 @@ pre.sendt{max-height:320px;overflow:auto;padding:12px;border:1px solid var(--lin
 .veiledd::after{content:"";position:absolute;left:10px;right:10px;bottom:4px;height:3px;border-radius:3px;background:linear-gradient(90deg,transparent,var(--acc),transparent);background-size:200% 100%;animation:veipuls 2.4s linear infinite;opacity:.55}
 @keyframes veipuls{from{background-position:200% 0}to{background-position:-200% 0}}
 @media (prefers-reduced-motion:reduce){.veiledd::after{animation:none}}
+/* Innstillinger i grupper som åpnes og lukkes. Hver linje viser kort hva som er valgt. */
+.gruppe{border:1px solid var(--line);border-radius:12px;margin:10px 0;background:var(--panel2);overflow:hidden}
+.gruppe>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:12px 14px;min-height:48px}
+.gruppe>summary::-webkit-details-marker{display:none}
+.gruppe>summary::after{content:"";flex:none;width:9px;height:9px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);transition:transform .15s;margin:0 4px 4px auto}
+.gruppe[open]>summary::after{transform:rotate(-135deg);margin-bottom:-4px}
+.gruppe>summary:hover{background:var(--glow)}
+.gruppe[open]>summary{border-bottom:1px solid var(--line)}
+.gruppe .g-navn{font-weight:650;flex:none}
+.gruppe .g-naa{color:var(--mute);font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gruppe .g-inn{padding:6px 14px 14px;background:var(--panel)}
+.lagrelinje{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:14px 0 6px}
+.lagrelinje .feil{margin:0}
+@media (max-width:560px){.gruppe>summary{flex-wrap:wrap;gap:2px 12px}.gruppe .g-naa{flex-basis:100%;order:3;white-space:normal}}
+@media (prefers-reduced-motion:reduce){.gruppe>summary::after{transition:none}}

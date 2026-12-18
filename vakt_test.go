@@ -3,6 +3,7 @@ package main
 import (
 	"crypto/ed25519"
 	"encoding/hex"
+	"errors"
 	"regexp"
 	"strings"
 	"testing"
@@ -165,5 +166,40 @@ func TestUke(t *testing.T) {
 	}
 	if regnUke(nil) != nil {
 		t.Fatal("tom uke skal gi nil")
+	}
+}
+
+func TestVentEtterAvvisning(t *testing.T) {
+	for n, vil := range map[int]time.Duration{0: 0, 1: 5 * time.Minute, 2: 10 * time.Minute, 3: 20 * time.Minute, 4: 40 * time.Minute, 5: time.Hour, 50: time.Hour} {
+		if fikk := ventEtterAvvisning(n); fikk != vil {
+			t.Fatalf("etter %d avvisninger: fikk %v, ventet %v", n, fikk, vil)
+		}
+	}
+	if !errors.Is(errForMange, errIngenKontakt) {
+		t.Fatal("for mange sendinger skal vises som ingen kontakt")
+	}
+}
+
+func TestGyldigVaer(t *testing.T) {
+	na := int64(1797631200) // en hel time
+	sym, stygg := "lightrain", "<b>regn</b>"
+	kaldt, umulig := -12.5, 900.0
+	if !gyldigVaer(Vaer{T: na, Sym: &sym, Temp: &kaldt}, na-3600, na+3600) {
+		t.Fatal("vanlig vær skal godtas")
+	}
+	for navn, v := range map[string]Vaer{
+		"for gammel": {T: na - 7200}, "fram i tid": {T: na + 7200}, "ikke hel time": {T: na + 60},
+		"fremmed tekst": {T: na, Sym: &stygg}, "umulig tall": {T: na, Temp: &umulig},
+	} {
+		if gyldigVaer(v, na-3600, na+3600) {
+			t.Fatalf("%s skal avvises", navn)
+		}
+	}
+}
+
+func TestSamleTarMedHakkOgRuterTap(t *testing.T) {
+	ut := samle([]Minutt{{T: 900, A: 30, N: 12, K: 1, S: 2, RN: true, RL: 100}, {T: 960, A: 32, N: 12, K: 2, RN: true, R: 2, RL: 0}}, 900)
+	if len(ut) != 1 || ut[0].K != 3 || ut[0].S != 2 || !ut[0].RN || ut[0].RL != 50 || ut[0].R != 2 {
+		t.Fatalf("feil sammenslåing: %+v", ut)
 	}
 }

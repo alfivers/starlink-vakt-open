@@ -80,6 +80,8 @@ func (a *App) oppdaterLokke(ctx context.Context) {
 		}
 	}()
 	vent := 30 * time.Second // første sjekk rett etter start: da ser vi også at programmet kom i gang
+	var feiletNr int         // versjonen som sist feilet ved automatisk installering, og når
+	var feiletTid time.Time
 	for {
 		manuell := false
 		select {
@@ -111,10 +113,15 @@ func (a *App) oppdaterLokke(ctx context.Context) {
 			// trinnvis utrulling: ikke alle får beskjed samtidig
 		case sjekk && iUtrulling(id, m.Andel) && !a.godtatt():
 			vent = 10 * time.Minute // midt i veiviseren byttes ikke programmet ut: prøv igjen når brukeren er i gang
+		case sjekk && !manuell && m.Nr == feiletNr && time.Since(feiletTid) < 12*time.Hour:
+			// Samme versjon feilet nylig (for eksempel stoppet av antivirus). Fila hentes ikke på nytt hver time.
+			a.settOppd("Ny versjon "+m.Versjon+" lot seg ikke installere automatisk. Programmet prøver igjen senere. Du kan også trykke «Oppdater nå».", m)
 		case sjekk && iUtrulling(id, m.Andel):
 			log.Println("Ny versjon finnes:", m.Versjon, "– installeres automatisk.")
 			a.settOppd("Ny versjon "+m.Versjon+" installeres automatisk …", m)
-			a.installerGodkjent(ctx, m.Nr, true)
+			if !a.installerGodkjent(ctx, m.Nr, true) {
+				feiletNr, feiletTid = m.Nr, time.Now()
+			}
 		default:
 			a.settOppd("Ny versjon "+m.Versjon+" er klar. Les hva som er nytt, og trykk «Oppdater nå» hvis du vil oppdatere.", m)
 			log.Println("Ny versjon finnes:", m.Versjon)
@@ -124,22 +131,23 @@ func (a *App) oppdaterLokke(ctx context.Context) {
 
 // installerGodkjent kjører når brukeren har trykket «Installer» for nøyaktig dette versjonsnummeret, eller når
 // brukeren har valgt automatisk oppdatering (auto). Manifestet hentes og sjekkes på nytt hver gang.
-func (a *App) installerGodkjent(ctx context.Context, godkjentNr int, auto bool) {
+// Svaret er usant når installeringen ikke lot seg gjennomføre.
+func (a *App) installerGodkjent(ctx context.Context, godkjentNr int, auto bool) bool {
 	m, err := hentManifest(ctx)
 	if err != nil {
 		a.settOppd(err.Error(), nil)
-		return
+		return false
 	}
 	nr, _ := strconv.Atoi(versjonNr)
 	if m.Nr != godkjentNr || m.Nr <= nr || m.Pause {
 		a.settOppd("Versjonen du godkjente, er ikke lenger tilgjengelig. Ingenting er installert.", nil)
-		return
+		return false
 	}
 	a.settOppd("Laster ned "+m.Versjon+" …", m)
 	if err := installer(ctx, m); err != nil {
 		log.Println("Oppdatering:", err)
 		a.settOppd("Oppdateringen feilet: "+err.Error()+". Versjonen du har, kjører videre.", m)
-		return
+		return false
 	}
 	if auto {
 		log.Println("Automatisk oppdatering til", m.Versjon, "– starter på nytt.")
@@ -149,6 +157,7 @@ func (a *App) installerGodkjent(ctx context.Context, godkjentNr int, auto bool) 
 	a.lagre()
 	startPaaNytt()
 	a.avslutt()
+	return true
 }
 
 func (a *App) settOppd(t string, m *manifest) {

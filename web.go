@@ -283,7 +283,9 @@ func (a *App) apiStatus(w http.ResponseWriter, r *http.Request) {
 	var sted []float64
 	if cfg.Lat != 0 {
 		sted = []float64{cfg.Lat, cfg.Lon}
-		pkt = &Punkt{Lat: cfg.Lat, Lon: cfg.Lon} // kartet i oversikten følger stedet brukeren selv har valgt
+		if fraMaskinen(r) {
+			pkt = &Punkt{Lat: cfg.Lat, Lon: cfg.Lon} // kartet i oversikten følger stedet brukeren selv har valgt
+		} // andre på hjemmenettet får kommunens midtpunkt, ikke stedet som er valgt
 	}
 	ut := map[string]any{
 		"versjon": versjon, "os": osNavn(), "godtatt": cfg.Godtatt != "" && cfg.VilkarNr >= vilkarNr,
@@ -365,7 +367,8 @@ func (a *App) apiSerie(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	svarJSON(w, map[string]any{"p": p, "punkter": punkter, "brudd": a.lager.alleBrudd(t - sek), "alle_brudd": a.lager.alleBrudd(t - 30*86400),
-		"fart": a.lager.alleFart(t - 90*86400), "varme": vk, "fordeling": fordeling, "vaer": a.lager.alleVaer(t - 48*3600), "varsel": hentVarsel(t), "timer48": timer(a.lager.minutter(t - 48*3600))})
+		"fart": a.lager.alleFart(t - 90*86400), "varme": vk, "fordeling": fordeling, "vaer": a.lager.alleVaer(t - 48*3600), "varsel": hentVarsel(t), "timer48": timer(a.lager.minutter(t - 48*3600)),
+		"dogn": samle(a.lager.minutter(t-86400-900), 900)}) // det siste døgnet i kvarter, til tidslinja, uansett valgt periode
 }
 
 // samle slår sammen minutter til lengre biter (15 min eller 1 time) for de lange periodene.
@@ -377,9 +380,15 @@ func samle(mm []Minutt, lengde int64) []Minutt {
 			return
 		}
 		var a, b, x, vv, rr, hh, pp []float64
-		var j, l float64
-		var o, n int
+		var j, l, rl float64
+		var o, n, hakk, sene, rn int
 		for _, m := range cur {
+			hakk += m.K
+			sene += m.S
+			if m.RN {
+				rn++
+				rl += float64(m.RL)
+			}
 			if m.A > 0 {
 				a = append(a, float64(m.A))
 			}
@@ -406,9 +415,9 @@ func samle(mm []Minutt, lengde int64) []Minutt {
 		}
 		k := float64(len(cur))
 		ny := Minutt{T: cur[0].T - cur[0].T%lengde, A: float32(median(a)), B: float32(median(b)), X: float32(persentil(x, 95)),
-			J: float32(j / k), L: float32(l / k), O: o, N: n, V: float32(median(vv))}
-		if len(rr) > 0 {
-			ny.R, ny.RN = float32(median(rr)), true
+			J: float32(j / k), L: float32(l / k), O: o, N: n, V: float32(median(vv)), K: hakk, S: sene}
+		if rn > 0 { // ruteren ble målt: ta med tapet også, så et kvarter der den ikke svarte, ikke ser friskt ut
+			ny.R, ny.RL, ny.RN = float32(median(rr)), float32(rl/float64(rn)), true
 		}
 		if len(hh) > 0 {
 			ny.H, ny.PP, ny.DN = float32(median(hh)), float32(median(pp)), true
@@ -533,6 +542,7 @@ func (a *App) bruk(b []byte) (bool, string) {
 	a.mu.Unlock()
 	a.lagre()
 	if skruddPaa {
+		a.startKoNaa() // det som ble målt mens delingen var av, sendes ikke
 		a.bestillSending()
 	}
 	return true, ""
@@ -618,9 +628,18 @@ func (a *App) apiInnstillinger(w http.ResponseWriter, r *http.Request, b []byte)
 func (a *App) apiSlett(w http.ResponseWriter, r *http.Request, b []byte) {
 	ctx, stopp := context.WithTimeout(r.Context(), 15*time.Second)
 	defer stopp()
-	if err := a.slettHosOss(ctx); err != nil {
-		svarJSON(w, map[string]any{"ok": false, "why": err.Error() + ". Ingenting er slettet. Prøv igjen når nettet virker."})
-		return
+	// Er deling av og ingenting noen gang sendt herfra, finnes det ikke noe hos oss å slette. Da kontaktes ikke serveren.
+	a.mu.Lock()
+	aldriSendt := a.cfg.IkkeDel && !a.cfg.HarSendt
+	a.mu.Unlock()
+	if _, err := os.Stat(filepath.Join(a.dir, "sendt.json")); err == nil {
+		aldriSendt = false
+	}
+	if !aldriSendt {
+		if err := a.slettHosOss(ctx); err != nil {
+			svarJSON(w, map[string]any{"ok": false, "why": err.Error() + ". Ingenting er slettet. Prøv igjen når nettet virker."})
+			return
+		}
 	}
 	a.lager.slettAlt()
 	settAutostart(false)

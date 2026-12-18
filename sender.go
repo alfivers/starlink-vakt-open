@@ -8,6 +8,7 @@ import (
 	"encoding/binary"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"log"
 	"math"
@@ -210,6 +211,7 @@ func (a *App) sendLokke(ctx context.Context) {
 	sekund := time.Duration(2+binary.BigEndian.Uint32(h[:4])%56) * time.Second
 	vent := forsteSending
 	var sistSendt time.Time
+	avvist := 0 // avvisninger på rad fra serveren
 	for {
 		select {
 		case <-ctx.Done():
@@ -230,6 +232,9 @@ func (a *App) sendLokke(ctx context.Context) {
 		}
 		if !a.deler() {
 			vent = time.Minute // brukeren har valgt «bare lokalt»: ingenting sendes
+			a.mu.Lock()
+			a.status.SendFeil = "" // en gammel sendefeil gjelder ikke når ingenting skal sendes
+			a.mu.Unlock()
 			continue
 		}
 		err := a.send(ctx)
@@ -250,13 +255,67 @@ func (a *App) sendLokke(ctx context.Context) {
 		if vent < 30*time.Second {
 			vent += time.Minute
 		}
-		if err != nil && errors.Is(err, errIngenKontakt) {
+		var av avvistFeil
+		switch {
+		case err == nil:
+			avvist = 0
+		case errors.Is(err, errForMange):
+			vent += 9 * time.Minute // serveren ber oss vente: ikke spør igjen før om ti minutter
+		case errors.As(err, &av):
+			avvist++
+			vent += ventEtterAvvisning(avvist) // serveren sa nei: det hjelper ikke å spørre hvert minutt
+		case errors.Is(err, errIngenKontakt):
 			vent += time.Minute // nettet er nede: prøv litt sjeldnere, målingene ligger trygt i kø
 		}
 	}
 }
 
 var errIngenKontakt = errors.New("fikk ikke kontakt med starlink.iversenonline.no (målingene ligger i kø og sendes senere)")
+
+// errForMange: serveren har fått for mange sendinger fra adressen eller enheten den siste timen.
+var errForMange = fmt.Errorf("%w", errIngenKontakt)
+
+// avvistFeil er et svar der serveren sier nei til sendingen. Da prøves det sjeldnere, se ventEtterAvvisning.
+type avvistFeil struct{ tekst string }
+
+func (e avvistFeil) Error() string { return e.tekst }
+
+// ventEtterAvvisning gir ekstra ventetid etter n avvisninger på rad: 5, 10, 20 og 40 minutter, deretter en time.
+// En sending brukeren selv utløser (for eksempel ved å lagre innstillinger), går likevel med en gang.
+func ventEtterAvvisning(n int) time.Duration {
+	if n < 1 {
+		return 0
+	}
+	if n > 5 {
+		n = 5
+	}
+	d := 5 * time.Minute << (n - 1)
+	if d > time.Hour {
+		d = time.Hour
+	}
+	return d
+}
+
+// startKoNaa brukes når deling slås på: bare målinger fra nå av sendes. Det som ble målt mens delingen var av,
+// blir liggende på maskinen og sendes aldri.
+func (a *App) startKoNaa() {
+	na := time.Now()
+	b, _ := json.Marshal(sendtStatus{Time: na.Truncate(time.Hour).Unix(), Fart: na.Unix()})
+	os.WriteFile(filepath.Join(a.dir, "sendt.json"), b, 0o600)
+}
+
+// gyldigVaer slipper bare gjennom vær for hele timer i tidsrommet, med rimelige tall og et kjent symbolformat.
+// Svaret fra serveren skal aldri kunne fylle disken eller legge fremmed tekst inn i oversikten.
+func gyldigVaer(v Vaer, fra, til int64) bool {
+	if v.T < fra || v.T > til || v.T%3600 != 0 {
+		return false
+	}
+	if v.Sym != nil && !reSym.MatchString(*v.Sym) {
+		return false
+	}
+	innen := func(p *float64, lo, hi float64) bool { return p == nil || (*p >= lo && *p <= hi) }
+	return innen(v.Temp, -90, 60) && innen(v.Nedbor, 0, 500) && innen(v.Vind, 0, 150) && innen(v.Sky, 0, 100) && innen(v.Kp, 0, 9)
+}
 
 func (a *App) lesSendt() sendtStatus {
 	var s sendtStatus
@@ -343,6 +402,13 @@ func (a *App) send(ctx context.Context) error {
 		return errIngenKontakt
 	}
 	huskSending(r)
+	a.mu.Lock()
+	forsteGang := !a.cfg.HarSendt
+	a.cfg.HarSendt = true
+	a.mu.Unlock()
+	if forsteGang {
+		a.lagre()
+	}
 	defer res.Body.Close()
 	var svar struct {
 		OK       bool            `json:"ok"`
@@ -379,13 +445,15 @@ func (a *App) send(ctx context.Context) error {
 	if !svar.OK {
 		switch svar.Why {
 		case "ikke-starlink":
-			return errors.New("ikke Starlink-nett: målingene sendes ikke (de lagres fortsatt her)")
-		case "sjekk-utilgjengelig", "for-mange", "opptatt", "feil":
+			return avvistFeil{"ikke Starlink-nett: målingene sendes ikke (de lagres fortsatt her)"}
+		case "for-mange":
+			return errForMange
+		case "sjekk-utilgjengelig", "opptatt", "feil":
 			return errIngenKontakt
 		case "":
-			return errors.New("serveren svarte ikke riktig (" + res.Status + ")")
+			return avvistFeil{"serveren svarte ikke riktig (" + res.Status + ")"}
 		default:
-			return errors.New("serveren avviste sendingen: " + svar.Why)
+			return avvistFeil{"serveren avviste sendingen: " + svar.Why}
 		}
 	}
 	if svar.Time > s.Time && svar.Time <= naa {
@@ -396,11 +464,22 @@ func (a *App) send(ctx context.Context) error {
 	}
 	b, _ := json.Marshal(s)
 	os.WriteFile(filepath.Join(a.dir, "sendt.json"), b, 0o600)
-	if len(svar.Varsel) > 0 && len(svar.Varsel) <= 24 {
-		settVarsel(svar.Varsel)
+	// Været brukes bare til visning. Likevel sjekkes hver rad: riktig tidsrom, rimelige tall og høyst 60 rader.
+	na := time.Now().Unix()
+	var varsel []Vaer
+	for _, v := range svar.Varsel {
+		if len(varsel) < 24 && gyldigVaer(v, na-3600, na+36*3600) {
+			varsel = append(varsel, v)
+		}
 	}
-	for _, v := range svar.Vaer {
-		if v.T > 0 && v.T%3600 == 0 {
+	if len(varsel) > 0 {
+		settVarsel(varsel)
+	}
+	for i, v := range svar.Vaer {
+		if i >= 60 {
+			break
+		}
+		if gyldigVaer(v, na-72*3600, na+3600) {
 			a.lager.leggTilVaer(v)
 		}
 	}

@@ -289,44 +289,79 @@
 
   <div class="kort" id="innstillinger">
     <h2>Innstillinger</h2>
-    <div class="skjema">
-      <label>Postnummer <input id="i-postnr" inputmode="numeric" maxlength="4" autocomplete="postal-code"></label>
-      <label>Abonnement <select id="i-plan"><option value="">Vet ikke</option><option value="100">Bolig 100</option><option value="200">Bolig 200</option><option value="max">Bolig Max</option><option value="lite">Bolig Lite</option><option value="roam">Roaming</option></select></label>
-      <label>Antenne <select id="i-kit"><option value="">Vet ikke</option><option>Standard</option><option>Mini</option><option>Performance</option></select></label>
-      <label>Fartstest <select id="i-fart"><option value="0">Av</option><option value="24">Én gang i døgnet (natt)</option><option value="6">Hver 6. time</option><option value="3">Hver 3. time</option><option value="1">Hver time</option></select></label>
-    </div>
-    <div class="skjema">
-      <label>Ping hvert mål hvert <select id="i-ping"><option value="2">2. sekund</option><option value="5">5. sekund (standard)</option><option value="10">10. sekund</option><option value="30">30. sekund</option><option value="60">minutt</option></select></label>
-      <label>Ruterens adresse <input id="i-ruter" inputmode="decimal" maxlength="15" autocomplete="off" spellcheck="false" placeholder="Finnes automatisk"></label>
-    </div>
-    <p class="liten">Starlink-ruteren har vanligvis 192.168.1.1. Har du egen ruter, kan du skrive adressen dens her. La feltet stå tomt, så finner programmet den selv. Bare adresser på hjemmenettet godtas, og adressen sendes aldri videre.</p>
-    <label class="kryss"><input type="checkbox" id="i-lokal"> <span>Mål hjemmenettet: ping ruteren og les status fra Starlink-antennen (bare lesing).</span></label>
-    <div class="knapper"><button type="button" id="i-diagnose">Kopier diagnose</button><span class="liten" id="diag-ok">Lager en kort tekst du kan lime inn til Starlink-support. Ingenting sendes.</span></div>
-    <div class="knapper"><button type="button" id="i-sendt">Se hva som ble sendt sist</button><span class="liten">Viser siste sending til starlink.iversenonline.no, akkurat slik den gikk ut.</span></div>
-    <pre class="sendt" id="sendt-tekst" hidden tabindex="0"></pre>
-    <div class="knapper"><button type="button" id="i-pause">Sett målingene på pause</button><span class="liten">Pausen oppheves når programmet starter på nytt.</span></div>
-    <div class="knapper"><button type="button" id="i-kart">Velg sted på kart</button><button type="button" id="i-kart-fjern" hidden>Fjern stedet</button><span class="liten stedtekst" id="i-sted">Ikke valgt</span></div>
-    <div class="kart pinkart" id="i-kartboks" hidden></div>
-    <p class="liten">Stedet gir riktigere vær og satellittkart. Bare en rute på ca. 3 x 5 km lagres og sendes.</p>
-    <p class="liten" id="i-data"></p>
-    <p class="liten">Enhets-ID: <code id="i-id">–</code>. Oppgi den hvis du vil be oss slette dataene dine på e-post (post@iversenonline.no) og ikke har programmet lenger.</p>
-    <label class="kryss"><input type="checkbox" id="i-auto"> Oppdater automatisk (anbefalt). Programmet installerer bare versjoner signert av starlink.iversenonline.no, og bytter bare sin egen programfil. Uten kryss får du beskjed og velger selv.</label>
-    <label class="kryss"><input type="checkbox" id="i-deler"> Send anonyme sammendrag til starlink.iversenonline.no (anbefalt). Uten kryss brukes programmet bare lokalt og ingenting sendes.</label>
-    <label class="kryss"><input type="checkbox" id="i-lan"> Vis oversikten for andre på hjemmenettet (bare lesing). Krever omstart.</label>
-    <label class="kryss"><input type="checkbox" id="i-autostart"> Start Starlink-vakt automatisk når maskinen starter.</label>
-    <p class="feil" id="i-feil" role="alert"></p>
-    <div class="knapper">
-      <button class="pri" id="b-lagre">Lagre</button>
-      <button id="b-oppdater">Se etter oppdatering</button>
-      <a class="knapp" href="/api/eksport.csv" download>Last ned målingene (CSV)</a>
-      <button id="b-bilde">Lagre bilde av grafen</button>
-    </div>
-    <p class="liten" id="v-oppd"></p>
-    <details class="farlig"><summary>Slett dataene mine og avslutt</summary>
-      <p>Sletter alt vi har lagret fra denne enheten på starlink.iversenonline.no, og alle målingene her. Programmet avslutter etterpå, og du kan slette programfila.</p>
-      <button class="fare" id="b-slett">Slett alt og avslutt</button>
+    <p class="liten">Trykk på en linje for å åpne den. Endringene gjelder når du trykker Lagre.</p>
+
+    <details class="gruppe" id="ig-linje">
+      <summary><span class="g-navn">Linja di</span><span class="g-naa" id="is-linje"></span></summary>
+      <div class="g-inn">
+        <div class="skjema">
+          <label>Postnummer <input id="i-postnr" inputmode="numeric" maxlength="4" autocomplete="postal-code"></label>
+          <label>Abonnement <select id="i-plan"><option value="">Vet ikke</option><option value="100">Bolig 100</option><option value="200">Bolig 200</option><option value="max">Bolig Max</option><option value="lite">Bolig Lite</option><option value="roam">Roaming</option></select></label>
+          <label>Antenne <select id="i-kit"><option value="">Vet ikke</option><option>Standard</option><option>Mini</option><option>Performance</option></select></label>
+        </div>
+        <div class="knapper"><button type="button" id="i-kart">Velg sted på kart</button><button type="button" id="i-kart-fjern" hidden>Fjern stedet</button><span class="liten stedtekst" id="i-sted">Ikke valgt</span></div>
+        <div class="kart pinkart" id="i-kartboks" hidden></div>
+        <p class="liten">Stedet gir riktigere vær og satellittkart. Bare en rute på ca. 3 x 5 km lagres og sendes.</p>
+      </div>
     </details>
-    <div class="knapper"><button id="b-avslutt">Avslutt programmet</button></div>
+
+    <details class="gruppe" id="ig-maaling">
+      <summary><span class="g-navn">Måling</span><span class="g-naa" id="is-maaling"></span></summary>
+      <div class="g-inn">
+        <div class="skjema">
+          <label>Ping hvert mål hvert <select id="i-ping"><option value="2">2. sekund</option><option value="5">5. sekund (standard)</option><option value="10">10. sekund</option><option value="30">30. sekund</option><option value="60">minutt</option></select></label>
+          <label>Fartstest <select id="i-fart"><option value="0">Av</option><option value="24">Én gang i døgnet (natt)</option><option value="6">Hver 6. time</option><option value="3">Hver 3. time</option><option value="1">Hver time</option></select></label>
+        </div>
+        <p class="liten" id="i-data"></p>
+        <label class="kryss"><input type="checkbox" id="i-lokal"> <span>Mål hjemmenettet: ping ruteren og les status fra Starlink-antennen (bare lesing).</span></label>
+        <div class="skjema">
+          <label>Ruterens adresse <input id="i-ruter" inputmode="decimal" maxlength="15" autocomplete="off" spellcheck="false" placeholder="Finnes automatisk"></label>
+        </div>
+        <p class="liten">Starlink-ruteren har vanligvis 192.168.1.1. Har du egen ruter, kan du skrive adressen dens her. La feltet stå tomt, så finner programmet den selv. Bare adresser på hjemmenettet godtas, og adressen sendes aldri videre.</p>
+        <div class="knapper"><button type="button" id="i-pause">Sett målingene på pause</button><span class="liten">Pausen oppheves når programmet starter på nytt.</span></div>
+      </div>
+    </details>
+
+    <details class="gruppe" id="ig-deling">
+      <summary><span class="g-navn">Deling og personvern</span><span class="g-naa" id="is-deling"></span></summary>
+      <div class="g-inn">
+        <label class="kryss"><input type="checkbox" id="i-deler"> <span>Send anonyme sammendrag til starlink.iversenonline.no (anbefalt). Uten kryss brukes programmet bare lokalt og ingenting sendes. Slår du på deling senere, sendes bare målinger fra da av.</span></label>
+        <div class="knapper"><button type="button" id="i-sendt">Se hva som ble sendt sist</button><span class="liten">Viser siste sending, akkurat slik den gikk ut.</span></div>
+        <pre class="sendt" id="sendt-tekst" hidden tabindex="0"></pre>
+        <p class="liten">Enhets-ID: <code id="i-id">–</code>. Oppgi den hvis du vil be oss slette dataene dine på e-post (post@iversenonline.no) og ikke har programmet lenger.</p>
+        <details class="farlig"><summary>Slett dataene mine og avslutt</summary>
+          <p>Sletter alt vi har lagret fra denne enheten på starlink.iversenonline.no, og alle målingene her. Programmet avslutter etterpå, og du kan slette programfila.</p>
+          <button class="fare" id="b-slett">Slett alt og avslutt</button>
+        </details>
+      </div>
+    </details>
+
+    <details class="gruppe" id="ig-program">
+      <summary><span class="g-navn">Program og oppdatering</span><span class="g-naa" id="is-program"></span></summary>
+      <div class="g-inn">
+        <label class="kryss"><input type="checkbox" id="i-auto"> <span>Oppdater automatisk (anbefalt). Programmet installerer bare versjoner signert av starlink.iversenonline.no, og bytter bare sin egen programfil. Uten kryss får du beskjed og velger selv.</span></label>
+        <label class="kryss"><input type="checkbox" id="i-autostart"> <span>Start Starlink-vakt automatisk når maskinen starter.</span></label>
+        <label class="kryss"><input type="checkbox" id="i-lan"> <span>Vis oversikten for andre på hjemmenettet (bare lesing). Krever omstart.</span></label>
+        <div class="knapper"><button type="button" id="b-oppdater">Se etter oppdatering</button><button type="button" id="b-avslutt">Avslutt programmet</button></div>
+        <p class="liten" id="v-oppd"></p>
+      </div>
+    </details>
+
+    <details class="gruppe" id="ig-verktoy">
+      <summary><span class="g-navn">Verktøy og eksport</span><span class="g-naa">Diagnose, målinger som fil, bilde av grafen</span></summary>
+      <div class="g-inn">
+        <div class="knapper"><button type="button" id="i-diagnose">Kopier diagnose</button><span class="liten" id="diag-ok">Lager en kort tekst du kan lime inn til Starlink-support. Ingenting sendes.</span></div>
+        <div class="knapper">
+          <a class="knapp" href="/api/eksport.csv" download>Last ned målingene (CSV)</a>
+          <button type="button" id="b-bilde">Lagre bilde av grafen</button>
+        </div>
+      </div>
+    </details>
+
+    <div class="lagrelinje">
+      <button class="pri" id="b-lagre">Lagre</button>
+      <p class="feil" id="i-feil" role="alert"></p>
+    </div>
     <p class="liten" id="v-info"></p>
   </div>
 </section>

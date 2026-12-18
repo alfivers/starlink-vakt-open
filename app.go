@@ -31,6 +31,7 @@ type Config struct {
 	Kit          string  `json:"kit,omitempty"`       // Standard, Mini, Performance
 	FartHver     int     `json:"fart_hver"`           // timer mellom fartstester: 0 = av, 1, 3, 6 eller 24 (om natten)
 	AutoOppdater bool    `json:"auto_oppdater"`       // installer signerte versjoner automatisk. Brukeren velger ved oppstart, standard på
+	HarSendt     bool    `json:"har_sendt,omitempty"` // noe er sendt til starlink.iversenonline.no fra denne installasjonen
 	LAN          bool    `json:"lan,omitempty"`       // vis oversikten for andre på hjemmenettet (bare lesing)
 	PingHver     int     `json:"ping_hver,omitempty"` // sekunder mellom pingene: 2, 5 (standard), 10, 30 eller 60
 	Ping5        bool    `json:"ping5,omitempty"`     // flyttet fra gammel standard (10 s) til ny (5 s), gjøres bare én gang
@@ -44,6 +45,7 @@ type Config struct {
 
 var (
 	rePostnr = regexp.MustCompile(`^[0-9]{4}$`)
+	reSym    = regexp.MustCompile(`^[a-z_]{1,40}$`) // værsymbolene fra Meteorologisk institutt
 	planer   = map[string]bool{"100": true, "200": true, "max": true, "roam": true, "lite": true, "": true}
 	kits     = map[string]bool{"Standard": true, "Mini": true, "Performance": true, "": true}
 	fartValg = map[int]bool{0: true, 1: true, 3: true, 6: true, 24: true}

@@ -325,7 +325,7 @@
   // ---------- Sted på kart ----------
   var NETTSTED = 'https://starlink.iversenonline.no', valgtSted = null, stedEndret = false;
   function stedTekst(p) { return p ? 'Valgt rute: ' + komma(p[0], 2) + '° N, ' + komma(p[1], 2) + '° Ø' : 'Ikke valgt'; }
-  function visSted() { settTekst('g-sted', stedTekst(valgtSted)); settTekst('i-sted', stedTekst(valgtSted)); $('i-kart-fjern').hidden = !valgtSted; }
+  function visSted() { settTekst('g-sted', stedTekst(valgtSted)); settTekst('i-sted', stedTekst(valgtSted)); $('i-kart-fjern').hidden = !valgtSted; visInnstSammendrag(); }
   function aapneKart(boksId) {
     var k = $(boksId); if (!k.hidden) { k.hidden = true; k.textContent = ''; return; }
     var f = document.createElement('iframe');
@@ -470,7 +470,7 @@
       settTekst('v-fart7-u', s.fart7 ? 'median av ' + s.fart7.n + ' tester' : '');
       visFeilsted(s); visPingDeler(s);
       if (s.pause) { pille.textContent = 'Satt på pause'; pille.className = 'pille warn'; }
-      else if (st.send_feil) { pille.textContent = 'Sending feilet'; pille.className = 'pille warn'; }
+      else if (st.send_feil && s.deler !== false) { pille.textContent = 'Sending feilet'; pille.className = 'pille warn'; }
       else if (n.Brudd) { pille.textContent = 'Brudd nå'; pille.className = 'pille bad'; }
       else if (s.deler === false) { pille.textContent = 'Bare lokalt: ingenting sendes'; pille.className = 'pille lokal'; }
       else { pille.textContent = st.sist_sendt ? 'Delt kl. ' + tid(st.sist_sendt) : 'Måler'; pille.className = 'pille ok'; }
@@ -485,8 +485,11 @@
       settTekst('v-info', 'Versjon ' + s.versjon + ' (' + s.os + '). Ping med ' + (st.ping_metode === 'icmp' ? 'den innebygde ping-funksjonen i operativsystemet (ICMP)' : 'TCP-tilkobling (vanlig ping er ikke tillatt på maskinen)') + '.' + (st.send_feil ? ' Siste sending: ' + st.send_feil + '.' : ''));
       settTekst('v-pop', st.pop ? (st.pop.navn || st.pop.kode) : '–');
       settTekst('v-pop-u', st.pop ? 'Punktet linja går ut på nettet fra' + (st.pop.navn ? ' (' + st.pop.kode + ')' : '') : 'Kommer etter første sending');
-      settTekst('v-ko', s.ko_timer > 0 ? s.ko_timer + (s.ko_timer === 1 ? ' time' : ' timer') : 'Ingen');
-      settTekst('v-ko-u', s.ko_timer > 0 ? 'Lagret her, sendes når nettet virker' : 'Alt er sendt');
+      if (s.deler === false) { settTekst('v-ko', 'Av'); settTekst('v-ko-u', 'Deling er slått av. Ingenting sendes'); }
+      else {
+        settTekst('v-ko', s.ko_timer > 0 ? s.ko_timer + (s.ko_timer === 1 ? ' time' : ' timer') : 'Ingen');
+        settTekst('v-ko-u', s.ko_timer > 0 ? 'Lagret her, sendes når nettet virker' : 'Alt er sendt');
+      }
       settTekst('i-id', s.id || '–');
       visKart(s.punkt);
       var fd = s.siste_fart;
@@ -495,12 +498,14 @@
       if (forsteGang) {
         forsteGang = false;
         $('i-postnr').value = s.postnr || ''; $('i-plan').value = s.plan || ''; $('i-kit').value = s.kit || '';
-        $('i-fart').value = String(s.fart_hver); $('i-auto').checked = s.auto_oppdater; $('i-deler').checked = s.deler !== false; $('i-pause').textContent = s.pause ? 'Fortsett målingene' : 'Sett målingene på pause'; $('i-lan').checked = s.lan; $('i-autostart').checked = s.autostart;
+        $('i-fart').value = String(s.fart_hver); $('i-auto').checked = s.auto_oppdater; $('i-deler').checked = s.deler !== false; $('i-lan').checked = s.lan; $('i-autostart').checked = s.autostart;
         $('i-ping').value = String(s.ping_hver || 5); $('i-ruter').value = s.ruter || ''; $('i-lokal').checked = s.lokal_paa != null ? !!s.lokal_paa : !!(s.lokal && s.lokal.paa);
         valgtSted = s.sted && s.sted.length === 2 ? s.sted : null; stedEndret = false; visSted();
         datamengde();
         if (!s.kan_endre) document.getElementById('innstillinger').hidden = true;
       }
+      $('i-pause').textContent = s.pause ? 'Fortsett målingene' : 'Sett målingene på pause';
+      visInnstSammendrag();
     }).catch(function (e) {
       var p = $('statuspille'); p.textContent = 'Programmet kjører ikke'; p.className = 'pille bad';
       if (window.console) console.error(e);
@@ -606,21 +611,22 @@
   function bruddForklaring(b) {
     var ut = ['Startet ' + datoTid(b.s) + ' og varte ' + varighet(b.d) + '.'];
     ut.push('Årsak: ' + aarsakTekst(b) + (b.kd && kodeNavn[b.kd] ? ' (antennen meldte: ' + kodeNavn[b.kd] + ')' : '') + '. ' + (bruddRaad[b.k] || 'Programmet fant ikke ut hvor feilen lå. Sto maskinen i dvale, eller var nettverkskabelen ute?'));
-    var m = naermest(serie && serie.punkter, b.s - 30, 180);
+    // Setningen om ruteren følger årsaken programmet lagret da bruddet skjedde, så de to aldri sier hver sin ting.
+    var m = steglengde() === 60 ? naermest(serie && serie.punkter, b.s - 30, 180) : null;
+    if (b.k && b.k !== 'lokal') ut.push('Ruteren svarte under bruddet' + (m && m.rn && m.r > 0 ? ' (' + ms(m.r) + ')' : '') + ', så hjemmenettet var i orden.');
     if (m) {
-      if (m.rn) ut.push(m.rl >= 50 ? 'Ruteren svarte ikke da. Det peker mot hjemmenettet.' : 'Ruteren svarte som normalt (' + ms(m.r) + '), så hjemmenettet var i orden.');
       if (m.h > 0) ut.push('Antennen meldte at sikten var hindret ' + komma(m.h, 1) + ' % av tiden rundt bruddet.');
       if (m.pd > 0) ut.push('Antennen mistet selv ' + komma(m.pd, 1) + ' % av pingene til Starlink-nettet.');
     }
     var v = vaerLinje(vaerVed(b.s)); if (v) ut.push(v + '.');
     return ut;
   }
-  // Det siste døgnet som en stripe. Hvert felt er et kvarter (en time når grafen viser 30 dager).
+  // Det siste døgnet som en stripe. Hvert felt er et kvarter.
   function visTidslinje() {
     var boks = $('tidslinje'); if (!boks || !serie) return;
-    var lengde = Math.max(900, steglengde()), antall = Math.round(86400 / lengde), naa = Math.floor(Date.now() / 1000 / lengde) * lengde + lengde, t0 = naa - antall * lengde;
+    var lengde = 900, antall = 96, naa = Math.floor(Date.now() / 1000 / lengde) * lengde + lengde, t0 = naa - antall * lengde;
     var felt = []; for (var i = 0; i < antall; i++) felt.push({ t: t0 + i * lengde, n: 0, o: 0, l: 0, k: 0, a: [] });
-    (serie.punkter || []).forEach(function (m) {
+    (serie.dogn || []).forEach(function (m) { // eget døgn i kvarter fra programmet, uavhengig av perioden grafene viser
       var i = Math.floor((m.t - t0) / lengde); if (i < 0 || i >= antall) return;
       var f = felt[i]; f.n++; f.l += m.l || 0; f.k += m.k || 0; if (m.a > 0) f.a.push(m.a);
     });
@@ -708,6 +714,19 @@
     });
     boks.hidden = false;
   }
+  // ---------- Innstillinger: hver gruppe viser kort hva som er valgt, også når den er lukket ----------
+  function valgTekst(id) { var e = $(id), o = e.options[e.selectedIndex]; return o ? o.textContent.replace(' (standard)', '') : ''; }
+  function visInnstSammendrag() {
+    if (!$('is-linje')) return;
+    var pn = $('i-postnr').value.trim();
+    settTekst('is-linje', [pn ? 'Postnummer ' + pn : 'Postnummer ikke oppgitt', $('i-plan').value ? valgTekst('i-plan') : '', $('i-kit').value ? valgTekst('i-kit') : '', valgtSted ? 'sted valgt' : ''].filter(Boolean).join(' · '));
+    settTekst('is-maaling', ['Ping hvert ' + valgTekst('i-ping'), 'fartstest: ' + valgTekst('i-fart').toLowerCase(), $('i-lokal').checked ? 'hjemmenettet måles' : 'hjemmenettet måles ikke', status && status.pause ? 'på pause nå' : ''].filter(Boolean).join(' · '));
+    settTekst('is-deling', $('i-deler').checked ? 'Anonyme sammendrag sendes' : 'Bare lokalt: ingenting sendes');
+    settTekst('is-program', [$('i-auto').checked ? 'Oppdateres automatisk' : 'Du godkjenner oppdateringer selv', $('i-autostart').checked ? 'starter med maskinen' : 'starter ikke med maskinen', $('i-lan').checked ? 'vises på hjemmenettet' : ''].filter(Boolean).join(' · '));
+  }
+  $('innstillinger').addEventListener('change', visInnstSammendrag);
+  $('innstillinger').addEventListener('input', visInnstSammendrag);
+
   // ---------- Se hva som ble sendt sist ----------
   $('i-sendt').addEventListener('click', function () {
     var pre = $('sendt-tekst'); if (!pre.hidden) { pre.hidden = true; return; }
@@ -915,7 +934,12 @@
     var data = { deler: $('i-deler').checked, postnr: $('i-postnr').value.trim(), plan: $('i-plan').value, kit: $('i-kit').value, fart_hver: parseInt($('i-fart').value, 10), auto_oppdater: $('i-auto').checked, lan: $('i-lan').checked, ping_hver: parseInt($('i-ping').value, 10), ruter: $('i-ruter').value.trim(), lokal: $('i-lokal').checked };
     if (stedEndret) data.sted = valgtSted || [];
     post('/api/innstillinger', data).then(function (r) {
-      if (!r.ok) { $('i-feil').textContent = r.why; return; }
+      if (!r.ok) {
+        $('i-feil').textContent = r.why;
+        var g = /postnummer|sted/i.test(r.why || '') ? 'ig-linje' : /ruter/i.test(r.why || '') ? 'ig-maaling' : ''; // åpne gruppen feilen gjelder
+        if (g) $(g).open = true;
+        return;
+      }
       $('i-feil').textContent = r.omstart ? 'Lagret. Start programmet på nytt for å endre visningen på hjemmenettet.' : 'Lagret.';
     }).catch(function (e) { $('i-feil').textContent = e.message; });
   });
