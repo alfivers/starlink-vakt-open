@@ -3,6 +3,7 @@
 #   pwsh cmd/mkres.ps1 -Versjon 0.3.4 -Nr 10
 param([Parameter(Mandatory)][string]$Versjon, [Parameter(Mandatory)][int]$Nr, [string]$Ut = '.')
 $ErrorActionPreference = 'Stop'
+$Ut = (Resolve-Path $Ut).Path
 if ($Versjon -notmatch '^(\d+)\.(\d+)\.(\d+)') { throw 'Versjon må begynne som 0.3.4' }
 $maj = [int]$Matches[1]; $min = [int]$Matches[2]; $pat = [int]$Matches[3]
 
@@ -69,4 +70,5 @@ function Skriv([string]$fil, [uint16]$maskin, [uint16]$relType) {
 }
 Skriv 'versjon_windows_amd64.syso' 0x8664 3
 Skriv 'versjon_windows_arm64.syso' 0xAA64 2
+Get-ChildItem (Join-Path $Ut '*.syso') | ForEach-Object { Write-Host ("  " + $_.FullName + " " + $_.Length + " byte") }
 Write-Host "Versjonsinformasjon laget: $Versjon ($vv)"

@@ -27,6 +27,11 @@ jobs:
       - name: Versjonsinformasjon i fila
         shell: pwsh
         run: |
+          $b = [System.IO.File]::ReadAllBytes((Resolve-Path ut/starlink-vakt-windows-amd64.exe).Path)
+          $nal = [System.Text.Encoding]::Unicode.GetBytes('VS_VERSION_INFO')
+          $funnet = $false
+          for ($i = 0; $i -le $b.Length - $nal.Length; $i++) { if ($b[$i] -eq $nal[0] -and $b[$i+1] -eq $nal[1] -and $b[$i+2] -eq $nal[2]) { $ok = $true; for ($k = 3; $k -lt $nal.Length; $k++) { if ($b[$i+$k] -ne $nal[$k]) { $ok = $false; break } }; if ($ok) { $funnet = $true; Write-Host "VS_VERSION_INFO ligger i fila, byte $i"; break } } }
+          if (-not $funnet) { Write-Host 'VS_VERSION_INFO finnes IKKE i fila: .syso ble ikke tatt med' }
           $v = (Get-Item ut/starlink-vakt-windows-amd64.exe).VersionInfo
           $v | Format-List ProductName, ProductVersion, FileVersion, CompanyName, FileDescription, OriginalFilename, LegalCopyright
           if ($v.ProductName -ne 'Starlink-vakt' -or $v.ProductVersion -ne '0.0.0-ci' -or $v.FileVersion -ne '0.0.0.9999') { throw 'Versjonsinformasjonen i fila er feil' }
