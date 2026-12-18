@@ -320,10 +320,26 @@ func (a *App) send(ctx context.Context) error {
 	if nu.M > 60 {
 		nu.M = 60
 	}
-	for _, t := range timer(a.lager.minutter(naa)) {
-		if t.T == naa { // timen vi er inne i
-			nu.A, nu.L, nu.O, nu.R = t.A, t.L, t.O, t.R
+	// Timen vi er inne i, regnet rett fra minuttene, så tallene finnes fra første minutt (ikke først etter ti).
+	var pa, pr []float64
+	var tap float64
+	var nm int
+	for _, m := range a.lager.minutter(naa) {
+		if m.N == 0 {
+			continue
 		}
+		nm++
+		tap += float64(m.L)
+		nu.O += m.O
+		if m.A > 0 {
+			pa = append(pa, float64(m.A))
+		}
+		if m.RN && m.R > 0 {
+			pr = append(pr, float64(m.R))
+		}
+	}
+	if nm > 0 {
+		nu.A, nu.L, nu.R = float32(median(pa)), float32(tap/float64(nm)), float32(median(pr))
 	}
 	r.Naa = nu
 	body, _ := json.Marshal(r)

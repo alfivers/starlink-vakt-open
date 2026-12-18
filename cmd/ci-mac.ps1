@@ -61,7 +61,7 @@ if ($status) {
     Start-Sleep 10
     try { $s2 = Invoke-RestMethod 'http://127.0.0.1:8790/api/status' -TimeoutSec 8 }
     catch {
-      "      status svarte ikke i runde $i: $($_.Exception.Message)"
+      "      status svarte ikke i runde ${i}: $($_.Exception.Message)"
       & ps -o pid,pcpu,rss,etime,command -ax | Select-String 'starlink-vakt' | ForEach-Object { "      $_" }
       foreach ($sti in '/api/serie?t=1', '/api/diagnose', '/app.js') { try { $null = Invoke-WebRequest "http://127.0.0.1:8790$sti" -TimeoutSec 5; "      $sti svarer" } catch { "      $sti svarer ikke" } }
       if (Test-Path (Join-Path $data 'vakt.log')) { Get-Content (Join-Path $data 'vakt.log') -Tail 25 }
