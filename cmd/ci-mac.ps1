@@ -57,7 +57,18 @@ if ($status) {
 
   "Venter på målinger, fartstest og sending ..."
   $s2 = $null
-  foreach ($i in 1..11) { Start-Sleep 10; $s2 = Invoke-RestMethod 'http://127.0.0.1:8790/api/status' -TimeoutSec 5 }
+  foreach ($i in 1..11) {
+    Start-Sleep 10
+    try { $s2 = Invoke-RestMethod 'http://127.0.0.1:8790/api/status' -TimeoutSec 8 }
+    catch {
+      "      status svarte ikke i runde $i: $($_.Exception.Message)"
+      & ps -o pid,pcpu,rss,etime,command -ax | Select-String 'starlink-vakt' | ForEach-Object { "      $_" }
+      foreach ($sti in '/api/serie?t=1', '/api/diagnose', '/app.js') { try { $null = Invoke-WebRequest "http://127.0.0.1:8790$sti" -TimeoutSec 5; "      $sti svarer" } catch { "      $sti svarer ikke" } }
+      if (Test-Path (Join-Path $data 'vakt.log')) { Get-Content (Join-Path $data 'vakt.log') -Tail 25 }
+    }
+  }
+  Sjekk 'oversikten svarer etter start' ($null -ne $s2)
+  if ($null -eq $s2) { $s2 = [pscustomobject]@{ token = ''; id = ''; godtatt = $false; send_feil = 'ingen status'; status = @{}; naa = @{} } }
   $s2.token = '(skjult)'; $s2.id = '(skjult)'
   $s2 | ConvertTo-Json -Depth 6 | Out-String
   Sjekk 'godtatt' ($s2.godtatt)
