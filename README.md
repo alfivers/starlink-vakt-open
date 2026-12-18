@@ -29,6 +29,8 @@ Ingen eksterne Go-biblioteker, bare standardbiblioteket. Programmet leser bare f
 | `web.go`, `web/` | oversikten (lokal webserver og side) |
 | `installer_windows.go`, `kurv_windows.go`, `mac_darwin.go`, `autostart_*.go` | installasjon, ikon ved klokka og oppstart per system |
 | `pubkey.go` | offentlig signeringsnøkkel (ikke hemmelig) |
+| `diagnose.go`, `varsel_mac.go` | tekst brukeren kan kopiere til support, og varsler på Mac |
+| `cmd/mkres.ps1` | versjonsinformasjon (produktnavn og versjon) som bygges inn i Windows-fila |
 | `cmd/*.ps1`, `.github/workflows` | automatiske tester på ekte Windows- og Mac-maskiner hos GitHub |
 
 ## Bygge selv
@@ -41,6 +43,18 @@ go build -trimpath -ldflags "-s -w -X main.versjon=0.0.0-lokal -X main.versjonNr
 ```
 
 Selvbygde programmer kan ikke oppdatere seg fra oss, fordi de ikke er signert med vår nøkkel, og det er meningen.
+
+## Kontroller at utgivelsen stemmer med koden
+Windows-fila bygges automatisk av denne kildekoden hos GitHub (arbeidsflyten «Utgivelse»), uten noe fra noens egen PC. Hver kjøring skriver ut kontrollsummen (SHA-256) til fila.
+
+Vil du kontrollere selv, lager du først versjonsinformasjonen og bygger med samme versjon og nummer som utgivelsen:
+
+```
+pwsh cmd/mkres.ps1 -Versjon 0.3.4 -Nr 10
+go build -trimpath -buildvcs=false -ldflags "-s -w -H=windowsgui -X main.versjon=0.3.4 -X main.versjonNr=10" -o starlink-vakt-windows-amd64.exe .
+```
+
+Kontrollsummen skal være den samme som utgivelsen oppgir, med samme Go-versjon som i `go.mod`.
 
 ## Sikkerhet
 Fant du et sikkerhetsproblem? Se [SECURITY.md](SECURITY.md).

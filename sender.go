@@ -87,6 +87,9 @@ type rapport struct {
 // A, L, O og R er timen så langt: median ping, pakketap, sekunder med brudd og ruterens svartid.
 type naaTall struct {
 	P float32 `json:"p"`
+	P2 float32 `json:"p2,omitempty"` // siste minutt: median ping mot 8.8.8.8
+	PV float32 `json:"pv,omitempty"` // siste minutt: median mot vg.no
+	J float32 `json:"j,omitempty"`   // siste minutt: jitter
 	M int     `json:"m"`
 	A float32 `json:"a"`
 	L float32 `json:"l"`
@@ -311,7 +314,7 @@ func (a *App) send(ctx context.Context) error {
 	for _, m := range a.lager.minutter(time.Now().Unix() - 3600) {
 		if m.N > 0 {
 			nu.M++
-			nu.P = m.A
+			nu.P, nu.P2, nu.PV, nu.J = m.A, m.B, m.V, m.J
 		}
 	}
 	if nu.M > 60 {

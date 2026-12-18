@@ -117,6 +117,10 @@
 </section>
 
 <section id="oversikt" hidden>
+  <div class="kort" id="hjemkort" hidden>
+    <h2 id="hjem-tittel"></h2>
+    <p id="hjem-tekst"></p>
+  </div>
   <div class="kort nyversjon" id="nyversjon" hidden>
     <h2 id="nv-tittel">Ny versjon</h2>
     <p id="nv-nytt"></p>
@@ -278,6 +282,8 @@
     </div>
     <p class="liten">Starlink-ruteren har vanligvis 192.168.1.1. Har du egen ruter, kan du skrive adressen dens her. La feltet stå tomt, så finner programmet den selv. Bare adresser på hjemmenettet godtas, og adressen sendes aldri videre.</p>
     <label class="kryss"><input type="checkbox" id="i-lokal"> <span>Mål hjemmenettet: ping ruteren og les status fra Starlink-antennen (bare lesing).</span></label>
+    <div class="knapper"><button type="button" id="i-diagnose">Kopier diagnose</button><span class="liten" id="diag-ok">Lager en kort tekst du kan lime inn til Starlink-support. Ingenting sendes.</span></div>
+    <div class="knapper"><button type="button" id="i-pause">Sett målingene på pause</button><span class="liten">Pausen oppheves når programmet starter på nytt.</span></div>
     <div class="knapper"><button type="button" id="i-kart">Velg sted på kart</button><button type="button" id="i-kart-fjern" hidden>Fjern stedet</button><span class="liten stedtekst" id="i-sted">Ikke valgt</span></div>
     <div class="kart pinkart" id="i-kartboks" hidden></div>
     <p class="liten">Stedet gir riktigere vær og satellittkart. Bare en rute på ca. 3 x 5 km lagres og sendes.</p>

@@ -430,6 +430,9 @@ func (l *Lokal) ruterLokke(ctx context.Context, p pinger, valgt func() (string, 
 			l.settRuter(nil, "")
 			continue
 		}
+		if maalPause.Load() {
+			continue
+		}
 		if ip == nil && time.Since(sistFunnet) > time.Minute || adr != forrigeValg || time.Since(sistFunnet) > 10*time.Minute {
 			var kilde string
 			ip, kilde = finnRuter(adr, p)
@@ -482,6 +485,10 @@ func (l *Lokal) dishLokke(ctx context.Context, valgt func() (string, bool), temp
 			l.dish, l.dishFeil, l.dp = nil, "", nil
 			l.mu.Unlock()
 			vent = 10 * time.Second
+			continue
+		}
+		if maalPause.Load() {
+			vent = 5 * time.Second
 			continue
 		}
 		s, err := hentDish(ctx, web)

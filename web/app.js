@@ -461,7 +461,9 @@
       settTekst('v-fart-u', f ? 'Mbit/s ned/opp, ' + tid(f.t, true) : 'Ingen ennå');
       settTekst('v-fart7', s.fart7 ? Math.round(s.fart7.ned) + ' / ' + Math.round(s.fart7.opp) : '–');
       settTekst('v-fart7-u', s.fart7 ? 'median av ' + s.fart7.n + ' tester' : '');
-      if (st.send_feil) { pille.textContent = 'Sending feilet'; pille.className = 'pille warn'; }
+      var hk = $('hjemkort'); if (hk) { hk.hidden = !s.hjem; if (s.hjem) { settTekst('hjem-tittel', s.hjem.tittel); settTekst('hjem-tekst', s.hjem.tekst); } }
+      if (s.pause) { pille.textContent = 'Satt på pause'; pille.className = 'pille warn'; }
+      else if (st.send_feil) { pille.textContent = 'Sending feilet'; pille.className = 'pille warn'; }
       else if (n.Brudd) { pille.textContent = 'Brudd nå'; pille.className = 'pille bad'; }
       else { pille.textContent = st.sist_sendt ? 'Delt kl. ' + tid(st.sist_sendt) : 'Måler'; pille.className = 'pille ok'; }
       $('b-fart').disabled = !!st.fart_kjorer || !s.kan_endre;
@@ -485,7 +487,7 @@
       if (forsteGang) {
         forsteGang = false;
         $('i-postnr').value = s.postnr || ''; $('i-plan').value = s.plan || ''; $('i-kit').value = s.kit || '';
-        $('i-fart').value = String(s.fart_hver); $('i-auto').checked = s.auto_oppdater; $('i-deler').checked = s.deler !== false; $('i-lan').checked = s.lan; $('i-autostart').checked = s.autostart;
+        $('i-fart').value = String(s.fart_hver); $('i-auto').checked = s.auto_oppdater; $('i-deler').checked = s.deler !== false; $('i-pause').textContent = s.pause ? 'Fortsett målingene' : 'Sett målingene på pause'; $('i-lan').checked = s.lan; $('i-autostart').checked = s.autostart;
         $('i-ping').value = String(s.ping_hver || 10); $('i-ruter').value = s.ruter || ''; $('i-lokal').checked = s.lokal_paa != null ? !!s.lokal_paa : !!(s.lokal && s.lokal.paa);
         valgtSted = s.sted && s.sted.length === 2 ? s.sted : null; stedEndret = false; visSted();
         datamengde();
@@ -664,6 +666,16 @@
       .then(function (r) { if (!r.ok) { if (/ruter/i.test(r.why || '')) vvVis(5); $('g-feil').textContent = r.why; return; } forsteGang = true; oppdaterStatus().then(hentSerie); })
       .catch(function (e) { $('g-feil').textContent = e.message; });
   });
+  $('i-diagnose').addEventListener('click', function () {
+    fetch('/api/diagnose').then(function (r) { return r.json(); }).then(function (d) {
+      var t = d.tekst || '';
+      function ferdig(ok) { settTekst('diag-ok', ok ? 'Kopiert. Lim inn der du trenger den.' : 'Kunne ikke kopiere. Marker teksten og kopier selv.'); }
+      if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(t).then(function () { ferdig(true); }, function () { ferdig(false); }); return; }
+      var ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select();
+      var ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; } document.body.removeChild(ta); ferdig(ok);
+    }).catch(function () { settTekst('diag-ok', 'Fikk ikke laget diagnosen.'); });
+  });
+  $('i-pause').addEventListener('click', function () { post('/api/pause', { pause: !(status && status.pause) }).then(oppdaterStatus); });
   $('g-lokal').addEventListener('change', function () { $('g-ruter').disabled = !$('g-lokal').checked; });
   $('g-nei').addEventListener('click', function () {
     post('/api/avslutt').then(function () { document.body.textContent = 'Starlink-vakt er avsluttet. Ingenting er målt eller sendt. Du kan slette programfila.'; });

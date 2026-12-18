@@ -366,7 +366,7 @@ func plattformFlagg(valg string) (int, bool) {
 
 // ---- Uten ikon ved klokka ----
 
-func kjorKurv(ctx context.Context, a *App, adr string) { <-ctx.Done() }
+func kjorKurv(ctx context.Context, a *App, adr string) { macVarsler(ctx, a) }
 func ventPaaKurv()                                     {}
 
 // visFeil viser en vanlig systemdialog. Teksten sendes som argument, aldri som en del av skriptet.

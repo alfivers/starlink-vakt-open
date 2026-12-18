@@ -60,6 +60,16 @@ func (a *App) startWeb(ctx context.Context) error {
 	mux.HandleFunc("/api/eksport.csv", a.apiEksport)
 	mux.HandleFunc("/api/godta", a.endring(a.apiGodta))
 	mux.HandleFunc("/api/innstillinger", a.endring(a.apiInnstillinger))
+	mux.HandleFunc("/api/diagnose", a.apiDiagnose)
+	mux.HandleFunc("/api/pause", a.endring(func(w http.ResponseWriter, r *http.Request, b []byte) {
+		var in struct {
+			Pause bool `json:"pause"`
+		}
+		json.Unmarshal(b, &in)
+		maalPause.Store(in.Pause)
+		log.Println("Målingene satt på pause:", in.Pause)
+		svarJSON(w, map[string]any{"ok": true, "pause": in.Pause})
+	}))
 	mux.HandleFunc("/api/fart-naa", a.endring(func(w http.ResponseWriter, r *http.Request, _ []byte) {
 		select {
 		case a.fartNa <- struct{}{}:
@@ -276,12 +286,15 @@ func (a *App) apiStatus(w http.ResponseWriter, r *http.Request) {
 	}
 	ut := map[string]any{
 		"versjon": versjon, "os": osNavn(), "godtatt": cfg.Godtatt != "" && cfg.VilkarNr >= vilkarNr,
-		"postnr": cfg.Postnr, "nett": cfg.Nett, "plan": cfg.Plan, "kit": cfg.Kit, "fart_hver": cfg.FartHver, "auto_oppdater": cfg.AutoOppdater, "deler": !cfg.IkkeDel,
+		"postnr": cfg.Postnr, "nett": cfg.Nett, "plan": cfg.Plan, "kit": cfg.Kit, "fart_hver": cfg.FartHver, "auto_oppdater": cfg.AutoOppdater, "deler": !cfg.IkkeDel, "pause": maalPause.Load(),
 		"lan": cfg.LAN, "status": st, "naa": naa, "lokal_paa": !cfg.LokalAv,
 		"oppetid":    map[string]any{"d1": oppetid(86400), "d7": oppetid(7 * 86400), "d30": oppetid(30 * 86400)},
 		"siste_fart": a.lager.sisteFart(), "fart7": snitt7, "egen7": egen7, "sammen": sam, "kan_endre": fraMaskinen(r),
 		"autostart": harAutostart(), "id": cfg.ID, "punkt": pkt, "ko_timer": a.iKo(t),
 		"ruter": cfg.Ruter, "lokal": a.lokal.status(), "sted": sted, "ping_hver": cfg.PingHver,
+	}
+	if tt, tx := a.hjemmeVurdering(t); tt != "" {
+		ut["hjem"] = map[string]string{"tittel": tt, "tekst": tx}
 	}
 	ut["tidligere"] = cfg.Godtatt != "" // har godtatt en eldre versjon av vilkårene
 	if fraMaskinen(r) && (cfg.Godtatt == "" || cfg.VilkarNr < vilkarNr) {

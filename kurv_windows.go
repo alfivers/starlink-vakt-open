@@ -92,6 +92,7 @@ const (
 const (
 	menyAapne = 1 + iota
 	menyFart
+	menyPause
 	menyVarsel
 	menyAutostart
 	menyAvslutt
@@ -449,6 +450,7 @@ func (k *kurv) meny() {
 	}
 	legg(menyAapne, "Åpne Starlink-vakt", 0)
 	legg(menyFart, "Kjør fartstest nå", graa)
+	legg(menyPause, "Sett målingene på pause", hake(maalPause.Load()))
 	kAppendMenu.Call(h, mfSkille, 0, 0)
 	legg(menyVarsel, "Varsle når linja faller ut", hake(varsel))
 	legg(menyAutostart, "Start automatisk med Windows", hake(harAutostart()))
@@ -469,6 +471,8 @@ func (k *kurv) meny() {
 		default:
 		}
 		aapneNettleser(k.adr)
+	case menyPause:
+		maalPause.Store(!maalPause.Load())
 	case menyVarsel:
 		k.a.mu.Lock()
 		k.a.cfg.VarselAv = varsel

@@ -129,6 +129,10 @@ type pingSvar struct {
 	tid  time.Time
 }
 
+// maalPause er sann når brukeren har satt målingene på pause (systemfeltet eller innstillingene). Ingenting pinges,
+// leses eller fartstestes da. Pausen oppheves når programmet startes på nytt, så den aldri blir glemt for alltid.
+var maalPause atomic.Bool
+
 func (m *Maaler) kjor(ctx context.Context) {
 	svar := make(chan pingSvar, 8)
 	// Pingene sendes aldri i samme øyeblikk, så de ikke påvirker hverandre: 1.1.1.1 og 8.8.8.8 annenhver gang
@@ -152,6 +156,10 @@ func (m *Maaler) kjor(ctx context.Context) {
 		case <-tick:
 			tick = neste()
 			t := time.Now()
+			if maalPause.Load() {
+				sistSek = t.Unix()
+				continue
+			}
 			// Brukeren velger hvor ofte hvert mål pinges (2, 5, 10, 30 eller 60 sekunder). 1.1.1.1 pinges på
 			// starten av hver periode og 8.8.8.8 midt i den, så de aldri går samtidig. Uteblir et svar, pinges det
 			// hvert sekund (annenhver gang mot hvert mål) til linja svarer igjen, så et brudd som er oppdaget, måles
