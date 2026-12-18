@@ -32,6 +32,8 @@ Personvern og hva som sendes er beskrevet på <https://starlink.iversenonline.no
 | `maaler.go`, `ping_*.go` | ping, minuttsammendrag, brudd |
 | `vei*.go` | ledd for ledd: ruter, antenne, Wi-Fi |
 | `lokal.go`, `antenne.go` | ruteren og Starlink-antennen (bare lesing) |
+| `dns.go` | hvem som svarer på navneoppslag, og om skadevarefilteret (1.1.1.2) er på. Testoppslag én gang i timen (`o-o.myaddr.l.google.com`, `malware.testcategory.com` og tre vanlige navn), vises bare lokalt |
+| `varsler.go` | varsler ved klokka: regler, grenser og logg. Regnes ut lokalt |
 | `fart.go` | fartstest |
 | `lager.go` | lokal lagring (JSON-linjer per dag, 400 dager) |
 | `sender.go` | timesammendrag, øyeblikksbilder og sendeløkka |

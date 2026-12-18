@@ -96,6 +96,8 @@ const (
 	menyVarsel
 	menyAutostart
 	menyAvslutt
+	menyStille1
+	menyStilleDag
 )
 
 type kPunkt struct{ X, Y int32 }
@@ -170,6 +172,7 @@ type kurv struct {
 	oppetidT   time.Time
 	sistAapnet time.Time
 	varsletNr  int
+	sisteKort  string // kortet i oversikten som siste varsel gjelder
 	feilLogget bool
 }
 
@@ -319,24 +322,6 @@ func (k *kurv) varsle(tittel, tekst string, advarsel bool) {
 	kShellNotifyIcon.Call(nimEndre, uintptr(unsafe.Pointer(d)))
 }
 
-var aarsakTekst = map[string]string{
-	"hindring": "noe sto i veien mellom antennen og satellittene",
-	"nett":     "feil i Starlink-nettet",
-	"antenne":  "antennen selv",
-	"lokal":    "hjemmenettet (ruter, kabel eller Wi-Fi)",
-	"ute":      "utenfor huset",
-}
-
-func varighetTekst(sek int) string {
-	if sek < 60 {
-		return fmt.Sprintf("%d sekunder", sek)
-	}
-	if sek < 3600 {
-		return fmt.Sprintf("%d min %d sek", sek/60, sek%60)
-	}
-	return fmt.Sprintf("%d t %d min", sek/3600, sek%3600/60)
-}
-
 // oppdater kjøres hvert 2. sekund på ikonets egen tråd: riktig farge, hurtigvisning og varsel ved brudd.
 func (k *kurv) oppdater() {
 	if !k.lagtTil {
@@ -350,8 +335,14 @@ func (k *kurv) oppdater() {
 	a.mu.Lock()
 	nyNr, nyVer := a.status.NyNr, a.status.NyVersjon
 	a.mu.Unlock()
+	// Varsler fra varselLokke (brudd, pakketap, ping, antennen): ett om gangen. Klikk åpner riktig kort.
+	if v, ok := varslene.neste(); ok {
+		k.sisteKort = v.Kort
+		k.varsle(v.Tittel, v.Tekst, v.Alvor)
+	}
 	if nyNr != 0 && nyNr != k.varsletNr {
 		k.varsletNr = nyNr
+		k.sisteKort = "innstillinger"
 		k.varsle("Ny versjon tilgjengelig", "Starlink-vakt "+nyVer+" er klar. Klikk her for å oppdatere nå.", false)
 	}
 	farge, linjer := 0, []string{"Starlink-vakt"}
@@ -387,35 +378,13 @@ func (k *kurv) oppdater() {
 		if k.oppetid != "" {
 			linjer = append(linjer, k.oppetid)
 		}
-		// Varsel når linja faller ut og når den er tilbake. Første runde etter start varsles det ikke.
-		if !gammel {
-			a.mu.Lock()
-			varsel := !a.cfg.VarselAv
-			a.mu.Unlock()
-			if !k.forste && varsel {
-				if n.Brudd && !k.varBrudd {
-					tekst := "Ingen svar fra nettet siden kl. " + time.Unix(n.BruddFra, 0).Format("15:04:05") + "."
-					if t := aarsakTekst[n.Aarsak]; t != "" {
-						tekst += " Ser ut til å være " + t + "."
-					}
-					k.varsle("Linja falt ut", tekst, true)
-				} else if !n.Brudd && k.varBrudd {
-					tekst := "Linja svarer igjen."
-					if bb := a.lager.alleBrudd(k.bruddFra - 5); len(bb) > 0 {
-						b := bb[len(bb)-1]
-						tekst = "Borte i " + varighetTekst(b.D) + "."
-						if t := aarsakTekst[b.K]; t != "" {
-							tekst += " Årsak: " + t + "."
-						}
-					}
-					k.varsle("Linja er tilbake", tekst, false)
-				}
-			}
-			if n.Brudd && !k.varBrudd {
-				k.bruddFra = n.BruddFra
-			}
-			k.varBrudd = n.Brudd
-			k.forste = false
+		// Det som er galt akkurat nå (pakketap, høy ping eller jitter) gir gult ikon og en egen linje.
+		if t := varslene.aktivNaa(); t != "" && farge == 1 {
+			farge = 2
+			linjer = append(linjer, t)
+		}
+		if til := varslene.stilleNaa(); til != 0 {
+			linjer = append(linjer, "Varsler dempet til kl. "+time.Unix(til, 0).Format("15:04"))
 		}
 	}
 	tips := strings.Join(linjer, "\n")
@@ -452,7 +421,10 @@ func (k *kurv) meny() {
 	legg(menyFart, "Kjør fartstest nå", graa)
 	legg(menyPause, "Sett målingene på pause", hake(maalPause.Load()))
 	kAppendMenu.Call(h, mfSkille, 0, 0)
-	legg(menyVarsel, "Varsle når linja faller ut", hake(varsel))
+	legg(menyVarsel, "Vis varsler", hake(varsel))
+	stille := varslene.stilleNaa() != 0
+	legg(menyStille1, "Ikke forstyrr i 1 time", hake(stille))
+	legg(menyStilleDag, "Ikke forstyrr resten av dagen", 0)
 	legg(menyAutostart, "Start automatisk med Windows", hake(harAutostart()))
 	kAppendMenu.Call(h, mfSkille, 0, 0)
 	legg(menyAvslutt, "Avslutt (stopper målingen)", 0)
@@ -478,6 +450,14 @@ func (k *kurv) meny() {
 		k.a.cfg.VarselAv = varsel
 		k.a.mu.Unlock()
 		k.a.lagre()
+	case menyStille1:
+		if varslene.stilleNaa() != 0 {
+			varslene.stille(0)
+		} else {
+			varslene.stille(60)
+		}
+	case menyStilleDag:
+		varslene.stille(-1)
 	case menyAutostart:
 		if err := settAutostart(!harAutostart()); err != nil {
 			log.Println("Autostart:", err)
@@ -502,7 +482,11 @@ func kurvMelding(vindu, melding, wparam, lparam uintptr) (svar uintptr) {
 			case wmLKnappOpp, ninBallong:
 				if time.Since(k.sistAapnet) > 1500*time.Millisecond { // et dobbeltklikk skal bare gi ett vindu
 					k.sistAapnet = time.Now()
-					aapneNettleser(k.adr)
+					adr := k.adr
+					if uint32(lparam)&0xffff == ninBallong && k.sisteKort != "" { // trykk på et varsel: gå rett til kortet det gjelder
+						adr += "#" + k.sisteKort
+					}
+					aapneNettleser(adr)
 				}
 			case wmRKnappOpp, wmMeny:
 				k.meny()

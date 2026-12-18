@@ -193,6 +193,29 @@
     </details>
   </div>
 
+  <div class="kort" id="dnskort" hidden>
+    <h2>Navnetjener (DNS)</h2>
+    <div class="lokal" id="dns"></div>
+    <p id="dns-raad"></p>
+    <p class="liten" id="dns-adr" hidden>Adressene du skriver inn: <code>1.1.1.2</code> og <code>1.0.0.2</code>. For IPv6: <code>2606:4700:4700::1112</code> og <code>2606:4700:4700::1002</code>.</p>
+    <div class="knapper" id="dns-knapper" hidden><a class="knapp" id="dns-lenke" target="_blank" rel="noopener" href="https://starlink.iversenonline.no/dns.html">Slik setter du det på ruteren</a></div>
+    <details class="hjelp"><summary>Hva betyr dette?</summary>
+      <p><b>Navnetjeneren</b> er telefonkatalogen til internett. Hver gang du åpner en side, spør maskinen den om hvor siden ligger. En treg navnetjener gjør at sider bruker lengre tid på å starte, selv om linja er rask.</p>
+      <p><b>Hvorfor Cloudflare 1.1.1.2?</b> Den er blant de raskeste, og den sperrer adresser som er kjent for å spre skadevare. Vanlige 1.1.1.1 er like rask, men sperrer ingenting. Tjenesten er gratis.</p>
+      <p><b>Sett den i ruteren</b>, så gjelder den alle enheter i huset. Programmet endrer ingenting selv, og ber aldri om passordet til ruteren.</p>
+      <p><b>Slik sjekker programmet:</b> det kan ikke se inn i ruteren. I stedet slår det opp et par testnavn én gang i timen og ser hvem som svarer. Resultatet blir på maskinen din.</p>
+      <p class="nerd-bare">Nerd: o-o.myaddr.l.google.com (TXT) gir adressen navnetjeneren spør fra, og malware.testcategory.com gir 0.0.0.0 når filteret til 1.1.1.2 er i bruk. Svartiden er medianen av tre oppslag, uten mellomlageret i systemet.</p>
+    </details>
+  </div>
+
+  <div class="kort" id="varselkort">
+    <h2>Varsler</h2>
+    <p class="tall" id="varsel-naa"></p>
+    <ul class="varselliste" id="varselliste"></ul>
+    <div class="knapper"><button type="button" id="b-stille1">Ikke forstyrr i 1 time</button><button type="button" id="b-stilledag">Ikke forstyrr resten av dagen</button><button type="button" id="b-stilleav" hidden>Slå på varslene igjen</button></div>
+    <p class="liten">Varslene spretter opp ved klokka når noe skjer: brudd, pakketap, høy ping eller jitter, og meldinger fra antennen. Høyst 10 i timen. Du velger hvilke du vil ha under Innstillinger. Alt lages på maskinen din.</p>
+  </div>
+
   <div class="kort" id="k-ping">
     <div class="korthode"><h2>Ping over tid</h2>
       <div class="valg" id="periode" role="group" aria-label="Periode"><button data-p="1t">1 t</button><button data-p="24t" class="paa">24 t</button><button data-p="7d">7 d</button><button data-p="30d">30 d</button></div></div>
@@ -355,6 +378,17 @@
         <label class="kryss"><input type="checkbox" id="i-lan"> <span>Vis oversikten for andre på hjemmenettet (bare lesing). Krever omstart.</span></label>
         <div class="knapper"><button type="button" id="b-oppdater">Se etter oppdatering</button><button type="button" id="b-avslutt">Avslutt programmet</button></div>
         <p class="liten" id="v-oppd"></p>
+      </div>
+    </details>
+
+    <details class="gruppe" id="ig-varsler">
+      <summary><span class="g-navn">Varsler</span><span class="g-naa" id="is-varsler"></span></summary>
+      <div class="g-inn">
+        <label class="kryss"><input type="checkbox" id="i-varsel"> <span>Vis varsler ved klokka (anbefalt). Høyst 10 i timen. Brudd varsles alltid når dette er på.</span></label>
+        <label class="kryss"><input type="checkbox" id="i-varsel-kval"> <span>Pakketap, høy ping og høy jitter. Måles mot det som er normalt på linja di, og gir høyst ett varsel hver halvtime.</span></label>
+        <label class="kryss"><input type="checkbox" id="i-varsel-ant"> <span>Meldinger fra antennen: ny programvare er klar, Starlink har begrenset farten, eller kabelen går sakte. Høyst én gang i døgnet hver.</span></label>
+        <label class="kryss"><input type="checkbox" id="i-varsel-morgen"> <span>Oppsummering om morgenen, bare hvis noe skjedde i natt.</span></label>
+        <p class="liten">Varslene lages på maskinen din og sendes ingen steder.</p>
       </div>
     </details>
 

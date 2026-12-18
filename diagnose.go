@@ -226,7 +226,7 @@ var varselNorsk = map[string]string{
 	"mast_not_near_vertical":        "Masten står skjevt. Rett den opp, så får antennen bedre sikt.",
 	"slow_ethernet_speeds":          "Kabelen mellom antennen og ruteren går saktere enn den skal. Sjekk pluggene, og bytt kabel hvis det varer.",
 	"slow_ethernet_speeds_100":      "Kabelen mellom antennen og ruteren går bare i 100 Mbit/s. Sjekk pluggene, og bytt kabel hvis det varer.",
-	"install_pending":               "Antennen venter på å installere ny programvare. Den starter på nytt av seg selv, ofte om natten.",
+	"install_pending":               "Ny programvare til antennen er klar. Den installeres om natta eller på tidspunktet du har valgt. Du kan også starte den selv i Starlink-appen.",
 	"is_heating":                    "Antennen varmer seg for å smelte snø og is. Det er normalt om vinteren.",
 	"power_supply_thermal_throttle": "Strømforsyningen er varm og holder igjen. Gi den luft rundt seg.",
 	"is_power_save_idle":            "Antennen er i strømsparing.",
@@ -267,7 +267,7 @@ func antenneRaad(d *DishStatus) []string {
 		ut = append(ut, "Farten opp er "+d.StrupOpp+". Det er Starlink som holder igjen, ikke en feil hos deg.")
 	}
 	if d.Oppd == "venter på omstart" {
-		ut = append(ut, "Antennen har ny programvare klar og starter snart på nytt. Det gir et kort brudd, ofte om natten.")
+		ut = append(ut, "Ny programvare til antennen er klar. Den installeres om natta eller på tidspunktet du har valgt. Du kan også starte den selv i Starlink-appen. Det gir et kort brudd.")
 	}
 	if d.Batteri != nil && !d.Batteri.Lader && d.Batteri.Pst <= 20 {
 		ut = append(ut, fmt.Sprintf("Batteriet i antennen er på %d %% og lades ikke.", d.Batteri.Pst))

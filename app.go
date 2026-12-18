@@ -20,27 +20,30 @@ import (
 // Innstillinger. Lagres i data/innstillinger.json. Nøkkelen er enhetens hemmelige nøkkel mot serveren
 // (tilfeldig, laget her). Serveren lagrer bare et avtrykk (hash) av den.
 type Config struct {
-	Godtatt      string  `json:"godtatt,omitempty"`  // tidspunkt brukeren godtok vilkårene
-	IkkeDel      bool    `json:"ikke_del,omitempty"` // brukeren har valgt «bare lokalt»: ingenting sendes til starlink.iversenonline.no
-	VilkarNr     int     `json:"vilkar_nr,omitempty"`
-	ID           string  `json:"id"`
-	Nokkel       string  `json:"nokkel"`
-	Postnr       string  `json:"postnr,omitempty"`
-	Nett         string  `json:"nett,omitempty"`      // sl (Starlink), fiber, mobil, kabel eller annet. Velges i veiviseren
-	Plan         string  `json:"plan,omitempty"`      // 100, 200, max, roam, lite
-	Kit          string  `json:"kit,omitempty"`       // Standard, Mini, Performance
-	FartHver     int     `json:"fart_hver"`           // timer mellom fartstester: 0 = av, 1, 3, 6 eller 24 (om natten)
-	AutoOppdater bool    `json:"auto_oppdater"`       // installer signerte versjoner automatisk. Brukeren velger ved oppstart, standard på
-	HarSendt     bool    `json:"har_sendt,omitempty"` // noe er sendt til starlink.iversenonline.no fra denne installasjonen
-	LAN          bool    `json:"lan,omitempty"`       // vis oversikten for andre på hjemmenettet (bare lesing)
-	PingHver     int     `json:"ping_hver,omitempty"` // sekunder mellom pingene: 2, 5 (standard), 10, 30 eller 60
-	Ping5        bool    `json:"ping5,omitempty"`     // flyttet fra gammel standard (10 s) til ny (5 s), gjøres bare én gang
-	Ruter        string  `json:"ruter,omitempty"`     // ruterens adresse hvis brukeren har skrevet den selv. Tom = finn selv
-	VarselAv     bool    `json:"varsel_av,omitempty"` // ikke vis Windows-varsel når linja faller ut og kommer tilbake
-	LokalAv      bool    `json:"lokal_av,omitempty"`  // ikke mål hjemmenettet (ruter og antenne)
-	Lat          float64 `json:"lat,omitempty"`       // sted brukeren har valgt på kartet, avrundet til en rute på noen km. 0 = ikke valgt
-	Lon          float64 `json:"lon,omitempty"`
-	Port         int     `json:"port,omitempty"`
+	Godtatt        string  `json:"godtatt,omitempty"`  // tidspunkt brukeren godtok vilkårene
+	IkkeDel        bool    `json:"ikke_del,omitempty"` // brukeren har valgt «bare lokalt»: ingenting sendes til starlink.iversenonline.no
+	VilkarNr       int     `json:"vilkar_nr,omitempty"`
+	ID             string  `json:"id"`
+	Nokkel         string  `json:"nokkel"`
+	Postnr         string  `json:"postnr,omitempty"`
+	Nett           string  `json:"nett,omitempty"`             // sl (Starlink), fiber, mobil, kabel eller annet. Velges i veiviseren
+	Plan           string  `json:"plan,omitempty"`             // 100, 200, max, roam, lite
+	Kit            string  `json:"kit,omitempty"`              // Standard, Mini, Performance
+	FartHver       int     `json:"fart_hver"`                  // timer mellom fartstester: 0 = av, 1, 3, 6 eller 24 (om natten)
+	AutoOppdater   bool    `json:"auto_oppdater"`              // installer signerte versjoner automatisk. Brukeren velger ved oppstart, standard på
+	HarSendt       bool    `json:"har_sendt,omitempty"`        // noe er sendt til starlink.iversenonline.no fra denne installasjonen
+	LAN            bool    `json:"lan,omitempty"`              // vis oversikten for andre på hjemmenettet (bare lesing)
+	PingHver       int     `json:"ping_hver,omitempty"`        // sekunder mellom pingene: 2, 5 (standard), 10, 30 eller 60
+	Ping5          bool    `json:"ping5,omitempty"`            // flyttet fra gammel standard (10 s) til ny (5 s), gjøres bare én gang
+	Ruter          string  `json:"ruter,omitempty"`            // ruterens adresse hvis brukeren har skrevet den selv. Tom = finn selv
+	VarselAv       bool    `json:"varsel_av,omitempty"`        // ikke vis varsler ved klokka i det hele tatt
+	VarselKvalAv   bool    `json:"varsel_kval_av,omitempty"`   // ikke varsle om pakketap, høy ping og høy jitter
+	VarselAntAv    bool    `json:"varsel_ant_av,omitempty"`    // ikke varsle om det antennen melder
+	VarselMorgenAv bool    `json:"varsel_morgen_av,omitempty"` // ingen oppsummering om morgenen
+	LokalAv        bool    `json:"lokal_av,omitempty"`         // ikke mål hjemmenettet (ruter og antenne)
+	Lat            float64 `json:"lat,omitempty"`              // sted brukeren har valgt på kartet, avrundet til en rute på noen km. 0 = ikke valgt
+	Lon            float64 `json:"lon,omitempty"`
+	Port           int     `json:"port,omitempty"`
 }
 
 var (
@@ -209,6 +212,8 @@ func (a *App) kjor(ctx context.Context) {
 	}()
 	go func() { defer wg.Done(); a.maal.kjor(ctx) }()
 	go ekstraLokke(ctx, a.godtatt)
+	go dnsLokke(ctx, a.godtatt)
+	go a.varselLokke(ctx)
 	go func() { defer wg.Done(); a.fartLokke(ctx) }()
 	go func() { defer wg.Done(); a.sendLokke(ctx) }()
 	go func() { defer wg.Done(); a.oppdaterLokke(ctx) }()

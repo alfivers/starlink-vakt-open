@@ -62,6 +62,17 @@ func (a *App) startWeb(ctx context.Context) error {
 	mux.HandleFunc("/api/innstillinger", a.endring(a.apiInnstillinger))
 	mux.HandleFunc("/api/diagnose", a.apiDiagnose)
 	mux.HandleFunc("/api/sendt", a.apiSendt)
+	mux.HandleFunc("/api/stille", a.endring(func(w http.ResponseWriter, r *http.Request, b []byte) { // «ikke forstyrr»: 0 = av, -1 = ut dagen
+		var in struct {
+			Min int `json:"min"`
+		}
+		if json.Unmarshal(b, &in) != nil || in.Min < -1 || in.Min > 24*60 {
+			svarJSON(w, map[string]any{"ok": false})
+			return
+		}
+		varslene.stille(in.Min)
+		svarJSON(w, map[string]any{"ok": true, "stille_til": varslene.stilleNaa()})
+	}))
 	mux.HandleFunc("/api/himmel", func(w http.ResponseWriter, r *http.Request) { // hindringskartet fra antennen, bare til oversikten
 		if h := a.lokal.himmelKart(); h != nil {
 			svarJSON(w, map[string]any{"r": h.R, "c": h.C, "d": intListe(h.D)})
@@ -302,6 +313,8 @@ func (a *App) apiStatus(w http.ResponseWriter, r *http.Request) {
 		"siste_fart": a.lager.sisteFart(), "fart7": snitt7, "egen7": egen7, "sammen": sam, "kan_endre": fraMaskinen(r),
 		"autostart": harAutostart(), "id": cfg.ID, "punkt": pkt, "ko_timer": a.iKo(t),
 		"ruter": cfg.Ruter, "lokal": a.lokalMedSml(), "sted": sted, "ping_hver": cfg.PingHver,
+		"dns": dnsSist.status(), "varsler": varslene.status(),
+		"varsel": map[string]bool{"paa": !cfg.VarselAv, "kval": !cfg.VarselKvalAv, "ant": !cfg.VarselAntAv, "morgen": !cfg.VarselMorgenAv},
 	}
 	ut["dom"] = a.dom(t)
 	ut["uker"] = a.ukene(t)
@@ -460,10 +473,14 @@ type innst struct {
 	AutoOppdater *bool      `json:"auto_oppdater"`
 	LAN          *bool      `json:"lan"`
 	PingHver     *int       `json:"ping_hver"`
-	Ruter        *string    `json:"ruter"` // tom = finn selv
-	Lokal        *bool      `json:"lokal"` // mål hjemmenettet (ruter og antenne)
-	Sted         *[]float64 `json:"sted"`  // [lat, lon] fra kartet, eller tom liste for å fjerne
-	Deler        *bool      `json:"deler"` // send anonyme sammendrag til starlink.iversenonline.no (av = bare lokalt)
+	Ruter        *string    `json:"ruter"`         // tom = finn selv
+	Lokal        *bool      `json:"lokal"`         // mål hjemmenettet (ruter og antenne)
+	Varsel       *bool      `json:"varsel"`        // vis varsler ved klokka
+	VarselKval   *bool      `json:"varsel_kval"`   // pakketap, høy ping og høy jitter
+	VarselAnt    *bool      `json:"varsel_ant"`    // det antennen melder
+	VarselMorgen *bool      `json:"varsel_morgen"` // oppsummering om morgenen
+	Sted         *[]float64 `json:"sted"`          // [lat, lon] fra kartet, eller tom liste for å fjerne
+	Deler        *bool      `json:"deler"`         // send anonyme sammendrag til starlink.iversenonline.no (av = bare lokalt)
 }
 
 func (a *App) bruk(b []byte) (bool, string) {
@@ -538,6 +555,18 @@ func (a *App) bruk(b []byte) (bool, string) {
 	}
 	if in.Lokal != nil {
 		a.cfg.LokalAv = !*in.Lokal
+	}
+	if in.Varsel != nil {
+		a.cfg.VarselAv = !*in.Varsel
+	}
+	if in.VarselKval != nil {
+		a.cfg.VarselKvalAv = !*in.VarselKval
+	}
+	if in.VarselAnt != nil {
+		a.cfg.VarselAntAv = !*in.VarselAnt
+	}
+	if in.VarselMorgen != nil {
+		a.cfg.VarselMorgenAv = !*in.VarselMorgen
 	}
 	if in.Sted != nil {
 		a.cfg.Lat, a.cfg.Lon = lat, lon
@@ -649,6 +678,7 @@ func (a *App) apiSlett(w http.ResponseWriter, r *http.Request, b []byte) {
 		}
 	}
 	a.lager.slettAlt()
+	varslene.toem()
 	settAutostart(false)
 	a.mu.Lock()
 	a.cfg = Config{ID: tilfeldigHex(16), Nokkel: tilfeldigHex(32), FartHver: 24, AutoOppdater: true}
