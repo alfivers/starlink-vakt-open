@@ -7,11 +7,11 @@ Nedlasting og veiledning: <https://starlink.iversenonline.no/vakt.html>
 Programmet finnes for Windows, macOS (Apple-brikke og Intel) og Linux/Raspberry Pi. Det er uavhengig av Starlink/SpaceX og har ingen tilknytning til dem.
 
 ## Hva det gjør (og bare det)
-1. Pinger `1.1.1.1`, `8.8.8.8`, `vg.no` og ruteren din, aldri samtidig, så ofte du velger (2, 5, 10, 30 eller 60 sekunder, standard 10). ICMP når systemet tillater det, ellers TCP.
+1. Pinger `1.1.1.1`, `8.8.8.8`, `vg.no` og ruteren din, aldri samtidig, så ofte du velger (2, 5, 10, 30 eller 60 sekunder, standard 10). ICMP når systemet tillater det, ellers TCP. Svarer ikke målene, spørres `9.9.9.9` før det regnes som brudd. To ganger i minuttet måles et navneoppslag, hvert femte minutt en kryptert tilkobling til `vg.no`, og én gang i timen om IPv6 virker (mot `2606:4700:4700::1111`). På Starlink pinges også første punkt i Starlinks nett (`100.64.0.1`).
 2. Leser status fra Starlink-antennen (`192.168.100.1`, bare lesing) hvis den finnes på nettet ditt.
 3. Tester farten mot Cloudflare (`speed.cloudflare.com`) så ofte du velger, høyst én gang i timen. Standard er én gang i døgnet.
-4. Sender anonyme sammendrag til `https://starlink.iversenonline.no`: tall per time (ping, tap, brudd, fart), nettype, abonnement, postnummer og en tilfeldig enhets-ID. Ikke navn, e-post, adresse, IP-adresse, ruteradresse, nettnavn eller Wi-Fi-signal. Det som sendes, er definert i `sender.go`. Du godtar dette i veiviseren, og kan slette alt fra programmet.
-5. Ser etter nye versjoner og installerer bare filer som er signert med nøkkelen i `pubkey.go` (Ed25519) og har riktig kontrollsum.
+4. Sender anonyme sammendrag til `https://starlink.iversenonline.no`: tall per time (ping, tap, brudd, fart), nettype, abonnement, postnummer og en tilfeldig enhets-ID. Ikke navn, e-post, adresse, IP-adresse, ruteradresse, nettnavn eller Wi-Fi-signal. Det som sendes, er definert i `sender.go`. Du velger dette i veiviseren, og kan slette alt fra programmet. Tar du bort krysset, brukes programmet bare lokalt og ingenting sendes.
+5. Ser etter nye versjoner hver time og installerer bare filer som er signert med nøkkelen i `pubkey.go` (Ed25519) og har riktig kontrollsum.
 6. Viser oversikten lokalt, på `127.0.0.1`.
 
 Ingen eksterne Go-biblioteker, bare standardbiblioteket. Programmet leser bare fra antennen og ruteren og sender aldri kommandoer. Det tar aldri imot kommandoer fra nettstedet. Det trenger ikke administrator.

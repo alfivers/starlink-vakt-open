@@ -168,7 +168,7 @@ func (m *monster) legg(t time.Time, ms float32) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if na := t.Unix(); na-m.fra > 3600 {
-		*m = monster{fra: na}
+		m.fra, m.sum, m.n, m.tapt = na, [15]float64{}, [15]int{}, [15]int{} // ny time (låsen røres ikke)
 	}
 	i := int(t.Unix() % 15)
 	if ms > 0 {
