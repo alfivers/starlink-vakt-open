@@ -86,15 +86,15 @@ type rapport struct {
 // naaTall er et øyeblikksbilde: pingen i siste målte minutt og hvor mange minutter som er målt siste time.
 // A, L, O og R er timen så langt: median ping, pakketap, sekunder med brudd og ruterens svartid.
 type naaTall struct {
-	P float32 `json:"p"`
+	P  float32 `json:"p"`
 	P2 float32 `json:"p2,omitempty"` // siste minutt: median ping mot 8.8.8.8
 	PV float32 `json:"pv,omitempty"` // siste minutt: median mot vg.no
-	J float32 `json:"j,omitempty"`   // siste minutt: jitter
-	M int     `json:"m"`
-	A float32 `json:"a"`
-	L float32 `json:"l"`
-	O int     `json:"o"`
-	R float32 `json:"r,omitempty"`
+	J  float32 `json:"j,omitempty"`  // siste minutt: jitter
+	M  int     `json:"m"`
+	A  float32 `json:"a"`
+	L  float32 `json:"l"`
+	O  int     `json:"o"`
+	R  float32 `json:"r,omitempty"`
 }
 
 // bestillSending ber sendeløkka sende med en gang (etter oppsett og etter en fartstest), uten å vente på neste runde.
@@ -205,12 +205,9 @@ func (a *App) sendLokke(ctx context.Context) {
 	a.mu.Lock()
 	h := sha256.Sum256([]byte("send|" + a.cfg.ID))
 	a.mu.Unlock()
-	// Sendes én gang i timen, på et fast minutt per enhet (mellom :05 og :54) så ikke alle sender samtidig.
-	// Rett etter start sendes det oftere, så en ny bruker raskt ser at delingen virker: første gang etter ett
-	// minutt, hvert minutt de første ti minuttene, hvert femte minutt til det har gått to timer, deretter hvert kvarter.
-	// Timesammendragene sendes bare én gang hver. Sendingene imellom er et lite øyeblikksbilde.
-	startet := time.Now()
-	forskyvning := time.Duration(5+binary.BigEndian.Uint32(h[:4])%50) * time.Minute
+	// Hvert minutt sendes et lite øyeblikksbilde (pingen nå og timen så langt). Timesammendragene sendes
+	// bare én gang hver, når timen er ferdig. Første sending kommer ett minutt etter start.
+	sekund := time.Duration(2+binary.BigEndian.Uint32(h[:4])%56) * time.Second
 	vent := forsteSending
 	var sistSendt time.Time
 	for {
@@ -247,19 +244,14 @@ func (a *App) sendLokke(ctx context.Context) {
 		if err != nil {
 			log.Println("Sending:", err)
 		}
-		vent = time.Until(time.Now().Truncate(sendHver).Add(forskyvning))
-		if vent < time.Minute {
-			vent += sendHver
+		// Fra 0.5.0: ett lite øyeblikksbilde hvert minutt, på et fast sekund per enhet så ikke alle sender samtidig.
+		// Timesammendraget følger med når timen er ferdig.
+		vent = time.Until(time.Now().Truncate(time.Minute).Add(time.Minute + sekund))
+		if vent < 30*time.Second {
+			vent += time.Minute
 		}
-		if siden := time.Since(startet); siden < 10*time.Minute {
-			vent = time.Minute
-		} else if siden < 2*time.Hour {
-			vent = min(vent, 5*time.Minute)
-		} else {
-			vent = min(vent, 15*time.Minute) // øyeblikksbildet holdes ferskt hos oss, timesammendraget følger når timen er ferdig
-		}
-		if err != nil && errors.Is(err, errIngenKontakt) && vent > 10*time.Minute {
-			vent = 10 * time.Minute // nettet er nede: prøv igjen snart, målingene ligger trygt i kø
+		if err != nil && errors.Is(err, errIngenKontakt) {
+			vent += time.Minute // nettet er nede: prøv litt sjeldnere, målingene ligger trygt i kø
 		}
 	}
 }
@@ -350,6 +342,7 @@ func (a *App) send(ctx context.Context) error {
 	if err != nil {
 		return errIngenKontakt
 	}
+	huskSending(r)
 	defer res.Body.Close()
 	var svar struct {
 		OK       bool            `json:"ok"`
@@ -361,6 +354,7 @@ func (a *App) send(ctx context.Context) error {
 		Pop      *Pop            `json:"pop"`
 		Sammen   json.RawMessage `json:"sammen"`
 		Vaer     []Vaer          `json:"vaer"`
+		Varsel   []Vaer          `json:"varsel"`
 		Punkt    *Punkt          `json:"punkt"`
 		Siste    int             `json:"siste"` // nyeste versjonsnummer hos oss: bare et hint om å se etter oppdatering nå
 	}
@@ -402,6 +396,9 @@ func (a *App) send(ctx context.Context) error {
 	}
 	b, _ := json.Marshal(s)
 	os.WriteFile(filepath.Join(a.dir, "sendt.json"), b, 0o600)
+	if len(svar.Varsel) > 0 && len(svar.Varsel) <= 24 {
+		settVarsel(svar.Varsel)
+	}
 	for _, v := range svar.Vaer {
 		if v.T > 0 && v.T%3600 == 0 {
 			a.lager.leggTilVaer(v)

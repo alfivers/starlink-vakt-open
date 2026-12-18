@@ -61,6 +61,7 @@ func (a *App) startWeb(ctx context.Context) error {
 	mux.HandleFunc("/api/godta", a.endring(a.apiGodta))
 	mux.HandleFunc("/api/innstillinger", a.endring(a.apiInnstillinger))
 	mux.HandleFunc("/api/diagnose", a.apiDiagnose)
+	mux.HandleFunc("/api/sendt", a.apiSendt)
 	mux.HandleFunc("/api/pause", a.endring(func(w http.ResponseWriter, r *http.Request, b []byte) {
 		var in struct {
 			Pause bool `json:"pause"`
@@ -294,6 +295,10 @@ func (a *App) apiStatus(w http.ResponseWriter, r *http.Request) {
 		"ruter": cfg.Ruter, "lokal": a.lokal.status(), "sted": sted, "ping_hver": cfg.PingHver,
 	}
 	ut["dom"] = a.dom(t)
+	ut["uker"] = a.ukene(t)
+	if fraMaskinen(r) {
+		ut["sha256"] = egenSum()
+	}
 	if tt, tx := a.hjemmeVurdering(t); tt != "" {
 		ut["hjem"] = map[string]string{"tittel": tt, "tekst": tx}
 	}
@@ -360,7 +365,7 @@ func (a *App) apiSerie(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	svarJSON(w, map[string]any{"p": p, "punkter": punkter, "brudd": a.lager.alleBrudd(t - sek), "alle_brudd": a.lager.alleBrudd(t - 30*86400),
-		"fart": a.lager.alleFart(t - 90*86400), "varme": vk, "fordeling": fordeling, "vaer": a.lager.alleVaer(t - 48*3600), "timer48": timer(a.lager.minutter(t - 48*3600))})
+		"fart": a.lager.alleFart(t - 90*86400), "varme": vk, "fordeling": fordeling, "vaer": a.lager.alleVaer(t - 48*3600), "varsel": hentVarsel(t), "timer48": timer(a.lager.minutter(t - 48*3600))})
 }
 
 // samle slår sammen minutter til lengre biter (15 min eller 1 time) for de lange periodene.

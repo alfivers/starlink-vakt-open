@@ -34,7 +34,7 @@
 <section id="laster" class="kort smal"><p id="laster-tekst">Starter Starlink-vakt … Skjer det ingenting etter noen sekunder, lukker du vinduet og starter programmet på nytt fra Start-menyen.</p></section>
 <section id="velkommen" class="kort smal veiviser" hidden>
   <div class="vv-topp">
-    <span class="vv-teller" id="vv-teller">Steg 1 av 6</span>
+    <span class="vv-teller" id="vv-teller">Steg 1 av 4</span>
     <div class="vv-linje" aria-hidden="true"><i id="vv-fyll"></i></div>
   </div>
   <p class="vilkar" id="g-nyevilkar" hidden><b>Vilkårene er oppdatert.</b> Programmet kan nå brukes på alle nett, og du velger selv hva slags nett du har. Pingen går som før, men ingenting sendes før du har gått gjennom stegene på nytt.</p>
@@ -62,6 +62,7 @@
   <div class="vv-steg" data-steg="3" hidden>
     <h1>Vil du dele målingene anonymt?</h1>
     <p>Det er hele poenget med programmet: målingene fra alle blir til felles statistikk. Én gang i timen sendes et sammendrag av timen. Imellom, hvert kvarter og oftere rett etter start, sendes de samme tallene for timen så langt, så du raskt ser at det virker.</p>
+    <details class="hjelp"><summary>Se nøyaktig hva som sendes og ikke sendes</summary>
     <ul>
       <li><b>Sendes:</b> postnummer, hva slags nett du har, abonnement og antenne (på Starlink, hvis du oppgir dem), ping (mot 1.1.1.1, 8.8.8.8 og vg.no), jitter, pakketap, brudd og fartstester per time, svartiden til ruteren din (bare tallet), det Starlink-antennen selv melder (hindring, antennens egen ping og årsaken til brudd), hvor ofte du pinger, stedet du eventuelt velger på kartet (en rute på ca. 3 x 5 km), programversjon, operativsystem, ping-metode, når du godtok dette, og en tilfeldig enhets-ID som programmet lager.</li>
       <li><b>Sendes ikke:</b> navn, e-post, adresse, filer eller annet fra maskinen din. Heller ikke adressen til ruteren, serienummeret til antennen eller nøyaktig posisjon. IP-adressen brukes bare i øyeblikket til å se om du er på Starlink og hvilket Starlink-punkt linja går gjennom, og lagres ikke i databasen (bare en grov kode på fire tegn som er lik for titusenvis av adresser, mot juks i statistikken).</li>
@@ -70,12 +71,10 @@
       <li><b>Lagres:</b> i inntil 400 dager. Dataene er knyttet til enhets-ID-en, ikke til navnet ditt, men regnes likevel som personopplysninger. Behandlingsansvarlig er starlink.iversenonline.no (Alf Håvard Iversen). Mer i <a href="https://starlink.iversenonline.no/personvern.html#vakt" target="_blank" rel="noopener">personvernerklæringen</a>.</li>
       <li>Du kan når som helst slette alt vi har lagret fra deg, med én knapp under Innstillinger.</li>
     </ul>
+    </details>
     <label class="kryss"><input type="checkbox" id="g-deling" checked> Ja, send anonyme sammendrag til starlink.iversenonline.no (anbefalt).</label>
     <p class="liten">Tar du bort krysset, virker alt som før, men bare lokalt på maskinen din. Ingenting sendes da, og du blir ikke med i den felles statistikken. Du kan ombestemme deg under Innstillinger.</p>
-  </div>
-
-  <div class="vv-steg" data-steg="4" hidden>
-    <h1>Om linja di</h1>
+    <h2>Om linja di</h2>
     <div class="skjema">
       <label>Postnummer der du bor <input id="g-postnr" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="postal-code" placeholder="f.eks. 3189"></label>
       <label class="bare-sl">Abonnement <select id="g-plan"><option value="-" selected disabled>Velg …</option><option value="100">Bolig 100</option><option value="200">Bolig 200</option><option value="max">Bolig Max</option><option value="lite">Bolig Lite</option><option value="roam">Roaming</option><option value="">Vet ikke</option></select></label>
@@ -86,11 +85,15 @@
     <div class="kart pinkart" id="g-kartboks" hidden></div>
   </div>
 
-  <div class="vv-steg" data-steg="5" hidden>
-    <h1>Slik måler programmet</h1>
+  <div class="vv-steg" data-steg="4" hidden>
+    <h1>Klart til start</h1>
+    <ul class="vv-oppsum" id="vv-oppsum"></ul>
+    <label class="kryss"><input type="checkbox" id="g-autostart" checked> Start Starlink-vakt automatisk når maskinen starter (anbefalt). Da måler programmet hele døgnet uten at du må gjøre noe.</label>
+    <label class="kryss"><input type="checkbox" id="g-auto" checked> Oppdater automatisk (anbefalt). Programmet bytter bare ut sin egen programfil og starter på nytt i løpet av noen sekunder. Bare versjoner signert av starlink.iversenonline.no blir installert.</label>
+    <details class="hjelp" id="vv-maaling"><summary>Endre hvordan programmet måler (valgfritt)</summary>
     <div class="skjema">
       <label>Fartstest <select id="g-fart"><option value="0">Av (ingen fartstester)</option><option value="24" selected>Én gang i døgnet, om natten (ca. 6 GB i måneden)</option><option value="6">Hver 6. time (ca. 24 GB i måneden)</option><option value="3">Hver 3. time (ca. 48 GB i måneden)</option><option value="1">Hver time (ca. 144 GB i måneden)</option></select></label>
-      <label>Ping hvert mål hvert <select id="g-ping"><option value="2">2. sekund</option><option value="5">5. sekund</option><option value="10" selected>10. sekund (anbefalt)</option><option value="30">30. sekund</option><option value="60">minutt</option></select></label>
+      <label>Ping hvert mål hvert <select id="g-ping"><option value="2">2. sekund</option><option value="5" selected>5. sekund (anbefalt)</option><option value="10">10. sekund</option><option value="30">30. sekund</option><option value="60">minutt</option></select></label>
     </div>
     <p class="liten">De anbefalte valgene er satt for deg. Har du Roaming, mobilt bredbånd eller en datagrense, bør du velge sjelden fartstest eller av. Alt kan endres under Innstillinger senere.</p>
     <label class="kryss"><input type="checkbox" id="g-lokal" checked> <span>Mål også hjemmenettet: ping ruteren<span class="bare-sl">, og les status fra Starlink-antennen</span>. Da kan programmet si <b>hvor</b> feilen ligger. Programmet leser bare, og sender aldri kommandoer.</span></label>
@@ -98,13 +101,7 @@
       <label>Ruterens adresse <input id="g-ruter" inputmode="decimal" maxlength="15" autocomplete="off" spellcheck="false" placeholder="f.eks. 192.168.1.1"></label>
     </div>
     <p class="liten" id="g-ruterhjelp">Starlink-ruteren har adressen 192.168.1.1. Har du egen ruter, skriver du adressen til den (ofte 192.168.0.1 eller 10.0.0.1). Adressen blir på maskinen din og sendes aldri til oss.</p>
-  </div>
-
-  <div class="vv-steg" data-steg="6" hidden>
-    <h1>Klart til start</h1>
-    <ul class="vv-oppsum" id="vv-oppsum"></ul>
-    <label class="kryss"><input type="checkbox" id="g-autostart" checked> Start Starlink-vakt automatisk når maskinen starter (anbefalt). Da måler programmet hele døgnet uten at du må gjøre noe.</label>
-    <label class="kryss"><input type="checkbox" id="g-auto" checked> Oppdater automatisk (anbefalt). Programmet bytter bare ut sin egen programfil og starter på nytt i løpet av noen sekunder. Bare versjoner signert av starlink.iversenonline.no blir installert.</label>
+    </details>
   </div>
 
   <p class="feil" id="g-feil" role="alert"></p>
@@ -158,9 +155,22 @@
     <div class="flis"><span class="etikett">Venter på sending</span><b id="v-ko">–</b><small id="v-ko-u"></small></div>
   </div>
 
+  <div class="kort" id="tidslinjekort">
+    <h2>Det siste døgnet</h2>
+    <div class="tidslinje" id="tidslinje" role="group" aria-label="Det siste døgnet, kvarter for kvarter"></div>
+    <div class="tl-akse" id="tl-akse" aria-hidden="true"></div>
+    <p class="liten" id="tl-tekst">Grønt er i orden, gult er pakketap eller hakk, rødt er brudd, grått er uten måling. Trykk på et felt for å se hva som skjedde.</p>
+    <div class="detalj" id="tl-detalj" hidden></div>
+  </div>
+
   <div class="kort" id="lokalkort">
     <h2 id="lokal-tittel">Antennen og hjemmenettet</h2>
     <div class="lokal vei" id="vei" hidden></div>
+    <div class="pingdeler" id="pingdeler" hidden>
+      <span class="etikett">Hva pingen din består av</span>
+      <div class="pd-linje" id="pd-linje"></div>
+      <div class="pd-tekst" id="pd-tekst"></div>
+    </div>
     <ul class="vei-raad" id="vei-raad" hidden></ul>
     <div class="lokal" id="lokal"><p class="liten">Henter status fra ruteren og antennen …</p></div>
     <details class="hjelp"><summary>Hva betyr dette?</summary>
@@ -180,7 +190,7 @@
     <details class="hjelp"><summary>Hva betyr dette?</summary>
       <p><b>Ping</b> er hvor lang tid en liten pakke bruker fram og tilbake, målt i millisekunder (ms). Lavere er bedre. Under 40 ms er veldig bra for Starlink, 40–80 ms er greit, og over 100 ms merkes i spill og videosamtaler.</p>
       <p><b>Hakk</b> er korte utfall på én eller to pinger som ikke blir til brudd. <b>Sene svar</b> kom fram, men for sent til å være til nytte, og telles ikke som pakketap. Svarer ingen av målene, spør vi et tredje (9.9.9.9) før det regnes som brudd, og etter en tapt ping pinger vi tettere i fem minutter. Er maskinen selv uten nett, telles det ikke som brudd på linja.</p>
-      <p>Vi pinger tre steder: Cloudflare (1.1.1.1) og Google (8.8.8.8) annenhver gang, og vg.no for å se veien til en norsk tjeneste. Du velger selv hvor ofte under Innstillinger (standard er hvert 10. sekund per mål). Pingene sendes aldri samtidig, og uteblir et svar, måles det hvert sekund til linja er tilbake. Med sjelden ping kan helt korte brudd mellom to pinger gå ubemerket. Det lyse båndet viser de verste 5 % av pingene, altså toppene du kan merke. Røde felt er brudd.</p>
+      <p>Vi pinger tre steder: Cloudflare (1.1.1.1) og Google (8.8.8.8) annenhver gang, og vg.no for å se veien til en norsk tjeneste. Du velger selv hvor ofte under Innstillinger (standard er hvert 5. sekund per mål). Pingene sendes aldri samtidig, og uteblir et svar, måles det hvert sekund til linja er tilbake. Med sjelden ping kan helt korte brudd mellom to pinger gå ubemerket. Det lyse båndet viser de verste 5 % av pingene, altså toppene du kan merke. Røde felt er brudd. Hold pekeren over grafen, eller trykk på den, så ser du tidspunktet og tallene akkurat der: ping, jitter, tap, ruteren og været.</p>
       <p class="nerd-bare">Nerd: median per minutt (1 t og 24 t), per kvarter (7 d) og per time (30 d). vg.no pinges med samme innebygde ping (TCP mot port 443 hvis den ikke svarer), 330 ms etter de andre. Ruteren pinges 660 ms etter. Minutter med fartstest er merket og tas ikke med i det som deles.</p>
     </details>
   </div>
@@ -199,11 +209,14 @@
   <div class="kort vaerkort">
     <h2>Været og linja</h2>
     <div class="vaerstripe" id="vaerstripe"></div>
+    <div id="varselboks" hidden><span class="etikett">Værmelding, neste timer</span><div class="vaerstripe varsel" id="varselstripe"></div></div>
+    <p id="vaer-virkning" hidden></p>
     <canvas id="c-vaer" height="220"></canvas>
     <p class="forklaring"><i class="pk a"></i>ping (ms) <i class="pk l"></i>pakketap <i class="pk ned"></i>nedbør (mm per time) <i class="pk opp"></i>temperatur (°C)</p>
     <p class="liten" id="v-vaer-tom">Været kommer etter første sending til starlink.iversenonline.no.</p>
     <details class="hjelp"><summary>Hva betyr dette?</summary>
       <p>Kraftig regn og våt snø kan dempe signalet fra satellittene, og snø som legger seg på antennen kan gi brudd. Her ser du de siste 48 timene: øverst linja di, nederst været der du er. Henger røde stolper sammen med grønne nedbørsstolper, påvirker været linja.</p>
+      <p>Programmet fører været time for time ved siden av målingene, og regner ut pingen og pakketapet i timene med og uten nedbør. Teksten over grafen sier om været ser ut til å påvirke linja di. Værmeldingen for de neste timene viser om det er snø, mye regn eller sterk vind i vente. Trykk eller pek på grafen for å se været og linja for en bestemt time.</p>
       <p>Værdataene er de samme som Yr bruker, fra Meteorologisk institutt. De hentes av starlink.iversenonline.no for midten av kommunen din. Velger du sted på kartet under Innstillinger, brukes en rute på ca. 3 x 5 km rundt det stedet i stedet, aldri den nøyaktige posisjonen.</p>
       <p class="nerd-bare">Nerd: MET locationforecast 2.0 (gjeldende time og de tre neste), punkt fra Kartverket eller ruta du valgte. Kp-indeksen (romvær, 0–9) er fra NOAA. Kp 5 eller mer er geomagnetisk storm.</p>
     </details>
@@ -234,6 +247,7 @@
 
   <div class="to" id="k-brudd">
     <div class="kort"><h2>Brudd siste 30 dager</h2><p class="tall" id="v-brudd-sum">–</p><div class="tabell"><table><thead><tr><th>Når</th><th>Varighet</th><th>Årsak</th></tr></thead><tbody id="t-brudd"></tbody></table></div>
+      <div class="detalj" id="brudd-detalj" hidden></div>
       <p class="forklaring">Et brudd er minst 3 sekunder uten svar fra både Cloudflare og Google. Årsaken kommer fra antennen når den vet det selv. Ellers ser programmet på ruteren: svarte den, lå feilen utenfor huset. Svarte den ikke, lå feilen i hjemmenettet.</p></div>
     <div class="kort"><h2>Sammenlignet med andre</h2><div id="sammen"><p class="liten">Kommer når nok Starlink-vakter i nærheten har målt.</p></div></div>
   </div>
@@ -241,6 +255,7 @@
   <div class="kort" id="ukekort">
     <h2>Uka di</h2>
     <div class="lokal" id="uke-tall"><p class="liten">Kommer når programmet har målt en stund.</p></div>
+    <p id="uke-mot" hidden></p>
     <div class="knapper"><button type="button" id="b-ukebilde">Lagre som bilde</button></div>
     <p class="liten">De siste 7 dagene. Bildet lages her på maskinen og inneholder bare tallene over, ikke postnummer eller adresser. Del det hvor du vil.</p>
   </div>
@@ -281,12 +296,14 @@
       <label>Fartstest <select id="i-fart"><option value="0">Av</option><option value="24">Én gang i døgnet (natt)</option><option value="6">Hver 6. time</option><option value="3">Hver 3. time</option><option value="1">Hver time</option></select></label>
     </div>
     <div class="skjema">
-      <label>Ping hvert mål hvert <select id="i-ping"><option value="2">2. sekund</option><option value="5">5. sekund</option><option value="10">10. sekund (standard)</option><option value="30">30. sekund</option><option value="60">minutt</option></select></label>
+      <label>Ping hvert mål hvert <select id="i-ping"><option value="2">2. sekund</option><option value="5">5. sekund (standard)</option><option value="10">10. sekund</option><option value="30">30. sekund</option><option value="60">minutt</option></select></label>
       <label>Ruterens adresse <input id="i-ruter" inputmode="decimal" maxlength="15" autocomplete="off" spellcheck="false" placeholder="Finnes automatisk"></label>
     </div>
     <p class="liten">Starlink-ruteren har vanligvis 192.168.1.1. Har du egen ruter, kan du skrive adressen dens her. La feltet stå tomt, så finner programmet den selv. Bare adresser på hjemmenettet godtas, og adressen sendes aldri videre.</p>
     <label class="kryss"><input type="checkbox" id="i-lokal"> <span>Mål hjemmenettet: ping ruteren og les status fra Starlink-antennen (bare lesing).</span></label>
     <div class="knapper"><button type="button" id="i-diagnose">Kopier diagnose</button><span class="liten" id="diag-ok">Lager en kort tekst du kan lime inn til Starlink-support. Ingenting sendes.</span></div>
+    <div class="knapper"><button type="button" id="i-sendt">Se hva som ble sendt sist</button><span class="liten">Viser siste sending til starlink.iversenonline.no, akkurat slik den gikk ut.</span></div>
+    <pre class="sendt" id="sendt-tekst" hidden tabindex="0"></pre>
     <div class="knapper"><button type="button" id="i-pause">Sett målingene på pause</button><span class="liten">Pausen oppheves når programmet starter på nytt.</span></div>
     <div class="knapper"><button type="button" id="i-kart">Velg sted på kart</button><button type="button" id="i-kart-fjern" hidden>Fjern stedet</button><span class="liten stedtekst" id="i-sted">Ikke valgt</span></div>
     <div class="kart pinkart" id="i-kartboks" hidden></div>
@@ -332,6 +349,7 @@
       <a href="https://starlink.iversenonline.no/vakt.html#vilkar" target="_blank" rel="noopener"><b>Vilkår</b><small>Programmet brukes på eget ansvar</small></a>
     </div>
     <dl class="fakta" id="om-fakta"></dl>
+    <p class="liten">Koden er åpen (MIT-lisens): <a href="https://github.com/alfivers/starlink-vakt-open" target="_blank" rel="noopener">github.com/alfivers/starlink-vakt-open</a>. Kontrollsummen over er regnet ut av programfila som kjører nå. Den skal være lik den som står i <a href="https://starlink.iversenonline.no/vakt/SHA256SUMS.txt" target="_blank" rel="noopener">lista over utgitte filer</a>.</p>
   </div>
 
   <div class="kort" id="tilbakemelding">

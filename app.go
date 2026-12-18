@@ -32,7 +32,7 @@ type Config struct {
 	FartHver     int     `json:"fart_hver"`           // timer mellom fartstester: 0 = av, 1, 3, 6 eller 24 (om natten)
 	AutoOppdater bool    `json:"auto_oppdater"`       // installer signerte versjoner automatisk. Brukeren velger ved oppstart, standard på
 	LAN          bool    `json:"lan,omitempty"`       // vis oversikten for andre på hjemmenettet (bare lesing)
-	PingHver     int     `json:"ping_hver,omitempty"` // sekunder mellom pingene: 2, 5, 10 (standard), 30 eller 60
+	PingHver     int     `json:"ping_hver,omitempty"` // sekunder mellom pingene: 2, 5 (standard), 10, 30 eller 60
 	Ruter        string  `json:"ruter,omitempty"`     // ruterens adresse hvis brukeren har skrevet den selv. Tom = finn selv
 	VarselAv     bool    `json:"varsel_av,omitempty"` // ikke vis Windows-varsel når linja faller ut og kommer tilbake
 	LokalAv      bool    `json:"lokal_av,omitempty"`  // ikke mål hjemmenettet (ruter og antenne)

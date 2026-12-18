@@ -146,3 +146,24 @@ func TestIngenDobleFunksjoner(t *testing.T) {
 		t.Fatalf("fant bare %d funksjoner, mønsteret treffer ikke", len(sett))
 	}
 }
+
+func TestWifiMac(t *testing.T) {
+	tekst := "Wi-Fi:\n\n      Interfaces:\n        en0:\n          Card Type: Wi-Fi\n          Status: Connected\n          Current Network Information:\n            Hjemme:\n              PHY Mode: 802.11ax\n              Channel: 44 (5GHz, 80MHz)\n              Network Type: Infrastructure\n              Security: WPA2 Personal\n              Signal / Noise: -58 dBm / -93 dBm\n              Transmit Rate: 864\n              MCS Index: 9\n          Other Local Wi-Fi Networks:\n            Nabo:\n              Channel: 6 (2GHz, 20MHz)\n              Signal / Noise: -80 dBm / -90 dBm\n"
+	w := tolkWifiMac(tekst)
+	if w == nil || w.Baand != "5 GHz" || w.Kanal != 44 || w.Signal != 84 || w.Fart != 864 {
+		t.Fatalf("feil tolkning: %+v", w)
+	}
+	if tolkWifiMac("Wi-Fi:\n  Status: Off\n") != nil {
+		t.Fatal("skal gi nil uten tilkobling")
+	}
+}
+
+func TestUke(t *testing.T) {
+	u := regnUke([]Minutt{{T: 60, A: 20, N: 6, J: 4}, {T: 120, A: 40, N: 6, J: 6, L: 50, O: 30}, {T: 180}})
+	if u == nil || u.Min != 2 || u.Brudd != 30 || u.Ping != 30 || u.Tap != 25 || u.Oppetid != 75 {
+		t.Fatalf("feil uketall: %+v", u)
+	}
+	if regnUke(nil) != nil {
+		t.Fatal("tom uke skal gi nil")
+	}
+}

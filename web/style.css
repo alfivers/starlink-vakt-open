@@ -197,3 +197,31 @@ textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 .vei{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+
+/* 0.5.0: pek på grafene, tidslinje, detaljer, pingfordeling, værmelding */
+canvas.pekbar{cursor:crosshair;touch-action:pan-y}
+.graftips{position:fixed;z-index:50;max-width:330px;padding:10px 12px;border-radius:10px;background:var(--panel2);border:1px solid var(--acc);color:var(--fg);font-size:13px;line-height:1.45;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.graftips b{display:block;margin-bottom:2px;font-size:14px}
+.grafstrek{position:fixed;z-index:49;width:1px;background:var(--acc);opacity:.8;pointer-events:none}
+.tidslinje{display:flex;gap:2px;height:38px;margin:6px 0 2px}
+.tl{flex:1 1 0;min-width:0;padding:0;border:0;border-radius:3px;background:var(--ok);cursor:pointer;opacity:.85}
+.tl.warn{background:var(--warn)}.tl.bad{background:var(--bad)}.tl.tom{background:var(--line)}
+.tl:hover,.tl:focus-visible{opacity:1;outline:2px solid var(--fg);outline-offset:1px}
+.tl-akse{display:flex;justify-content:space-between;color:var(--mute);font-size:12px;font-variant-numeric:tabular-nums}
+.detalj{position:relative;margin-top:10px;padding:12px 14px;border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:10px;background:var(--panel2)}
+.detalj p{margin:6px 0 0}
+.detalj .lukk{margin-top:10px;min-height:36px;padding:4px 14px;font-size:14px}
+tr.trykk{cursor:pointer}tr.trykk:hover td,tr.trykk:focus-visible td{background:var(--panel2)}
+.pingdeler{margin:12px 0 4px}
+.pd-linje{display:flex;height:14px;border-radius:999px;overflow:hidden;margin:6px 0;background:var(--line)}
+.pd-linje .pd{flex:1 1 0;min-width:6px}
+.pd.hjemme{background:var(--ok)}.pd.rom{background:var(--up)}.pd.ute{background:var(--acc)}
+.pd-tekst{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px;color:var(--mute)}
+.pd-tekst .pd{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.vaerstripe.varsel{grid-template-columns:repeat(6,1fr);max-width:420px}
+.pille.lokal{border-color:var(--up);color:var(--up)}
+pre.sendt{max-height:320px;overflow:auto;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}
+#uke-mot,#vaer-virkning{margin:10px 0}
+.veiledd::after{content:"";position:absolute;left:10px;right:10px;bottom:4px;height:3px;border-radius:3px;background:linear-gradient(90deg,transparent,var(--acc),transparent);background-size:200% 100%;animation:veipuls 2.4s linear infinite;opacity:.55}
+@keyframes veipuls{from{background-position:200% 0}to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.veiledd::after{animation:none}}

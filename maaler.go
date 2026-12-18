@@ -524,7 +524,7 @@ func tilFase(fase, periode time.Duration) time.Duration {
 // pingValg er hvor ofte brukeren kan velge å pinge, i sekunder. Standard er hvert 10. sekund.
 var pingValg = map[int]bool{2: true, 5: true, 10: true, 30: true, 60: true}
 
-const standardPingHver = 10
+const standardPingHver = 5
 
 func (m *Maaler) hver() int {
 	if m.intervall != nil {

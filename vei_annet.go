@@ -3,10 +3,15 @@
 package main
 
 import (
+	"context"
 	"net"
 	"os"
+	"os/exec"
+	"runtime"
 	"strconv"
 	"strings"
+	"sync"
+	"time"
 )
 
 // Sporing ledd for ledd finnes bare på Windows. Ellers ser programmet på ruteren og de vanlige adressene.
@@ -14,6 +19,9 @@ func sporLedd(nr int) (net.IP, bool) { return nil, true }
 
 // lesWifi leser signalstyrken fra Linux (/proc/net/wireless). Gir nil på kabel og på andre systemer.
 func lesWifi() *Wifi {
+	if runtime.GOOS == "darwin" {
+		return lesWifiMac()
+	}
 	b, err := os.ReadFile("/proc/net/wireless")
 	if err != nil || len(b) > 1<<16 {
 		return nil
@@ -34,4 +42,29 @@ func lesWifi() *Wifi {
 		return &Wifi{Signal: p}
 	}
 	return nil
+}
+
+var (
+	macWifiMu   sync.Mutex
+	macWifiTid  time.Time
+	macWifiSist *Wifi
+)
+
+// lesWifiMac spør macOS om WiFi-kortet, høyst hvert tredje minutt (kommandoen bruker et par sekunder).
+func lesWifiMac() *Wifi {
+	macWifiMu.Lock()
+	defer macWifiMu.Unlock()
+	if !macWifiTid.IsZero() && time.Since(macWifiTid) < 3*time.Minute {
+		return macWifiSist
+	}
+	macWifiTid = time.Now()
+	ctx, avbryt := context.WithTimeout(context.Background(), 10*time.Second)
+	defer avbryt()
+	ut, err := exec.CommandContext(ctx, "/usr/sbin/system_profiler", "SPAirPortDataType").Output()
+	if err != nil || len(ut) > 1<<20 {
+		macWifiSist = nil
+		return nil
+	}
+	macWifiSist = tolkWifiMac(string(ut))
+	return macWifiSist
 }
