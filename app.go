@@ -20,7 +20,7 @@ import (
 // Innstillinger. Lagres i data/innstillinger.json. Nøkkelen er enhetens hemmelige nøkkel mot serveren
 // (tilfeldig, laget her). Serveren lagrer bare et avtrykk (hash) av den.
 type Config struct {
-	Godtatt      string  `json:"godtatt,omitempty"` // tidspunkt brukeren godtok vilkårene
+	Godtatt      string  `json:"godtatt,omitempty"`  // tidspunkt brukeren godtok vilkårene
 	IkkeDel      bool    `json:"ikke_del,omitempty"` // brukeren har valgt «bare lokalt»: ingenting sendes til starlink.iversenonline.no
 	VilkarNr     int     `json:"vilkar_nr,omitempty"`
 	ID           string  `json:"id"`
@@ -33,6 +33,7 @@ type Config struct {
 	AutoOppdater bool    `json:"auto_oppdater"`       // installer signerte versjoner automatisk. Brukeren velger ved oppstart, standard på
 	LAN          bool    `json:"lan,omitempty"`       // vis oversikten for andre på hjemmenettet (bare lesing)
 	PingHver     int     `json:"ping_hver,omitempty"` // sekunder mellom pingene: 2, 5 (standard), 10, 30 eller 60
+	Ping5        bool    `json:"ping5,omitempty"`     // flyttet fra gammel standard (10 s) til ny (5 s), gjøres bare én gang
 	Ruter        string  `json:"ruter,omitempty"`     // ruterens adresse hvis brukeren har skrevet den selv. Tom = finn selv
 	VarselAv     bool    `json:"varsel_av,omitempty"` // ikke vis Windows-varsel når linja faller ut og kommer tilbake
 	LokalAv      bool    `json:"lokal_av,omitempty"`  // ikke mål hjemmenettet (ruter og antenne)
@@ -116,6 +117,14 @@ func nyApp(dir string) (*App, error) {
 	a.lokal = &Lokal{}
 	if !pingValg[a.cfg.PingHver] {
 		a.cfg.PingHver = standardPingHver
+	}
+	// 0.5.0: standarden gikk fra 10 til 5 sekunder. De som sto på den gamle standarden flyttes over én gang.
+	// Den som vil ha 10 sekunder, velger det på nytt under Innstillinger, og da blir det stående.
+	if !a.cfg.Ping5 {
+		if a.cfg.PingHver == 10 {
+			a.cfg.PingHver = standardPingHver
+		}
+		a.cfg.Ping5 = true
 	}
 	a.maal.intervall = func() int {
 		a.mu.Lock()
