@@ -52,6 +52,26 @@ if ($status) {
   $s2 | ConvertTo-Json -Depth 6 | Out-String
   Sjekk 'godtatt' ($s2.godtatt)
   Sjekk 'ingen sendefeil' (-not $s2.send_feil) "[$($s2.send_feil)]"
+  Sjekk 'vurdering finnes' ([bool]$s2.dom.tekst) "[$($s2.dom.tekst)]"
+  Sjekk 'deling står på' ($s2.deler -eq $true)
+  "      dns: $($s2.dom.dns_ms) ms, tls: $($s2.dom.tls_ms) ms, ipv6: $($s2.dom.ipv6), hakk: $($s2.dom.hakk), sene: $($s2.dom.sene)"
+  $dg = Invoke-RestMethod 'http://127.0.0.1:8790/api/diagnose' -TimeoutSec 10
+  Sjekk 'diagnosen lages' ($dg.ok -and $dg.tekst -match 'Starlink-vakt' -and $dg.tekst -notmatch [regex]::Escape($status.id)) "($($dg.tekst.Length) tegn)"
+  $dg.tekst
+  $post = { param($sti, $kropp) Invoke-RestMethod "http://127.0.0.1:8790$sti" -Method Post -Headers $h -ContentType 'application/json' -Body $kropp }
+  $null = & $post '/api/pause' '{"pause":true}'; Start-Sleep 3
+  $sp = Invoke-RestMethod 'http://127.0.0.1:8790/api/status' -TimeoutSec 5; $tidPause = $sp.naa.Tid
+  Start-Sleep 6; $sp2 = Invoke-RestMethod 'http://127.0.0.1:8790/api/status' -TimeoutSec 5
+  Sjekk 'pause stopper målingen' ($sp.pause -eq $true -and $sp2.naa.Tid -eq $tidPause) "[$tidPause -> $($sp2.naa.Tid)]"
+  $null = & $post '/api/pause' '{"pause":false}'; Start-Sleep 6
+  $sp3 = Invoke-RestMethod 'http://127.0.0.1:8790/api/status' -TimeoutSec 5
+  Sjekk 'målingen fortsetter etter pause' ($sp3.pause -eq $false -and $sp3.naa.Tid -gt $tidPause) "[$($sp3.naa.Tid)]"
+  $il = & $post '/api/innstillinger' '{"deler":false}'
+  $sd = Invoke-RestMethod 'http://127.0.0.1:8790/api/status' -TimeoutSec 5
+  Sjekk 'bare lokalt kan velges' ($il.ok -and $sd.deler -eq $false) "$($il.why)"
+  $il = & $post '/api/innstillinger' '{"deler":true}'
+  $sd = Invoke-RestMethod 'http://127.0.0.1:8790/api/status' -TimeoutSec 5
+  Sjekk 'deling kan slås på igjen' ($il.ok -and $sd.deler -eq $true) "$($il.why)"
   $serie = Invoke-RestMethod 'http://127.0.0.1:8790/api/serie?t=1' -TimeoutSec 10
   "      serie-felt: $(($serie.PSObject.Properties.Name) -join ', ')"
 
