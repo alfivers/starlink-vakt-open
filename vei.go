@@ -13,6 +13,9 @@ import (
 
 const fasePingVei = 830 * time.Millisecond // leddene pinges så lenge etter hele sekundet, aldri samtidig med noe annet
 
+// starlinkPunkt er adressen Starlink bruker for første punkt i sitt eget nett (delt adresseområde, såkalt CGNAT).
+const starlinkPunkt = "100.64.0.1"
+
 // Ledd er ett stopp på veien ut.
 type Ledd struct {
 	Navn  string  `json:"navn"`
@@ -96,6 +99,8 @@ func byggVei(gw net.IP, spor []net.IP, starlink bool) []Ledd {
 	}
 	if starlink {
 		ut = append(ut, Ledd{Navn: "Starlink-antennen", Adr: dishIP})
+		// Første punkt i Starlinks eget nett, på den andre siden av satellitten. Vises først når det har svart.
+		ut = append(ut, Ledd{Navn: "Starlinks nett (første punkt)", Adr: starlinkPunkt})
 	}
 	return ut
 }

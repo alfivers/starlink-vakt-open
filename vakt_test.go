@@ -3,6 +3,7 @@ package main
 import (
 	"crypto/ed25519"
 	"encoding/hex"
+	"strings"
 	"testing"
 	"time"
 )
@@ -62,5 +63,67 @@ func TestUtrulling(t *testing.T) {
 	}
 	if iUtrulling("x", 0) || !iUtrulling("x", 100) {
 		t.Fatal("0 eller 100 % virker ikke")
+	}
+}
+
+// Hakk, sene svar og «linja var oppe» skal telles hver for seg, og bare ekte tap skal bli pakketap og brudd.
+func TestHakkOgSene(t *testing.T) {
+	t0 := time.Unix(1700000000, 0).Truncate(time.Minute)
+	ny := func(i int, ms float32) pingSvar {
+		return pingSvar{maal: i % 2, ms: ms, tid: t0.Add(time.Duration(i) * time.Second)}
+	}
+	var buf []pingSvar
+	for i := 0; i < 40; i++ {
+		buf = append(buf, ny(i, 30))
+	}
+	buf[5].ms = 0 // ett tapt svar: et hakk
+	buf[10].ms, buf[10].sent = 0, true
+	buf[20].ms, buf[21].ms, buf[22].ms, buf[23].ms = 0, 0, 0, 0 // fire på rad: brudd
+	buf[30].ms, buf[30].oppe = 0, true
+	buf[31].ms, buf[31].oppe = 0, true
+	buf[32].ms, buf[32].oppe = 0, true // tre på rad mens et tredje mål svarte: ikke brudd
+	m, rad := sammendrag(buf, 0, nil)
+	if m.K != 2 { // det tapte svaret og det sene
+		t.Errorf("hakk = %d, ventet 2", m.K)
+	}
+	if m.S != 1 {
+		t.Errorf("sene = %d, ventet 1", m.S)
+	}
+	if m.O != 4 {
+		t.Errorf("brudd = %d sekunder, ventet 4", m.O)
+	}
+	if rad != 0 {
+		t.Errorf("rad = %d, ventet 0", rad)
+	}
+	if m.LA <= 0 || m.LB <= 0 || m.L <= 0 {
+		t.Errorf("tap per mål mangler: %v %v %v", m.LA, m.LB, m.L)
+	}
+}
+
+func TestNesteSjekk(t *testing.T) {
+	na := time.Unix(1700000000, 0)
+	for _, id := range []string{"a", "b", "0123456789abcdef"} {
+		v := tilNesteSjekk(id, na)
+		if v < 2*time.Minute || v > time.Hour+2*time.Minute {
+			t.Errorf("ventetid %v for %q er utenfor en time", v, id)
+		}
+		if v2 := tilNesteSjekk(id, na.Add(v)); v2 < 58*time.Minute || v2 > time.Hour+time.Minute {
+			t.Errorf("neste sjekk etter den første kom etter %v, ventet omtrent en time", v2)
+		}
+	}
+}
+
+func TestMonster(t *testing.T) {
+	var m monster
+	t0 := time.Unix(1700000000, 0)
+	for i := 0; i < 600; i++ {
+		ms := float32(30)
+		if (t0.Unix()+int64(i))%15 == 12 {
+			ms = 90
+		}
+		m.legg(t0.Add(time.Duration(i)*time.Second), ms)
+	}
+	if tekst := m.tekst(); !strings.Contains(tekst, "topper hvert 15. sekund") {
+		t.Errorf("fant ikke mønsteret: %q", tekst)
 	}
 }

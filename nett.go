@@ -1,0 +1,211 @@
+package main
+
+import (
+	"context"
+	"crypto/tls"
+	"fmt"
+	"net"
+	"sort"
+	"sync"
+	"sync/atomic"
+	"time"
+)
+
+// Tilleggsmålinger som forklarer «tregt nett» når pingen er fin: navneoppslag (DNS), kryptert tilkobling, IPv6 og
+// om maskinen i det hele tatt har nett. Alt måles sjelden og skånsomt, og ingenting av dette sendes fra maskinen.
+
+// harNett sier om maskinen har et nettverkskort som er oppe og har en vanlig IPv4-adresse. Er svaret nei (flymodus,
+// kabel ute, Wi-Fi av), er det maskinen som er frakoblet, ikke linja som er nede. Svaret huskes i fem sekunder.
+var (
+	nettSjekket atomic.Int64
+	nettOppe    atomic.Bool
+)
+
+func harNett() bool {
+	na := time.Now().UnixNano()
+	if sist := nettSjekket.Load(); sist != 0 && na-sist < int64(5*time.Second) {
+		return nettOppe.Load()
+	}
+	nettSjekket.Store(na)
+	oppe := finnesNett()
+	nettOppe.Store(oppe)
+	return oppe
+}
+
+func finnesNett() bool {
+	kort, err := net.Interfaces()
+	if err != nil {
+		return true // kan ikke vite: mål som før
+	}
+	for _, k := range kort {
+		if k.Flags&net.FlagUp == 0 || k.Flags&net.FlagLoopback != 0 {
+			continue
+		}
+		adr, _ := k.Addrs()
+		for _, a := range adr {
+			if n, ok := a.(*net.IPNet); ok {
+				if v4 := n.IP.To4(); v4 != nil && !v4.IsLoopback() && !v4.IsLinkLocalUnicast() {
+					return true
+				}
+			}
+		}
+	}
+	return false
+}
+
+// harIPv6 sier om maskinen har en offentlig IPv6-adresse.
+func harIPv6() bool {
+	kort, _ := net.Interfaces()
+	for _, k := range kort {
+		if k.Flags&net.FlagUp == 0 || k.Flags&net.FlagLoopback != 0 {
+			continue
+		}
+		adr, _ := k.Addrs()
+		for _, a := range adr {
+			if n, ok := a.(*net.IPNet); ok && n.IP.To4() == nil && n.IP.IsGlobalUnicast() && !n.IP.IsPrivate() {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+type ekstraTall struct {
+	mu      sync.Mutex
+	dns     []float64 // navneoppslag dette minuttet, ms
+	tls     float64   // siste krypterte tilkobling, ms (0 = ikke målt dette minuttet)
+	sistDNS float32
+	sistTLS float32
+	ipv6    string // «virker», «har adresse, men får ikke kontakt» eller «nei»
+}
+
+var ekstra ekstraTall
+
+// minutt gir tallene for minuttet som er ferdig, og nullstiller.
+func (e *ekstraTall) minutt() (dns, tlsMs float32) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	dns, tlsMs = float32(median(e.dns)), float32(e.tls)
+	e.dns, e.tls = e.dns[:0], 0
+	return
+}
+
+func (e *ekstraTall) status() map[string]any {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	return map[string]any{"dns_ms": e.sistDNS, "tls_ms": e.sistTLS, "ipv6": e.ipv6}
+}
+
+// ekstraLokke måler navneoppslag to ganger i minuttet, kryptert tilkobling til vg.no hvert femte minutt og IPv6 én
+// gang i timen. Målingene går 170 ms etter hele sekundet, aldri samtidig med pingene. Ingenting måles før brukeren
+// har godtatt vilkårene, når målingene står på pause eller når maskinen er uten nett.
+func ekstraLokke(ctx context.Context, klar func() bool) {
+	opp := &net.Resolver{PreferGo: true} // spør navnetjeneren direkte, uten mellomlageret i systemet
+	var runde int
+	for {
+		if !ventTilFase(ctx, 20*time.Second+170*time.Millisecond, 30*time.Second) {
+			return
+		}
+		if !klar() || maalPause.Load() || !harNett() {
+			continue
+		}
+		runde++
+		c, stopp := context.WithTimeout(ctx, 3*time.Second)
+		t0 := time.Now()
+		_, err := opp.LookupHost(c, vgVert)
+		stopp()
+		if err == nil {
+			ms := time.Since(t0).Seconds() * 1000
+			ekstra.mu.Lock()
+			ekstra.dns = append(ekstra.dns, ms)
+			ekstra.sistDNS = float32(ms)
+			ekstra.mu.Unlock()
+		}
+		if runde%10 == 1 { // hvert femte minutt
+			d := &tls.Dialer{NetDialer: &net.Dialer{Timeout: 4 * time.Second}, Config: &tls.Config{MinVersion: tls.VersionTLS12}}
+			c, stopp := context.WithTimeout(ctx, 6*time.Second)
+			t0 := time.Now()
+			k, err := d.DialContext(c, "tcp4", net.JoinHostPort(vgVert, "443"))
+			stopp()
+			if err == nil {
+				ms := time.Since(t0).Seconds() * 1000
+				k.Close()
+				ekstra.mu.Lock()
+				ekstra.tls, ekstra.sistTLS = ms, float32(ms)
+				ekstra.mu.Unlock()
+			}
+		}
+		if runde%120 == 1 { // én gang i timen
+			v6 := "nei"
+			if harIPv6() {
+				v6 = "har adresse, men får ikke kontakt"
+				k, err := (&net.Dialer{Timeout: 4 * time.Second}).DialContext(ctx, "tcp6", "[2606:4700:4700::1111]:443")
+				if err == nil {
+					k.Close()
+					v6 = "virker"
+				}
+			}
+			ekstra.mu.Lock()
+			ekstra.ipv6 = v6
+			ekstra.mu.Unlock()
+		}
+	}
+}
+
+// Femtensekundersmønsteret: Starlink bytter satellitt på faste tidspunkter hvert 15. sekund. Da får pingen ofte en
+// liten topp. Her samles svartidene etter hvor i de 15 sekundene pingen ble sendt, for den siste timen.
+type monster struct {
+	mu   sync.Mutex
+	fra  int64
+	sum  [15]float64
+	n    [15]int
+	tapt [15]int
+}
+
+var monster15 monster
+
+func (m *monster) legg(t time.Time, ms float32) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if na := t.Unix(); na-m.fra > 3600 {
+		*m = monster{fra: na}
+	}
+	i := int(t.Unix() % 15)
+	if ms > 0 {
+		m.sum[i] += float64(ms)
+		m.n[i]++
+	} else {
+		m.tapt[i]++
+	}
+}
+
+// tekst sier om pingen topper i takt med satellittbyttene. Krever målinger i minst ti av de femten sekundene,
+// og det får en bare når det pinges hvert 2. sekund (eller når linja er urolig og programmet selv pinger tettere).
+func (m *monster) tekst() string {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	var snitt []float64
+	topp, toppSek := 0.0, 0
+	for i := 0; i < 15; i++ {
+		if m.n[i] < 10 {
+			continue
+		}
+		s := m.sum[i] / float64(m.n[i])
+		snitt = append(snitt, s)
+		if s > topp {
+			topp, toppSek = s, i
+		}
+	}
+	if len(snitt) < 10 {
+		return ""
+	}
+	sort.Float64s(snitt)
+	vanlig := snitt[len(snitt)/2]
+	if vanlig <= 0 {
+		return ""
+	}
+	if topp > vanlig*1.3 && topp-vanlig > 8 {
+		return fmt.Sprintf("Pingen topper hvert 15. sekund (%.0f ms mot vanlig %.0f ms, sekund %d av 15). Det er Starlinks satellittbytte og helt normalt.", topp, vanlig, toppSek)
+	}
+	return fmt.Sprintf("Ingen tydelig topp ved satellittbyttene hvert 15. sekund (jevnt rundt %.0f ms).", vanlig)
+}

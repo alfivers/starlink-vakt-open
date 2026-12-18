@@ -197,6 +197,7 @@ func (a *App) kjor(ctx context.Context) {
 		})
 	}()
 	go func() { defer wg.Done(); a.maal.kjor(ctx) }()
+	go ekstraLokke(ctx, a.godtatt)
 	go func() { defer wg.Done(); a.fartLokke(ctx) }()
 	go func() { defer wg.Done(); a.sendLokke(ctx) }()
 	go func() { defer wg.Done(); a.oppdaterLokke(ctx) }()

@@ -8,13 +8,13 @@ if ($Versjon -notmatch '^(\d+)\.(\d+)\.(\d+)') { throw 'Versjon må begynne som 
 $maj = [int]$Matches[1]; $min = [int]$Matches[2]; $pat = [int]$Matches[3]
 
 function Pad4([System.IO.MemoryStream]$m) { while ($m.Length % 4 -ne 0) { $m.WriteByte(0) } }
-function Tekst([string]$s) { [System.Text.Encoding]::Unicode.GetBytes($s + [char]0) }
+function Tekst([string]$s) { , [System.Text.Encoding]::Unicode.GetBytes($s + [char]0) }
 # En node i versjonsinformasjonen: lengde, verdilengde, type, nøkkel, verdi og barn. Alt fylles ut til hele fire byte.
 function Node([string]$nokkel, [byte[]]$verdi, [int]$verdiLen, [int]$type, [byte[][]]$barn) {
   $m = New-Object System.IO.MemoryStream
   $w = New-Object System.IO.BinaryWriter($m)
   $w.Write([uint16]0); $w.Write([uint16]$verdiLen); $w.Write([uint16]$type)
-  $w.Write((Tekst $nokkel)); $w.Flush(); Pad4 $m
+  $w.Write([byte[]](Tekst $nokkel)); $w.Flush(); Pad4 $m
   if ($verdi) { $w.Write($verdi); $w.Flush(); Pad4 $m }
   foreach ($b in $barn) { if ($b) { $w.Write($b); $w.Flush(); Pad4 $m } }
   $bytes = $m.ToArray()
@@ -33,7 +33,7 @@ $fast = $fm.ToArray() # VS_FIXEDFILEINFO, 52 byte
 $vv = "$maj.$min.$pat.$Nr"
 $strenger = @(
   (Streng 'CompanyName' 'starlink.iversenonline.no'),
-  (Streng 'FileDescription' 'Starlink-vakt - maaler internettlinja hele doegnet'),
+  (Streng 'FileDescription' 'Starlink-vakt måler internettlinja hele døgnet'),
   (Streng 'FileVersion' $vv),
   (Streng 'InternalName' 'starlink-vakt'),
   (Streng 'LegalCopyright' 'MIT-lisens'),
@@ -41,9 +41,9 @@ $strenger = @(
   (Streng 'ProductName' 'Starlink-vakt'),
   (Streng 'ProductVersion' $Versjon))
 $tabell = Node '040904B0' $null 0 1 $strenger
-$sfi = Node 'StringFileInfo' $null 0 1 @($tabell)
+$sfi = Node 'StringFileInfo' $null 0 1 (, $tabell)
 $trans = Node 'Translation' ([byte[]](0x09, 0x04, 0xB0, 0x04)) 4 0 @()
-$vfi = Node 'VarFileInfo' $null 0 1 @($trans)
+$vfi = Node 'VarFileInfo' $null 0 1 (, $trans)
 $vi = Node 'VS_VERSION_INFO' $fast 52 0 @($sfi, $vfi)
 
 function Skriv([string]$fil, [uint16]$maskin, [uint16]$relType) {

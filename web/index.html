@@ -117,9 +117,12 @@
 </section>
 
 <section id="oversikt" hidden>
-  <div class="kort" id="hjemkort" hidden>
-    <h2 id="hjem-tittel"></h2>
-    <p id="hjem-tekst"></p>
+  <div class="kort" id="domkort" hidden>
+    <h2>Hvor ligger feilen?</h2>
+    <p id="dom-tekst"></p>
+    <ul class="vei-raad" id="dom-liste" hidden></ul>
+    <p class="liten" id="dom-tall"></p>
+    <p class="liten">Vurderingen bygger på den siste timen og er en pekepinn, ikke en fasit.</p>
   </div>
   <div class="kort nyversjon" id="nyversjon" hidden>
     <h2 id="nv-tittel">Ny versjon</h2>
@@ -176,6 +179,7 @@
     <p class="forklaring"><i class="pk a"></i>1.1.1.1 <i class="pk b"></i>8.8.8.8 <i class="pk v"></i>vg.no <i class="pk x"></i>de verste 5 % <i class="pk o"></i>brudd</p>
     <details class="hjelp"><summary>Hva betyr dette?</summary>
       <p><b>Ping</b> er hvor lang tid en liten pakke bruker fram og tilbake, målt i millisekunder (ms). Lavere er bedre. Under 40 ms er veldig bra for Starlink, 40–80 ms er greit, og over 100 ms merkes i spill og videosamtaler.</p>
+      <p><b>Hakk</b> er korte utfall på én eller to pinger som ikke blir til brudd. <b>Sene svar</b> kom fram, men for sent til å være til nytte, og telles ikke som pakketap. Svarer ingen av målene, spør vi et tredje (9.9.9.9) før det regnes som brudd, og etter en tapt ping pinger vi tettere i fem minutter. Er maskinen selv uten nett, telles det ikke som brudd på linja.</p>
       <p>Vi pinger tre steder: Cloudflare (1.1.1.1) og Google (8.8.8.8) annenhver gang, og vg.no for å se veien til en norsk tjeneste. Du velger selv hvor ofte under Innstillinger (standard er hvert 10. sekund per mål). Pingene sendes aldri samtidig, og uteblir et svar, måles det hvert sekund til linja er tilbake. Med sjelden ping kan helt korte brudd mellom to pinger gå ubemerket. Det lyse båndet viser de verste 5 % av pingene, altså toppene du kan merke. Røde felt er brudd.</p>
       <p class="nerd-bare">Nerd: median per minutt (1 t og 24 t), per kvarter (7 d) og per time (30 d). vg.no pinges med samme innebygde ping (TCP mot port 443 hvis den ikke svarer), 330 ms etter de andre. Ruteren pinges 660 ms etter. Minutter med fartstest er merket og tas ikke med i det som deles.</p>
     </details>

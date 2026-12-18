@@ -461,7 +461,7 @@
       settTekst('v-fart-u', f ? 'Mbit/s ned/opp, ' + tid(f.t, true) : 'Ingen ennå');
       settTekst('v-fart7', s.fart7 ? Math.round(s.fart7.ned) + ' / ' + Math.round(s.fart7.opp) : '–');
       settTekst('v-fart7-u', s.fart7 ? 'median av ' + s.fart7.n + ' tester' : '');
-      var hk = $('hjemkort'); if (hk) { hk.hidden = !s.hjem; if (s.hjem) { settTekst('hjem-tittel', s.hjem.tittel); settTekst('hjem-tekst', s.hjem.tekst); } }
+      visDom(s);
       if (s.pause) { pille.textContent = 'Satt på pause'; pille.className = 'pille warn'; }
       else if (st.send_feil) { pille.textContent = 'Sending feilet'; pille.className = 'pille warn'; }
       else if (n.Brudd) { pille.textContent = 'Brudd nå'; pille.className = 'pille bad'; }
@@ -499,6 +499,27 @@
       // Uten status vises verken veiviser eller oversikt. Si det tydelig i stedet for en tom side.
       if (!status) { $('laster').hidden = false; $('laster-tekst').textContent = 'Får ikke kontakt med Starlink-vakt. Start programmet på nytt fra Start-menyen. Hjelper ikke det, skriv til post@iversenonline.no' + (e && e.message ? ' og ta med denne teksten: ' + e.message : '') + '.'; }
     });
+  }
+
+  // ---------- Hvor ligger feilen: vurdering, råd fra antennen og tallene bak ----------
+  function visDom(s) {
+    var d = s.dom, kort = $('domkort'); if (!kort) return;
+    kort.hidden = !d || !s.godtatt; if (!d) return;
+    settTekst('dom-tekst', d.uten_nett ? 'Maskinen er ikke koblet til noe nett akkurat nå. Det telles ikke som brudd på linja.' : d.tekst);
+    var ul = $('dom-liste'), punkter = [];
+    if (s.hjem) punkter.push(s.hjem.tittel + ': ' + s.hjem.tekst);
+    (d.antenne || []).forEach(function (t) { punkter.push('Antennen: ' + t); });
+    if (d.monster) punkter.push(d.monster);
+    if (d.langvarig) punkter.push(d.langvarig);
+    ul.textContent = ''; ul.hidden = !punkter.length;
+    punkter.forEach(function (t) { var li = document.createElement('li'); li.textContent = t; ul.appendChild(li); });
+    var tall = ['Siste time: ' + (d.hakk || 0) + ' hakk og ' + (d.sene || 0) + ' sene svar'];
+    if (d.tap_a != null) tall.push('tap mot 1.1.1.1 ' + komma(d.tap_a, 1) + ' %, mot 8.8.8.8 ' + komma(d.tap_b, 1) + ' %');
+    if (d.dns_ms) tall.push('navneoppslag ' + Math.round(d.dns_ms) + ' ms');
+    if (d.tls_ms) tall.push('kryptert tilkobling til vg.no ' + Math.round(d.tls_ms) + ' ms');
+    if (d.cgnat) tall.push('Starlinks første punkt ' + Math.round(d.punkt_ms) + ' ms (delt adresse, CGNAT)');
+    if (d.ipv6) tall.push('IPv6: ' + d.ipv6);
+    settTekst('dom-tall', tall.join(' · ') + '.');
   }
 
   // ---------- Hendelser ----------

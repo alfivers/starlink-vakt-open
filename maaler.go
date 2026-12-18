@@ -75,6 +75,12 @@ type Minutt struct {
 	PP float32 `json:"pp,omitempty"` // antennen: egen ping til Starlink-punktet
 	PD float32 `json:"pd,omitempty"` // antennen: tapte pinger til Starlink-punktet, prosent
 	DN bool    `json:"dn,omitempty"` // antennen ble lest dette minuttet
+	K  int     `json:"k,omitempty"`  // hakk: korte utfall (én eller to pinger på rad) som ikke ble til brudd
+	S  int     `json:"s,omitempty"`  // sene svar: kom fram, men etter ventetiden. Telles ikke som pakketap
+	LA float32 `json:"la,omitempty"` // pakketap mot 1.1.1.1, prosent
+	LB float32 `json:"lb,omitempty"` // pakketap mot 8.8.8.8, prosent
+	D  float32 `json:"d,omitempty"`  // navneoppslag (DNS), ms
+	TL float32 `json:"tl,omitempty"` // kryptert tilkobling til vg.no (TCP og TLS), ms
 }
 
 // Brudd er en sammenhengende periode uten svar fra noen av adressene.
@@ -99,8 +105,11 @@ type Maaler struct {
 	bruddFra int64 // når pågående brudd startet (0 = ingen)
 	radMin   int   // tapte på rad ved slutten av forrige minutt (brudd over minuttskiftet)
 
-	intervall func() int // sekunder mellom pingene, valgt av brukeren (nil = standard)
-	forrigeMs [2]float64 // siste svartid per mål, for jitter over minuttskiftet (bare brukt av målerløkken)
+	intervall func() int   // sekunder mellom pingene, valgt av brukeren (nil = standard)
+	tredjeOk  atomic.Int64 // når det tredje målet sist svarte (unix-nanosekunder)
+	uroTil    atomic.Int64 // etter en tapt ping pinges det tettere til dette tidspunktet (unix-nanosekunder)
+	utenNett  atomic.Bool  // maskinen har ikke noe nett (flymodus, kabel ute): ingenting pinges og ingenting telles som brudd
+	forrigeMs [2]float64   // siste svartid per mål, for jitter over minuttskiftet (bare brukt av målerløkken)
 
 	fart     atomic.Bool // fartstest pågår
 	fartSett atomic.Bool // fartstest har gått i løpet av minuttet
@@ -127,7 +136,15 @@ type pingSvar struct {
 	maal int
 	ms   float32 // 0 = tapt
 	tid  time.Time
+	sent bool // svaret kom, men etter ventetiden: regnes som sent, ikke som tapt
+	oppe bool // et tredje mål svarte samtidig: linja var oppe, det var målet som ikke svarte
 }
+
+// senGrense er hvor lenge det ventes på et svar som er for sent til å telle (pingTimeout), før pingen regnes som tapt.
+const senGrense = 3 * time.Second
+
+// tredjeMaal (Quad9) pinges bare når de to vanlige målene ikke svarer. Svarer det, er linja oppe, og det erklæres ikke brudd.
+var tredjeMaal = net.IPv4(9, 9, 9, 9)
 
 // maalPause er sann når brukeren har satt målingene på pause (systemfeltet eller innstillingene). Ingenting pinges,
 // leses eller fartstestes da. Pausen oppheves når programmet startes på nytt, så den aldri blir glemt for alltid.
@@ -160,11 +177,24 @@ func (m *Maaler) kjor(ctx context.Context) {
 				sistSek = t.Unix()
 				continue
 			}
+			if !harNett() { // maskinen selv er uten nett: det er ikke et brudd på linja
+				if !m.utenNett.Swap(true) {
+					m.mu.Lock()
+					m.rad, m.bruddFra = 0, 0
+					m.mu.Unlock()
+				}
+				sistSek = t.Unix()
+				continue
+			}
+			m.utenNett.Store(false)
 			// Brukeren velger hvor ofte hvert mål pinges (2, 5, 10, 30 eller 60 sekunder). 1.1.1.1 pinges på
 			// starten av hver periode og 8.8.8.8 midt i den, så de aldri går samtidig. Uteblir et svar, pinges det
 			// hvert sekund (annenhver gang mot hvert mål) til linja svarer igjen, så et brudd som er oppdaget, måles
 			// på sekundet. Et brudd som både starter og slutter mellom to pinger, kan ikke oppdages.
 			sek, hver := t.Unix(), int64(m.hver())
+			if t.UnixNano() < m.uroTil.Load() && hver > 2 {
+				hver = 2 // urolig linje: ping tettere i fem minutter, så hakk og brudd måles nøyaktig
+			}
 			m.mu.Lock()
 			hurtig := m.rad > 0
 			m.mu.Unlock()
@@ -186,6 +216,16 @@ func (m *Maaler) kjor(ctx context.Context) {
 			}
 			if hurtig {
 				maal = i % 2
+				go func(seq uint16) { // det tredje målet, et halvt sekund etter, aldri samtidig med de andre
+					select {
+					case <-time.After(500 * time.Millisecond):
+					case <-ctx.Done():
+						return
+					}
+					if _, err := m.p.ping(tredjeMaal, seq, pingTimeout); err == nil {
+						m.tredjeOk.Store(time.Now().UnixNano())
+					}
+				}(seq + 0x2000)
 			}
 			if sendVG {
 				go func(seq uint16) {
@@ -202,18 +242,50 @@ func (m *Maaler) kjor(ctx context.Context) {
 			seq++
 			i++
 			go func(maal int, seq uint16, t time.Time) {
-				d, err := m.p.ping(pingMaal[maal], seq, pingTimeout)
+				// Det ventes lenger enn ventetiden på svaret. Kommer det for sent, meldes pingen først som uteblitt
+				// (så brudd oppdages like raskt som før) og deretter som sen, så den ikke telles som pakketap.
+				type utfall struct {
+					d   time.Duration
+					err error
+				}
+				uc := make(chan utfall, 1)
+				go func() { d, err := m.p.ping(pingMaal[maal], seq, senGrense); uc <- utfall{d, err} }()
 				s := pingSvar{maal: maal, tid: t}
-				if err == nil {
-					s.ms = float32(d.Seconds() * 1000)
+				meld := func() bool {
+					select {
+					case svar <- s:
+						return true
+					case <-ctx.Done():
+						return false
+					}
+				}
+				var u utfall
+				select {
+				case u = <-uc:
+				case <-time.After(pingTimeout):
+					if !meld() {
+						return
+					}
+					if u = <-uc; u.err == nil {
+						s.sent = true
+						meld()
+					}
+					return
+				}
+				if u.err == nil && u.d > pingTimeout {
+					if meld() {
+						s.sent = true
+						meld()
+					}
+					return
+				}
+				if u.err == nil {
+					s.ms = float32(u.d.Seconds() * 1000)
 					if s.ms < 0.01 {
 						s.ms = 0.01
 					}
 				}
-				select {
-				case svar <- s:
-				case <-ctx.Done():
-				}
+				meld()
 			}(maal, seq, t)
 		case v := <-vsvar:
 			m.mu.Lock()
@@ -223,7 +295,17 @@ func (m *Maaler) kjor(ctx context.Context) {
 				vbuf = append(vbuf, float64(v))
 			}
 		case s := <-svar:
-			m.registrer(s)
+			if s.sent { // etterslep: pingen som alt er meldt som uteblitt, kom likevel fram
+				for k := len(buf) - 1; k >= 0; k-- {
+					if buf[k].maal == s.maal && buf[k].tid.Equal(s.tid) {
+						buf[k].sent = true
+						break
+					}
+				}
+				continue
+			}
+			m.registrer(&s)
+			monster15.legg(s.tid, s.ms)
 			if s.tid.Truncate(time.Minute).After(minuttStart) {
 				m.lagreMinutt(minuttStart, buf, vbuf)
 				buf, vbuf = buf[:0], vbuf[:0]
@@ -234,12 +316,17 @@ func (m *Maaler) kjor(ctx context.Context) {
 	}
 }
 
-func (m *Maaler) registrer(s pingSvar) {
+func (m *Maaler) registrer(s *pingSvar) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.sist[s.maal] = s.ms
 	m.sistTid = s.tid.Unix()
 	if s.ms == 0 {
+		m.uroTil.Store(time.Now().Add(5 * time.Minute).UnixNano())
+		// Svarte det tredje målet nettopp, er linja oppe: da er det målet som ikke svarer, ikke linja.
+		s.oppe = time.Now().UnixNano()-m.tredjeOk.Load() < int64(3*time.Second)
+	}
+	if s.ms == 0 && !s.oppe {
 		m.rad++
 		if m.rad == bruddGrense {
 			m.bruddFra = s.tid.Unix() - int64(bruddGrense-1)
@@ -284,6 +371,7 @@ func (m *Maaler) lagreMinutt(start time.Time, buf []pingSvar, vbuf []float64) {
 	mn.V = float32(math.Round(median(vbuf)*10) / 10)
 	mn.F = m.fartSett.Swap(m.fart.Load())
 	mn.R, mn.RL, mn.H, mn.PP, mn.PD, mn.RN, mn.DN = m.lokal.minuttTall(start.Unix())
+	mn.D, mn.TL = ekstra.minutt()
 	m.lager.leggTilMinutt(mn)
 }
 
@@ -305,7 +393,8 @@ func sammendrag(buf []pingSvar, rad int, forrigeInn *[2]float64) (Minutt, int) {
 	var vSum, vTapt float64
 	var alle []float64
 	var per [2][]float64
-	var tapt, o int
+	var tapt, o, hakk, sene int
+	var nMaal, tMaal [2]int
 	var jsum float64
 	var jn int
 	var forrige [2]float64
@@ -315,9 +404,21 @@ func sammendrag(buf []pingSvar, rad int, forrigeInn *[2]float64) (Minutt, int) {
 	her := 0 // tapte på rad i dette minuttet (resten av raden er alt telt i forrige minutt)
 	for i, s := range buf {
 		vSum += vekt(i)
-		if s.ms == 0 {
-			tapt++
+		nMaal[s.maal]++
+		if s.ms == 0 && s.oppe { // målet svarte ikke, men linja var oppe: pakketap mot målet, ikke brudd
+			tMaal[s.maal]++
 			vTapt += vekt(i)
+			rad, her = 0, 0
+			continue
+		}
+		if s.ms == 0 {
+			if s.sent {
+				sene++ // kom fram for sent: teller i bruddet, men ikke som tapt pakke
+			} else {
+				tapt++
+				tMaal[s.maal]++
+				vTapt += vekt(i)
+			}
 			rad++
 			her++
 			if rad == bruddGrense {
@@ -326,6 +427,9 @@ func sammendrag(buf []pingSvar, rad int, forrigeInn *[2]float64) (Minutt, int) {
 				o++
 			}
 			continue
+		}
+		if rad > 0 && rad < bruddGrense {
+			hakk++
 		}
 		rad, her = 0, 0
 		v := float64(s.ms)
@@ -337,7 +441,13 @@ func sammendrag(buf []pingSvar, rad int, forrigeInn *[2]float64) (Minutt, int) {
 		}
 		forrige[s.maal] = v
 	}
-	mn := Minutt{N: len(buf), L: float32(100 * vTapt / vSum), O: o}
+	mn := Minutt{N: len(buf), L: float32(100 * vTapt / vSum), O: o, K: hakk, S: sene}
+	if nMaal[0] > 0 {
+		mn.LA = float32(100 * float64(tMaal[0]) / float64(nMaal[0]))
+	}
+	if nMaal[1] > 0 {
+		mn.LB = float32(100 * float64(tMaal[1]) / float64(nMaal[1]))
+	}
 	mn.A = float32(median(per[0]))
 	mn.B = float32(median(per[1]))
 	mn.X = float32(persentil(alle, 95))

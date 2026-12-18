@@ -293,6 +293,7 @@ func (a *App) apiStatus(w http.ResponseWriter, r *http.Request) {
 		"autostart": harAutostart(), "id": cfg.ID, "punkt": pkt, "ko_timer": a.iKo(t),
 		"ruter": cfg.Ruter, "lokal": a.lokal.status(), "sted": sted, "ping_hver": cfg.PingHver,
 	}
+	ut["dom"] = a.dom(t)
 	if tt, tx := a.hjemmeVurdering(t); tt != "" {
 		ut["hjem"] = map[string]string{"tittel": tt, "tekst": tx}
 	}
@@ -423,9 +424,9 @@ func samle(mm []Minutt, lengde int64) []Minutt {
 func (a *App) apiEksport(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
 	w.Header().Set("Content-Disposition", `attachment; filename="starlink-vakt.csv"`)
-	fmt.Fprintln(w, "tid;ping_1111_ms;ping_8888_ms;p95_ms;jitter_ms;tap_prosent;brudd_sek;pinger;ping_vg_ms;fartstest;ruter_ms;ruter_tap_prosent;hindring_prosent;antenne_ping_ms;antenne_tap_prosent")
+	fmt.Fprintln(w, "tid;ping_1111_ms;ping_8888_ms;p95_ms;jitter_ms;tap_prosent;brudd_sek;pinger;ping_vg_ms;fartstest;ruter_ms;ruter_tap_prosent;hindring_prosent;antenne_ping_ms;antenne_tap_prosent;hakk;sene_svar;tap_1111_prosent;tap_8888_prosent;dns_ms;tls_vg_ms")
 	for _, m := range a.lager.minutter(0) {
-		fmt.Fprintf(w, "%s;%.1f;%.1f;%.1f;%.1f;%.1f;%d;%d;%.1f;%t;%.1f;%.1f;%.2f;%.1f;%.1f\n", time.Unix(m.T, 0).Format("2006-01-02 15:04"), m.A, m.B, m.X, m.J, m.L, m.O, m.N, m.V, m.F, m.R, m.RL, m.H, m.PP, m.PD)
+		fmt.Fprintf(w, "%s;%.1f;%.1f;%.1f;%.1f;%.1f;%d;%d;%.1f;%t;%.1f;%.1f;%.2f;%.1f;%.1f;%d;%d;%.1f;%.1f;%.0f;%.0f\n", time.Unix(m.T, 0).Format("2006-01-02 15:04"), m.A, m.B, m.X, m.J, m.L, m.O, m.N, m.V, m.F, m.R, m.RL, m.H, m.PP, m.PD, m.K, m.S, m.LA, m.LB, m.D, m.TL)
 	}
 }
 

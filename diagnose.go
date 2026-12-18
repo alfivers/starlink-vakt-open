@@ -146,8 +146,33 @@ func (a *App) diagnoseTekst() string {
 	if naa.Brudd {
 		l.WriteString("Brudd pågår akkurat nå.\n")
 	}
+	d := a.dom(t)
+	fmt.Fprintf(&l, "\nSiste time: %d hakk (korte utfall), %d sene svar. Tap mot 1.1.1.1: %.1f %%, mot 8.8.8.8: %.1f %%\n", d["hakk"], d["sene"], tall(d["tap_a"]), tall(d["tap_b"]))
+	fmt.Fprintf(&l, "Navneoppslag (DNS): %.0f ms. Kryptert tilkobling til vg.no: %.0f ms. IPv6: %v\n", tall(d["dns_ms"]), tall(d["tls_ms"]), d["ipv6"])
+	if d["cgnat"] == true {
+		fmt.Fprintf(&l, "Starlinks første punkt (100.64.0.1) svarer på %.0f ms. Linja går gjennom delt adresse (CGNAT).\n", tall(d["punkt_ms"]))
+	}
+	if m, _ := d["monster"].(string); m != "" {
+		l.WriteString(m + "\n")
+	}
+	for _, r := range antenneRaad(lok.Dish) {
+		l.WriteString("Antennen: " + r + "\n")
+	}
 	l.WriteString("\nMålt med Starlink-vakt (åpen kildekode). Tallene er fra min egen maskin.\n")
 	return l.String()
+}
+
+// tall gjør om et tall av ukjent type til float64 (0 hvis det mangler).
+func tall(v any) float64 {
+	switch x := v.(type) {
+	case float64:
+		return x
+	case float32:
+		return float64(x)
+	case int:
+		return float64(x)
+	}
+	return 0
 }
 
 func snitt(v []float64) float64 {
@@ -179,4 +204,98 @@ func aarsakNorsk(k string) string {
 
 func (a *App) apiDiagnose(w http.ResponseWriter, r *http.Request) {
 	svarJSON(w, map[string]any{"ok": true, "tekst": a.diagnoseTekst()})
+}
+
+// varselNorsk forklarer varslene antennen selv melder, med et råd. Varsler som ikke står her, vises ikke.
+var varselNorsk = map[string]string{
+	"motors_stuck":                  "Motorene i antennen står fast. Sjekk at ingenting hindrer den i å bevege seg, og kontakt Starlink hvis det varer.",
+	"thermal_shutdown":              "Antennen har slått seg av fordi den er for varm eller for kald.",
+	"thermal_throttle":              "Antennen er varm og holder igjen på farten til den er kjøligere.",
+	"unexpected_location":           "Antennen står et annet sted enn abonnementet gjelder for. Sjekk adressen i Starlink-appen.",
+	"mast_not_near_vertical":        "Masten står skjevt. Rett den opp, så får antennen bedre sikt.",
+	"slow_ethernet_speeds":          "Kabelen mellom antennen og ruteren går saktere enn den skal. Sjekk pluggene, og bytt kabel hvis det varer.",
+	"slow_ethernet_speeds_100":      "Kabelen mellom antennen og ruteren går bare i 100 Mbit/s. Sjekk pluggene, og bytt kabel hvis det varer.",
+	"install_pending":               "Antennen venter på å installere ny programvare. Den starter på nytt av seg selv, ofte om natten.",
+	"is_heating":                    "Antennen varmer seg for å smelte snø og is. Det er normalt om vinteren.",
+	"power_supply_thermal_throttle": "Strømforsyningen er varm og holder igjen. Gi den luft rundt seg.",
+	"is_power_save_idle":            "Antennen er i strømsparing.",
+	"low_motor_current":             "Motorene i antennen får lite strøm. Kontakt Starlink hvis det varer.",
+	"lower_signal_than_predicted":   "Signalet er svakere enn ventet. Sjekk om noe skygger for antennen, eller om det ligger snø på den.",
+	"dish_water_detected":           "Antennen melder vann der det ikke skal være. Kontakt Starlink.",
+	"router_water_detected":         "Ruteren melder vann der det ikke skal være. Kontakt Starlink.",
+	"no_ethernet_link":              "Antennen har ikke kontakt med ruteren gjennom kabelen. Sjekk pluggene.",
+}
+
+// antenneRaad gir korte setninger om det antennen selv melder: varsler med råd, og om den nylig har startet på nytt.
+func antenneRaad(d *DishStatus) []string {
+	if d == nil {
+		return nil
+	}
+	var ut []string
+	for _, v := range d.Varsler {
+		if t := varselNorsk[v]; t != "" {
+			ut = append(ut, t)
+		}
+	}
+	if d.Oppe > 0 && d.Oppe < 24*3600 {
+		ut = append(ut, "Antennen startet på nytt "+time.Unix(d.Tid-int64(d.Oppe), 0).Format("02.01. kl. 15:04")+". Et brudd rundt det tidspunktet skyldes omstarten (ofte en programvareoppdatering), ikke noe hos deg.")
+	}
+	return ut
+}
+
+// langvarig sier fra når linja har vært dårlig tre døgn på rad: da er det verdt å kontakte leverandøren.
+func (a *App) langvarig(t int64) string {
+	daarlige := 0
+	for d := int64(0); d < 3; d++ {
+		var brudd, n int
+		var tap float64
+		for _, m := range a.lager.minutter(t - (d+1)*86400) {
+			if m.T >= t-d*86400 {
+				break
+			}
+			n++
+			brudd += m.O
+			tap += float64(m.L)
+		}
+		if n < 360 { // under seks timer målt det døgnet: for lite å dømme på
+			return ""
+		}
+		if brudd >= 120 || tap/float64(n) >= 2 {
+			daarlige++
+		}
+	}
+	if daarlige < 3 {
+		return ""
+	}
+	return "Linja har hatt mye brudd eller pakketap tre døgn på rad. Se vurderingen over. Ligger feilen ikke hjemme hos deg, kan du kontakte leverandøren: «Kopier diagnose» under Innstillinger lager en tekst du kan lime inn."
+}
+
+// dom samler det oversikten viser øverst: hvor feilen sannsynligvis ligger, og tallene bak.
+func (a *App) dom(t int64) map[string]any {
+	var hakk, sene int
+	var la, lb float64
+	var n int
+	for _, m := range a.lager.minutter(t - 3600) {
+		hakk += m.K
+		sene += m.S
+		la += float64(m.LA)
+		lb += float64(m.LB)
+		n++
+	}
+	ut := map[string]any{"tekst": a.vurdering(t), "hakk": hakk, "sene": sene, "monster": monster15.tekst(), "langvarig": a.langvarig(t), "uten_nett": a.maal.utenNett.Load()}
+	if n > 0 {
+		ut["tap_a"], ut["tap_b"] = la/float64(n), lb/float64(n)
+	}
+	lok := a.lokal.status()
+	ut["antenne"] = antenneRaad(lok.Dish)
+	for _, l := range lok.Vei {
+		if l.Adr == starlinkPunkt && l.Sett {
+			ut["cgnat"] = true
+			ut["punkt_ms"] = l.Ms
+		}
+	}
+	for k, v := range ekstra.status() {
+		ut[k] = v
+	}
+	return ut
 }
