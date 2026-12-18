@@ -228,6 +228,10 @@ func (a *App) sendLokke(ctx context.Context) {
 			vent = time.Minute // vilkårene er endret: ingenting sendes før brukeren har godtatt de nye
 			continue
 		}
+		if !a.deler() {
+			vent = time.Minute // brukeren har valgt «bare lokalt»: ingenting sendes
+			continue
+		}
 		err := a.send(ctx)
 		sistSendt = time.Now()
 		a.mu.Lock()

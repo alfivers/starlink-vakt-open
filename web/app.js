@@ -485,7 +485,7 @@
       if (forsteGang) {
         forsteGang = false;
         $('i-postnr').value = s.postnr || ''; $('i-plan').value = s.plan || ''; $('i-kit').value = s.kit || '';
-        $('i-fart').value = String(s.fart_hver); $('i-auto').checked = s.auto_oppdater; $('i-lan').checked = s.lan; $('i-autostart').checked = s.autostart;
+        $('i-fart').value = String(s.fart_hver); $('i-auto').checked = s.auto_oppdater; $('i-deler').checked = s.deler !== false; $('i-lan').checked = s.lan; $('i-autostart').checked = s.autostart;
         $('i-ping').value = String(s.ping_hver || 10); $('i-ruter').value = s.ruter || ''; $('i-lokal').checked = s.lokal_paa != null ? !!s.lokal_paa : !!(s.lokal && s.lokal.paa);
         valgtSted = s.sted && s.sted.length === 2 ? s.sted : null; stedEndret = false; visSted();
         datamengde();
@@ -509,7 +509,7 @@
     var dl = $('om-fakta'); if (!inne || !dl) return;
     var st = s.status || {}, nettNavn = { sl: 'Starlink', fiber: 'Fiber', mobil: 'Mobilt bredbånd eller 5G', kabel: 'Kabel eller DSL', annet: 'Annet nett' };
     var rader = [['Versjon', (s.versjon || '') + ' (' + (s.os || '') + ')'], ['Nett', nettNavn[st.nett || s.nett || 'sl'] || 'Starlink'], ['Ping-metode', st.ping_metode === 'icmp' ? 'Vanlig ping (innebygd i systemet)' : st.ping_metode === 'tcp' ? 'Tid til en nettforbindelse (ping er ikke tillatt her)' : '–'],
-      ['Sist sendt', st.sist_sendt ? tid(st.sist_sendt, true) : 'Ikke ennå'], ['Oppdateringer', s.auto_oppdater ? 'Automatisk' : 'Du godkjenner selv'], ['Starter med maskinen', s.autostart ? 'Ja' : 'Nei']];
+      ['Sist sendt', st.sist_sendt ? tid(st.sist_sendt, true) : 'Ikke ennå'], ['Deling', s.deler === false ? 'Av: bare lokalt' : 'Anonyme sammendrag sendes'], ['Oppdateringer', s.auto_oppdater ? 'Automatisk' : 'Du godkjenner selv'], ['Starter med maskinen', s.autostart ? 'Ja' : 'Nei']];
     dl.textContent = '';
     rader.forEach(function (r) { var dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = r[0]; dd.textContent = r[1]; dl.appendChild(dt); dl.appendChild(dd); });
   }
@@ -629,9 +629,10 @@
   function vvFeil(n) {
     if (n === 1 && $('g-nett').value === '-') return 'Velg hva slags nett du har.';
     if (n === 2 && !$('g-ansvar').checked) return 'Du må krysse av for at du bruker programmet på eget ansvar.';
-    if (n === 3 && !$('g-deling').checked) return 'Du må godta at målingene deles. Uten det kan ikke programmet brukes.';
     if (n === 4) {
-      if (!/^[0-9]{4}$/.test($('g-postnr').value.trim())) return 'Skriv postnummeret med fire sifre.';
+      var pn = $('g-postnr').value.trim();
+      if ($('g-deling').checked && !/^[0-9]{4}$/.test(pn)) return 'Skriv postnummeret med fire sifre.';
+      if (pn && !/^[0-9]{4}$/.test(pn)) return 'Postnummeret må ha fire sifre, eller la feltet stå tomt.';
       if (erSl() && $('g-plan').value === '-') return 'Velg abonnement. Vet du ikke, velger du «Vet ikke».';
       if (erSl() && $('g-kit').value === '-') return 'Velg antenne. Vet du ikke, velger du «Vet ikke».';
     }
@@ -642,7 +643,7 @@
   function vvOppsummer() {
     var ul = $('vv-oppsum'); ul.textContent = '';
     var valgt = function (id) { var s = $(id); return s.options[s.selectedIndex] ? s.options[s.selectedIndex].textContent : ''; };
-    var rader = [['Nett', valgt('g-nett')], ['Postnummer', $('g-postnr').value.trim()]];
+    var rader = [['Deling', $('g-deling').checked ? 'Anonyme sammendrag sendes' : 'Av: bare lokalt'], ['Nett', valgt('g-nett')], ['Postnummer', $('g-postnr').value.trim() || 'ikke oppgitt']];
     if (erSl()) { rader.push(['Abonnement', valgt('g-plan')]); rader.push(['Antenne', valgt('g-kit')]); }
     rader.push(['Fartstest', valgt('g-fart')]); rader.push(['Ping', 'hvert ' + valgt('g-ping')]);
     rader.push(['Hjemmenettet', $('g-lokal').checked ? 'måles, ruter ' + $('g-ruter').value.trim() : 'måles ikke']);
@@ -659,7 +660,7 @@
     // Alle stegene kontrolleres en gang til, så ingenting starter uten at valgene er gjort.
     for (var i = 1; i < VV_ANTALL; i++) { var f = vvFeil(i); if (f) { vvVis(i); $('g-feil').textContent = f; return; } }
     var maalLokalt = $('g-lokal').checked, ruter = $('g-ruter').value.trim(), sl = erSl();
-    post('/api/godta', { ansvar: $('g-ansvar').checked, deling: $('g-deling').checked, nett: $('g-nett').value, postnr: $('g-postnr').value.trim(), plan: sl ? $('g-plan').value : '', kit: sl ? $('g-kit').value : '', auto_oppdater: $('g-auto').checked, autostart: $('g-autostart').checked, fart_hver: parseInt($('g-fart').value, 10), ping_hver: parseInt($('g-ping').value, 10), lokal: maalLokalt, ruter: maalLokalt ? ruter : '', sted: valgtSted || [] })
+    post('/api/godta', { ansvar: $('g-ansvar').checked, deling: $('g-deling').checked, deler: $('g-deling').checked, nett: $('g-nett').value, postnr: ($('g-postnr').value.trim() || null), plan: sl ? $('g-plan').value : '', kit: sl ? $('g-kit').value : '', auto_oppdater: $('g-auto').checked, autostart: $('g-autostart').checked, fart_hver: parseInt($('g-fart').value, 10), ping_hver: parseInt($('g-ping').value, 10), lokal: maalLokalt, ruter: maalLokalt ? ruter : '', sted: valgtSted || [] })
       .then(function (r) { if (!r.ok) { if (/ruter/i.test(r.why || '')) vvVis(5); $('g-feil').textContent = r.why; return; } forsteGang = true; oppdaterStatus().then(hentSerie); })
       .catch(function (e) { $('g-feil').textContent = e.message; });
   });
@@ -680,7 +681,7 @@
   $('i-kart-fjern').addEventListener('click', function () { valgtSted = null; stedEndret = true; visSted(); });
   $('b-lagre').addEventListener('click', function () {
     $('i-feil').textContent = '';
-    var data = { postnr: $('i-postnr').value.trim(), plan: $('i-plan').value, kit: $('i-kit').value, fart_hver: parseInt($('i-fart').value, 10), auto_oppdater: $('i-auto').checked, lan: $('i-lan').checked, ping_hver: parseInt($('i-ping').value, 10), ruter: $('i-ruter').value.trim(), lokal: $('i-lokal').checked };
+    var data = { deler: $('i-deler').checked, postnr: $('i-postnr').value.trim(), plan: $('i-plan').value, kit: $('i-kit').value, fart_hver: parseInt($('i-fart').value, 10), auto_oppdater: $('i-auto').checked, lan: $('i-lan').checked, ping_hver: parseInt($('i-ping').value, 10), ruter: $('i-ruter').value.trim(), lokal: $('i-lokal').checked };
     if (stedEndret) data.sted = valgtSted || [];
     post('/api/innstillinger', data).then(function (r) {
       if (!r.ok) { $('i-feil').textContent = r.why; return; }

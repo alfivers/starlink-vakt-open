@@ -66,7 +66,7 @@ func osNavn() string {
 var oppdKlient = sendKlient
 
 // Automatisk oppdatering står på som standard, men brukeren velger selv ved oppstart og kan slå det av i
-// innstillingene. Står det på, ser programmet etter nye versjoner hver tredje time og installerer en signert
+// innstillingene. Står det på, ser programmet etter nye versjoner hver time og installerer en signert
 // versjon av seg selv (bare selve programfila byttes, målinger og innstillinger beholdes). Står det av, ser det
 // også etter og sier fra om ny versjon, men installerer først når brukeren trykker «Oppdater nå». Mottaket svarer
 // dessuten med nyeste versjonsnummer ved hver sending, så en ny versjon oppdages i løpet av minutter.
@@ -91,11 +91,11 @@ func (a *App) oppdaterLokke(ctx context.Context) {
 			continue
 		case <-time.After(vent):
 		}
-		vent = 3 * time.Hour // nye versjoner kommer ofte: se etter åtte ganger i døgnet
 		a.mu.Lock()
 		sjekk := a.cfg.AutoOppdater // automatisk: se etter og installer signerte versjoner selv
 		id := a.cfg.ID
 		a.mu.Unlock()
+		vent = tilNesteSjekk(id, time.Now()) // nye versjoner kommer ofte: se etter hver time, på et fast minutt per enhet
 		m, err := hentManifest(ctx)
 		if err != nil {
 			a.settOppd(err.Error(), nil)
@@ -163,6 +163,18 @@ func (a *App) settOppd(t string, m *manifest) {
 		}
 	}
 	a.mu.Unlock()
+}
+
+// tilNesteSjekk gir ventetiden til neste timesjekk: hver enhet har sitt faste minutt (2 til 57) i timen, så ikke alle
+// spør mottaket samtidig. Ventetiden er aldri under to minutter.
+func tilNesteSjekk(id string, na time.Time) time.Duration {
+	h := sha256.Sum256([]byte("oppdater|" + id))
+	minutt := 2 + int(binary.BigEndian.Uint16(h[:2])%56)
+	neste := na.Truncate(time.Hour).Add(time.Duration(minutt) * time.Minute)
+	if neste.Sub(na) < 2*time.Minute {
+		neste = neste.Add(time.Hour)
+	}
+	return neste.Sub(na)
 }
 
 // iUtrulling: hver enhet har et fast tall fra 0 til 99. Andel 10 gir de 10 % med lavest tall.

@@ -20,7 +20,8 @@ import (
 // Innstillinger. Lagres i data/innstillinger.json. Nøkkelen er enhetens hemmelige nøkkel mot serveren
 // (tilfeldig, laget her). Serveren lagrer bare et avtrykk (hash) av den.
 type Config struct {
-	Godtatt      string  `json:"godtatt,omitempty"` // tidspunkt brukeren godtok vilkårene og delingen
+	Godtatt      string  `json:"godtatt,omitempty"` // tidspunkt brukeren godtok vilkårene
+	IkkeDel      bool    `json:"ikke_del,omitempty"` // brukeren har valgt «bare lokalt»: ingenting sendes til starlink.iversenonline.no
 	VilkarNr     int     `json:"vilkar_nr,omitempty"`
 	ID           string  `json:"id"`
 	Nokkel       string  `json:"nokkel"`
@@ -148,6 +149,13 @@ func (a *App) godtatt() bool {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	return a.cfg.Godtatt != "" && a.cfg.VilkarNr >= vilkarNr
+}
+
+// deler er sann når brukeren har valgt å dele anonyme sammendrag. Står det av, brukes alt lokalt og ingenting sendes.
+func (a *App) deler() bool {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return !a.cfg.IkkeDel
 }
 
 // harSamtykke er sann når brukeren har godtatt vilkårene en gang, også en eldre versjon av dem.

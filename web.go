@@ -276,7 +276,7 @@ func (a *App) apiStatus(w http.ResponseWriter, r *http.Request) {
 	}
 	ut := map[string]any{
 		"versjon": versjon, "os": osNavn(), "godtatt": cfg.Godtatt != "" && cfg.VilkarNr >= vilkarNr,
-		"postnr": cfg.Postnr, "nett": cfg.Nett, "plan": cfg.Plan, "kit": cfg.Kit, "fart_hver": cfg.FartHver, "auto_oppdater": cfg.AutoOppdater,
+		"postnr": cfg.Postnr, "nett": cfg.Nett, "plan": cfg.Plan, "kit": cfg.Kit, "fart_hver": cfg.FartHver, "auto_oppdater": cfg.AutoOppdater, "deler": !cfg.IkkeDel,
 		"lan": cfg.LAN, "status": st, "naa": naa, "lokal_paa": !cfg.LokalAv,
 		"oppetid":    map[string]any{"d1": oppetid(86400), "d7": oppetid(7 * 86400), "d30": oppetid(30 * 86400)},
 		"siste_fart": a.lager.sisteFart(), "fart7": snitt7, "egen7": egen7, "sammen": sam, "kan_endre": fraMaskinen(r),
@@ -428,6 +428,7 @@ type innst struct {
 	Ruter        *string    `json:"ruter"` // tom = finn selv
 	Lokal        *bool      `json:"lokal"` // mål hjemmenettet (ruter og antenne)
 	Sted         *[]float64 `json:"sted"`  // [lat, lon] fra kartet, eller tom liste for å fjerne
+	Deler        *bool      `json:"deler"` // send anonyme sammendrag til starlink.iversenonline.no (av = bare lokalt)
 }
 
 func (a *App) bruk(b []byte) (bool, string) {
@@ -435,8 +436,11 @@ func (a *App) bruk(b []byte) (bool, string) {
 	if err := json.Unmarshal(b, &in); err != nil {
 		return false, "ugyldig"
 	}
-	if in.Postnr != nil && !rePostnr.MatchString(*in.Postnr) {
+	if in.Postnr != nil && *in.Postnr != "" && !rePostnr.MatchString(*in.Postnr) {
 		return false, "Postnummeret må ha fire sifre."
+	}
+	if in.Postnr != nil && *in.Postnr == "" && (in.Deler == nil || *in.Deler) {
+		return false, "Skriv postnummeret ditt for å dele, eller ta bort krysset for deling."
 	}
 	if in.Nett != nil && !nettValg[*in.Nett] {
 		return false, "ugyldig nettype"
@@ -503,8 +507,15 @@ func (a *App) bruk(b []byte) (bool, string) {
 	if in.Sted != nil {
 		a.cfg.Lat, a.cfg.Lon = lat, lon
 	}
+	skruddPaa := in.Deler != nil && *in.Deler && a.cfg.IkkeDel
+	if in.Deler != nil {
+		a.cfg.IkkeDel = !*in.Deler
+	}
 	a.mu.Unlock()
 	a.lagre()
+	if skruddPaa {
+		a.bestillSending()
+	}
 	return true, ""
 }
 
@@ -515,13 +526,18 @@ func (a *App) apiGodta(w http.ResponseWriter, r *http.Request, b []byte) {
 		Postnr *string `json:"postnr"`
 	}
 	json.Unmarshal(b, &in)
-	if !in.Ansvar || !in.Deling || in.Postnr == nil {
-		svarJSON(w, map[string]any{"ok": false, "why": "Du må godta begge punktene og skrive postnummer."})
+	if !in.Ansvar {
+		svarJSON(w, map[string]any{"ok": false, "why": "Du må godta at du bruker programmet på eget ansvar."})
+		return
+	}
+	if in.Deling && in.Postnr == nil {
+		svarJSON(w, map[string]any{"ok": false, "why": "Skriv postnummeret ditt, eller velg å bruke programmet bare lokalt."})
 		return
 	}
 	// Oppstartsvalg: abonnement, antenne, fartstest, pingtakt og ruter må være valgt før programmet starter.
 	var valg innst
 	json.Unmarshal(b, &valg)
+	valg.Deler = &in.Deling
 	if valg.Nett == nil || valg.Plan == nil || valg.Kit == nil || valg.FartHver == nil || valg.PingHver == nil || valg.Lokal == nil || valg.Ruter == nil {
 		svarJSON(w, map[string]any{"ok": false, "why": "Du må velge abonnement, antenne, fartstest, pingtakt og ruter før du starter."})
 		return
@@ -535,11 +551,12 @@ func (a *App) apiGodta(w http.ResponseWriter, r *http.Request, b []byte) {
 		return
 	}
 	a.mu.Lock()
+	a.cfg.IkkeDel = !in.Deling
 	a.cfg.Godtatt = time.Now().Format(time.RFC3339)
 	a.cfg.VilkarNr = vilkarNr
 	a.mu.Unlock()
 	a.lagre()
-	log.Println("Vilkår og deling godtatt.")
+	log.Println("Vilkår godtatt. Deling av anonyme sammendrag:", in.Deling)
 	// Meld fra til oss med en gang, og kjør en første fartstest hvis ingen er tatt, så den nye brukeren synes straks.
 	a.bestillSending()
 	a.mu.Lock()

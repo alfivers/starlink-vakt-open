@@ -60,7 +60,7 @@
   </div>
 
   <div class="vv-steg" data-steg="3" hidden>
-    <h1>Målingene deles med starlink.iversenonline.no</h1>
+    <h1>Vil du dele målingene anonymt?</h1>
     <p>Det er hele poenget med programmet: målingene fra alle blir til felles statistikk. Én gang i timen sendes et sammendrag av timen. Imellom, hvert kvarter og oftere rett etter start, sendes de samme tallene for timen så langt, så du raskt ser at det virker.</p>
     <ul>
       <li><b>Sendes:</b> postnummer, hva slags nett du har, abonnement og antenne (på Starlink, hvis du oppgir dem), ping (mot 1.1.1.1, 8.8.8.8 og vg.no), jitter, pakketap, brudd og fartstester per time, svartiden til ruteren din (bare tallet), det Starlink-antennen selv melder (hindring, antennens egen ping og årsaken til brudd), hvor ofte du pinger, stedet du eventuelt velger på kartet (en rute på ca. 3 x 5 km), programversjon, operativsystem, ping-metode, når du godtok dette, og en tilfeldig enhets-ID som programmet lager.</li>
@@ -70,7 +70,8 @@
       <li><b>Lagres:</b> i inntil 400 dager. Dataene er knyttet til enhets-ID-en, ikke til navnet ditt, men regnes likevel som personopplysninger. Behandlingsansvarlig er starlink.iversenonline.no (Alf Håvard Iversen). Mer i <a href="https://starlink.iversenonline.no/personvern.html#vakt" target="_blank" rel="noopener">personvernerklæringen</a>.</li>
       <li>Du kan når som helst slette alt vi har lagret fra deg, med én knapp under Innstillinger.</li>
     </ul>
-    <label class="kryss"><input type="checkbox" id="g-deling"> Jeg godtar at målingene sendes til starlink.iversenonline.no.</label>
+    <label class="kryss"><input type="checkbox" id="g-deling" checked> Ja, send anonyme sammendrag til starlink.iversenonline.no (anbefalt).</label>
+    <p class="liten">Tar du bort krysset, virker alt som før, men bare lokalt på maskinen din. Ingenting sendes da, og du blir ikke med i den felles statistikken. Du kan ombestemme deg under Innstillinger.</p>
   </div>
 
   <div class="vv-steg" data-steg="4" hidden>
@@ -283,6 +284,7 @@
     <p class="liten" id="i-data"></p>
     <p class="liten">Enhets-ID: <code id="i-id">–</code>. Oppgi den hvis du vil be oss slette dataene dine på e-post (post@iversenonline.no) og ikke har programmet lenger.</p>
     <label class="kryss"><input type="checkbox" id="i-auto"> Oppdater automatisk (anbefalt). Programmet installerer bare versjoner signert av starlink.iversenonline.no, og bytter bare sin egen programfil. Uten kryss får du beskjed og velger selv.</label>
+    <label class="kryss"><input type="checkbox" id="i-deler"> Send anonyme sammendrag til starlink.iversenonline.no (anbefalt). Uten kryss brukes programmet bare lokalt og ingenting sendes.</label>
     <label class="kryss"><input type="checkbox" id="i-lan"> Vis oversikten for andre på hjemmenettet (bare lesing). Krever omstart.</label>
     <label class="kryss"><input type="checkbox" id="i-autostart"> Start Starlink-vakt automatisk når maskinen starter.</label>
     <p class="feil" id="i-feil" role="alert"></p>
