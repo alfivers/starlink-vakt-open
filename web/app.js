@@ -891,7 +891,8 @@
       raad.appendChild(li);
     }
     var w = l.wifi;
-    if (w) steg('Denne maskinen', 'Wi-Fi ' + w.signal + ' %', [w.baand, w.kanal ? 'kanal ' + w.kanal : '', w.fart ? w.fart + ' Mbit/s' : ''].filter(Boolean).join(' · '), w.signal >= 70 ? 'godt' : w.signal >= 50 ? 'middels' : 'daarlig');
+    if (w && !w.signal) steg('Denne maskinen', w.baand ? 'Wi-Fi' : 'Ukjent', w.baand ? [w.baand, w.kanal ? 'kanal ' + w.kanal : '', 'signalet er ikke oppgitt'].filter(Boolean).join(' · ') : 'Fant ikke ut om det er Wi-Fi eller kabel');
+    else if (w) steg('Denne maskinen', 'Wi-Fi ' + w.signal + ' %', [w.baand, w.kanal ? 'kanal ' + w.kanal : '', w.fart ? w.fart + ' Mbit/s' : ''].filter(Boolean).join(' · '), w.signal >= 70 ? 'godt' : w.signal >= 50 ? 'middels' : 'daarlig');
     else steg('Denne maskinen', 'Kabel', 'ikke trådløst');
     var forsteDod = null, rutere = 0, deco = false;
     ledd.forEach(function (x) {

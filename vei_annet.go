@@ -58,13 +58,23 @@ func lesWifiMac() *Wifi {
 		return macWifiSist
 	}
 	macWifiTid = time.Now()
-	ctx, avbryt := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, avbryt := context.WithTimeout(context.Background(), 20*time.Second)
 	defer avbryt()
-	ut, err := exec.CommandContext(ctx, "/usr/sbin/system_profiler", "SPAirPortDataType").Output()
-	if err != nil || len(ut) > 1<<20 {
-		macWifiSist = nil
-		return nil
+	// JSON-utgaven har faste nøkler. Tekstutgaven blir oversatt til språket på Mac-en.
+	ut, err := exec.CommandContext(ctx, "/usr/sbin/system_profiler", "SPAirPortDataType", "-json").Output()
+	if err == nil && len(ut) <= 4<<20 {
+		if w, ok := tolkWifiMacJSON(ut); ok {
+			macWifiSist = w
+			return w
+		}
 	}
-	macWifiSist = tolkWifiMac(string(ut))
+	ut, err = exec.CommandContext(ctx, "/usr/sbin/system_profiler", "SPAirPortDataType").Output()
+	if err == nil && len(ut) <= 4<<20 {
+		if w := tolkWifiMac(string(ut)); w != nil {
+			macWifiSist = w
+			return w
+		}
+	}
+	macWifiSist = &Wifi{Ukjent: true} // fant ikke ut av det: ikke påstå at det er kabel
 	return macWifiSist
 }

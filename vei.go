@@ -32,6 +32,7 @@ type Wifi struct {
 	Baand  string `json:"baand,omitempty"` // 2,4 GHz eller 5 GHz
 	Kanal  int    `json:"kanal,omitempty"`
 	Fart   int    `json:"fart,omitempty"` // koblingshastighet, Mbit/s
+	Ukjent bool   `json:"ukjent,omitempty"` // fant ikke ut om det er WiFi eller kabel, eller signalet mangler
 }
 
 // merkeFor gjetter hvem som har laget ruteren, ut fra adressen den bruker som standard. Det er en

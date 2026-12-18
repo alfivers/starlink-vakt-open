@@ -132,7 +132,7 @@ func (a *App) diagnoseTekst() string {
 	}
 	if lok.Paa {
 		fmt.Fprintf(&l, "\nNå: ruter %.0f ms", lok.RuterMs)
-		if lok.Wifi != nil {
+		if lok.Wifi != nil && lok.Wifi.Signal > 0 {
 			fmt.Fprintf(&l, ", WiFi-signal %d %% (%s)", lok.Wifi.Signal, lok.Wifi.Baand)
 		}
 		l.WriteString("\n")
