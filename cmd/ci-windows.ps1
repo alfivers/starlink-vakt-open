@@ -1,0 +1,67 @@
+# Kjøres av GitHub Actions på Windows. Gjør det en ny bruker gjør: starter den nedlastede fila, lar programmet
+# installere seg, går gjennom veiviseren, ser at det sendes, og rydder opp hos oss etterpå.
+$ErrorActionPreference = 'Stop'
+$feil = @()
+function Sjekk($navn, $ok, $info = '') { if ($ok) { "OK    $navn $info" } else { "FEIL  $navn $info"; $script:feil += $navn } }
+
+$dl = Join-Path $env:TEMP 'nedlastinger'; New-Item -ItemType Directory -Force $dl | Out-Null
+$fil = Join-Path $dl 'starlink-vakt-windows-amd64.exe'; Copy-Item ut\starlink-vakt-windows-amd64.exe $fil
+$inst = Join-Path $env:LOCALAPPDATA 'Programs\Starlink-vakt'
+
+$st = (& $fil -selvtest | Out-String).Trim(); Sjekk 'selvtest' ($st -eq 'starlink-vakt selvtest ok nr=9999') "[$st]"
+
+Start-Process $fil
+$status = $null
+foreach ($i in 1..60) { Start-Sleep 1; try { $status = Invoke-RestMethod 'http://127.0.0.1:8790/api/status' -TimeoutSec 2; break } catch {} }
+Sjekk 'oversikten svarer' ($null -ne $status) "(etter $i s)"
+Get-Process starlink-vakt* -ErrorAction SilentlyContinue | ForEach-Object { "      prosess: $($_.Path)" }
+$p = @(Get-Process starlink-vakt* -ErrorAction SilentlyContinue)
+Sjekk 'kjører fra programmappen' (@($p | Where-Object { $_.Path -like "$inst*" }).Count -eq 1 -and $p.Count -eq 1)
+Sjekk 'programfila er installert' (Test-Path (Join-Path $inst 'starlink-vakt.exe'))
+if (Test-Path $inst) { Get-ChildItem $inst -Recurse | ForEach-Object { "      $($_.FullName.Substring($inst.Length)) $($_.Length)" } }
+
+if ($status) {
+  Sjekk 'ikke godtatt ennå' (-not $status.godtatt)
+  $side = Invoke-WebRequest 'http://127.0.0.1:8790/' -UseBasicParsing
+  Sjekk 'forsiden' ($side.Content -match 'vv-neste' -and $side.Content -match 'app\.js')
+  foreach ($f in 'app.js', 'style.css') { $r = Invoke-WebRequest "http://127.0.0.1:8790/$f" -UseBasicParsing; Sjekk "fil $f" ($r.StatusCode -eq 200 -and $r.Content.Length -gt 2000) "($($r.Content.Length) tegn)" }
+  "      ruter_forslag: $($status.ruter_forslag) funnet: $($status.ruter_funnet)"
+
+  $h = @{ 'X-Vakt' = $status.token }
+  $valg = @{ ansvar = $true; deling = $true; nett = 'fiber'; postnr = '0150'; plan = ''; kit = ''; auto_oppdater = $true; autostart = $true; fart_hver = 24; ping_hver = 2; lokal = $true; ruter = ''; sted = $null }
+  if ($status.ruter_forslag) { $valg.ruter = [string]$status.ruter_forslag } else { $valg.lokal = $false }
+  $g = Invoke-RestMethod 'http://127.0.0.1:8790/api/godta' -Method Post -Headers $h -ContentType 'application/json' -Body ($valg | ConvertTo-Json)
+  Sjekk 'veiviseren godtas' ($g.ok) "$($g.why)"
+
+  Start-Sleep 5
+  $run = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -ErrorAction SilentlyContinue).'Starlink-vakt'
+  Sjekk 'starter med Windows' ([bool]$run) "[$run]"
+  $avi = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Starlink-vakt' -ErrorAction SilentlyContinue
+  Sjekk 'står i Apper' ([bool]$avi) "[$($avi.DisplayName) $($avi.DisplayVersion)]"
+  $lnk = Get-ChildItem (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs') -Filter '*tarlink*' -Recurse -ErrorAction SilentlyContinue
+  Sjekk 'snarvei i Start-menyen' ([bool]$lnk) "[$($lnk.Name)]"
+  if ($lnk) { $s = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk[0].FullName); Sjekk 'snarveien peker riktig' ($s.TargetPath -like "$inst*") "[$($s.TargetPath)]" }
+
+  Add-Type -Namespace W -Name U -MemberDefinition '[DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr FindWindowW(string k, string n);'
+  Sjekk 'ikonvinduet finnes' ([W.U]::FindWindowW('StarlinkVaktKurv', [NullString]::Value) -ne [IntPtr]::Zero)
+
+  "Venter på målinger, fartstest og sending ..."
+  $s2 = $null
+  foreach ($i in 1..11) { Start-Sleep 10; $s2 = Invoke-RestMethod "http://127.0.0.1:8790/api/status" -TimeoutSec 5 }
+  $s2.token = '(skjult)'; $s2.id = '(skjult)'
+  $s2 | ConvertTo-Json -Depth 6 | Out-String
+  Sjekk 'godtatt' ($s2.godtatt)
+  Sjekk 'ingen sendefeil' (-not $s2.send_feil) "[$($s2.send_feil)]"
+  $serie = Invoke-RestMethod 'http://127.0.0.1:8790/api/serie?t=1' -TimeoutSec 10
+  "      serie-felt: $(($serie.PSObject.Properties.Name) -join ', ')"
+
+  "--- vakt.log ---"
+  Get-ChildItem $inst -Recurse -Filter 'vakt.log' | ForEach-Object { Get-Content $_.FullName -Tail 60 }
+
+  $sl = Invoke-RestMethod 'http://127.0.0.1:8790/api/slett' -Method Post -Headers $h -ContentType 'application/json' -Body '{}'
+  Sjekk 'slettet hos oss' ($sl.ok) "$($sl.why)"
+  Start-Sleep 4
+  Sjekk 'programmet avsluttet' (@(Get-Process starlink-vakt* -ErrorAction SilentlyContinue).Count -eq 0)
+}
+Get-Process starlink-vakt* -ErrorAction SilentlyContinue | Stop-Process -Force
+if ($feil.Count) { "`n$($feil.Count) FEIL: $($feil -join '; ')"; exit 1 } else { "`nAlt gikk." }

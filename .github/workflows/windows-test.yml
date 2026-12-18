@@ -1,0 +1,26 @@
+# Kjører programmet på en ekte Windows-maskin: tester, installasjon, oversikten, veiviseren, sending og opprydding.
+# Startes for hånd (Actions > Windows-test > Run workflow) eller med: gh workflow run windows-test.yml
+name: Windows-test
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Vet og tester
+        run: |
+          go version
+          go vet ./...
+          go test ./...
+      - name: Bygg som utgivelsen
+        run: go build -trimpath -ldflags "-s -w -H=windowsgui -X main.versjon=0.0.0-ci -X main.versjonNr=9999" -o ut\starlink-vakt-windows-amd64.exe .
+      - name: Kjør fra start til slutt
+        shell: pwsh
+        run: ./cmd/ci-windows.ps1

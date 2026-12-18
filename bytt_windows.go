@@ -1,0 +1,66 @@
+//go:build windows
+
+package main
+
+import (
+	"os"
+	"os/exec"
+	"path/filepath"
+	"syscall"
+)
+
+// På Windows kan ikke en kjørende .exe overskrives, men den kan få nytt navn. Den gamle blir hetende
+// starlink-vakt.exe.old og slettes ved neste oppstart. Feiler byttet, settes den gamle tilbake.
+func byttFil(exe string, b []byte) error {
+	ny := exe + ".new"
+	if err := os.WriteFile(ny, b, 0o755); err != nil {
+		return err
+	}
+	os.Remove(exe + ".old")
+	if err := os.Rename(exe, exe+".old"); err != nil {
+		os.Remove(ny)
+		return err
+	}
+	if err := os.Rename(ny, exe); err != nil {
+		os.Rename(exe+".old", exe)
+		return err
+	}
+	return nil
+}
+
+func ryddGammel() {
+	if exe, err := os.Executable(); err == nil {
+		os.Remove(exe + ".old")
+		os.Remove(exe + ".new")
+	}
+}
+
+func startPaaNytt() {
+	exe, err := os.Executable()
+	if err != nil {
+		return
+	}
+	args := append([]string{}, os.Args[1:]...)
+	args = append(args, "-ikke-aapne")
+	c := exec.Command(exe, args...)
+	c.Stdout, c.Stderr = os.Stdout, os.Stderr
+	c.SysProcAttr = &syscall.SysProcAttr{}
+	c.Start()
+}
+
+// aapneNettleser viser oversikten i et eget vindu uten adresselinje (Edge følger med Windows 10 og 11), så det
+// ser ut som et vanlig program. Finnes ikke Edge, åpnes standardnettleseren.
+func aapneNettleser(url string) {
+	for _, rot := range []string{os.Getenv("ProgramFiles(x86)"), os.Getenv("ProgramFiles"), os.Getenv("LocalAppData")} {
+		if rot == "" {
+			continue
+		}
+		edge := filepath.Join(rot, "Microsoft", "Edge", "Application", "msedge.exe")
+		if st, err := os.Stat(edge); err == nil && !st.IsDir() {
+			if exec.Command(edge, "--app="+url, "--window-size=1280,900", "--no-first-run").Start() == nil {
+				return
+			}
+		}
+	}
+	exec.Command("rundll32", "url.dll,FileProtocolHandler", url).Start()
+}

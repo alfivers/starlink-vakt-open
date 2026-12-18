@@ -1,0 +1,200 @@
+package main
+
+import (
+	"context"
+	"math"
+	"net"
+	"time"
+)
+
+// Veien ut: hvert ledd mellom maskinen og internett (mesh, ruter, Starlink-antenne), målt for seg. Da kan
+// programmet si hvor det stopper. Programmet pinger bare adresser på hjemmenettet, og logger seg aldri inn
+// på ruteren eller mesh-systemet.
+
+const fasePingVei = 830 * time.Millisecond // leddene pinges så lenge etter hele sekundet, aldri samtidig med noe annet
+
+// Ledd er ett stopp på veien ut.
+type Ledd struct {
+	Navn  string  `json:"navn"`
+	Adr   string  `json:"adr"`
+	Merke string  `json:"merke,omitempty"` // f.eks. «TP-Link Deco», gjettet ut fra adressen
+	Ms    float32 `json:"ms"`              // siste svartid, 0 = ikke svar
+	Sett  bool    `json:"sett"`            // har svart minst én gang
+	Tid   int64   `json:"tid,omitempty"`
+}
+
+// Wifi er den trådløse forbindelsen mellom maskinen og første ledd.
+type Wifi struct {
+	Signal int    `json:"signal"`          // prosent
+	Baand  string `json:"baand,omitempty"` // 2,4 GHz eller 5 GHz
+	Kanal  int    `json:"kanal,omitempty"`
+	Fart   int    `json:"fart,omitempty"` // koblingshastighet, Mbit/s
+}
+
+// merkeFor gjetter hvem som har laget ruteren, ut fra adressen den bruker som standard. Det er en
+// gjetning (brukeren kan ha endret adressen), og vises derfor som «ser ut som».
+func merkeFor(ip net.IP) string {
+	v4 := ip.To4()
+	if v4 == nil || v4[0] != 192 || v4[1] != 168 {
+		return ""
+	}
+	switch v4[2] {
+	case 68:
+		return "TP-Link Deco"
+	case 4:
+		return "eero"
+	case 86:
+		return "Google Nest Wifi"
+	case 50:
+		return "Asus"
+	case 8:
+		return "Huawei mobilruter"
+	case 178:
+		return "Fritz!Box"
+	}
+	return ""
+}
+
+// byggVei setter opp leddene. spor er adressene sporingen fant (kan være tom), gw er ruteren maskinen bruker.
+// Starlink-ruteren og antennen legges til som kandidater. De vises først når de har svart.
+func byggVei(gw net.IP, spor []net.IP, starlink bool) []Ledd {
+	var ips []net.IP
+	har := func(ip net.IP) bool {
+		for _, x := range ips {
+			if x.Equal(ip) {
+				return true
+			}
+		}
+		return false
+	}
+	if gw != nil {
+		ips = append(ips, gw)
+	}
+	for _, ip := range spor {
+		if v4 := ip.To4(); v4 != nil && v4.IsPrivate() && !har(v4) && len(ips) < 4 {
+			ips = append(ips, v4)
+		}
+	}
+	slRuter := net.ParseIP(standardRuter).To4()
+	if starlink && len(spor) == 0 && !har(slRuter) {
+		ips = append(ips, slRuter) // uten sporing: se om Starlink-ruteren står bak mesh-systemet
+	}
+	var ut []Ledd
+	for i, ip := range ips {
+		l := Ledd{Adr: ip.String(), Merke: merkeFor(ip)}
+		switch {
+		case starlink && ip.Equal(slRuter):
+			l.Navn = "Starlink-ruteren"
+		case l.Merke != "":
+			l.Navn = "Mesh eller egen ruter"
+		case i == 0:
+			l.Navn = "Ruteren"
+		default:
+			l.Navn = "Ruter nummer " + string(rune('1'+i))
+		}
+		ut = append(ut, l)
+	}
+	if starlink {
+		ut = append(ut, Ledd{Navn: "Starlink-antennen", Adr: dishIP})
+	}
+	return ut
+}
+
+// veiLokke finner leddene ved start og hvert 10. minutt, og pinger dem ett om gangen: aldri mer enn én
+// ping per sekund herfra, og alltid 830 ms etter hele sekundet. Første ledd er ruteren som ruterLokke alt
+// måler, så den pinges ikke en gang til her.
+func (l *Lokal) veiLokke(ctx context.Context, p pinger, valgt func() (string, bool), tempo func() (int, bool), harAntenne func() bool) {
+	var funnet, wifiLest time.Time
+	var seq uint16
+	var forrigeGw string
+	sporNr := 0 // 0 = ingen sporing i gang, ellers leddet som spørres neste gang
+	var spor []net.IP
+	for {
+		if !ventTilFase(ctx, fasePingVei, time.Second) {
+			return
+		}
+		if _, paa := valgt(); !paa {
+			l.mu.Lock()
+			l.vei, l.wifi = nil, nil
+			l.mu.Unlock()
+			funnet, sporNr = time.Time{}, 0
+			continue
+		}
+		if time.Since(wifiLest) > 30*time.Second {
+			wifiLest = time.Now()
+			w := lesWifi()
+			l.mu.Lock()
+			l.wifi = w
+			l.mu.Unlock()
+		}
+		l.mu.Lock()
+		gw := l.ruter
+		l.mu.Unlock()
+		if gw == nil {
+			continue
+		}
+		_, hurtig := tempo()
+		if sporNr == 0 && !hurtig && (time.Since(funnet) > 10*time.Minute || gw.String() != forrigeGw) {
+			funnet, forrigeGw, sporNr, spor = time.Now(), gw.String(), 1, nil
+		}
+		if sporNr > 0 { // ett ledd per sekund
+			ip, ferdig := sporLedd(sporNr)
+			if ip != nil {
+				spor = append(spor, ip)
+			}
+			sporNr++
+			if !ferdig && sporNr <= 4 {
+				continue
+			}
+			sporNr = 0
+			ny := byggVei(gw, spor, harAntenne())
+			l.mu.Lock()
+			for i := range ny { // behold siste måling for ledd som fantes fra før
+				for _, g := range l.vei {
+					if g.Adr == ny[i].Adr {
+						ny[i].Ms, ny[i].Tid, ny[i].Sett = g.Ms, g.Tid, g.Sett
+					}
+				}
+			}
+			l.vei = ny
+			l.mu.Unlock()
+			continue
+		}
+		l.mu.Lock()
+		n := len(l.vei)
+		l.mu.Unlock()
+		if n < 2 {
+			continue
+		}
+		// Vanligvis hvert 10. sekund per ledd, og fortløpende når det mangler svar ute.
+		sek := time.Now().Unix()
+		runde := int64(10)
+		if hurtig || n-1 > 10 {
+			runde = int64(n - 1)
+		}
+		i := int(sek%runde) + 1
+		if i >= n {
+			continue
+		}
+		l.mu.Lock()
+		ip := net.ParseIP(l.vei[i].Adr).To4()
+		l.mu.Unlock()
+		if ip == nil {
+			continue
+		}
+		seq++
+		d, err := pingLokal(p, ip, seq+0x6000)
+		var ms float32
+		if err == nil {
+			ms = float32(math.Max(d.Seconds()*1000, 0.01))
+		}
+		l.mu.Lock()
+		if i < len(l.vei) && l.vei[i].Adr == ip.String() {
+			l.vei[i].Ms, l.vei[i].Tid = ms, time.Now().Unix()
+			if ms > 0 {
+				l.vei[i].Sett = true
+			}
+		}
+		l.mu.Unlock()
+	}
+}

@@ -1,0 +1,578 @@
+//go:build windows
+
+package main
+
+import (
+	"context"
+	"fmt"
+	"log"
+	"runtime"
+	"strings"
+	"syscall"
+	"time"
+	"unicode/utf16"
+	"unsafe"
+)
+
+// Ikonet ved klokka (systemkurven). Bare Windows sine egne funksjoner i user32, shell32 og gdi32, ingen
+// fremmede biblioteker. Alt som har med ikonet å gjøre, skjer på én tråd: et skjult vindu tar imot klikk,
+// og en klokke hvert 2. sekund oppdaterer farge, hurtigvisning og varsler.
+//
+// Feiler noe her, logges det og programmet måler videre som før. Oversikten kan alltid åpnes ved å starte
+// programmet en gang til.
+
+var (
+	kUser32  = syscall.NewLazyDLL("user32.dll")
+	kShell32 = syscall.NewLazyDLL("shell32.dll")
+	kGdi32   = syscall.NewLazyDLL("gdi32.dll")
+	kKernel  = syscall.NewLazyDLL("kernel32.dll")
+
+	kRegisterClassEx    = kUser32.NewProc("RegisterClassExW")
+	kCreateWindowEx     = kUser32.NewProc("CreateWindowExW")
+	kDefWindowProc      = kUser32.NewProc("DefWindowProcW")
+	kDestroyWindow      = kUser32.NewProc("DestroyWindow")
+	kGetMessage         = kUser32.NewProc("GetMessageW")
+	kTranslateMessage   = kUser32.NewProc("TranslateMessage")
+	kDispatchMessage    = kUser32.NewProc("DispatchMessageW")
+	kPostMessage        = kUser32.NewProc("PostMessageW")
+	kPostQuitMessage    = kUser32.NewProc("PostQuitMessage")
+	kRegisterWindowMsg  = kUser32.NewProc("RegisterWindowMessageW")
+	kSetTimer           = kUser32.NewProc("SetTimer")
+	kKillTimer          = kUser32.NewProc("KillTimer")
+	kCreatePopupMenu    = kUser32.NewProc("CreatePopupMenu")
+	kAppendMenu         = kUser32.NewProc("AppendMenuW")
+	kTrackPopupMenu     = kUser32.NewProc("TrackPopupMenu")
+	kDestroyMenu        = kUser32.NewProc("DestroyMenu")
+	kGetCursorPos       = kUser32.NewProc("GetCursorPos")
+	kSetForegroundWnd   = kUser32.NewProc("SetForegroundWindow")
+	kCreateIconIndirect = kUser32.NewProc("CreateIconIndirect")
+	kDestroyIcon        = kUser32.NewProc("DestroyIcon")
+	kFindWindow         = kUser32.NewProc("FindWindowW")
+	kMessageBox         = kUser32.NewProc("MessageBoxW")
+	kShellNotifyIcon    = kShell32.NewProc("Shell_NotifyIconW")
+	kCreateBitmap       = kGdi32.NewProc("CreateBitmap")
+	kDeleteObject       = kGdi32.NewProc("DeleteObject")
+	kGetModuleHandle    = kKernel.NewProc("GetModuleHandleW")
+)
+
+const (
+	kurvKlasse = "StarlinkVaktKurv" // navnet på det skjulte vinduet. Avinstalleringen finner programmet med det
+
+	wmDestroy   = 0x0002
+	wmSluttOkt  = 0x0016
+	wmClose     = 0x0010
+	wmTimer     = 0x0113
+	wmKurv      = 0x8001 // klikk på ikonet
+	wmAvslutt   = 0x8002 // be programmet avslutte (fra avinstalleringen)
+	wmLKnappOpp = 0x0202
+	wmLDobbel   = 0x0203
+	wmRKnappOpp = 0x0205
+	wmMeny      = 0x007B
+	ninBallong  = 0x0405 // brukeren trykket på varselet
+
+	nimLeggTil = 0
+	nimEndre   = 1
+	nimSlett   = 2
+	nifMelding = 0x01
+	nifIkon    = 0x02
+	nifTips    = 0x04
+	nifInfo    = 0x10
+	niifInfo   = 0x01
+	niifAdvar  = 0x02
+
+	mfTekst    = 0x0000
+	mfHake     = 0x0008
+	mfSkille   = 0x0800
+	mfGraa     = 0x0001
+	tpmHoyre   = 0x0002
+	tpmIkkeVar = 0x0080
+	tpmSvar    = 0x0100
+)
+
+const (
+	menyAapne = 1 + iota
+	menyFart
+	menyVarsel
+	menyAutostart
+	menyAvslutt
+)
+
+type kPunkt struct{ X, Y int32 }
+
+type kMelding struct {
+	Vindu   uintptr
+	Melding uint32
+	WParam  uintptr
+	LParam  uintptr
+	Tid     uint32
+	Punkt   kPunkt
+	Privat  uint32
+}
+
+type kVindusklasse struct {
+	Storrelse, Stil    uint32
+	Prosedyre          uintptr
+	KlasseEkstra       int32
+	VinduEkstra        int32
+	Instans            uintptr
+	Ikon, Peker, Bakgr uintptr
+	Menynavn           *uint16
+	Klassenavn         *uint16
+	LiteIkon           uintptr
+}
+
+type kGUID struct {
+	A    uint32
+	B, C uint16
+	D    [8]byte
+}
+
+// NOTIFYICONDATAW slik Windows venter den (976 byte på 64-bit).
+type kIkonData struct {
+	Storrelse    uint32
+	Vindu        uintptr
+	ID           uint32
+	Flagg        uint32
+	Melding      uint32
+	Ikon         uintptr
+	Tips         [128]uint16
+	Tilstand     uint32
+	TilstandMask uint32
+	Info         [256]uint16
+	Versjon      uint32
+	InfoTittel   [64]uint16
+	InfoFlagg    uint32
+	Guid         kGUID
+	BallongIkon  uintptr
+}
+
+type kIkonInfo struct {
+	ErIkon int32
+	X, Y   uint32
+	Maske  uintptr
+	Farge  uintptr
+}
+
+type kurv struct {
+	a          *App
+	adr        string
+	vindu      uintptr
+	ikoner     [4]uintptr // grå, grønn, gul, rød
+	farge      int
+	tips       string
+	lagtTil    bool
+	nyKurv     uint32 // meldingen Windows sender når oppgavelinja starter på nytt
+	varBrudd   bool
+	bruddFra   int64
+	forste     bool
+	oppetid    string
+	oppetidT   time.Time
+	sistAapnet time.Time
+	varsletNr  int
+	feilLogget bool
+}
+
+var kurvFerdig = make(chan struct{}) // lukkes når ikonet er fjernet
+
+var (
+	kurven       *kurv
+	kurvProsedyr = syscall.NewCallback(kurvMelding)
+)
+
+func u16(dst []uint16, s string) {
+	u := utf16.Encode([]rune(s))
+	if len(u) > len(dst)-1 {
+		u = u[:len(dst)-1]
+	}
+	n := copy(dst, u)
+	dst[n] = 0
+}
+
+// lagIkon tegner en fylt sirkel i den gitte fargen (32 x 32 punkter) og gjør den til et ikon.
+func lagIkon(r, g, b byte) uintptr {
+	const n = 32
+	px := make([]byte, n*n*4)
+	maske := make([]byte, n*n/8)
+	for y := 0; y < n; y++ {
+		for x := 0; x < n; x++ {
+			dx, dy := float64(x)-15.5, float64(y)-15.5
+			d := dx*dx + dy*dy
+			i := (y*n + x) * 4
+			switch {
+			case d <= 11*11: // selve fargen
+				px[i], px[i+1], px[i+2], px[i+3] = b, g, r, 255
+			case d <= 14*14: // mørk kant, så ikonet synes på både lys og mørk oppgavelinje
+				px[i], px[i+1], px[i+2], px[i+3] = 24, 18, 14, 255
+			default: // utenfor sirkelen: gjennomsiktig også der alfakanalen ikke brukes
+				maske[y*4+x/8] |= 0x80 >> (x % 8)
+			}
+		}
+	}
+	hFarge, _, _ := kCreateBitmap.Call(n, n, 1, 32, uintptr(unsafe.Pointer(&px[0])))
+	hMaske, _, _ := kCreateBitmap.Call(n, n, 1, 1, uintptr(unsafe.Pointer(&maske[0])))
+	if hFarge == 0 || hMaske == 0 {
+		return 0
+	}
+	ii := kIkonInfo{ErIkon: 1, Maske: hMaske, Farge: hFarge}
+	h, _, _ := kCreateIconIndirect.Call(uintptr(unsafe.Pointer(&ii)))
+	kDeleteObject.Call(hFarge)
+	kDeleteObject.Call(hMaske)
+	return h
+}
+
+// kjorKurv viser ikonet ved klokka til programmet avslutter. Kalles i sin egen gorutine.
+func kjorKurv(ctx context.Context, a *App, adr string) {
+	defer func() {
+		if r := recover(); r != nil {
+			log.Println("Ikonet ved klokka stoppet:", r)
+		}
+	}()
+	for _, d := range []*syscall.LazyDLL{kUser32, kShell32, kGdi32, kKernel} {
+		if err := d.Load(); err != nil {
+			log.Println("Ikonet ved klokka: ", err)
+			return
+		}
+	}
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+
+	k := &kurv{a: a, adr: adr, forste: true}
+	defer close(kurvFerdig)
+	kurven = k
+	k.ikoner = [4]uintptr{lagIkon(120, 130, 150), lagIkon(46, 204, 113), lagIkon(241, 196, 15), lagIkon(231, 76, 60)}
+	inst, _, _ := kGetModuleHandle.Call(0)
+	klasse, _ := syscall.UTF16PtrFromString(kurvKlasse)
+	navn, _ := syscall.UTF16PtrFromString("Starlink-vakt")
+	vk := kVindusklasse{Prosedyre: kurvProsedyr, Instans: inst, Klassenavn: klasse}
+	vk.Storrelse = uint32(unsafe.Sizeof(vk))
+	if r, _, err := kRegisterClassEx.Call(uintptr(unsafe.Pointer(&vk))); r == 0 {
+		log.Println("Ikonet ved klokka: klarte ikke å registrere vinduet:", err)
+		return
+	}
+	k.vindu, _, _ = kCreateWindowEx.Call(0, uintptr(unsafe.Pointer(klasse)), uintptr(unsafe.Pointer(navn)), 0, 0, 0, 0, 0, 0, 0, inst, 0)
+	if k.vindu == 0 {
+		log.Println("Ikonet ved klokka: klarte ikke å lage vinduet")
+		return
+	}
+	tb, _ := syscall.UTF16PtrFromString("TaskbarCreated")
+	r, _, _ := kRegisterWindowMsg.Call(uintptr(unsafe.Pointer(tb)))
+	k.nyKurv = uint32(r)
+	k.leggTil()
+	kSetTimer.Call(k.vindu, 1, 2000, 0)
+
+	go func() { <-ctx.Done(); kPostMessage.Call(k.vindu, wmClose, 0, 0) }()
+	var m kMelding
+	for {
+		r, _, _ := kGetMessage.Call(uintptr(unsafe.Pointer(&m)), 0, 0, 0)
+		if int32(r) <= 0 {
+			break
+		}
+		kTranslateMessage.Call(uintptr(unsafe.Pointer(&m)))
+		kDispatchMessage.Call(uintptr(unsafe.Pointer(&m)))
+	}
+	k.fjern()
+	for _, h := range k.ikoner {
+		if h != 0 {
+			kDestroyIcon.Call(h)
+		}
+	}
+}
+
+func (k *kurv) data(flagg uint32) *kIkonData {
+	d := &kIkonData{Vindu: k.vindu, ID: 1, Flagg: flagg, Melding: wmKurv, Ikon: k.ikoner[k.farge]}
+	d.Storrelse = uint32(unsafe.Sizeof(*d))
+	u16(d.Tips[:], k.tips)
+	return d
+}
+
+func (k *kurv) leggTil() {
+	if k.tips == "" {
+		k.tips = "Starlink-vakt"
+	}
+	r, _, _ := kShellNotifyIcon.Call(nimLeggTil, uintptr(unsafe.Pointer(k.data(nifMelding|nifIkon|nifTips))))
+	k.lagtTil = r != 0
+	if !k.lagtTil && !k.feilLogget {
+		k.feilLogget = true
+		log.Println("Ikonet ved klokka: Windows tok ikke imot ikonet (prøver igjen når oppgavelinja er klar)")
+	}
+}
+
+func (k *kurv) fjern() {
+	if k.lagtTil {
+		kShellNotifyIcon.Call(nimSlett, uintptr(unsafe.Pointer(k.data(0))))
+		k.lagtTil = false
+	}
+}
+
+func (k *kurv) varsle(tittel, tekst string, advarsel bool) {
+	if !k.lagtTil {
+		return
+	}
+	d := k.data(nifInfo)
+	u16(d.InfoTittel[:], tittel)
+	u16(d.Info[:], tekst)
+	d.InfoFlagg = niifInfo
+	if advarsel {
+		d.InfoFlagg = niifAdvar
+	}
+	kShellNotifyIcon.Call(nimEndre, uintptr(unsafe.Pointer(d)))
+}
+
+var aarsakTekst = map[string]string{
+	"hindring": "noe sto i veien mellom antennen og satellittene",
+	"nett":     "feil i Starlink-nettet",
+	"antenne":  "antennen selv",
+	"lokal":    "hjemmenettet (ruter, kabel eller Wi-Fi)",
+	"ute":      "utenfor huset",
+}
+
+func varighetTekst(sek int) string {
+	if sek < 60 {
+		return fmt.Sprintf("%d sekunder", sek)
+	}
+	if sek < 3600 {
+		return fmt.Sprintf("%d min %d sek", sek/60, sek%60)
+	}
+	return fmt.Sprintf("%d t %d min", sek/3600, sek%3600/60)
+}
+
+// oppdater kjøres hvert 2. sekund på ikonets egen tråd: riktig farge, hurtigvisning og varsel ved brudd.
+func (k *kurv) oppdater() {
+	if !k.lagtTil {
+		k.leggTil()
+		if !k.lagtTil {
+			return
+		}
+	}
+	a := k.a
+	// Ny versjon som venter på brukeren: si fra én gang per versjon. Klikk på varselet åpner oversikten.
+	a.mu.Lock()
+	nyNr, nyVer := a.status.NyNr, a.status.NyVersjon
+	a.mu.Unlock()
+	if nyNr != 0 && nyNr != k.varsletNr {
+		k.varsletNr = nyNr
+		k.varsle("Ny versjon tilgjengelig", "Starlink-vakt "+nyVer+" er klar. Klikk her for å oppdatere nå.", false)
+	}
+	farge, linjer := 0, []string{"Starlink-vakt"}
+	if !a.godtatt() {
+		linjer = append(linjer, "Venter på at du fullfører oppsettet")
+	} else {
+		n := a.maal.naa()
+		gammel := n.Tid == 0 || time.Now().Unix()-n.Tid > 150
+		beste := n.A
+		if beste <= 0 || (n.B > 0 && n.B < beste) {
+			beste = n.B
+		}
+		switch {
+		case gammel:
+			linjer = append(linjer, "Starter målingen …")
+		case n.Brudd:
+			farge = 3
+			linjer = append(linjer, "Brudd siden kl. "+time.Unix(n.BruddFra, 0).Format("15:04:05"))
+		case beste > 0:
+			farge = 1
+			if beste >= 100 {
+				farge = 2
+			}
+			linjer = append(linjer, fmt.Sprintf("Ping nå: %.0f ms", beste))
+		default:
+			farge = 2
+			linjer = append(linjer, "Ingen svar på siste ping")
+		}
+		if time.Since(k.oppetidT) > 30*time.Second {
+			k.oppetidT = time.Now()
+			k.oppetid = a.kurvOppetid()
+		}
+		if k.oppetid != "" {
+			linjer = append(linjer, k.oppetid)
+		}
+		// Varsel når linja faller ut og når den er tilbake. Første runde etter start varsles det ikke.
+		if !gammel {
+			a.mu.Lock()
+			varsel := !a.cfg.VarselAv
+			a.mu.Unlock()
+			if !k.forste && varsel {
+				if n.Brudd && !k.varBrudd {
+					tekst := "Ingen svar fra nettet siden kl. " + time.Unix(n.BruddFra, 0).Format("15:04:05") + "."
+					if t := aarsakTekst[n.Aarsak]; t != "" {
+						tekst += " Ser ut til å være " + t + "."
+					}
+					k.varsle("Linja falt ut", tekst, true)
+				} else if !n.Brudd && k.varBrudd {
+					tekst := "Linja svarer igjen."
+					if bb := a.lager.alleBrudd(k.bruddFra - 5); len(bb) > 0 {
+						b := bb[len(bb)-1]
+						tekst = "Borte i " + varighetTekst(b.D) + "."
+						if t := aarsakTekst[b.K]; t != "" {
+							tekst += " Årsak: " + t + "."
+						}
+					}
+					k.varsle("Linja er tilbake", tekst, false)
+				}
+			}
+			if n.Brudd && !k.varBrudd {
+				k.bruddFra = n.BruddFra
+			}
+			k.varBrudd = n.Brudd
+			k.forste = false
+		}
+	}
+	tips := strings.Join(linjer, "\n")
+	if farge != k.farge || tips != k.tips {
+		k.farge, k.tips = farge, tips
+		kShellNotifyIcon.Call(nimEndre, uintptr(unsafe.Pointer(k.data(nifIkon|nifTips))))
+	}
+}
+
+func (k *kurv) meny() {
+	h, _, _ := kCreatePopupMenu.Call()
+	if h == 0 {
+		return
+	}
+	defer kDestroyMenu.Call(h)
+	legg := func(id uintptr, tekst string, flagg uintptr) {
+		p, _ := syscall.UTF16PtrFromString(tekst)
+		kAppendMenu.Call(h, mfTekst|flagg, id, uintptr(unsafe.Pointer(p)))
+	}
+	k.a.mu.Lock()
+	varsel := !k.a.cfg.VarselAv
+	k.a.mu.Unlock()
+	hake := func(paa bool) uintptr {
+		if paa {
+			return mfHake
+		}
+		return 0
+	}
+	graa := uintptr(0)
+	if !k.a.godtatt() {
+		graa = mfGraa
+	}
+	legg(menyAapne, "Åpne Starlink-vakt", 0)
+	legg(menyFart, "Kjør fartstest nå", graa)
+	kAppendMenu.Call(h, mfSkille, 0, 0)
+	legg(menyVarsel, "Varsle når linja faller ut", hake(varsel))
+	legg(menyAutostart, "Start automatisk med Windows", hake(harAutostart()))
+	kAppendMenu.Call(h, mfSkille, 0, 0)
+	legg(menyAvslutt, "Avslutt (stopper målingen)", 0)
+
+	var p kPunkt
+	kGetCursorPos.Call(uintptr(unsafe.Pointer(&p)))
+	kSetForegroundWnd.Call(k.vindu) // ellers lukker ikke menyen seg når man klikker utenfor
+	valg, _, _ := kTrackPopupMenu.Call(h, tpmHoyre|tpmIkkeVar|tpmSvar, uintptr(p.X), uintptr(p.Y), 0, k.vindu, 0)
+	kPostMessage.Call(k.vindu, 0, 0, 0)
+	switch valg {
+	case menyAapne:
+		aapneNettleser(k.adr)
+	case menyFart:
+		select {
+		case k.a.fartNa <- struct{}{}:
+		default:
+		}
+		aapneNettleser(k.adr)
+	case menyVarsel:
+		k.a.mu.Lock()
+		k.a.cfg.VarselAv = varsel
+		k.a.mu.Unlock()
+		k.a.lagre()
+	case menyAutostart:
+		if err := settAutostart(!harAutostart()); err != nil {
+			log.Println("Autostart:", err)
+		}
+	case menyAvslutt:
+		k.fjern()
+		k.a.avslutt()
+	}
+}
+
+func kurvMelding(vindu, melding, wparam, lparam uintptr) (svar uintptr) {
+	defer func() { // en feil her skal aldri stoppe målingen
+		if r := recover(); r != nil {
+			log.Println("Ikonet ved klokka:", r)
+		}
+	}()
+	k := kurven
+	if k != nil && vindu == k.vindu {
+		switch uint32(melding) {
+		case wmKurv:
+			switch uint32(lparam) & 0xffff {
+			case wmLKnappOpp, ninBallong:
+				if time.Since(k.sistAapnet) > 1500*time.Millisecond { // et dobbeltklikk skal bare gi ett vindu
+					k.sistAapnet = time.Now()
+					aapneNettleser(k.adr)
+				}
+			case wmRKnappOpp, wmMeny:
+				k.meny()
+			}
+			return 0
+		case wmTimer:
+			k.oppdater()
+			return 0
+		case wmAvslutt:
+			k.fjern()
+			k.a.avslutt()
+			return 0
+		case wmSluttOkt: // Windows logger ut eller slår seg av: lagre før prosessen stoppes
+			if wparam != 0 {
+				k.fjern()
+				k.a.lagre()
+			}
+			return 0
+		case wmClose:
+			kKillTimer.Call(vindu, 1)
+			k.fjern()
+			kDestroyWindow.Call(vindu)
+			return 0
+		case wmDestroy:
+			kPostQuitMessage.Call(0)
+			return 0
+		}
+		if k.nyKurv != 0 && uint32(melding) == k.nyKurv { // oppgavelinja startet på nytt: legg ikonet tilbake
+			k.lagtTil = false
+			k.leggTil()
+			return 0
+		}
+	}
+	r, _, _ := kDefWindowProc.Call(vindu, melding, wparam, lparam)
+	return r
+}
+
+// finnesKjorende sier om en kopi av programmet har ikonet sitt oppe.
+func finnesKjorende() bool {
+	klasse, _ := syscall.UTF16PtrFromString(kurvKlasse)
+	h, _, _ := kFindWindow.Call(uintptr(unsafe.Pointer(klasse)), 0)
+	return h != 0
+}
+
+// ventPaaKurv gir ikonet et øyeblikk til å forsvinne før programmet avslutter.
+func ventPaaKurv() {
+	select {
+	case <-kurvFerdig:
+	case <-time.After(2 * time.Second):
+	}
+}
+
+// bergKjorende ber en kopi av programmet som allerede kjører, om å avslutte. Brukes ved avinstallering.
+func bergKjorende() bool {
+	klasse, _ := syscall.UTF16PtrFromString(kurvKlasse)
+	h, _, _ := kFindWindow.Call(uintptr(unsafe.Pointer(klasse)), 0)
+	if h == 0 {
+		return false
+	}
+	kPostMessage.Call(h, wmAvslutt, 0, 0)
+	return true
+}
+
+// spor viser en vanlig Windows-dialog med Ja, Nei og Avbryt. Gir 6 for ja, 7 for nei og 2 for avbryt.
+// visFeil viser en feilmelding i en dialog (programmet har ikke noe konsollvindu på Windows).
+func visFeil(tekst string) {
+	t, _ := syscall.UTF16PtrFromString("Starlink-vakt")
+	x, _ := syscall.UTF16PtrFromString(tekst)
+	kMessageBox.Call(0, uintptr(unsafe.Pointer(x)), uintptr(unsafe.Pointer(t)), 0x10|0x10000)
+}
+
+func spor(tittel, tekst string) int {
+	t, _ := syscall.UTF16PtrFromString(tittel)
+	x, _ := syscall.UTF16PtrFromString(tekst)
+	r, _, _ := kMessageBox.Call(0, uintptr(unsafe.Pointer(x)), uintptr(unsafe.Pointer(t)), 0x23|0x10000)
+	return int(r)
+}

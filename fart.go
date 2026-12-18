@@ -1,0 +1,268 @@
+package main
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/binary"
+	"io"
+	"log"
+	"math"
+	"net/http"
+	"strconv"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
+)
+
+// Fartstesten bruker Cloudflares åpne målepunkter (samme som speed.cloudflare.com). Ikke vår server.
+const (
+	cfNed      = "https://speed.cloudflare.com/__down?bytes="
+	cfOpp      = "https://speed.cloudflare.com/__up"
+	strommer   = 4
+	nedTid     = 10 * time.Second
+	oppTid     = 8 * time.Second
+	nedBiter   = 25_000_000 // per forespørsel; en ny startes når en blir ferdig, innenfor tiden
+	oppBiter   = 4_000_000
+	minAvstand = time.Hour // aldri oftere enn én gang i timen
+)
+
+// sisteColo er datasenteret Cloudflare svarte fra (siste tre bokstaver i Cf-Ray-hodet).
+var sisteColo atomic.Value
+
+var fartKlient = &http.Client{Timeout: 30 * time.Second}
+
+func (a *App) fartLokke(ctx context.Context) {
+	for {
+		vent := a.nesteFart()
+		select {
+		case <-ctx.Done():
+			return
+		case <-a.fartNa:
+		case <-a.fartEndret:
+			continue // regn ut ventetiden på nytt med det nye valget
+		case <-time.After(vent):
+			a.mu.Lock()
+			av := a.cfg.FartHver == 0
+			a.mu.Unlock()
+			if av {
+				continue
+			}
+		}
+		if s := a.lager.sisteFart(); s != nil && time.Since(time.Unix(s.T, 0)) < minAvstand {
+			continue
+		}
+		a.mu.Lock()
+		a.status.FartKjorer = true
+		a.mu.Unlock()
+		a.maal.fart.Store(true)
+		a.maal.fartSett.Store(true)
+		f, err := maalFart(ctx, a.maal)
+		a.maal.fart.Store(false)
+		a.mu.Lock()
+		a.status.FartKjorer = false
+		a.mu.Unlock()
+		if err != nil {
+			log.Println("Fartstest feilet:", err)
+			continue
+		}
+		a.lager.leggTilFart(f)
+		a.bestillSending() // resultatet sendes med en gang
+		log.Printf("Fartstest: %.0f ned, %.0f opp, %.0f ms", f.Ned, f.Opp, f.Ping)
+	}
+}
+
+// nesteFart regner ut når neste planlagte test skal gå. Minuttet er fast for hver enhet (spredt ut fra ID),
+// så ikke alle tester samtidig. Daglig test går mellom kl. 02 og 05.
+func (a *App) nesteFart() time.Duration {
+	a.mu.Lock()
+	hver := a.cfg.FartHver
+	id := a.cfg.ID
+	a.mu.Unlock()
+	if hver == 0 {
+		return time.Hour
+	}
+	h := sha256.Sum256([]byte("fart|" + id))
+	spredning := time.Duration(binary.BigEndian.Uint32(h[:4])%3600) * time.Second
+	naa := time.Now()
+	if hver == 24 {
+		natt := time.Date(naa.Year(), naa.Month(), naa.Day(), 2, 0, 0, 0, naa.Location()).Add(spredning * 3)
+		for !natt.After(naa) {
+			natt = natt.AddDate(0, 0, 1)
+		}
+		return time.Until(natt)
+	}
+	start := naa.Truncate(time.Hour).Add(spredning)
+	for !start.After(naa) || start.Hour()%hver != 0 {
+		start = start.Add(time.Hour)
+	}
+	return time.Until(start)
+}
+
+func maalFart(ctx context.Context, m *Maaler) (Fart, error) {
+	var f Fart
+	f.T = time.Now().Unix()
+	n := m.naa()
+	if n.A > 0 {
+		f.Ping = n.A
+	}
+	ned, nb, pn, err := overfor(ctx, m, true)
+	if err != nil {
+		return f, err
+	}
+	opp, ob, po, err := overfor(ctx, m, false)
+	if err != nil {
+		return f, err
+	}
+	f.Ned, f.Opp = float32(ned), float32(opp)
+	f.MB = float32(float64(nb+ob) / 1e6)
+	f.PNed, f.POpp = pn, po
+	if c, ok := sisteColo.Load().(string); ok {
+		f.Colo = c
+	}
+	return f, nil
+}
+
+// overfor kjører fire strømmer samtidig i fast tid og regner ut Mbit/s fra det som kom fram
+// etter det første sekundet (oppstarten teller ikke med).
+// Den returnerer også typisk ping mens overføringen pågikk (fra pingene måleren sender hvert sekund).
+func overfor(ctx context.Context, m *Maaler, ned bool) (mbit float64, totalt int64, lastPing float32, err error) {
+	varighet := oppTid
+	if ned {
+		varighet = nedTid
+	}
+	c, stopp := context.WithTimeout(ctx, varighet)
+	defer stopp()
+	var biter, etterStart atomic.Int64
+	t0 := time.Now()
+	oppvarmet := t0.Add(time.Second)
+	var feil atomic.Value
+	var wg sync.WaitGroup
+	var pinger []float64
+	ferdig := make(chan struct{})
+	go func() {
+		t := time.NewTicker(time.Second)
+		defer t.Stop()
+		sist := int64(0)
+		for {
+			select {
+			case <-c.Done():
+				close(ferdig)
+				return
+			case <-t.C:
+				if n := m.naa(); n.Tid != sist && time.Now().After(oppvarmet) {
+					sist = n.Tid
+					for _, v := range []float32{n.A, n.B} {
+						if v > 0 {
+							pinger = append(pinger, float64(v))
+						}
+					}
+				}
+			}
+		}
+	}()
+	for i := 0; i < strommer; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for c.Err() == nil {
+				var e error
+				if ned {
+					e = hentNed(c, &biter, &etterStart, oppvarmet)
+				} else {
+					e = sendOpp(c, &biter, &etterStart, oppvarmet)
+				}
+				if e != nil && c.Err() == nil {
+					feil.Store(e)
+					return
+				}
+			}
+		}()
+	}
+	wg.Wait()
+	<-ferdig
+	lastPing = float32(math.Round(median(pinger)*10) / 10)
+	sek := time.Since(oppvarmet).Seconds()
+	if etterStart.Load() == 0 || sek <= 0 {
+		if e, ok := feil.Load().(error); ok {
+			return 0, biter.Load(), 0, e
+		}
+		return 0, biter.Load(), 0, io.ErrUnexpectedEOF
+	}
+	return float64(etterStart.Load()) * 8 / sek / 1e6, biter.Load(), lastPing, nil
+}
+
+func hentNed(ctx context.Context, biter, etter *atomic.Int64, oppvarmet time.Time) error {
+	req, _ := http.NewRequestWithContext(ctx, "GET", cfNed+strconv.Itoa(nedBiter), nil)
+	req.Header.Set("User-Agent", "starlink-vakt/"+versjon)
+	res, err := fartKlient.Do(req)
+	if err != nil {
+		return err
+	}
+	defer res.Body.Close()
+	if r := res.Header.Get("Cf-Ray"); len(r) > 4 && r[len(r)-4] == '-' {
+		if k := r[len(r)-3:]; strings.ToUpper(k) == k && strings.Trim(k, "ABCDEFGHIJKLMNOPQRSTUVWXYZ") == "" {
+			sisteColo.Store(k)
+		}
+	}
+	buf := make([]byte, 64<<10)
+	for {
+		n, err := res.Body.Read(buf)
+		if n > 0 {
+			biter.Add(int64(n))
+			if time.Now().After(oppvarmet) {
+				etter.Add(int64(n))
+			}
+		}
+		if err != nil {
+			if err == io.EOF {
+				return nil
+			}
+			return err
+		}
+	}
+}
+
+// telleLeser teller bytene etter hvert som de sendes.
+type telleLeser struct {
+	igjen     int
+	biter     *atomic.Int64
+	etter     *atomic.Int64
+	oppvarmet time.Time
+	blokk     []byte
+}
+
+func (t *telleLeser) Read(p []byte) (int, error) {
+	if t.igjen <= 0 {
+		return 0, io.EOF
+	}
+	n := len(p)
+	if n > t.igjen {
+		n = t.igjen
+	}
+	if n > len(t.blokk) {
+		n = len(t.blokk)
+	}
+	copy(p, t.blokk[:n])
+	t.igjen -= n
+	t.biter.Add(int64(n))
+	if time.Now().After(t.oppvarmet) {
+		t.etter.Add(int64(n))
+	}
+	return n, nil
+}
+
+func sendOpp(ctx context.Context, biter, etter *atomic.Int64, oppvarmet time.Time) error {
+	body := &telleLeser{igjen: oppBiter, biter: biter, etter: etter, oppvarmet: oppvarmet, blokk: make([]byte, 32<<10)}
+	req, _ := http.NewRequestWithContext(ctx, "POST", cfOpp, body)
+	req.ContentLength = oppBiter
+	req.Header.Set("Content-Type", "application/octet-stream")
+	req.Header.Set("User-Agent", "starlink-vakt/"+versjon)
+	res, err := fartKlient.Do(req)
+	if err != nil {
+		return err
+	}
+	io.Copy(io.Discard, io.LimitReader(res.Body, 1<<16))
+	res.Body.Close()
+	return nil
+}

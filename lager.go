@@ -1,0 +1,234 @@
+package main
+
+import (
+	"bufio"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+	"sync"
+	"time"
+)
+
+// Lager tar vare på målingene lokalt, som tekstfiler med én måling per linje (JSON):
+//   data/maal/AAAA-MM-DD.jsonl   ett minutt per linje
+//   data/brudd.jsonl, data/fart.jsonl
+// De siste 31 dagene ligger også i minnet. Filer eldre enn 400 dager slettes.
+type Lager struct {
+	dir string
+	mu  sync.RWMutex
+	min []Minutt
+	brudd []Brudd
+	fart  []Fart
+	vaer  map[int64]Vaer // været i kommunen per time (fra serveren)
+}
+
+const (
+	minnetDager = 31
+	beholdDager = 400
+)
+
+// Fart er én fartstest. Mbit/s og millisekunder.
+type Fart struct {
+	T    int64   `json:"t"`
+	Ned  float32 `json:"ned"`
+	Opp  float32 `json:"opp"`
+	Ping float32 `json:"ping"`
+	MB   float32 `json:"mb"` // datamengde testen brukte
+	PNed float32 `json:"pned,omitempty"` // ping mens nedlastingen pågikk (under last, «bufferbloat»)
+	POpp float32 `json:"popp,omitempty"` // ping mens opplastingen pågikk
+	Colo string  `json:"colo,omitempty"` // Cloudflare-datasenteret testen gikk mot (f.eks. OSL)
+}
+
+func nyttLager(dir string) *Lager {
+	l := &Lager{dir: dir, vaer: map[int64]Vaer{}}
+	os.MkdirAll(filepath.Join(dir, "maal"), 0o700)
+	grense := time.Now().AddDate(0, 0, -minnetDager)
+	for d := grense; !d.After(time.Now()); d = d.AddDate(0, 0, 1) {
+		lesLinjer(l.dagFil(d), func(b []byte) {
+			var m Minutt
+			if json.Unmarshal(b, &m) == nil && m.T > 0 {
+				l.min = append(l.min, m)
+			}
+		})
+	}
+	sort.Slice(l.min, func(i, j int) bool { return l.min[i].T < l.min[j].T })
+	lesLinjer(filepath.Join(dir, "brudd.jsonl"), func(b []byte) {
+		var x Brudd
+		if json.Unmarshal(b, &x) == nil && x.S > 0 {
+			l.brudd = append(l.brudd, x)
+		}
+	})
+	lesLinjer(filepath.Join(dir, "fart.jsonl"), func(b []byte) {
+		var x Fart
+		if json.Unmarshal(b, &x) == nil && x.T > 0 {
+			l.fart = append(l.fart, x)
+		}
+	})
+	lesLinjer(filepath.Join(dir, "vaer.jsonl"), func(b []byte) {
+		var x Vaer
+		if json.Unmarshal(b, &x) == nil && x.T > grense.Unix() {
+			l.vaer[x.T] = x
+		}
+	})
+	l.rydd()
+	return l
+}
+
+func (l *Lager) dagFil(d time.Time) string {
+	return filepath.Join(l.dir, "maal", d.Format("2006-01-02")+".jsonl")
+}
+
+func lesLinjer(p string, f func([]byte)) {
+	fh, err := os.Open(p)
+	if err != nil {
+		return
+	}
+	defer fh.Close()
+	sc := bufio.NewScanner(fh)
+	sc.Buffer(make([]byte, 4096), 4096)
+	for sc.Scan() {
+		f(sc.Bytes())
+	}
+}
+
+func leggTilLinje(p string, v any) {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return
+	}
+	fh, err := os.OpenFile(p, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
+	if err != nil {
+		return
+	}
+	fh.Write(append(b, '\n'))
+	fh.Close()
+}
+
+func (l *Lager) leggTilMinutt(m Minutt) {
+	l.mu.RLock()
+	gammel := len(l.min) > 0 && m.T <= l.min[len(l.min)-1].T
+	l.mu.RUnlock()
+	if gammel {
+		return // klokka har gått bakover (f.eks. Raspberry Pi uten klokke ved oppstart): hopp over
+	}
+	leggTilLinje(l.dagFil(time.Unix(m.T, 0)), m)
+	l.mu.Lock()
+	l.min = append(l.min, m)
+	grense := time.Now().AddDate(0, 0, -minnetDager).Unix()
+	i := 0
+	for i < len(l.min) && l.min[i].T < grense {
+		i++
+	}
+	if i > 0 {
+		l.min = append([]Minutt(nil), l.min[i:]...)
+	}
+	l.mu.Unlock()
+}
+
+func (l *Lager) leggTilBrudd(b Brudd) {
+	leggTilLinje(filepath.Join(l.dir, "brudd.jsonl"), b)
+	l.mu.Lock()
+	l.brudd = append(l.brudd, b)
+	l.mu.Unlock()
+}
+
+func (l *Lager) leggTilFart(f Fart) {
+	leggTilLinje(filepath.Join(l.dir, "fart.jsonl"), f)
+	l.mu.Lock()
+	l.fart = append(l.fart, f)
+	l.mu.Unlock()
+}
+
+// leggTilVaer tar vare på været for én time. Samme time kommer bare én gang til fila.
+func (l *Lager) leggTilVaer(v Vaer) {
+	l.mu.Lock()
+	_, finnes := l.vaer[v.T]
+	if !finnes {
+		l.vaer[v.T] = v
+	}
+	l.mu.Unlock()
+	if !finnes {
+		leggTilLinje(filepath.Join(l.dir, "vaer.jsonl"), v)
+	}
+}
+
+func (l *Lager) alleVaer(fra int64) []Vaer {
+	l.mu.RLock()
+	defer l.mu.RUnlock()
+	var ut []Vaer
+	for t, v := range l.vaer {
+		if t >= fra {
+			ut = append(ut, v)
+		}
+	}
+	sort.Slice(ut, func(i, j int) bool { return ut[i].T < ut[j].T })
+	return ut
+}
+
+// minutter returnerer en kopi av minuttene fra og med tidspunktet.
+func (l *Lager) minutter(fra int64) []Minutt {
+	l.mu.RLock()
+	defer l.mu.RUnlock()
+	i := sort.Search(len(l.min), func(i int) bool { return l.min[i].T >= fra })
+	return append([]Minutt(nil), l.min[i:]...)
+}
+
+func (l *Lager) alleBrudd(fra int64) []Brudd {
+	l.mu.RLock()
+	defer l.mu.RUnlock()
+	var ut []Brudd
+	for _, b := range l.brudd {
+		if b.S >= fra {
+			ut = append(ut, b)
+		}
+	}
+	return ut
+}
+
+func (l *Lager) alleFart(fra int64) []Fart {
+	l.mu.RLock()
+	defer l.mu.RUnlock()
+	var ut []Fart
+	for _, f := range l.fart {
+		if f.T >= fra {
+			ut = append(ut, f)
+		}
+	}
+	return ut
+}
+
+func (l *Lager) sisteFart() *Fart {
+	l.mu.RLock()
+	defer l.mu.RUnlock()
+	if len(l.fart) == 0 {
+		return nil
+	}
+	f := l.fart[len(l.fart)-1]
+	return &f
+}
+
+// rydd sletter dagfiler eldre enn 400 dager. Rører bare filer med riktig navn i egen mappe.
+func (l *Lager) rydd() {
+	grense := time.Now().AddDate(0, 0, -beholdDager).Format("2006-01-02")
+	ents, _ := os.ReadDir(filepath.Join(l.dir, "maal"))
+	for _, e := range ents {
+		n := e.Name()
+		if len(n) == 16 && strings.HasSuffix(n, ".jsonl") && n[:10] < grense {
+			os.Remove(filepath.Join(l.dir, "maal", n))
+		}
+	}
+}
+
+// slettAlt fjerner alle lokale målinger (brukes av «Slett dataene mine»).
+func (l *Lager) slettAlt() {
+	l.mu.Lock()
+	l.min, l.brudd, l.fart, l.vaer = nil, nil, nil, map[int64]Vaer{}
+	l.mu.Unlock()
+	os.RemoveAll(filepath.Join(l.dir, "maal"))
+	os.Remove(filepath.Join(l.dir, "brudd.jsonl"))
+	os.Remove(filepath.Join(l.dir, "fart.jsonl"))
+	os.Remove(filepath.Join(l.dir, "sendt.json"))
+	os.Remove(filepath.Join(l.dir, "vaer.jsonl"))
+}

@@ -1,0 +1,75 @@
+//go:build !windows
+
+package main
+
+import (
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"syscall"
+)
+
+// På Linux byttes fila i ett trekk (rename). En kopi av den gamle beholdes som .old til neste oppstart.
+func byttFil(exe string, b []byte) error {
+	ny := exe + ".new"
+	// Skrives helt ned på disken før byttet, så et strømbrudd midt i ikke etterlater en halv programfil.
+	f, err := os.OpenFile(ny, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o755)
+	if err != nil {
+		return err
+	}
+	if _, err = f.Write(b); err == nil {
+		err = f.Sync()
+	}
+	if err2 := f.Close(); err == nil {
+		err = err2
+	}
+	if err != nil {
+		os.Remove(ny)
+		return err
+	}
+	if gammel, err := os.ReadFile(exe); err == nil {
+		os.WriteFile(exe+".old", gammel, 0o755)
+	}
+	if err := os.Rename(ny, exe); err != nil {
+		return err
+	}
+	if d, err := os.Open(filepath.Dir(exe)); err == nil {
+		d.Sync()
+		d.Close()
+	}
+	return nil
+}
+
+func ryddGammel() {
+	if exe, err := os.Executable(); err == nil {
+		os.Remove(exe + ".new")
+	}
+}
+
+// Kjører vi som systemd-tjeneste, starter systemd oss på nytt (Restart=always). Ellers startes
+// den nye versjonen i samme prosess.
+func startPaaNytt() {
+	if os.Getenv("INVOCATION_ID") != "" {
+		return
+	}
+	exe, err := os.Executable()
+	if err != nil {
+		return
+	}
+	go func() {
+		args := append([]string{exe}, os.Args[1:]...)
+		args = append(args, "-ikke-aapne")
+		syscall.Exec(exe, args, os.Environ())
+	}()
+}
+
+func aapneNettleser(url string) {
+	if runtime.GOOS == "darwin" {
+		exec.Command("open", url).Start()
+		return
+	}
+	if os.Getenv("DISPLAY") != "" || os.Getenv("WAYLAND_DISPLAY") != "" {
+		exec.Command("xdg-open", url).Start()
+	}
+}

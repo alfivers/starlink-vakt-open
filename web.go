@@ -1,0 +1,673 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"crypto/subtle"
+	"embed"
+	"encoding/json"
+	"fmt"
+	"io"
+	"io/fs"
+	"log"
+	"math"
+	"net"
+	"net/http"
+	"os"
+	"path"
+	"path/filepath"
+	"sort"
+	"strconv"
+	"strings"
+	"time"
+)
+
+//go:embed web
+var webFiler embed.FS
+
+// Oversikten er en liten nettside på maskinen. Standard er at den bare kan åpnes fra maskinen selv
+// (127.0.0.1). Med «vis på hjemmenettet» kan andre på nettet se den, men alt som endrer noe krever
+// at forespørselen kommer fra maskinen selv og har kjøringens tilfeldige nøkkel.
+func (a *App) startWeb(ctx context.Context) error {
+	mux := http.NewServeMux()
+	sub, _ := fs.Sub(webFiler, "web")
+	statisk := http.FileServer(http.FS(sub))
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			http.Error(w, "", http.StatusMethodNotAllowed)
+			return
+		}
+		// Typen settes her og ikke av Windows: en feil filtype i registeret ville ellers fått nettleseren til å
+		// nekte å kjøre skriptet (nosniff), og brukeren ville sett en tom side.
+		switch strings.ToLower(path.Ext(r.URL.Path)) {
+		case ".js":
+			w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
+		case ".css":
+			w.Header().Set("Content-Type", "text/css; charset=utf-8")
+		case ".svg":
+			w.Header().Set("Content-Type", "image/svg+xml")
+		case ".png":
+			w.Header().Set("Content-Type", "image/png")
+		case ".ico":
+			w.Header().Set("Content-Type", "image/x-icon")
+		case ".html", "":
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		}
+		statisk.ServeHTTP(w, r)
+	})
+	mux.HandleFunc("/api/status", a.apiStatus)
+	mux.HandleFunc("/api/serie", a.apiSerie)
+	mux.HandleFunc("/api/eksport.csv", a.apiEksport)
+	mux.HandleFunc("/api/godta", a.endring(a.apiGodta))
+	mux.HandleFunc("/api/innstillinger", a.endring(a.apiInnstillinger))
+	mux.HandleFunc("/api/fart-naa", a.endring(func(w http.ResponseWriter, r *http.Request, _ []byte) {
+		select {
+		case a.fartNa <- struct{}{}:
+		default:
+		}
+		svarJSON(w, map[string]any{"ok": true})
+	}))
+	mux.HandleFunc("/api/oppdater", a.endring(func(w http.ResponseWriter, r *http.Request, _ []byte) {
+		select {
+		case a.oppdNa <- true:
+		default:
+		}
+		svarJSON(w, map[string]any{"ok": true})
+	}))
+	// Installerer en ny versjon. Krever brukerens trykk på «Installer» for nøyaktig det versjonsnummeret som vises.
+	mux.HandleFunc("/api/installer", a.endring(func(w http.ResponseWriter, r *http.Request, b []byte) {
+		var in struct {
+			Nr int `json:"nr"`
+		}
+		json.Unmarshal(b, &in)
+		a.mu.Lock()
+		venter := a.status.NyNr
+		a.mu.Unlock()
+		if in.Nr <= 0 || in.Nr != venter {
+			svarJSON(w, map[string]any{"ok": false, "why": "Ingen ny versjon venter på godkjenning."})
+			return
+		}
+		select {
+		case a.installerNa <- in.Nr:
+		default:
+		}
+		svarJSON(w, map[string]any{"ok": true})
+	}))
+	mux.HandleFunc("/api/avslutt", a.endring(func(w http.ResponseWriter, r *http.Request, _ []byte) {
+		svarJSON(w, map[string]any{"ok": true})
+		go func() { time.Sleep(300 * time.Millisecond); a.avslutt() }()
+	}))
+	mux.HandleFunc("/api/slett", a.endring(a.apiSlett))
+	mux.HandleFunc("/api/tilbakemelding", a.endring(a.apiTilbakemelding))
+	mux.HandleFunc("/api/autostart", a.endring(a.apiAutostart))
+
+	a.mu.Lock()
+	lan := a.cfg.LAN
+	a.mu.Unlock()
+	vert := "127.0.0.1"
+	if lan {
+		vert = "0.0.0.0"
+	}
+	var ln net.Listener
+	var err error
+	for i := 0; i < 30; i++ { // etter en oppdatering kan den gamle versjonen holde porten et øyeblikk
+		ln, err = net.Listen("tcp4", fmt.Sprintf("%s:%d", vert, a.port))
+		if err == nil {
+			break
+		}
+		time.Sleep(500 * time.Millisecond)
+	}
+	if err != nil {
+		return err
+	}
+	srv := &http.Server{Handler: a.vakt(mux), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second,
+		WriteTimeout: 30 * time.Second, MaxHeaderBytes: 16 << 10}
+	go func() {
+		if err := srv.Serve(ln); err != nil && err != http.ErrServerClosed {
+			log.Println("Oversikten:", err)
+		}
+	}()
+	go func() {
+		<-ctx.Done()
+		c, s := context.WithTimeout(context.Background(), 2*time.Second)
+		defer s()
+		srv.Shutdown(c)
+	}()
+	return nil
+}
+
+func fraMaskinen(r *http.Request) bool {
+	h, _, err := net.SplitHostPort(r.RemoteAddr)
+	return err == nil && net.ParseIP(h).IsLoopback()
+}
+
+func fraHjemmenett(r *http.Request) bool {
+	h, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		return false
+	}
+	ip := net.ParseIP(h)
+	return ip != nil && (ip.IsPrivate() || ip.IsLinkLocalUnicast())
+}
+
+// vakt sjekker alle forespørsler: riktig vertsnavn (stopper «DNS rebinding»), og sikkerhetshoder.
+func (a *App) vakt(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		host := r.Host
+		if h, _, err := net.SplitHostPort(host); err == nil {
+			host = h
+		}
+		a.mu.Lock()
+		lan := a.cfg.LAN
+		a.mu.Unlock()
+		lokal := host == "127.0.0.1" || host == "localhost"
+		// Fra hjemmenettet godtas bare en IP-adresse eller maskinens eget navn (stopper DNS-rebinding fra fremmede nettsider).
+		lanVert := net.ParseIP(host) != nil
+		if mn, err := os.Hostname(); err == nil && mn != "" && (strings.EqualFold(host, mn) || strings.EqualFold(host, mn+".local") || strings.EqualFold(host, mn+".lan")) {
+			lanVert = true
+		}
+		if !lokal && !(lan && !fraMaskinen(r) && lanVert) {
+			http.Error(w, "Feil adresse. Bruk http://127.0.0.1:"+strconv.Itoa(a.port)+"/", http.StatusForbidden)
+			return
+		}
+		if !fraMaskinen(r) && !lan {
+			http.Error(w, "", http.StatusForbidden)
+			return
+		}
+		// Visning på hjemmenettet gjelder bare hjemmenettet: avsenderen må ha en privat adresse. Står maskinen på et
+		// nett med offentlige adresser, slipper ingen utenfra inn.
+		if !fraMaskinen(r) && !fraHjemmenett(r) {
+			http.Error(w, "", http.StatusForbidden)
+			return
+		}
+		hd := w.Header()
+		hd.Set("X-Content-Type-Options", "nosniff")
+		hd.Set("X-Frame-Options", "DENY")
+		hd.Set("Referrer-Policy", "no-referrer")
+		hd.Set("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; frame-src https://starlink.iversenonline.no; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+		hd.Set("Cache-Control", "no-store")
+		next.ServeHTTP(w, r)
+	})
+}
+
+// endring: bare POST, bare fra maskinen selv, med kjøringens nøkkel og riktig Origin.
+func (a *App) endring(f func(http.ResponseWriter, *http.Request, []byte)) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost || !fraMaskinen(r) {
+			http.Error(w, "", http.StatusForbidden)
+			return
+		}
+		if o := r.Header.Get("Origin"); o != "" && o != "http://127.0.0.1:"+strconv.Itoa(a.port) && o != "http://localhost:"+strconv.Itoa(a.port) {
+			http.Error(w, "", http.StatusForbidden)
+			return
+		}
+		if subtle.ConstantTimeCompare([]byte(r.Header.Get("X-Vakt")), []byte(a.token)) != 1 {
+			http.Error(w, "", http.StatusForbidden)
+			return
+		}
+		b, err := io.ReadAll(io.LimitReader(r.Body, 4096))
+		if err != nil {
+			http.Error(w, "", http.StatusBadRequest)
+			return
+		}
+		f(w, r, b)
+	}
+}
+
+func svarJSON(w http.ResponseWriter, v any) {
+	b, err := json.Marshal(v)
+	if err != nil { // skal ikke skje, men et tomt svar ville gitt en død side uten forklaring
+		log.Println("Svar kunne ikke lages:", err)
+		http.Error(w, "intern feil", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Write(b)
+}
+
+func (a *App) apiStatus(w http.ResponseWriter, r *http.Request) {
+	naa := a.maal.naa()
+	t := time.Now().Unix()
+	oppetid := func(sek int64) *float64 {
+		mm := a.lager.minutter(t - sek)
+		if len(mm) == 0 {
+			return nil
+		}
+		var n, o float64
+		for _, m := range mm {
+			n += 60
+			o += float64(m.O)
+		}
+		v := math.Round((1-o/n)*100000) / 1000
+		return &v
+	}
+	var snitt7 map[string]float64
+	if ff := a.lager.alleFart(t - 7*86400); len(ff) > 0 {
+		var nd, op []float64
+		for _, f := range ff {
+			nd = append(nd, float64(f.Ned))
+			op = append(op, float64(f.Opp))
+		}
+		snitt7 = map[string]float64{"ned": median(nd), "opp": median(op), "n": float64(len(ff))}
+	}
+	var egen7 map[string]float64
+	if mm := a.lager.minutter(t - 7*86400); len(mm) > 0 {
+		var p []float64
+		var l, j float64
+		for _, m := range mm {
+			if m.A > 0 {
+				p = append(p, float64(m.A))
+			}
+			l += float64(m.L)
+			j += float64(m.J)
+		}
+		egen7 = map[string]float64{"ping": median(p), "tap": l / float64(len(mm)), "jitter": j / float64(len(mm))}
+	}
+	a.mu.Lock()
+	cfg := a.cfg
+	st := a.status
+	sam := a.sammen
+	pkt := a.punkt
+	a.mu.Unlock()
+	var sted []float64
+	if cfg.Lat != 0 {
+		sted = []float64{cfg.Lat, cfg.Lon}
+		pkt = &Punkt{Lat: cfg.Lat, Lon: cfg.Lon} // kartet i oversikten følger stedet brukeren selv har valgt
+	}
+	ut := map[string]any{
+		"versjon": versjon, "os": osNavn(), "godtatt": cfg.Godtatt != "" && cfg.VilkarNr >= vilkarNr,
+		"postnr": cfg.Postnr, "nett": cfg.Nett, "plan": cfg.Plan, "kit": cfg.Kit, "fart_hver": cfg.FartHver, "auto_oppdater": cfg.AutoOppdater,
+		"lan": cfg.LAN, "status": st, "naa": naa, "lokal_paa": !cfg.LokalAv,
+		"oppetid":    map[string]any{"d1": oppetid(86400), "d7": oppetid(7 * 86400), "d30": oppetid(30 * 86400)},
+		"siste_fart": a.lager.sisteFart(), "fart7": snitt7, "egen7": egen7, "sammen": sam, "kan_endre": fraMaskinen(r),
+		"autostart": harAutostart(), "id": cfg.ID, "punkt": pkt, "ko_timer": a.iKo(t),
+		"ruter": cfg.Ruter, "lokal": a.lokal.status(), "sted": sted, "ping_hver": cfg.PingHver,
+	}
+	ut["tidligere"] = cfg.Godtatt != "" // har godtatt en eldre versjon av vilkårene
+	if fraMaskinen(r) && (cfg.Godtatt == "" || cfg.VilkarNr < vilkarNr) {
+		// Forslag til ruteradresse i oppstartsvalget. Leses fra maskinens egen rutetabell, ingenting sendes ut.
+		forslag, funnet := standardRuter, false
+		if gw := standardGateway(); gw != nil {
+			if ip := ruterAdresse(gw.String()); ip != nil && ip.String() != dishIP {
+				forslag, funnet = ip.String(), true
+			}
+		}
+		ut["ruter_forslag"], ut["ruter_funnet"] = forslag, funnet
+	}
+	if fraMaskinen(r) {
+		ut["token"] = a.token // nettleseren kan bare lese dette fra vår egen side (ingen CORS-hoder)
+	} else {
+		// Andre på hjemmenettet ser målingene, men ikke enhetens ID, postnummeret, stedet eller ruterens adresse.
+		lok := a.lokal.status()
+		lok.Ruter = ""
+		ut["id"], ut["ruter"], ut["postnr"], ut["sted"], ut["lokal"] = "", "", "", nil, lok
+	}
+	svarJSON(w, ut)
+}
+
+// apiSerie gir det grafene trenger for en periode: 1t, 24t, 7d eller 30d.
+func (a *App) apiSerie(w http.ResponseWriter, r *http.Request) {
+	per := map[string]int64{"1t": 3600, "24t": 86400, "7d": 7 * 86400, "30d": 30 * 86400}
+	p := r.URL.Query().Get("p")
+	sek, ok := per[p]
+	if !ok {
+		p, sek = "24t", 86400
+	}
+	t := time.Now().Unix()
+	mm := a.lager.minutter(t - sek)
+	var punkter []Minutt
+	switch p {
+	case "1t", "24t":
+		punkter = mm
+	case "7d":
+		punkter = samle(mm, 900)
+	default:
+		punkter = samle(mm, 3600)
+	}
+	// Varmekart (ukedag x time) og fordeling over de siste 28 dagene, uansett periode.
+	mm28 := a.lager.minutter(t - 28*86400)
+	var varme [7][24][]float64
+	fordeling := make([]int, 6) // <20, 20-30, 30-50, 50-100, 100-200, >200
+	grenser := []float32{20, 30, 50, 100, 200}
+	for _, m := range mm28 {
+		if m.A <= 0 {
+			continue
+		}
+		tm := time.Unix(m.T, 0)
+		dag := (int(tm.Weekday()) + 6) % 7 // mandag = 0
+		varme[dag][tm.Hour()] = append(varme[dag][tm.Hour()], float64(m.A))
+		i := sort.Search(len(grenser), func(i int) bool { return m.A < grenser[i] })
+		fordeling[i]++
+	}
+	var vk [7][24]float64
+	for d := range varme {
+		for h := range varme[d] {
+			vk[d][h] = math.Round(median(varme[d][h])*10) / 10
+		}
+	}
+	svarJSON(w, map[string]any{"p": p, "punkter": punkter, "brudd": a.lager.alleBrudd(t - sek), "alle_brudd": a.lager.alleBrudd(t - 30*86400),
+		"fart": a.lager.alleFart(t - 90*86400), "varme": vk, "fordeling": fordeling, "vaer": a.lager.alleVaer(t - 48*3600), "timer48": timer(a.lager.minutter(t - 48*3600))})
+}
+
+// samle slår sammen minutter til lengre biter (15 min eller 1 time) for de lange periodene.
+func samle(mm []Minutt, lengde int64) []Minutt {
+	var ut []Minutt
+	var cur []Minutt
+	flush := func() {
+		if len(cur) == 0 {
+			return
+		}
+		var a, b, x, vv, rr, hh, pp []float64
+		var j, l float64
+		var o, n int
+		for _, m := range cur {
+			if m.A > 0 {
+				a = append(a, float64(m.A))
+			}
+			if m.B > 0 {
+				b = append(b, float64(m.B))
+			}
+			x = append(x, float64(m.X))
+			if m.V > 0 {
+				vv = append(vv, float64(m.V))
+			}
+			j += float64(m.J)
+			l += float64(m.L)
+			o += m.O
+			n += m.N
+			if m.RN && m.R > 0 {
+				rr = append(rr, float64(m.R))
+			}
+			if m.DN {
+				hh = append(hh, float64(m.H))
+				if m.PP > 0 {
+					pp = append(pp, float64(m.PP))
+				}
+			}
+		}
+		k := float64(len(cur))
+		ny := Minutt{T: cur[0].T - cur[0].T%lengde, A: float32(median(a)), B: float32(median(b)), X: float32(persentil(x, 95)),
+			J: float32(j / k), L: float32(l / k), O: o, N: n, V: float32(median(vv))}
+		if len(rr) > 0 {
+			ny.R, ny.RN = float32(median(rr)), true
+		}
+		if len(hh) > 0 {
+			ny.H, ny.PP, ny.DN = float32(median(hh)), float32(median(pp)), true
+		}
+		ut = append(ut, ny)
+		cur = cur[:0]
+	}
+	for _, m := range mm {
+		if len(cur) > 0 && m.T/lengde != cur[0].T/lengde {
+			flush()
+		}
+		cur = append(cur, m)
+	}
+	flush()
+	return ut
+}
+
+func (a *App) apiEksport(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
+	w.Header().Set("Content-Disposition", `attachment; filename="starlink-vakt.csv"`)
+	fmt.Fprintln(w, "tid;ping_1111_ms;ping_8888_ms;p95_ms;jitter_ms;tap_prosent;brudd_sek;pinger;ping_vg_ms;fartstest;ruter_ms;ruter_tap_prosent;hindring_prosent;antenne_ping_ms;antenne_tap_prosent")
+	for _, m := range a.lager.minutter(0) {
+		fmt.Fprintf(w, "%s;%.1f;%.1f;%.1f;%.1f;%.1f;%d;%d;%.1f;%t;%.1f;%.1f;%.2f;%.1f;%.1f\n", time.Unix(m.T, 0).Format("2006-01-02 15:04"), m.A, m.B, m.X, m.J, m.L, m.O, m.N, m.V, m.F, m.R, m.RL, m.H, m.PP, m.PD)
+	}
+}
+
+type innst struct {
+	Postnr       *string    `json:"postnr"`
+	Nett         *string    `json:"nett"`
+	Plan         *string    `json:"plan"`
+	Kit          *string    `json:"kit"`
+	FartHver     *int       `json:"fart_hver"`
+	AutoOppdater *bool      `json:"auto_oppdater"`
+	LAN          *bool      `json:"lan"`
+	PingHver     *int       `json:"ping_hver"`
+	Ruter        *string    `json:"ruter"` // tom = finn selv
+	Lokal        *bool      `json:"lokal"` // mål hjemmenettet (ruter og antenne)
+	Sted         *[]float64 `json:"sted"`  // [lat, lon] fra kartet, eller tom liste for å fjerne
+}
+
+func (a *App) bruk(b []byte) (bool, string) {
+	var in innst
+	if err := json.Unmarshal(b, &in); err != nil {
+		return false, "ugyldig"
+	}
+	if in.Postnr != nil && !rePostnr.MatchString(*in.Postnr) {
+		return false, "Postnummeret må ha fire sifre."
+	}
+	if in.Nett != nil && !nettValg[*in.Nett] {
+		return false, "ugyldig nettype"
+	}
+	if in.Plan != nil && !planer[*in.Plan] {
+		return false, "ugyldig abonnement"
+	}
+	if in.Kit != nil && !kits[*in.Kit] {
+		return false, "ugyldig antenne"
+	}
+	if in.FartHver != nil && !fartValg[*in.FartHver] {
+		return false, "ugyldig valg for fartstest"
+	}
+	if in.PingHver != nil && !pingValg[*in.PingHver] {
+		return false, "ugyldig valg for ping"
+	}
+	if in.Ruter != nil && *in.Ruter != "" && ruterAdresse(*in.Ruter) == nil {
+		return false, "Ruter-adressen må være en adresse på hjemmenettet, for eksempel 192.168.1.1. La feltet stå tomt for å finne den automatisk."
+	}
+	var lat, lon float64
+	if in.Sted != nil && len(*in.Sted) != 0 {
+		if len(*in.Sted) != 2 {
+			return false, "ugyldig sted"
+		}
+		if lat, lon = rundSted((*in.Sted)[0], (*in.Sted)[1]); lat == 0 {
+			return false, "Stedet må ligge i Norge."
+		}
+	}
+	a.mu.Lock()
+	if in.Postnr != nil {
+		a.cfg.Postnr = *in.Postnr
+	}
+	if in.Nett != nil {
+		a.cfg.Nett = *in.Nett
+	}
+	if in.Plan != nil {
+		a.cfg.Plan = *in.Plan
+	}
+	if in.Kit != nil {
+		a.cfg.Kit = *in.Kit
+	}
+	if in.FartHver != nil && a.cfg.FartHver != *in.FartHver {
+		a.cfg.FartHver = *in.FartHver
+		select {
+		case a.fartEndret <- struct{}{}:
+		default:
+		}
+	}
+	if in.AutoOppdater != nil {
+		a.cfg.AutoOppdater = *in.AutoOppdater
+	}
+	if in.LAN != nil {
+		a.cfg.LAN = *in.LAN
+	}
+	if in.PingHver != nil {
+		a.cfg.PingHver = *in.PingHver
+	}
+	if in.Ruter != nil {
+		a.cfg.Ruter = *in.Ruter
+	}
+	if in.Lokal != nil {
+		a.cfg.LokalAv = !*in.Lokal
+	}
+	if in.Sted != nil {
+		a.cfg.Lat, a.cfg.Lon = lat, lon
+	}
+	a.mu.Unlock()
+	a.lagre()
+	return true, ""
+}
+
+func (a *App) apiGodta(w http.ResponseWriter, r *http.Request, b []byte) {
+	var in struct {
+		Ansvar bool    `json:"ansvar"`
+		Deling bool    `json:"deling"`
+		Postnr *string `json:"postnr"`
+	}
+	json.Unmarshal(b, &in)
+	if !in.Ansvar || !in.Deling || in.Postnr == nil {
+		svarJSON(w, map[string]any{"ok": false, "why": "Du må godta begge punktene og skrive postnummer."})
+		return
+	}
+	// Oppstartsvalg: abonnement, antenne, fartstest, pingtakt og ruter må være valgt før programmet starter.
+	var valg innst
+	json.Unmarshal(b, &valg)
+	if valg.Nett == nil || valg.Plan == nil || valg.Kit == nil || valg.FartHver == nil || valg.PingHver == nil || valg.Lokal == nil || valg.Ruter == nil {
+		svarJSON(w, map[string]any{"ok": false, "why": "Du må velge abonnement, antenne, fartstest, pingtakt og ruter før du starter."})
+		return
+	}
+	if *valg.Lokal && ruterAdresse(*valg.Ruter) == nil {
+		svarJSON(w, map[string]any{"ok": false, "why": "Skriv ruterens adresse, for eksempel 192.168.1.1, eller ta bort krysset for å måle hjemmenettet."})
+		return
+	}
+	if ok, why := a.bruk(b); !ok {
+		svarJSON(w, map[string]any{"ok": false, "why": why})
+		return
+	}
+	a.mu.Lock()
+	a.cfg.Godtatt = time.Now().Format(time.RFC3339)
+	a.cfg.VilkarNr = vilkarNr
+	a.mu.Unlock()
+	a.lagre()
+	log.Println("Vilkår og deling godtatt.")
+	// Meld fra til oss med en gang, og kjør en første fartstest hvis ingen er tatt, så den nye brukeren synes straks.
+	a.bestillSending()
+	a.mu.Lock()
+	vilFart := a.cfg.FartHver != 0
+	a.mu.Unlock()
+	if vilFart && a.lager.sisteFart() == nil {
+		go func() {
+			time.Sleep(25 * time.Second) // la pingen komme i gang først, så testen får med svartiden
+			select {
+			case a.fartNa <- struct{}{}:
+			default:
+			}
+		}()
+	}
+	// Autostart er forhåndsvalgt i veiviseren, så programmet er i gang igjen etter en omstart uten at brukeren gjør noe.
+	var ekstra struct {
+		Autostart bool `json:"autostart"`
+	}
+	json.Unmarshal(b, &ekstra)
+	if ekstra.Autostart {
+		if err := settAutostart(true); err != nil {
+			log.Println("Autostart:", err)
+		}
+	}
+	svarJSON(w, map[string]any{"ok": true})
+}
+
+func (a *App) apiInnstillinger(w http.ResponseWriter, r *http.Request, b []byte) {
+	a.mu.Lock()
+	lanFor := a.cfg.LAN
+	a.mu.Unlock()
+	ok, why := a.bruk(b)
+	a.mu.Lock()
+	lanEtter := a.cfg.LAN
+	a.mu.Unlock()
+	svarJSON(w, map[string]any{"ok": ok, "why": why, "omstart": lanFor != lanEtter})
+}
+
+// apiSlett: sletter alt hos oss og her, og avslutter. Programfila kan så slettes.
+func (a *App) apiSlett(w http.ResponseWriter, r *http.Request, b []byte) {
+	ctx, stopp := context.WithTimeout(r.Context(), 15*time.Second)
+	defer stopp()
+	if err := a.slettHosOss(ctx); err != nil {
+		svarJSON(w, map[string]any{"ok": false, "why": err.Error() + ". Ingenting er slettet. Prøv igjen når nettet virker."})
+		return
+	}
+	a.lager.slettAlt()
+	settAutostart(false)
+	a.mu.Lock()
+	a.cfg = Config{ID: tilfeldigHex(16), Nokkel: tilfeldigHex(32), FartHver: 24, AutoOppdater: true}
+	a.slettet = true
+	a.mu.Unlock()
+	os.Remove(filepath.Join(a.dir, "innstillinger.json"))
+	log.SetOutput(os.Stderr) // loggen tømmes og slettes også
+	os.Truncate(filepath.Join(a.dir, "vakt.log"), 0)
+	os.Remove(filepath.Join(a.dir, "vakt.log"))
+	os.Remove(filepath.Join(a.dir, "vakt.log.1"))
+	svarJSON(w, map[string]any{"ok": true})
+	go func() { time.Sleep(500 * time.Millisecond); a.avslutt() }()
+}
+
+func (a *App) apiAutostart(w http.ResponseWriter, r *http.Request, b []byte) {
+	var in struct {
+		Paa bool `json:"paa"`
+	}
+	json.Unmarshal(b, &in)
+	if err := settAutostart(in.Paa); err != nil {
+		svarJSON(w, map[string]any{"ok": false, "why": strings.TrimSpace(err.Error())})
+		return
+	}
+	svarJSON(w, map[string]any{"ok": true})
+}
+
+// iKo teller ferdige timer som ennå ikke er bekreftet mottatt av serveren (de ligger trygt her til de er sendt).
+func (a *App) iKo(t int64) int {
+	s := a.lesSendt()
+	fra := max(s.Time+3600, t-koDager*24*3600)
+	n := 0
+	for _, x := range timer(a.lager.minutter(fra)) {
+		if x.T < t-t%3600 && x.T > s.Time {
+			n++
+		}
+	}
+	return n
+}
+
+// apiTilbakemelding sender en forbedring eller kommentar brukeren selv har skrevet, til nettstedet.
+// Bare teksten, e-postadressen hvis brukeren oppgir den, programversjon og operativsystem.
+func (a *App) apiTilbakemelding(w http.ResponseWriter, r *http.Request, b []byte) {
+	var inn struct {
+		Melding string `json:"melding"`
+		Epost   string `json:"epost"`
+	}
+	if json.Unmarshal(b, &inn) != nil || len([]rune(strings.TrimSpace(inn.Melding))) < 5 {
+		svarJSON(w, map[string]any{"ok": false, "why": "Skriv litt mer før du sender."})
+		return
+	}
+	if len(inn.Melding) > 6000 || len(inn.Epost) > 120 {
+		svarJSON(w, map[string]any{"ok": false, "why": "Meldingen er for lang (høyst 1500 tegn)."})
+		return
+	}
+	a.mu.Lock()
+	id, nokkel := a.cfg.ID, a.cfg.Nokkel
+	a.mu.Unlock()
+	body, _ := json.Marshal(map[string]any{"v": 1, "id": id, "nokkel": nokkel, "melding": inn.Melding, "epost": strings.TrimSpace(inn.Epost), "ver": versjon, "os": osNavn()})
+	c, avbryt := context.WithTimeout(r.Context(), 20*time.Second)
+	defer avbryt()
+	req, _ := http.NewRequestWithContext(c, "POST", mottak, bytes.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("User-Agent", "starlink-vakt/"+versjon)
+	res, err := sendKlient.Do(req)
+	if err != nil {
+		svarJSON(w, map[string]any{"ok": false, "why": "Fikk ikke kontakt med starlink.iversenonline.no. Prøv igjen senere."})
+		return
+	}
+	defer res.Body.Close()
+	var svar struct {
+		OK  bool   `json:"ok"`
+		Why string `json:"why"`
+	}
+	json.NewDecoder(io.LimitReader(res.Body, 4096)).Decode(&svar)
+	if !svar.OK {
+		hvorfor := "Meldingen ble ikke tatt imot. Prøv igjen senere, eller skriv til post@iversenonline.no."
+		if svar.Why == "for-mange" {
+			hvorfor = "Du har sendt flere meldinger på kort tid. Prøv igjen om en time."
+		}
+		svarJSON(w, map[string]any{"ok": false, "why": hvorfor})
+		return
+	}
+	svarJSON(w, map[string]any{"ok": true})
+}

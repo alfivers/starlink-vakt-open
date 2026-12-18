@@ -1,0 +1,322 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"crypto/ed25519"
+	"crypto/sha256"
+	"encoding/binary"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"log"
+	"net/http"
+	"os"
+	"os/exec"
+	"runtime"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// Oppdateringer. Sikkerheten hviler på én ting: en Ed25519-signatur laget med eierens hemmelige nøkkel,
+// som aldri ligger på serveren. Den offentlige halvdelen (offentligNokkel) er bakt inn i programmet.
+// Om noen tar over serveren, kan de ikke lage en gyldig signatur, og programmet nekter å bytte.
+//
+// Sjekkene, i rekkefølge:
+//  1. latest.json må være signert med vår nøkkel (latest.sig)
+//  2. manifestet må gjelde dette programmet og ikke være utløpt (hindrer at et gammelt manifest spilles av)
+//  3. versjonsnummeret må være høyere enn det som kjører (ingen nedgradering)
+//  4. fila må komme fra vår adresse, være under 40 MB og ha riktig SHA-256 fra manifestet
+//
+// Feiler én sjekk, beholdes versjonen som kjører.
+const (
+	oppdAdresse = nettsted + "/vakt/"
+	maksFil     = 40 << 20
+)
+
+type manifest struct {
+	App     string         `json:"app"`
+	Nytt    string         `json:"nytt"` // hva som er nytt, vises for brukeren før hun eller han godkjenner
+	Versjon string         `json:"versjon"`
+	Nr      int            `json:"nr"`
+	Utgitt  string         `json:"utgitt"`  // RFC 3339. Et manifest som er eldre enn et vi alt har sett, godtas ikke
+	Utloper string         `json:"utloper"` // RFC 3339
+	Andel   int            `json:"andel"`   // prosent av enhetene som får den automatisk (trinnvis utrulling)
+	Pause   bool           `json:"pause"`   // nødbrems
+	Filer   map[string]fil `json:"filer"`
+}
+
+type fil struct {
+	Navn   string `json:"navn"`
+	SHA256 string `json:"sha256"`
+	Str    int64  `json:"str"`
+}
+
+func osNavn() string {
+	n := runtime.GOOS + "-" + runtime.GOARCH
+	if runtime.GOARCH == "arm" {
+		n += "v6"
+	}
+	return n
+}
+
+var oppdKlient = sendKlient
+
+// Automatisk oppdatering står på som standard, men brukeren velger selv ved oppstart og kan slå det av i
+// innstillingene. Står det på, ser programmet etter nye versjoner hver tredje time og installerer en signert
+// versjon av seg selv (bare selve programfila byttes, målinger og innstillinger beholdes). Står det av, ser det
+// også etter og sier fra om ny versjon, men installerer først når brukeren trykker «Oppdater nå». Mottaket svarer
+// dessuten med nyeste versjonsnummer ved hver sending, så en ny versjon oppdages i løpet av minutter.
+func (a *App) oppdaterLokke(ctx context.Context) {
+	// Den forrige programfila beholdes den første timen, så en oppdatering kan rulles tilbake for hånd.
+	go func() {
+		select {
+		case <-time.After(time.Hour):
+			ryddGammel()
+		case <-ctx.Done():
+		}
+	}()
+	vent := 30 * time.Second // første sjekk rett etter start: da ser vi også at programmet kom i gang
+	for {
+		manuell := false
+		select {
+		case <-ctx.Done():
+			return
+		case manuell = <-a.oppdNa:
+		case nr := <-a.installerNa:
+			a.installerGodkjent(ctx, nr, false)
+			continue
+		case <-time.After(vent):
+		}
+		vent = 3 * time.Hour // nye versjoner kommer ofte: se etter åtte ganger i døgnet
+		a.mu.Lock()
+		sjekk := a.cfg.AutoOppdater // automatisk: se etter og installer signerte versjoner selv
+		id := a.cfg.ID
+		a.mu.Unlock()
+		m, err := hentManifest(ctx)
+		if err != nil {
+			a.settOppd(err.Error(), nil)
+			continue
+		}
+		nr, _ := strconv.Atoi(versjonNr)
+		switch {
+		case m.Nr <= nr:
+			a.settOppd("Du har nyeste versjon ("+versjon+").", nil)
+		case m.Pause:
+			a.settOppd("Ny versjon "+m.Versjon+" er satt på pause av starlink.iversenonline.no.", nil)
+		case !manuell && !iUtrulling(id, m.Andel):
+			// trinnvis utrulling: ikke alle får beskjed samtidig
+		case sjekk && iUtrulling(id, m.Andel) && !a.godtatt():
+			vent = 10 * time.Minute // midt i veiviseren byttes ikke programmet ut: prøv igjen når brukeren er i gang
+		case sjekk && iUtrulling(id, m.Andel):
+			log.Println("Ny versjon finnes:", m.Versjon, "– installeres automatisk.")
+			a.settOppd("Ny versjon "+m.Versjon+" installeres automatisk …", m)
+			a.installerGodkjent(ctx, m.Nr, true)
+		default:
+			a.settOppd("Ny versjon "+m.Versjon+" er klar. Les hva som er nytt, og trykk «Oppdater nå» hvis du vil oppdatere.", m)
+			log.Println("Ny versjon finnes:", m.Versjon)
+		}
+	}
+}
+
+// installerGodkjent kjører når brukeren har trykket «Installer» for nøyaktig dette versjonsnummeret, eller når
+// brukeren har valgt automatisk oppdatering (auto). Manifestet hentes og sjekkes på nytt hver gang.
+func (a *App) installerGodkjent(ctx context.Context, godkjentNr int, auto bool) {
+	m, err := hentManifest(ctx)
+	if err != nil {
+		a.settOppd(err.Error(), nil)
+		return
+	}
+	nr, _ := strconv.Atoi(versjonNr)
+	if m.Nr != godkjentNr || m.Nr <= nr || m.Pause {
+		a.settOppd("Versjonen du godkjente, er ikke lenger tilgjengelig. Ingenting er installert.", nil)
+		return
+	}
+	a.settOppd("Laster ned "+m.Versjon+" …", m)
+	if err := installer(ctx, m); err != nil {
+		log.Println("Oppdatering:", err)
+		a.settOppd("Oppdateringen feilet: "+err.Error()+". Versjonen du har, kjører videre.", m)
+		return
+	}
+	if auto {
+		log.Println("Automatisk oppdatering til", m.Versjon, "– starter på nytt.")
+	} else {
+		log.Println("Brukeren godkjente oppdatering til", m.Versjon, "– starter på nytt.")
+	}
+	a.lagre()
+	startPaaNytt()
+	a.avslutt()
+}
+
+func (a *App) settOppd(t string, m *manifest) {
+	a.mu.Lock()
+	a.status.OppdTekst = t
+	a.status.NyVersjon, a.status.NyNr, a.status.Nytt = "", 0, ""
+	if m != nil {
+		a.status.NyVersjon, a.status.NyNr = m.Versjon, m.Nr
+		a.status.Nytt = m.Nytt
+		if len(a.status.Nytt) > 800 {
+			a.status.Nytt = a.status.Nytt[:800]
+		}
+	}
+	a.mu.Unlock()
+}
+
+// iUtrulling: hver enhet har et fast tall fra 0 til 99. Andel 10 gir de 10 % med lavest tall.
+func iUtrulling(id string, andel int) bool {
+	h := sha256.Sum256([]byte("utrulling|" + id))
+	return int(binary.BigEndian.Uint16(h[:2])%100) < andel
+}
+
+func hent(ctx context.Context, url string, maks int64) ([]byte, error) {
+	req, _ := http.NewRequestWithContext(ctx, "GET", url, nil)
+	req.Header.Set("User-Agent", "starlink-vakt/"+versjon)
+	req.Header.Set("Cache-Control", "no-cache")
+	res, err := oppdKlient.Do(req)
+	if err != nil {
+		return nil, errors.New("fikk ikke kontakt med starlink.iversenonline.no")
+	}
+	defer res.Body.Close()
+	if res.StatusCode != 200 {
+		return nil, fmt.Errorf("serveren svarte %d", res.StatusCode)
+	}
+	b, err := io.ReadAll(io.LimitReader(res.Body, maks+1))
+	if err != nil {
+		return nil, err
+	}
+	if int64(len(b)) > maks {
+		return nil, errors.New("fila er for stor")
+	}
+	return b, nil
+}
+
+func hentManifest(ctx context.Context) (*manifest, error) {
+	pub, err := hex.DecodeString(offentligNokkel)
+	if err != nil || len(pub) != ed25519.PublicKeySize {
+		return nil, errors.New("programmet mangler signeringsnøkkel, så det kan ikke oppdatere seg selv")
+	}
+	// Hentes gjennom mottaket, som teller starter (uten ID). Svarer det ikke, hentes fila direkte. Signaturen
+	// sjekkes uansett under, så det spiller ingen rolle hvilken vei innholdet kom.
+	raw, err := hent(ctx, nettsted+"/vakt.php?siste=1", 16<<10)
+	if err != nil || !bytes.HasPrefix(bytes.TrimSpace(raw), []byte("{\"app\"")) {
+		raw, err = hent(ctx, oppdAdresse+"latest.json", 16<<10)
+	}
+	if err != nil {
+		return nil, err
+	}
+	sigHex, err := hent(ctx, oppdAdresse+"latest.sig", 1024)
+	if err != nil {
+		return nil, err
+	}
+	sig, err := hex.DecodeString(strings.TrimSpace(string(sigHex)))
+	if err != nil || !ed25519.Verify(ed25519.PublicKey(pub), raw, sig) {
+		return nil, errors.New("signaturen på oppdateringen stemmer ikke. Den blir ikke installert")
+	}
+	var m manifest
+	if err := json.Unmarshal(raw, &m); err != nil || m.App != "starlink-vakt" {
+		return nil, errors.New("ugyldig oppdateringsfil")
+	}
+	ut, err := time.Parse(time.RFC3339, m.Utloper)
+	if err != nil || time.Now().After(ut) {
+		return nil, errors.New("oppdateringsfila er utløpt")
+	}
+	if !nyesteManifest(m.Utgitt) {
+		return nil, errors.New("oppdateringsfila er eldre enn en vi alt har sett. Den blir ikke brukt")
+	}
+	return &m, nil
+}
+
+// manifestFil er der programmet husker tidspunktet på det nyeste signerte manifestet det har sett. Da kan ikke
+// noen som styrer serveren, legge tilbake et eldre signert manifest (for eksempel for å oppheve en pause).
+var manifestFil string
+
+func nyesteManifest(utgitt string) bool {
+	t, err := time.Parse(time.RFC3339, utgitt)
+	if err != nil || t.After(time.Now().Add(48*time.Hour)) {
+		return false
+	}
+	if manifestFil == "" {
+		return true
+	}
+	if b, err := os.ReadFile(manifestFil); err == nil {
+		if sett, err := time.Parse(time.RFC3339, strings.TrimSpace(string(b))); err == nil {
+			if t.Before(sett) {
+				return false
+			}
+			if t.Equal(sett) {
+				return true
+			}
+		}
+	}
+	os.WriteFile(manifestFil, []byte(t.UTC().Format(time.RFC3339)), 0o600)
+	return true
+}
+
+func installer(ctx context.Context, m *manifest) error {
+	f, ok := m.Filer[osNavn()]
+	if !ok {
+		return errors.New("ingen fil for " + osNavn())
+	}
+	if f.Str <= 0 || f.Str > maksFil || strings.ContainsAny(f.Navn, `/\:`) || strings.Contains(f.Navn, "..") {
+		return errors.New("ugyldig fil i manifestet")
+	}
+	b, err := hent(ctx, oppdAdresse+f.Navn, maksFil)
+	if err != nil {
+		return err
+	}
+	sum := sha256.Sum256(b)
+	if int64(len(b)) != f.Str || !strings.EqualFold(hex.EncodeToString(sum[:]), f.SHA256) {
+		return errors.New("fila stemmer ikke med signaturen")
+	}
+	exe, err := os.Executable()
+	if err != nil {
+		return err
+	}
+	if err := proevNyVersjon(ctx, exe, b, m.Nr); err != nil {
+		return err
+	}
+	return byttFil(exe, b)
+}
+
+// kjorSelvtest kjøres av en nedlastet versjon før den får erstatte den som kjører. Den sjekker at
+// programmet starter, at oversikten og signeringsnøkkelen er med, og skriver versjonsnummeret.
+// Den rører ikke data, nett eller innstillinger.
+func kjorSelvtest() int {
+	if pub, err := hex.DecodeString(offentligNokkel); err != nil || len(pub) != ed25519.PublicKeySize {
+		return 2
+	}
+	if b, err := webFiler.ReadFile("web/index.html"); err != nil || len(b) < 1000 {
+		return 3
+	}
+	if _, err := webFiler.ReadFile("web/app.js"); err != nil {
+		return 4
+	}
+	fmt.Println("starlink-vakt selvtest ok nr=" + versjonNr)
+	return 0
+}
+
+// proevNyVersjon skriver den nye fila ved siden av den gamle og kjører selvtesten. Starter den ikke, eller
+// melder den et annet versjonsnummer enn manifestet, blir den ikke installert, og den gamle kjører videre.
+func proevNyVersjon(ctx context.Context, exe string, b []byte, nr int) error {
+	test := exe + ".test"
+	if runtime.GOOS == "windows" {
+		test = strings.TrimSuffix(exe, ".exe") + ".test.exe"
+	}
+	if err := os.WriteFile(test, b, 0o755); err != nil {
+		return err
+	}
+	defer os.Remove(test)
+	c, stopp := context.WithTimeout(ctx, 30*time.Second)
+	defer stopp()
+	ut, err := exec.CommandContext(c, test, "-selvtest").Output()
+	if err != nil {
+		return errors.New("den nye versjonen startet ikke på denne maskinen")
+	}
+	if strings.TrimSpace(string(ut)) != "starlink-vakt selvtest ok nr="+strconv.Itoa(nr) {
+		return errors.New("den nye versjonen meldte feil versjonsnummer")
+	}
+	return nil
+}

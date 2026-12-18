@@ -1,0 +1,59 @@
+# Pakker Mac-appen på Windows (slik utgivelsen lages) og kjører den på ekte Mac-maskiner: utpakking,
+# installasjon, oversikten, veiviseren, måling, sending og opprydding.
+# Startes for hånd (Actions > Mac-test > Run workflow) eller med: gh workflow run mac-test.yml
+name: Mac-test
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pakk:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Bygg og pakk som utgivelsen
+        shell: pwsh
+        run: |
+          $env:CGO_ENABLED = '0'; $env:GOOS = 'darwin'
+          New-Item -ItemType Directory -Force ut | Out-Null
+          foreach ($a in 'arm64', 'amd64') {
+            $env:GOARCH = $a
+            go vet ./...
+            go build -trimpath -buildvcs=false -ldflags "-s -w -X main.versjon=0.0.0-ci -X main.versjonNr=9999" -o "ut/starlink-vakt-darwin-$a" .
+            if ($LASTEXITCODE -ne 0) { throw 'bygg feilet' }
+          }
+          ./cmd/mac-pakke.ps1 -Binar ut/starlink-vakt-darwin-arm64 -Intel ut/starlink-vakt-darwin-amd64 -Ut ut/Starlink-vakt-mac.zip -Versjon 0.0.0 -Nr 9999
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac
+          path: ut/*.zip
+          retention-days: 1
+  test:
+    needs: pakk
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - maskin: macos-latest
+            arch: arm64
+          - maskin: macos-14
+            arch: arm64
+          - maskin: macos-26
+            arch: arm64
+          - maskin: macos-15-intel
+            arch: amd64
+    runs-on: ${{ matrix.maskin }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: mac
+          path: ut
+      - name: Kjør fra start til slutt
+        shell: pwsh
+        run: ./cmd/ci-mac.ps1 -Zip ut/Starlink-vakt-mac.zip -Arch ${{ matrix.arch }}

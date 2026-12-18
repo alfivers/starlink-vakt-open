@@ -1,0 +1,51 @@
+//go:build !windows && !darwin
+
+package main
+
+import (
+	"errors"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+)
+
+// Autostart på Linux og Raspberry Pi: en systemd-tjeneste for brukeren (ikke root).
+func tjenesteFil() string {
+	h, _ := os.UserHomeDir()
+	return filepath.Join(h, ".config", "systemd", "user", "starlink-vakt.service")
+}
+
+func harAutostart() bool {
+	_, err := os.Stat(tjenesteFil())
+	return err == nil
+}
+
+func settAutostart(paa bool) error {
+	if _, err := exec.LookPath("systemctl"); err != nil {
+		return errors.New("fant ikke systemd på denne maskinen")
+	}
+	if !paa {
+		exec.Command("systemctl", "--user", "disable", "starlink-vakt.service").Run()
+		err := os.Remove(tjenesteFil())
+		if os.IsNotExist(err) {
+			return nil
+		}
+		return err
+	}
+	exe, err := os.Executable()
+	if err != nil {
+		return err
+	}
+	os.MkdirAll(filepath.Dir(tjenesteFil()), 0o755)
+	enhet := "[Unit]\nDescription=Starlink-vakt (starlink.iversenonline.no)\nAfter=network-online.target\n\n[Service]\nExecStart=\"" + strings.ReplaceAll(exe, `"`, ``) + "\"" +
+		" -ikke-aapne\nRestart=always\nRestartSec=10\nNoNewPrivileges=true\n\n[Install]\nWantedBy=default.target\n"
+	if err := os.WriteFile(tjenesteFil(), []byte(enhet), 0o644); err != nil {
+		return err
+	}
+	exec.Command("systemctl", "--user", "daemon-reload").Run()
+	if err := exec.Command("systemctl", "--user", "enable", "starlink-vakt.service").Run(); err != nil {
+		return errors.New("klarte ikke å skru på tjenesten. Se veiledningen på starlink.iversenonline.no/vakt.html")
+	}
+	return nil
+}

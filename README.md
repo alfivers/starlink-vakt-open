@@ -1,0 +1,49 @@
+# Starlink-vakt
+
+Lite program som måler internettlinja di hele døgnet og viser det i en oversikt på `http://127.0.0.1:8790`, bare på din egen maskin. Laget for Starlink, men virker også på fiber, mobilt bredbånd og andre nett. Brukes på eget ansvar.
+
+Nedlasting og veiledning: <https://starlink.iversenonline.no/vakt.html>
+
+Programmet finnes for Windows, macOS (Apple-brikke og Intel) og Linux/Raspberry Pi. Det er uavhengig av Starlink/SpaceX og har ingen tilknytning til dem.
+
+## Hva det gjør (og bare det)
+1. Pinger `1.1.1.1`, `8.8.8.8`, `vg.no` og ruteren din, aldri samtidig, så ofte du velger (2, 5, 10, 30 eller 60 sekunder, standard 10). ICMP når systemet tillater det, ellers TCP.
+2. Leser status fra Starlink-antennen (`192.168.100.1`, bare lesing) hvis den finnes på nettet ditt.
+3. Tester farten mot Cloudflare (`speed.cloudflare.com`) så ofte du velger, høyst én gang i timen. Standard er én gang i døgnet.
+4. Sender anonyme sammendrag til `https://starlink.iversenonline.no`: tall per time (ping, tap, brudd, fart), nettype, abonnement, postnummer og en tilfeldig enhets-ID. Ikke navn, e-post, adresse, IP-adresse, ruteradresse, nettnavn eller Wi-Fi-signal. Det som sendes, er definert i `sender.go`. Du godtar dette i veiviseren, og kan slette alt fra programmet.
+5. Ser etter nye versjoner og installerer bare filer som er signert med nøkkelen i `pubkey.go` (Ed25519) og har riktig kontrollsum.
+6. Viser oversikten lokalt, på `127.0.0.1`.
+
+Ingen eksterne Go-biblioteker, bare standardbiblioteket. Programmet leser bare fra antennen og ruteren og sender aldri kommandoer. Det tar aldri imot kommandoer fra nettstedet. Det trenger ikke administrator.
+
+## Filer
+| Fil | Innhold |
+|---|---|
+| `main.go`, `app.go` | oppstart, innstillinger, samtykke |
+| `maaler.go`, `ping_*.go` | ping, minuttsammendrag, brudd |
+| `vei*.go` | ledd for ledd: ruter, antenne, Wi-Fi |
+| `fart.go` | fartstest |
+| `lager.go` | lokal lagring (JSON-linjer per dag, 400 dager) |
+| `sender.go` | timesammendrag, øyeblikksbilder og sendeløkka |
+| `oppdater.go`, `bytt_*.go` | signerte oppdateringer |
+| `web.go`, `web/` | oversikten (lokal webserver og side) |
+| `installer_windows.go`, `kurv_windows.go`, `mac_darwin.go`, `autostart_*.go` | installasjon, ikon ved klokka og oppstart per system |
+| `pubkey.go` | offentlig signeringsnøkkel (ikke hemmelig) |
+| `cmd/*.ps1`, `.github/workflows` | automatiske tester på ekte Windows- og Mac-maskiner hos GitHub |
+
+## Bygge selv
+Krever Go (se `go.mod`). Ingen andre avhengigheter.
+
+```
+go vet ./...
+go test ./...
+go build -trimpath -ldflags "-s -w -X main.versjon=0.0.0-lokal -X main.versjonNr=0" .
+```
+
+Selvbygde programmer kan ikke oppdatere seg fra oss, fordi de ikke er signert med vår nøkkel, og det er meningen.
+
+## Sikkerhet
+Fant du et sikkerhetsproblem? Se [SECURITY.md](SECURITY.md).
+
+## Lisens
+MIT. Se [LICENSE](LICENSE).

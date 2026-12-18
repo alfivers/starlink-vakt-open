@@ -1,0 +1,171 @@
+// Starlink-vakt: måler Starlink-linja di hele døgnet og viser det i en oversikt i nettleseren.
+// Laget av starlink.iversenonline.no. Brukes på eget ansvar.
+//
+// Programmet gjør bare dette:
+//  1. pinger 1.1.1.1 og 8.8.8.8 (aldri samtidig, så ofte brukeren velger: standard hvert 10. sekund per mål)
+//  2. tester farten mot Cloudflare (speed.cloudflare.com) så ofte brukeren har valgt, høyst én gang i timen
+//  3. sender et sammendrag per time til starlink.iversenonline.no (det brukeren har godtatt)
+//  4. ser etter signerte oppdateringer fra starlink.iversenonline.no, og installerer dem bare når brukeren godkjenner
+//  5. viser oversikten på http://127.0.0.1:8790
+//
+// Det tar aldri imot kommandoer fra serveren, trenger ikke administrator og leser bare sin egen mappe.
+package main
+
+import (
+	"context"
+	"flag"
+	"fmt"
+	"io"
+	"log"
+	"net/http"
+	"os"
+	"os/signal"
+	"path/filepath"
+	"strings"
+	"syscall"
+	"time"
+)
+
+// Settes ved bygging (-ldflags "-X main.versjon=0.1.0 -X main.versjonNr=1").
+var (
+	versjon   = "0.0.0-utvikling"
+	versjonNr = "0"
+)
+
+const (
+	nettsted     = "https://starlink.iversenonline.no"
+	vilkarNr     = 4 // økes hvis vilkårene endres, da må brukeren godta på nytt (2: nye vilkår og automatisk oppdatering, 3: ruter, antenne og sted, 4: alle nett, nettype)
+	standardPort = 8790
+)
+
+func main() {
+	port := flag.Int("port", 0, "port for oversikten (standard 8790)")
+	ingenNettleser := flag.Bool("ikke-aapne", false, "ikke åpne nettleseren ved oppstart")
+	mappe := flag.String("mappe", "", "mappe for data (standard: mappen «data» ved siden av programmet)")
+	visVersjon := flag.Bool("versjon", false, "vis versjon og avslutt")
+	selvtest := flag.Bool("selvtest", false, "sjekk at programfila er hel, skriv versjonsnummeret og avslutt (brukes ved oppdatering)")
+	snarvei := flag.Bool("snarvei", false, "lag snarvei i Start-menyen og avslutt (Windows, brukes ved installasjon)")
+	avinst := flag.Bool("avinstaller", false, "fjern programmet fra maskinen (Windows)")
+	flyttbar := flag.Bool("flyttbar", false, "ikke installer: kjør fra mappen fila ligger i (Windows)")
+	flag.Parse()
+	if *selvtest {
+		os.Exit(kjorSelvtest())
+	}
+	for valg, paa := range map[string]bool{"snarvei": *snarvei, "avinstaller": *avinst} {
+		if paa {
+			if kode, ferdig := plattformFlagg(valg); ferdig {
+				os.Exit(kode)
+			}
+		}
+	}
+	// Startet fra for eksempel Nedlastinger: legg programmet på fast plass og fortsett derfra.
+	if !*flyttbar && !*visVersjon && *mappe == "" && overlatTilInstallert(os.Args[1:]) {
+		return
+	}
+	if *visVersjon {
+		fmt.Println("Starlink-vakt", versjon)
+		return
+	}
+
+	dir := *mappe
+	if dir == "" {
+		exe, err := os.Executable()
+		if err != nil {
+			fatal("Fant ikke programfila: %v", err)
+		}
+		dir = filepath.Join(filepath.Dir(exe), "data")
+		if d := standardDatamappe(exe); d != "" {
+			dir = d
+		}
+	}
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		fatal("Klarte ikke å lage datamappen %s: %v", dir, err)
+	}
+	begrensLogg(filepath.Join(dir, "vakt.log"))
+	lf, err := os.OpenFile(filepath.Join(dir, "vakt.log"), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
+	if err == nil {
+		log.SetOutput(multiWriter{os.Stderr, lf})
+	}
+
+	// Kjører programmet allerede? Da vises bare vinduet til det som kjører, og denne kopien rører ikke dataene.
+	if *port == 0 && !*ingenNettleser && kjorerAllerede(standardPort) {
+		aapneNettleser(fmt.Sprintf("http://127.0.0.1:%d/", standardPort))
+		return
+	}
+	fmt.Println("Starlink-vakt", versjon, "– laget av starlink.iversenonline.no. Brukes på eget ansvar.")
+	app, err := nyApp(dir)
+	if err != nil {
+		fatal("%v", err)
+	}
+	if *port > 0 {
+		app.port = *port
+	} else if app.cfg.Port > 0 {
+		app.port = app.cfg.Port
+	}
+
+	ctx, stopp := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stopp()
+	app.avslutt = stopp
+
+	adr := fmt.Sprintf("http://127.0.0.1:%d/", app.port)
+	if err := app.startWeb(ctx); err != nil {
+		// Kjører programmet allerede? Da åpnes bare vinduet til det som kjører, og denne kopien avslutter.
+		kl := &http.Client{Timeout: 2 * time.Second}
+		if res, err2 := kl.Get(adr + "api/status"); err2 == nil {
+			res.Body.Close()
+			if res.StatusCode == http.StatusOK && !*ingenNettleser {
+				aapneNettleser(adr)
+				return
+			}
+		}
+		fatal("Klarte ikke å starte oversikten på port %d: %v", app.port, err)
+	}
+	fmt.Println("Oversikten:", adr)
+	fmt.Println("Stopp programmet fra ikonet ved klokka (Windows), eller med Ctrl+C.")
+	if !*ingenNettleser && os.Getenv("INVOCATION_ID") == "" {
+		go func() { time.Sleep(700 * time.Millisecond); aapneNettleser(adr) }()
+	}
+
+	go sikreInstallasjon()
+	go kjorKurv(ctx, app, adr)
+
+	app.kjor(ctx)
+	app.lagre()
+	ventPaaKurv()
+	log.Println("Avsluttet.")
+}
+
+// fatal brukes når programmet ikke kan starte. På Windows har programmet ikke noe konsollvindu, så feilen
+// vises i en dialog. Ellers ville brukeren ikke sett noe som helst.
+func fatal(format string, a ...any) {
+	tekst := fmt.Sprintf(format, a...)
+	log.Println("Stopper:", tekst)
+	visFeil("Starlink-vakt kunne ikke starte.\n\n" + tekst + "\n\nSend gjerne denne meldingen til post@iversenonline.no.")
+	os.Exit(1)
+}
+
+// kjorerAllerede ser om en Starlink-vakt svarer på porten fra før.
+func kjorerAllerede(port int) bool {
+	kl := &http.Client{Timeout: 800 * time.Millisecond}
+	res, err := kl.Get(fmt.Sprintf("http://127.0.0.1:%d/api/status", port))
+	if err != nil {
+		return false
+	}
+	defer res.Body.Close()
+	b, _ := io.ReadAll(io.LimitReader(res.Body, 4096))
+	return res.StatusCode == http.StatusOK && strings.Contains(string(b), `"versjon"`)
+}
+
+type multiWriter struct{ a, b *os.File }
+
+func (m multiWriter) Write(p []byte) (int, error) {
+	m.a.Write(p)
+	return m.b.Write(p)
+}
+
+// Loggen holdes liten: over 2 MB flyttes den til vakt.log.1 ved oppstart.
+func begrensLogg(p string) {
+	if st, err := os.Stat(p); err == nil && st.Size() > 2<<20 {
+		os.Rename(p, p+".1")
+	}
+}
