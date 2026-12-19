@@ -4,6 +4,12 @@ Fant du et sikkerhetsproblem i Starlink-vakt, for eksempel noe som kan få progr
 
 Vi svarer så fort vi kan. Dette er et hobbyprosjekt, så det kan gå noen dager.
 
+## Slik tester vi
+- Testene går automatisk på Windows, Linux og begge typer Mac, ved endringer og på alle forslag. CodeQL søker etter sikkerhetsfeil.
+- Hovedgrenen er beskyttet, og verktøyene i testene er låst til faste versjoner.
+- Windows-fila kan etterprøves: kjør «Utgivelse» under Actions med samme versjon og nummer, og sammenlign kontrollsummen.
+- Du kan også melde sårbarheter privat under «Security» på GitHub.
+
 ## Slik er programmet bygget
 - Programmet lytter bare på `127.0.0.1` og krever en tilfeldig nøkkel for alt som endrer noe.
 - Det tar aldri imot kommandoer fra serveren. Serveren kan bare gi et hint om at en ny versjon finnes.

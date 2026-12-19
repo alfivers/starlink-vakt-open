@@ -8,6 +8,9 @@ Starlink-vakt: hva som er nytt, nyeste øverst.
 ## Slik tester vi sikkerheten
 - Testene kjøres automatisk hos GitHub på Windows, begge typer Mac og Linux, både før en utgivelse og på forslag fra andre. CodeQL søker i tillegg etter sikkerhetsfeil.
 - En egen test vokter at antennen bare blir lest, aldri styrt.
+- Hovedgrenen på GitHub er beskyttet: forslag fra andre må bestå testene på Windows, Linux og Mac før de tas inn, og historikken kan ikke overskrives.
+- Verktøyene testene bruker er låst til faste versjoner, og Dependabot varsler når noe bør oppdateres.
+- Sårbarheter kan meldes privat på GitHub, i tillegg til e-post.
 - Oppdateringer må være signert med vår private nøkkel, ellers installeres de ikke. Kontrollsummen for hver fil er publisert.
 - Vi går gjennom koden for sikkerhetsfeil selv, med hjelp av KI. Ingen uavhengig tredjepart har revidert den.
 - Programfila er ennå ikke kodesignert, og vi kan ikke love at alle virusvern godtar den.
@@ -31,6 +34,11 @@ Starlink-vakt: hva som er nytt, nyeste øverst.
 
 ## 0.7.3 (19. desember 2026)
 - Kabel eller Wi-Fi? Test begge under «Nettet mitt» og se hva som er best hos deg.
+- Hvilken satellitt bruker du nå? Et gjett med retning og avstand, under satellittkartet.
+- Hvor mye av pingen er fysikk? Lysets andel mot resten.
+- 15-sekundersrytmen: mål et minutt med fire pinger i sekundet og se Starlinks skifter.
+- Jorda rundt: velg datasentre hos Amazon (AWS) og se tiden til hvert på et kart. Ingenting skjer før du trykker.
+- Snødetektiven: når antennen har varmet, hva det kostet og om det snødde.
 - «Det er ikke bare deg»: oversikten viser om andre vakter også har hatt brudd den siste timen.
 - Tall til Home Assistant og lignende på /api/enkel.
 - Tak for hvor mye data de planlagte fartstestene får bruke i måneden.

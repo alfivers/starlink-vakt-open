@@ -481,7 +481,7 @@
     f.setAttribute('sandbox', 'allow-scripts allow-same-origin');
     f.setAttribute('referrerpolicy', 'no-referrer');
     f.loading = 'lazy';
-    f.src = 'https://starlink.iversenonline.no/skjerm.html#lat=' + Number(p.lat).toFixed(2) + '&lon=' + Number(p.lon).toFixed(2) + '&navn=Kommunen&zoom=6';
+    f.src = 'https://starlink.iversenonline.no/skjerm.html#lat=' + Number(p.lat).toFixed(2) + '&lon=' + Number(p.lon).toFixed(2) + '&navn=Kommunen&zoom=6&til=' + encodeURIComponent(location.origin);
     var k = $('kart'); k.textContent = ''; k.appendChild(f);
   }
 

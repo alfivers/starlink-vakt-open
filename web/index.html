@@ -333,6 +333,35 @@
     <div class="kort"><h2>Hvor ofte pingen er</h2><canvas id="c-fordeling" height="230"></canvas><p class="forklaring">Andel av minuttene, siste 28 dager. Jo mer grønt og turkis, jo bedre.</p></div>
   </div>
 
+  <div class="kort" id="pulskort" data-side="grafer">
+    <div class="korthode"><h2>15-sekundersrytmen</h2><button type="button" id="b-puls">Mål et minutt</button></div>
+    <p class="liten">Starlink planlegger på nytt fire ganger i minuttet (12, 27, 42 og 57 sekunder over). Her pinges 1.1.1.1 fire ganger i sekundet i ett minutt, så du ser om pingen hopper i takt med det.</p>
+    <canvas id="c-puls" height="180" role="img" aria-label="Ping fire ganger i sekundet i ett minutt, med streker ved hvert 15-sekundersskifte"></canvas>
+    <p class="liten" id="puls-tekst" role="status"></p>
+  </div>
+
+  <div class="kort" id="fysikkkort" data-side="grafer" hidden>
+    <h2>Hvor mye av pingen er fysikk?</h2>
+    <ul class="samrader" id="fysikk-rader"></ul>
+    <p class="liten">Lyset bruker tid selv om alt annet var perfekt: opp til satellitten og ned til bakkestasjonen, begge veier, og videre i fiber til Starlink-punktet. Resten er kø, planlegging og utstyr. Tallene er anslag.</p>
+  </div>
+
+  <div class="kort" id="jordakort" data-side="nettet">
+    <h2>Jorda rundt</h2>
+    <p class="liten">Velg datasentre hos Amazon (AWS), og se hvor lang tid det tar å nå dem. Ingenting skjer før du trykker. Amazon ser da IP-adressen din, slik alle nettsteder du besøker gjør. Det sendes ingen data.</p>
+    <div class="regionvalg" id="regionvalg"></div>
+    <div class="knapper"><button type="button" class="pri" id="b-jorda">Mål valgte</button><button type="button" id="b-jorda-alle">Velg alle</button><span class="liten" id="jorda-status" role="status"></span></div>
+    <ul class="koblerader" id="jorda-rader"></ul>
+    <div class="kart" id="jordakart" hidden></div>
+  </div>
+
+  <div class="kort" id="snokort" data-side="nettet" hidden>
+    <h2>Snødetektiven</h2>
+    <p id="sno-dom"></p>
+    <div class="samtimer" id="sno-graf" role="img" aria-label="Timer med varme på antennen og snø, dag for dag"></div>
+    <p class="liten"><span class="nokkel meg"></span> Timer med varme på antennen <span class="nokkel"></span> Snø (mm, fra Meteorologisk institutt)</p>
+  </div>
+
   <div class="kort" id="k-fart" data-side="grafer">
     <div class="korthode"><h2>Fartstester</h2><button id="b-fart">Test nå</button></div>
     <canvas id="c-fart" height="200"></canvas>
@@ -348,6 +377,7 @@
   <div class="kort" data-side="nettet">
     <h2>Satellittene over deg</h2>
     <div class="kart" id="kart"><p class="liten" id="kart-tom">Kartet vises når programmet vet hvor du er: etter første sending, eller med en gang hvis du velger sted på kartet under Innstillinger.</p></div>
+    <p id="sat-gjett" hidden></p>
     <p class="forklaring">Starlink-satellittene akkurat nå, regnet ut fra åpne banedata. Den stiplede ringen er området antennen kan se. Kartet viser ruta du valgte, eller midten av kommunen din. Aldri adressen.</p>
   </div>
 

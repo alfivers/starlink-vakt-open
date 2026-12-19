@@ -307,6 +307,117 @@
     });
   });
 
+  // ---------- Hvilken satellitt, og hvor mye er fysikk ----------
+  var sat = null;
+  var RETN = ['nord', 'nordøst', 'øst', 'sørøst', 'sør', 'sørvest', 'vest', 'nordvest'];
+  window.addEventListener('message', function (e) {
+    var v = e.origin === NETT && e.data && e.data.vaktSat;
+    if (!v || typeof v.navn !== 'string' || !(v.km > 0 && v.km < 3000)) return;
+    sat = v;
+    var p = $('sat-gjett'); p.hidden = false;
+    p.textContent = 'Trolig bruker du nå ' + v.navn.slice(0, 30) + ' (' + String(v.g).slice(0, 10) + '): ' + Math.round(v.el) + '° over horisonten i ' + RETN[Math.round(v.az / 45) % 8] + ', ' + Math.round(v.km) + ' km unna. Dette er et gjett: antennen forteller ikke hvilken den bruker.';
+    visFysikk();
+  });
+  function avstand(a, b) {
+    var r = Math.PI / 180, x = Math.sin((b[0] - a[0]) * r / 2), y = Math.sin((b[1] - a[1]) * r / 2);
+    return 12742 * Math.asin(Math.sqrt(x * x + Math.cos(a[0] * r) * Math.cos(b[0] * r) * y * y));
+  }
+  function visFysikk() {
+    if (!s) return;
+    var st = s.status || {}, pop = st.pop ? String(st.pop.navn || st.pop.kode).toLowerCase() : '', til = POP[pop];
+    var sted = s.sted && s.sted.length === 2 ? s.sted : s.punkt ? [s.punkt.lat, s.punkt.lon] : null;
+    var ping = s.egen7 && s.egen7.ping, sl = (st.nett || s.nett || 'sl') === 'sl';
+    $('fysikkkort').hidden = !(sl && sted && til && ping > 0); if ($('fysikkkort').hidden) return;
+    var km = sat ? sat.km : 700, rom = 4 * km / 299.8, fiber = 2 * 1.3 * avstand(sted, til) / 200; // fiber går ikke i rett linje: 30 % påslag
+    var rader = [['Opp og ned fra satellitten', rom], ['Fiber til ' + st.pop.navn, fiber], ['Resten: kø, planlegging og utstyr', Math.max(0, ping - rom - fiber)]];
+    var ul = $('fysikk-rader'); ul.textContent = '';
+    rader.forEach(function (r) {
+      var li = el('li'), h = el('div', 'samhode'), rad = el('div', 'samstolpe'), ramme = el('i'), strek = el('s', 'meg');
+      h.appendChild(el('b', '', r[0])); li.appendChild(h);
+      strek.style.width = Math.max(1, Math.min(100, Math.round(100 * r[1] / ping))) + '%'; ramme.appendChild(strek);
+      rad.appendChild(el('small', '', Math.round(100 * r[1] / ping) + ' %')); rad.appendChild(ramme); rad.appendChild(el('small', '', tall(r[1]) + ' ms')); li.appendChild(rad); ul.appendChild(li);
+    });
+  }
+
+  // ---------- 15-sekundersrytmen ----------
+  function send(sti, data) { return fetch(sti, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Vakt': token }, body: JSON.stringify(data || {}) }).then(function (r) { return r.json(); }); }
+  function les(sti) { return fetch(sti, { cache: 'no-store' }).then(function (r) { return r.json(); }); }
+  var sisteP = null;
+  function tegnPuls(d) {
+    var c = $('c-puls'), b = c.clientWidth, h = 180; if (!b) return;
+    var dpr = window.devicePixelRatio || 1; c.width = b * dpr; c.height = h * dpr;
+    var g = c.getContext('2d'), stil = getComputedStyle(document.body); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, b, h);
+    var ms = d.ms || [], maks = Math.max.apply(null, ms.concat([60])), x = function (i) { return 34 + i / d.antall * (b - 40); }, y = function (v) { return h - 16 - v / maks * (h - 30); };
+    g.font = '11px system-ui,sans-serif'; g.fillStyle = stil.getPropertyValue('--mute'); g.fillText(Math.round(maks) + ' ms', 0, 12);
+    g.strokeStyle = stil.getPropertyValue('--warn'); g.setLineDash([4, 4]);
+    for (var i = 0; i < d.antall; i++) {
+      var t = d.start + i * d.mellom, sek = Math.floor(t / 1000) % 15, forrige = Math.floor((t - d.mellom) / 1000) % 15;
+      if (sek === 12 && forrige !== 12) { g.beginPath(); g.moveTo(x(i), 14); g.lineTo(x(i), h - 16); g.stroke(); }
+    }
+    g.setLineDash([]); g.strokeStyle = stil.getPropertyValue('--acc'); g.lineWidth = 1.5; g.beginPath();
+    var tegner = false;
+    ms.forEach(function (v, i) { if (!v) { tegner = false; g.fillStyle = stil.getPropertyValue('--warn'); g.fillRect(x(i), h - 14, 2, 8); return; } if (tegner) g.lineTo(x(i), y(v)); else g.moveTo(x(i), y(v)); tegner = true; });
+    g.stroke();
+    var ok = ms.filter(function (v) { return v > 0; });
+    $('puls-tekst').textContent = d.kjorer ? 'Måler … ' + Math.round(ms.length / d.antall * 60) + ' av 60 sekunder' : ok.length ? 'Laveste ' + tall(Math.min.apply(null, ok)) + ' ms, høyeste ' + tall(Math.max.apply(null, ok)) + ' ms, ' + (ms.length - ok.length) + ' tapte av ' + ms.length + '.' : '';
+  }
+  function hentPuls() { les('/api/puls').then(function (d) { sisteP = d; $('b-puls').disabled = d.kjorer || !s.kan_endre; if (d.start) tegnPuls(d); if (d.kjorer) setTimeout(hentPuls, 1000); }).catch(function () {}); }
+  $('b-puls').addEventListener('click', function () { $('b-puls').disabled = true; send('/api/puls/start').then(function () { setTimeout(hentPuls, 300); }).catch(function () { $('b-puls').disabled = false; }); });
+  window.addEventListener('resize', function () { if (sisteP && sisteP.start) tegnPuls(sisteP); });
+
+  // ---------- Jorda rundt ----------
+  var regionListe = null, jordaNokkel = '';
+  function valgte() { return Array.prototype.map.call(document.querySelectorAll('#regionvalg input:checked'), function (i) { return i.value; }); }
+  function tegnJorda(d) {
+    if (!regionListe) {
+      regionListe = d.regioner;
+      var husket = []; try { husket = JSON.parse(localStorage.getItem('vakt-regioner') || '[]'); } catch (e) {}
+      var boks = $('regionvalg'); boks.textContent = '';
+      regionListe.forEach(function (r) {
+        var l = el('label', 'kryss'), i = el('input'); i.type = 'checkbox'; i.value = r.id; i.checked = husket.indexOf(r.id) >= 0;
+        l.appendChild(i); l.appendChild(el('span', '', r.navn)); boks.appendChild(l);
+      });
+    }
+    $('b-jorda').disabled = d.kjorer || !s.kan_endre;
+    $('jorda-status').textContent = d.kjorer ? 'Måler …' : '';
+    var res = regionListe.filter(function (r) { return r.id in d.res; }).sort(function (a, b) { return (d.res[a.id] || 1e9) - (d.res[b.id] || 1e9); });
+    var ul = $('jorda-rader'); ul.textContent = '';
+    res.forEach(function (r) { var li = el('li'); li.appendChild(el('b', '', r.navn)); li.appendChild(el('span', '', d.res[r.id] ? Math.round(d.res[r.id]) + ' ms' : 'fikk ikke svar')); li.appendChild(el('small', '', r.id)); ul.appendChild(li); });
+    var sted = s.sted && s.sted.length === 2 ? s.sted : s.punkt ? [s.punkt.lat, s.punkt.lon] : null;
+    if (d.kjorer) { setTimeout(hentJorda, 1000); return; }
+    var p = res.filter(function (r) { return d.res[r.id]; }).map(function (r) { return [r.lat, r.lon, Math.round(d.res[r.id]), r.navn].join(','); }).join(';');
+    var kart = $('jordakart'); kart.hidden = !(sted && p);
+    if (kart.hidden || p === jordaNokkel) return; jordaNokkel = p;
+    var f = el('iframe'); f.title = 'Verdenskart med tiden til datasentrene du valgte'; f.loading = 'lazy'; f.referrerPolicy = 'no-referrer';
+    f.src = NETT + '/vakt-kart.html#jorda=1&lat=' + sted[0].toFixed(2) + '&lon=' + sted[1].toFixed(2) + '&p=' + encodeURIComponent(p);
+    kart.textContent = ''; kart.appendChild(f);
+  }
+  function hentJorda() { les('/api/jorda').then(tegnJorda).catch(function () {}); }
+  $('b-jorda').addEventListener('click', function () {
+    var v = valgte(); if (!v.length) { $('jorda-status').textContent = 'Velg minst ett datasenter.'; return; }
+    try { localStorage.setItem('vakt-regioner', JSON.stringify(v)); } catch (e) {}
+    send('/api/jorda/start', { regioner: v }).then(function () { setTimeout(hentJorda, 300); }).catch(function () {});
+  });
+  $('b-jorda-alle').addEventListener('click', function () { hver('#regionvalg input', function (i) { i.checked = true; }); });
+
+  // ---------- Snødetektiven ----------
+  function visSno() {
+    les('/api/sno').then(function (d) {
+      var dg = d.dager || [], timer = 0, ekstra = 0, snodager = 0, begge = 0;
+      dg.forEach(function (x) { timer += x.varme_t; ekstra += x.ekstra; if (x.sno > 0) { snodager++; if (x.varme_t > 0) begge++; } });
+      $('snokort').hidden = !(timer > 0 || snodager > 0); if ($('snokort').hidden) return;
+      $('sno-dom').textContent = timer > 0
+        ? 'Siste 14 dager har antennen varmet i ' + tall(timer) + ' timer, og det har kostet omtrent ' + tall(ekstra, 2) + ' kWh ekstra. Det snødde ' + snodager + ' dager, og varmen var på ' + begge + ' av dem.'
+        : 'Det har snødd ' + snodager + ' av de siste 14 dagene uten at antennen har slått på varmen.';
+      var mt = Math.max.apply(null, dg.map(function (x) { return x.varme_t; }).concat([1])), ms = Math.max.apply(null, dg.map(function (x) { return x.sno; }).concat([1])), boks = $('sno-graf'); boks.textContent = '';
+      dg.forEach(function (x, n) {
+        var k = el('div'); k.title = x.d + ': varme ' + tall(x.varme_t) + ' t, snø ' + tall(x.sno) + ' mm' + (x.temp == null ? '' : ', kaldest ' + tall(x.temp) + ' °C');
+        var a = el('i', 'meg'), b = el('i'); a.style.height = Math.round(100 * x.varme_t / mt) + '%'; b.style.height = Math.round(100 * x.sno / ms) + '%';
+        k.appendChild(a); k.appendChild(b); k.appendChild(el('small', '', n % 3 === 0 ? x.d.slice(8) + '.' : '')); boks.appendChild(k);
+      });
+    }).catch(function () {});
+  }
+
   // ---------- Veiledning første gang ----------
   var VEIL = [
     ['Velkommen til Starlink-vakt', 'Programmet måler linja di hele tiden. Øverst på Oversikt står det om den er god akkurat nå. La det gå et døgn før du dømmer.'],
@@ -342,7 +453,8 @@
   var veilSjekket = false;
   document.addEventListener('vakt-status', function (e) {
     var forste = !s || s.fraLager; s = e.detail.s; token = e.detail.token;
-    visVideo(); visSamDom(); visRute(); visAntenneGrunn(); visOmraade(); visKoble();
+    visVideo(); visSamDom(); visRute(); visAntenneGrunn(); visOmraade(); visKoble(); visFysikk(); $('b-puls').disabled = !s.kan_endre || !!(sisteP && sisteP.kjorer);
+    if (forste) { hentPuls(); hentJorda(); visSno(); }
     if (!veilSjekket && !s.fraLager && s.godtatt) { veilSjekket = true; forsteVeil(); }
     if (forste && fane === 'logg') hentLogg();
   });
