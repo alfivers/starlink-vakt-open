@@ -95,7 +95,7 @@
     var maks = Math.max.apply(null, naRad.map(function (x) { return Math.max(x[0], x[1]); }).concat([5]));
     [['--c-ned', 0], ['--up', 1]].forEach(function (f) {
       g.strokeStyle = stil.getPropertyValue(f[0]); g.lineWidth = 2; g.beginPath();
-      naRad.forEach(function (x, i) { var px = b - (naRad.length - 1 - i) * (b / 149), py = h - 4 - x[f[1]] / maks * (h - 18); if (i) g.lineTo(px, py); else g.moveTo(px, py); });
+      naRad.forEach(function (x, i) { var px = b - (naRad.length - 1 - i) * (b / Math.max(29, naRad.length - 1)), py = h - 4 - x[f[1]] / maks * (h - 18); if (i) g.lineTo(px, py); else g.moveTo(px, py); });
       g.stroke();
     });
     g.fillStyle = stil.getPropertyValue('--mute'); g.font = '11px system-ui,sans-serif'; g.fillText(Math.round(maks) + ' Mbit/s', 2, 11);
