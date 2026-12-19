@@ -941,20 +941,21 @@
   function ukeTall() {
     var s = status, e = s.egen7, o = s.oppetid || {}, f = s.fart7, fra = Date.now() / 1000 - 7 * 86400;
     var bb = (serie && serie.alle_brudd || []).filter(function (b) { return b.s >= fra; }), sum = 0, lengst = 0;
-    bb.forEach(function (b) { sum += b.d; if (b.d > lengst) lengst = b.d; });
+    var lengstNaar = 0, sisteNaar = 0;
+    bb.forEach(function (b) { sum += b.d; if (b.d > lengst) { lengst = b.d; lengstNaar = b.s; } if (b.s > sisteNaar) sisteNaar = b.s; });
     return [
       ['Oppetid', o.d7 != null ? o.d7.toFixed(2).replace('.', ',') + ' %' : '–'],
       ['Ping (median)', e ? ms(e.ping) : '–'],
       ['Jitter', e ? komma(e.jitter) + ' ms' : '–'],
-      ['Brudd', bb.length ? bb.length + ' (' + varighet(sum) + ')' : 'Ingen'],
-      ['Lengste brudd', lengst ? varighet(lengst) : '–'],
+      ['Brudd', bb.length ? bb.length + ' (' + varighet(sum) + ')' : 'Ingen', sisteNaar ? (bb.length > 1 ? 'Siste: ' : '') + tid(sisteNaar, true) : ''],
+      ['Lengste brudd', lengst ? varighet(lengst) : '–', lengstNaar ? tid(lengstNaar, true) : ''],
       ['Fart ned / opp', f ? Math.round(f.ned) + ' / ' + Math.round(f.opp) + ' Mbit/s' : '–']
     ];
   }
   function visUke() {
     var boks = $('uke-tall'); if (!boks || !status || !status.godtatt) return;
     boks.textContent = '';
-    ukeTall().forEach(function (r) { lokalRad(boks, r[0], r[1]); });
+    ukeTall().forEach(function (r) { lokalRad(boks, r[0], r[1], r[2]); });
     visUkeMot();
   }
   function ukeBilde() {
