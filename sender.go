@@ -16,6 +16,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"sync/atomic"
 	"time"
 )
 
@@ -25,9 +26,55 @@ import (
 // Svaret fra serveren brukes bare til kvittering, sammenligning, vær og kartpunkt. Det kan aldri starte noe i programmet.
 const (
 	mottak    = nettsted + "/vakt.php"
-	koDager   = 7
-	maksTimer = 168
+	koDager   = 30  // så lenge ligger usendte timer i kø (maskinen i dvale, nettet nede). Serveren godtar det samme
+	maksTimer = 100 // timer per sending. Er køen lengre, sendes resten i de neste sendingene, eldst først
+	sendRolig = 10  // minutter mellom øyeblikksbildene til vanlig
+	sendIvrig = 10  // minutter med ett bilde i minuttet etter start, dvale og når nettet har vært borte
 )
+
+// sendIvrigTil: fram til dette tidspunktet sendes det hvert minutt. Settes ved start og når maskinen våkner.
+var sendIvrigTil atomic.Int64
+
+// sendKoMer: forrige sending tømte ikke køen, så neste kommer om et minutt.
+var sendKoMer atomic.Bool
+
+// nesteSending sier hvor lenge det er til neste sending. Til vanlig hvert tiende minutt, på et fast
+// minutt og sekund per enhet så ikke alle sender samtidig. I den ivrige perioden hvert minutt.
+func nesteSending(na time.Time, minutt int, sekund time.Duration, ivrig bool) time.Duration {
+	neste := na.Truncate(time.Minute).Add(time.Minute + sekund)
+	if neste.Sub(na) < 30*time.Second {
+		neste = neste.Add(time.Minute)
+	}
+	if !ivrig {
+		for neste.Minute()%sendRolig != minutt%sendRolig {
+			neste = neste.Add(time.Minute)
+		}
+	}
+	return neste.Sub(na)
+}
+
+// vaakneVakt oppdager at maskinen har sovet (klokka har hoppet mer enn ventetiden tilsier) og ber om
+// sending med en gang. Da kommer køen inn straks, og vi ser at linja er oppe igjen.
+func (a *App) vaakneVakt(ctx context.Context) {
+	forrige := time.Now().Round(0) // uten den monotone klokka, som står stille i dvale
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(20 * time.Second):
+		}
+		na := time.Now().Round(0)
+		hopp := na.Sub(forrige)
+		forrige = na
+		if hopp > 2*time.Minute || hopp < -time.Minute {
+			sendIvrigTil.Store(na.Add(sendIvrig * time.Minute).Unix())
+			select {
+			case a.sendNa <- struct{}{}:
+			default:
+			}
+		}
+	}
+}
 
 var sendKlient = &http.Client{
 	Timeout: 25 * time.Second,
@@ -206,9 +253,13 @@ func (a *App) sendLokke(ctx context.Context) {
 	a.mu.Lock()
 	h := sha256.Sum256([]byte("send|" + a.cfg.ID))
 	a.mu.Unlock()
-	// Hvert minutt sendes et lite øyeblikksbilde (pingen nå og timen så langt). Timesammendragene sendes
-	// bare én gang hver, når timen er ferdig. Første sending kommer ett minutt etter start.
+	// Et lite øyeblikksbilde (pingen nå og timen så langt) sendes hvert tiende minutt, og hvert minutt de
+	// første ti minuttene etter start og dvale. Timesammendragene sendes bare én gang hver, når timen er
+	// ferdig. Det som ikke kom fram, ligger i kø og sendes senere. Første sending kommer ett minutt etter start.
 	sekund := time.Duration(2+binary.BigEndian.Uint32(h[:4])%56) * time.Second
+	minutt := int(binary.BigEndian.Uint32(h[4:8]) % sendRolig)
+	sendIvrigTil.Store(time.Now().Add(sendIvrig * time.Minute).Unix())
+	go a.vaakneVakt(ctx)
 	vent := forsteSending
 	var sistSendt time.Time
 	avvist := 0 // avvisninger på rad fra serveren
@@ -249,12 +300,12 @@ func (a *App) sendLokke(ctx context.Context) {
 		if err != nil {
 			log.Println("Sending:", err)
 		}
-		// Fra 0.5.0: ett lite øyeblikksbilde hvert minutt, på et fast sekund per enhet så ikke alle sender samtidig.
-		// Timesammendraget følger med når timen er ferdig.
-		vent = time.Until(time.Now().Truncate(time.Minute).Add(time.Minute + sekund))
-		if vent < 30*time.Second {
-			vent += time.Minute
+		if errors.Is(err, errIngenKontakt) && !errors.Is(err, errForMange) {
+			// Nettet er borte: når det kommer tilbake, vil vi se det med en gang og få inn køen.
+			sendIvrigTil.Store(time.Now().Add(sendIvrig * time.Minute).Unix())
 		}
+		ivrig := time.Now().Unix() < sendIvrigTil.Load() || (err == nil && sendKoMer.Load())
+		vent = nesteSending(time.Now(), minutt, sekund, ivrig)
 		var av avvistFeil
 		switch {
 		case err == nil:
@@ -340,14 +391,20 @@ func (a *App) send(ctx context.Context) error {
 			tt = append(tt, t)
 		}
 	}
+	// Eldst først: serveren kvitterer for den nyeste timen den fikk, så resten av køen kommer i neste sending.
+	sendKoMer.Store(len(tt) > maksTimer)
 	if len(tt) > maksTimer {
-		tt = tt[len(tt)-maksTimer:]
+		tt = tt[:maksTimer]
 	}
 	var ff []Fart
 	for _, f := range a.lager.alleFart(s.Fart + 1) {
 		if f.T > naa-koDager*24*3600 {
 			ff = append(ff, f)
 		}
+	}
+	if len(ff) > maksTimer { // eldst først, resten i neste sending
+		ff = ff[:maksTimer]
+		sendKoMer.Store(true)
 	}
 	a.mu.Lock()
 	r := rapport{V: 1, ID: a.cfg.ID, Nokkel: a.cfg.Nokkel, Postnr: a.cfg.Postnr, Plan: a.cfg.Plan, Kit: a.cfg.Kit,
@@ -394,6 +451,11 @@ func (a *App) send(ctx context.Context) error {
 	}
 	r.Naa = nu
 	body, _ := json.Marshal(r)
+	for len(body) > 60000 && len(r.Timer) > 1 { // serveren tar imot 64 kB: del opp heller enn å bli avvist
+		r.Timer = r.Timer[:len(r.Timer)/2]
+		sendKoMer.Store(true)
+		body, _ = json.Marshal(r)
+	}
 	req, _ := http.NewRequestWithContext(ctx, "POST", mottak, bytes.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("User-Agent", "starlink-vakt/"+versjon)
