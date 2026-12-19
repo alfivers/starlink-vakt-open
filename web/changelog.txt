@@ -6,7 +6,7 @@ Starlink-vakt: hva som er nytt, nyeste øverst.
 - Signeringsnøkkelen og serveren vår ligger ikke i den åpne koden.
 
 ## Slik tester vi sikkerheten
-- Før en utgivelse kjøres testene på Windows og på begge typer Mac hos GitHub, i tillegg til kontroll av koden for Linux. Linux-utgaven kjøres ikke automatisk.
+- Testene kjøres automatisk hos GitHub på Windows, begge typer Mac og Linux, både før en utgivelse og på forslag fra andre. CodeQL søker i tillegg etter sikkerhetsfeil.
 - En egen test vokter at antennen bare blir lest, aldri styrt.
 - Oppdateringer må være signert med vår private nøkkel, ellers installeres de ikke. Kontrollsummen for hver fil er publisert.
 - Vi går gjennom koden for sikkerhetsfeil selv, med hjelp av KI. Ingen uavhengig tredjepart har revidert den.
@@ -24,7 +24,7 @@ Starlink-vakt: hva som er nytt, nyeste øverst.
 ## Hva du bør vite om risikoen
 - Et program du kjører, har de samme rettighetene som deg på maskinen. Du må stole på oss og på den åpne koden.
 - Første nedlasting beskyttes ikke av oppdateringssignaturen. Last bare ned fra starlink.iversenonline.no, og sjekk gjerne kontrollsummen.
-- Du kan ennå ikke selv bevise at programfila er bygget av akkurat den åpne koden: to bygg gir ikke lik kontrollsum.
+- Vil du kontrollere at Windows-fila er bygget av den åpne koden: kjør «Utgivelse» under Actions i din egen kopi på GitHub med samme versjon og nummer, og sammenlign kontrollsummen.
 - Sier virusvernet at fila er skadelig, ikke slipp den gjennom. Slett den og skriv til oss.
 - Ikke installer på en jobb-PC uten lov fra arbeidsgiveren.
 - Programmet leveres som det er, uten garanti.
