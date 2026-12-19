@@ -1,5 +1,34 @@
 Starlink-vakt: hva som er nytt, nyeste øverst.
 
+## Åpen kildekode
+- All kode i programmet ligger åpent på GitHub (alfivers/starlink-vakt-open, MIT-lisens). Alle kan lese den, melde feil og foreslå endringer.
+- Programmet bruker bare standardbiblioteket i Go, ingen kode fra andre.
+- Signeringsnøkkelen og serveren vår ligger ikke i den åpne koden.
+
+## Slik tester vi sikkerheten
+- Før en utgivelse kjøres testene på Windows og på begge typer Mac hos GitHub, i tillegg til kontroll av koden for Linux. Linux-utgaven kjøres ikke automatisk.
+- En egen test vokter at antennen bare blir lest, aldri styrt.
+- Oppdateringer må være signert med vår private nøkkel, ellers installeres de ikke. Kontrollsummen for hver fil er publisert.
+- Vi går gjennom koden for sikkerhetsfeil selv, med hjelp av KI. Ingen uavhengig tredjepart har revidert den.
+- Programfila er ennå ikke kodesignert, og vi kan ikke love at alle virusvern godtar den.
+
+## Hva det betyr for deg
+- Ingen passord: programmet ber aldri om passord til ruteren, mesh-utstyret eller Starlink-kontoen din.
+- Ingen administrator: det installeres bare for din bruker og kan avinstalleres under «Apper».
+- Antennen og ruteren blir bare lest og pinget. Programmet kan ikke starte dem på nytt eller endre noe.
+- Oversikten kan bare åpnes på din egen maskin. Skrur du på visning på hjemmenettet, kan andre der se, men ikke endre.
+- Vi får et sammendrag av målingene, postnummeret og valgene dine. Vi får ikke navn, navnet på nettet ditt, adressene til utstyret hjemme, serienummer eller nøyaktig posisjon. Loggen over hendelser blir hos deg.
+- Du kan velge «bare lokalt», så sendes ingen målinger, og du kan slette alt vi har lagret fra deg med én knapp.
+- Kommer noen seg inn på serveren vår, kan de ikke få et installert program til å installere noe annet, fordi oppdateringen må være signert med en nøkkel som ikke ligger der.
+
+## Hva du bør vite om risikoen
+- Et program du kjører, har de samme rettighetene som deg på maskinen. Du må stole på oss og på den åpne koden.
+- Første nedlasting beskyttes ikke av oppdateringssignaturen. Last bare ned fra starlink.iversenonline.no, og sjekk gjerne kontrollsummen.
+- Du kan ennå ikke selv bevise at programfila er bygget av akkurat den åpne koden: to bygg gir ikke lik kontrollsum.
+- Sier virusvernet at fila er skadelig, ikke slipp den gjennom. Slett den og skriv til oss.
+- Ikke installer på en jobb-PC uten lov fra arbeidsgiveren.
+- Programmet leveres som det er, uten garanti.
+
 ## 0.7.0 (19. desember 2026)
 - Oversikten er delt i faner: Oversikt, Nettet mitt, Grafer og fart, Logg og brudd, Innstillinger og Hjelp.
 - Logg over alt som skjer: brudd, antennen, varme, hjemmenettet, navnetjener, IP-adresse, fartstester og programmet. Kan filtreres, lastes ned og tømmes.
