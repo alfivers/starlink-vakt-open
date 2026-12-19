@@ -39,7 +39,7 @@
   window.addEventListener('hashchange', function () { gaaTil(location.hash, true); });
   if (!gaaTil(location.hash, true)) visFane('oversikt', false);
 
-  // ---------- Nytt i programmet (changelog.txt) ----------
+  // ---------- Change log (changelog.txt) ----------
   var boks = $('nytt-boks');
   $('b-nytt').addEventListener('click', function () {
     fetch('/changelog.txt', { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
