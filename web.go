@@ -58,6 +58,8 @@ func (a *App) startWeb(ctx context.Context) error {
 		statisk.ServeHTTP(w, r)
 	})
 	mux.HandleFunc("/api/status", a.apiStatus)
+	mux.HandleFunc("/api/enkel", a.apiEnkel)
+	mux.HandleFunc("/api/kobletest", a.endring(a.apiKobletest))
 	mux.HandleFunc("/api/serie", a.apiSerie)
 	mux.HandleFunc("/api/eksport.csv", a.apiEksport)
 	mux.HandleFunc("/api/godta", a.endring(a.apiGodta))
@@ -342,7 +344,7 @@ func (a *App) apiStatus(w http.ResponseWriter, r *http.Request) {
 		"oppetid":    map[string]any{"d1": oppetid(86400), "d7": oppetid(7 * 86400), "d30": oppetid(30 * 86400)},
 		"siste_fart": a.lager.sisteFart(), "fart7": snitt7, "egen7": egen7, "sammen": sam, "kan_endre": fraMaskinen(r),
 		"autostart": harAutostart(), "id": cfg.ID, "punkt": pkt, "ko_timer": a.iKo(t),
-		"ruter": cfg.Ruter, "tilkobling": cfg.Tilkobling, "lokal": a.lokalMedSml(), "sted": sted, "ping_hver": cfg.PingHver,
+		"ruter": cfg.Ruter, "tilkobling": cfg.Tilkobling, "fart_tak": cfg.FartTak, "brukt_mb": bruktMB(a.lager.alleFart(maanedStart(time.Now()))), "kobletest": a.kobleStatus(), "lokal": a.lokalMedSml(), "sted": sted, "ping_hver": cfg.PingHver,
 		"dns": dnsSist.status(), "varsler": varslene.status(), "strom": a.stromStatus(cfg), "strom_sone": cfg.StromSone, "strom_nett": cfg.StromNett,
 		"varsel": map[string]bool{"paa": !cfg.VarselAv, "kval": !cfg.VarselKvalAv, "ant": !cfg.VarselAntAv, "morgen": !cfg.VarselMorgenAv},
 	}
@@ -514,6 +516,7 @@ type innst struct {
 	PingHver     *int       `json:"ping_hver"`
 	Ruter        *string    `json:"ruter"`         // tom = finn selv
 	Tilkobling   *string    `json:"tilkobling"`    // kabel, wifi eller tom = finn selv
+	FartTak      *int       `json:"fart_tak"`      // GB i måneden til planlagte fartstester, 0 = ikke noe tak
 	Lokal        *bool      `json:"lokal"`         // mål hjemmenettet (ruter og antenne)
 	Varsel       *bool      `json:"varsel"`        // vis varsler ved klokka
 	VarselKval   *bool      `json:"varsel_kval"`   // pakketap, høy ping og høy jitter
@@ -560,6 +563,9 @@ func (a *App) bruk(b []byte) (bool, string) {
 	if in.Ruter != nil && *in.Ruter != "" && ruterAdresse(*in.Ruter) == nil {
 		return false, "Ruter-adressen må være en adresse på hjemmenettet, for eksempel 192.168.1.1. La feltet stå tomt for å finne den automatisk."
 	}
+	if in.FartTak != nil && !takValg[*in.FartTak] {
+		return false, "ugyldig datatak"
+	}
 	if in.Tilkobling != nil && !tilkoblingValg[*in.Tilkobling] {
 		return false, "ugyldig tilkobling"
 	}
@@ -603,6 +609,9 @@ func (a *App) bruk(b []byte) (bool, string) {
 	}
 	if in.Ruter != nil {
 		a.cfg.Ruter = *in.Ruter
+	}
+	if in.FartTak != nil {
+		a.cfg.FartTak = *in.FartTak
 	}
 	if in.Tilkobling != nil {
 		a.cfg.Tilkobling = *in.Tilkobling

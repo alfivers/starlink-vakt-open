@@ -29,6 +29,13 @@ Starlink-vakt: hva som er nytt, nyeste øverst.
 - Ikke installer på en jobb-PC uten lov fra arbeidsgiveren.
 - Programmet leveres som det er, uten garanti.
 
+## 0.7.3 (19. desember 2026)
+- Kabel eller Wi-Fi? Test begge under «Nettet mitt» og se hva som er best hos deg.
+- «Det er ikke bare deg»: oversikten viser om andre vakter også har hatt brudd den siste timen.
+- Tall til Home Assistant og lignende på /api/enkel.
+- Tak for hvor mye data de planlagte fartstestene får bruke i måneden.
+- Kort veiledning første gang, og «Delt kl.» øverst viser hva som ble sendt.
+
 ## 0.7.2 (19. desember 2026)
 - Tilkoblingen (kabel eller Wi-Fi) kan velges selv under Innstillinger, for eksempel når programmet kjører i en container. Takk til Stian for forslaget og koden.
 

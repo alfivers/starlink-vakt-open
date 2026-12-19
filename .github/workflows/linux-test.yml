@@ -1,0 +1,28 @@
+# Kjører testene på Linux og bygger alle Linux-utgavene. Går på alle forslag og ved hver endring.
+name: Linux-test
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches: [main, 'v*']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version-file: go.mod
+      - name: Vet og tester
+        run: |
+          go vet ./...
+          go test ./...
+      - name: Bygg for Linux
+        env:
+          CGO_ENABLED: "0"
+        run: |
+          for a in amd64 arm64 arm; do GOARCH=$a GOARM=6 go build -trimpath -buildvcs=false -o /tmp/vakt-$a .; done
+          /tmp/vakt-amd64 -h 2>&1 | head -5 || true

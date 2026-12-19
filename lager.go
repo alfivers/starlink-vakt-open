@@ -231,4 +231,5 @@ func (l *Lager) slettAlt() {
 	os.Remove(filepath.Join(l.dir, "fart.jsonl"))
 	os.Remove(filepath.Join(l.dir, "sendt.json"))
 	os.Remove(filepath.Join(l.dir, "vaer.jsonl"))
+	os.Remove(filepath.Join(l.dir, "kobletest.json"))
 }

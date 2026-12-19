@@ -29,6 +29,13 @@
   </span>
 </nav>
 
+<dialog id="veil-boks" aria-labelledby="veil-tittel">
+  <h2 id="veil-tittel"></h2>
+  <p id="veil-tekst"></p>
+  <p class="liten" id="veil-nr"></p>
+  <div class="knapper"><button type="button" class="pri" id="veil-neste">Neste</button><button type="button" id="veil-lukk">Hopp over</button></div>
+</dialog>
+
 <dialog id="nytt-boks" aria-labelledby="nytt-tittel">
   <div class="korthode"><h2 id="nytt-tittel">Change log</h2><button type="button" id="nytt-lukk">Lukk</button></div>
   <p><button type="button" class="pri" id="nytt-tb">Tilbakemelding til utvikler</button></p>
@@ -122,6 +129,7 @@
   <div class="kort" id="domkort" data-side="oversikt" hidden>
     <h2>Hvor ligger feilen?</h2>
     <p id="dom-tekst"></p>
+    <p id="omraade" hidden></p>
     <ul class="vei-raad" id="dom-liste" hidden></ul>
     <p class="liten" id="dom-tall"></p>
     <p class="liten">Vurderingen bygger på den siste timen og er en pekepinn, ikke en fasit.</p>
@@ -209,6 +217,14 @@
       <p><b>Bare lesing:</b> programmet spør antennen om status, historikk og hindringskart. Det kan ikke starte den på nytt, parkere den eller endre innstillinger. Posisjon og serienummer leses ikke, og ingenting av dette sendes fra maskinen din.</p>
       <p class="nerd-bare">Nerd: antennen leses med get_status (hvert 10. sekund), get_history og dish_get_obstruction_map (hvert 15. minutt) over gRPC på 192.168.100.1:9200. Alle tre er bare lesing. Ruteren er maskinens standard gateway hvis du ikke har skrevet en annen. Har du egen ruter uten rute til 192.168.100.1, finner ikke programmet antennen. Serienummeret til antennen leses ikke.</p>
     </details>
+  </div>
+
+  <div class="kort" id="koblekort" data-side="nettet">
+    <h2>Kabel eller Wi-Fi?</h2>
+    <p class="liten">Koble maskinen på den ene måten og trykk på knappen. Bytt, og test den andre. Hver test tar et halvt minutt. Bruk ikke nettet til noe tungt imens.</p>
+    <div class="knapper"><button type="button" class="kobletest" data-type="kabel">Test med kabel</button><button type="button" class="kobletest" data-type="wifi">Test med Wi-Fi</button><span class="liten" id="koble-status" role="status"></span></div>
+    <ul class="koblerader" id="koble-rader"></ul>
+    <p id="koble-dom" hidden></p>
   </div>
 
   <div class="kort" id="dnskort" data-side="nettet" hidden>
@@ -406,6 +422,7 @@
       <div class="g-inn">
         <div class="skjema">
           <label>Ping hvert mål hvert <select id="i-ping"><option value="2">2. sekund</option><option value="5">5. sekund (standard)</option><option value="10">10. sekund</option><option value="30">30. sekund</option><option value="60">minutt</option></select></label>
+          <label>Tak for fartstestene <select id="i-fart-tak"><option value="0">Ikke noe tak</option><option value="5">5 GB i måneden</option><option value="10">10 GB i måneden</option><option value="20">20 GB i måneden</option><option value="50">50 GB i måneden</option><option value="100">100 GB i måneden</option></select></label>
           <label>Fartstest <select id="i-fart"><option value="0">Av</option><option value="24">Én gang i døgnet (natt)</option><option value="6">Hver 6. time</option><option value="3">Hver 3. time</option><option value="1">Hver time</option></select></label>
         </div>
         <p class="liten" id="i-data"></p>
@@ -477,6 +494,14 @@
           <a class="knapp" href="/api/eksport.csv" download>Last ned målingene (CSV)</a>
           <button type="button" id="b-bilde">Lagre bilde av grafen</button>
         </div>
+        <h3>Home Assistant og lignende</h3>
+        <p class="liten">Noen få tall ligger som JSON på <a href="/api/enkel" target="_blank" rel="noopener">/api/enkel</a> (bare lesing). Kjører Home Assistant på en annen maskin, må du slå på «Vis oversikten for andre på hjemmenettet» og bruke IP-adressen til denne maskinen. Eksempel:</p>
+        <pre class="sendt" tabindex="0">sensor:
+  - platform: rest
+    name: Starlink ping
+    resource: http://IP-ADRESSEN:8790/api/enkel
+    value_template: "{{ value_json.ping }}"
+    unit_of_measurement: ms</pre>
       </div>
     </details>
 
@@ -493,6 +518,7 @@
   <div class="kort" id="omkort" data-side="hjelp">
     <h2>Hjelp og lenker</h2>
     <p class="liten">Starlink-vakt er laget av starlink.iversenonline.no, en norsk dugnad av og for Starlink-brukere. Lenkene åpnes i nettleseren din.</p>
+    <div class="knapper"><button type="button" id="b-veiledning">Vis veiledningen</button></div>
     <div class="lenker">
       <a href="https://starlink.iversenonline.no/" target="_blank" rel="noopener"><b>Nettsiden vår</b><small>Kart, nyheter og alt om Starlink i Norge</small></a>
       <a href="https://starlink.iversenonline.no/feilsok.html" target="_blank" rel="noopener"><b>Feilsøking</b><small>Linja faller ut eller er treg? Start her</small></a>

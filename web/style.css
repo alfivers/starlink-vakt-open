@@ -304,3 +304,9 @@ dialog::backdrop{background:#000a}
 details.trekk{border:1px solid var(--line);border-radius:10px;margin:8px 0;padding:0 12px}
 details.trekk summary{cursor:pointer;font-weight:600;padding:10px 0}
 details.trekk[open] summary{border-bottom:1px solid var(--line)}
+/* kabel mot Wi-Fi, veiledning */
+.koblerader{list-style:none;margin:10px 0;padding:0}
+.koblerader li{display:flex;flex-wrap:wrap;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.koblerader b{min-width:56px}.koblerader small{color:var(--mute);margin-left:auto}
+#veil-boks{max-width:440px}
+#statuspille{cursor:pointer}

@@ -1,0 +1,5 @@
+# Like linjeskift overalt, så alle som bygger får samme programfil.
+* text=auto eol=lf
+*.png binary
+*.ico binary
+*.icns binary

@@ -43,9 +43,13 @@ func (a *App) fartLokke(ctx context.Context) {
 			continue // regn ut ventetiden på nytt med det nye valget
 		case <-time.After(vent):
 			a.mu.Lock()
-			av := a.cfg.FartHver == 0
+			av, tak := a.cfg.FartHver == 0, a.cfg.FartTak
 			a.mu.Unlock()
 			if av {
+				continue
+			}
+			if overTak(tak, a.lager.alleFart(maanedStart(time.Now()))) {
+				log.Println("Fartstest hoppet over: datataket for måneden er nådd")
 				continue
 			}
 		}

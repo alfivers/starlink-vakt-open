@@ -264,9 +264,86 @@
     kart.textContent = ''; kart.appendChild(f2);
   }
 
+  // ---------- Har andre også brudd? ----------
+  function visOmraade() {
+    var p = $('omraade'), o = s && s.sammen && s.sammen.omraade, st = (s && s.status) || {};
+    var fersk = st.sist_sendt && Date.now() / 1000 - st.sist_sendt < 1500;
+    p.hidden = !(o && fersk && (st.nett || s.nett || 'sl') === 'sl'); if (p.hidden) return;
+    var mange = o.brudd >= 2 && o.brudd * 2 >= o.av;
+    p.textContent = o.brudd === 0 ? 'Ingen av ' + o.av + ' andre vakter ' + o.hvor + ' har hatt brudd den siste timen.'
+      : o.brudd + ' av ' + o.av + ' andre vakter ' + o.hvor + ' har hatt brudd den siste timen' + (mange ? '. Det er ikke bare deg: det kan tyde på noe hos Starlink.' : '.');
+    if (mange) $('domkort').hidden = false;
+  }
+
+  // ---------- Kabel eller Wi-Fi ----------
+  var kobleGikk = false;
+  function visKoble() {
+    var k = (s && s.kobletest) || { res: {} }, status = $('koble-status');
+    hver('.kobletest', function (b) { b.disabled = !!k.kjorer || !s.kan_endre; });
+    status.textContent = k.kjorer ? 'Tester ' + (k.kjorer === 'wifi' ? 'Wi-Fi' : 'kabel') + ' … ' + k.pct + ' %' : '';
+    if (k.kjorer) { kobleGikk = true; setTimeout(hentKoble, 2000); }
+    var ul = $('koble-rader'), r = k.res || {}; ul.textContent = '';
+    [['kabel', 'Kabel'], ['wifi', 'Wi-Fi']].forEach(function (t) {
+      var x = r[t[0]]; if (!x) return;
+      var li = el('li'); li.appendChild(el('b', '', t[1]));
+      li.appendChild(el('span', '', (x.ruter ? 'ruter ' + tall(x.ruter) + ' ms · ' : '') + 'internett ' + (x.nett ? tall(x.nett) + ' ms' : 'ingen svar') + ' · jitter ' + tall(x.jit) + ' ms · tap ' + tall(x.tap) + ' %'));
+      li.appendChild(el('small', '', klokke(x.t, true))); ul.appendChild(li);
+    });
+    var dom = $('koble-dom'), a = r.kabel, b = r.wifi; dom.hidden = !(a && b && a.nett && b.nett); if (dom.hidden) return;
+    var verre = b.tap - a.tap > 2 || b.nett - a.nett > 5 || b.jit - a.jit > 5 || (a.ruter && b.ruter - a.ruter > 5);
+    var bedre = a.tap - b.tap > 2 || a.nett - b.nett > 5 || a.jit - b.jit > 5;
+    dom.textContent = verre && !bedre ? 'Wi-Fi gir deg tregere eller mer ujevn linje enn kabel her. Flytt maskinen nærmere, eller bruk kabel.'
+      : bedre && !verre ? 'Wi-Fi målte bedre enn kabel. Sjekk kabelen og porten, og test gjerne en gang til.' : 'Ingen tydelig forskjell. Wi-Fi holder fint her.';
+  }
+  function hentKoble() {
+    fetch('/api/status', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (n) { s.kobletest = n.kobletest; visKoble(); }).catch(function () {});
+  }
+  hver('.kobletest', function (b) {
+    b.addEventListener('click', function () {
+      b.disabled = true;
+      fetch('/api/kobletest', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Vakt': token }, body: JSON.stringify({ type: b.getAttribute('data-type') }) })
+        .then(function (r) { return r.json(); }).then(function (r) { if (!r.ok) { $('koble-status').textContent = r.why || 'Testen startet ikke.'; return; } setTimeout(hentKoble, 500); })
+        .catch(function () { $('koble-status').textContent = 'Testen startet ikke.'; });
+    });
+  });
+
+  // ---------- Veiledning første gang ----------
+  var VEIL = [
+    ['Velkommen til Starlink-vakt', 'Programmet måler linja di hele tiden. Øverst på Oversikt står det om den er god akkurat nå. La det gå et døgn før du dømmer.'],
+    ['Når noe er galt', 'Se «Hvor ligger feilen?» på Oversikt, og «Logg og brudd» for når det skjedde. Under «Nettet mitt» ser du ruteren, antennen og om kabel eller Wi-Fi er best.'],
+    ['Varsler og strøm', 'Programmet sier fra ved klokka når noe er unormalt. Under Innstillinger velger du hva det skal varsle om, og hvor mye data fartstestene får bruke.'],
+    ['Ditt og vårt', 'Målingene ligger på maskinen din. Deler du, sendes anonyme sammendrag, og du kan se nøyaktig hva under Innstillinger. «Change log» øverst forteller hva som er nytt.']
+  ];
+  var veilNr = 0;
+  function visVeil(nr) {
+    veilNr = nr;
+    $('veil-tittel').textContent = VEIL[nr][0]; $('veil-tekst').textContent = VEIL[nr][1];
+    $('veil-nr').textContent = (nr + 1) + ' av ' + VEIL.length;
+    $('veil-neste').textContent = nr === VEIL.length - 1 ? 'Ferdig' : 'Neste';
+    var d = $('veil-boks'); if (!d.open) { if (d.showModal) d.showModal(); else d.setAttribute('open', ''); }
+  }
+  function lukkVeil() { var d = $('veil-boks'); try { localStorage.setItem('vakt-veiledning', '1'); } catch (e) {} if (d.close) d.close(); else d.removeAttribute('open'); }
+  $('veil-neste').addEventListener('click', function () { if (veilNr < VEIL.length - 1) visVeil(veilNr + 1); else lukkVeil(); });
+  $('veil-lukk').addEventListener('click', lukkVeil);
+  $('veil-boks').addEventListener('cancel', function (e) { e.preventDefault(); lukkVeil(); });
+  $('b-veiledning').addEventListener('click', function () { visVeil(0); });
+  function forsteVeil() {
+    var sett = true; try { sett = !!localStorage.getItem('vakt-veiledning'); } catch (e) {}
+    if (!sett && s.godtatt && s.kan_endre) visVeil(0);
+  }
+
+  // «Delt kl.» øverst viser hva som faktisk ble sendt.
+  $('statuspille').addEventListener('click', function () {
+    if (!s || !s.kan_endre) return;
+    gaaTil('#ig-deling', true); $('ig-deling').open = true; if ($('sendt-tekst').hidden) $('i-sendt').click();
+  });
+  $('statuspille').title = 'Se hva som ble sendt';
+
+  var veilSjekket = false;
   document.addEventListener('vakt-status', function (e) {
     var forste = !s || s.fraLager; s = e.detail.s; token = e.detail.token;
-    visVideo(); visSamDom(); visRute(); visAntenneGrunn();
+    visVideo(); visSamDom(); visRute(); visAntenneGrunn(); visOmraade(); visKoble();
+    if (!veilSjekket && !s.fraLager && s.godtatt) { veilSjekket = true; forsteVeil(); }
     if (forste && fane === 'logg') hentLogg();
   });
   document.addEventListener('vakt-serie', function (e) { serie = e.detail; tegnDager(); tegnTimer(); visHakk(); visVideo(); visSamDom(); });
