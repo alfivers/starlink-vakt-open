@@ -46,6 +46,8 @@ func (a *App) startWeb(ctx context.Context) error {
 			w.Header().Set("Content-Type", "text/css; charset=utf-8")
 		case ".svg":
 			w.Header().Set("Content-Type", "image/svg+xml")
+		case ".txt":
+			w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		case ".png":
 			w.Header().Set("Content-Type", "image/png")
 		case ".ico":
@@ -80,6 +82,31 @@ func (a *App) startWeb(ctx context.Context) error {
 		}
 		svarJSON(w, map[string]any{"r": 0})
 	})
+	mux.HandleFunc("/api/hendelser", func(w http.ResponseWriter, r *http.Request) { // loggen har adresser hjemmenettet, så den vises bare på maskinen selv
+		if !fraMaskinen(r) {
+			http.Error(w, "", http.StatusForbidden)
+			return
+		}
+		if r.URL.Query().Get("csv") != "" {
+			w.Header().Set("Content-Type", "text/csv; charset=utf-8")
+			w.Header().Set("Content-Disposition", `attachment; filename="starlink-vakt-logg.csv"`)
+			fmt.Fprintln(w, "tid;gruppe;hendelse;forklaring")
+			ren := strings.NewReplacer(";", ",", "\n", " ", "\r", " ")
+			for _, h := range hendelser.alle() {
+				fmt.Fprintf(w, "%s;%s;%s;%s\n", time.Unix(h.T, 0).Format("2006-01-02 15:04:05"), h.Gruppe, ren.Replace(h.Tittel), ren.Replace(h.Tekst))
+			}
+			return
+		}
+		svarJSON(w, map[string]any{"liste": hendelser.alle()})
+	})
+	mux.HandleFunc("/api/hendelser/tom", a.endring(func(w http.ResponseWriter, r *http.Request, _ []byte) {
+		hendelser.toem()
+		svarJSON(w, map[string]any{"ok": true})
+	}))
+	mux.HandleFunc("/api/dns-sjekk", a.endring(func(w http.ResponseWriter, r *http.Request, _ []byte) {
+		ok := dnsSjekkNaa(r.Context())
+		svarJSON(w, map[string]any{"ok": ok})
+	}))
 	mux.HandleFunc("/api/pause", a.endring(func(w http.ResponseWriter, r *http.Request, b []byte) {
 		var in struct {
 			Pause bool `json:"pause"`
@@ -387,8 +414,8 @@ func (a *App) apiSerie(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	svarJSON(w, map[string]any{"p": p, "punkter": punkter, "brudd": a.lager.alleBrudd(t - sek), "alle_brudd": a.lager.alleBrudd(t - 30*86400),
-		"fart": a.lager.alleFart(t - 90*86400), "varme": vk, "fordeling": fordeling, "vaer": a.lager.alleVaer(t - 48*3600), "varsel": hentVarsel(t), "timer48": timer(a.lager.minutter(t - 48*3600)),
-		"dogn": samle(a.lager.minutter(t-86400-900), 900)}) // det siste døgnet i kvarter, til tidslinja, uansett valgt periode
+		"fart": a.lager.alleFart(t - 90*86400), "varme": vk, "fordeling": fordeling, "vaer": a.lager.alleVaer(t - 48*3600), "varsel": hentVarsel(t), "vaer30": a.lager.alleVaer(t - 30*86400), "timer48": timer(a.lager.minutter(t - 48*3600)),
+		"dogn": samle(a.lager.minutter(t-86400-900), 900), "timer": dogntimer(mm28), "dager": dager(a.lager.minutter(t-90*86400), a.lager.alleBrudd(t-90*86400))}) // det siste døgnet i kvarter, til tidslinja, uansett valgt periode
 }
 
 // samle slår sammen minutter til lengre biter (15 min eller 1 time) for de lange periodene.
@@ -401,10 +428,18 @@ func samle(mm []Minutt, lengde int64) []Minutt {
 		}
 		var a, b, x, vv, rr, hh, pp []float64
 		var j, l, rl float64
+		var mi, q1, q3 []float64
+		var ks int
+		var varmet bool
 		var o, n, hakk, sene, rn int
 		for _, m := range cur {
 			hakk += m.K
 			sene += m.S
+			ks += m.KS
+			varmet = varmet || m.VS
+			if m.Mi > 0 {
+				mi, q1, q3 = append(mi, float64(m.Mi)), append(q1, float64(m.Q1)), append(q3, float64(m.Q3))
+			}
 			if m.RN {
 				rn++
 				rl += float64(m.RL)
@@ -435,7 +470,8 @@ func samle(mm []Minutt, lengde int64) []Minutt {
 		}
 		k := float64(len(cur))
 		ny := Minutt{T: cur[0].T - cur[0].T%lengde, A: float32(median(a)), B: float32(median(b)), X: float32(persentil(x, 95)),
-			J: float32(j / k), L: float32(l / k), O: o, N: n, V: float32(median(vv)), K: hakk, S: sene}
+			J: float32(j / k), L: float32(l / k), O: o, N: n, V: float32(median(vv)), K: hakk, S: sene,
+			KS: ks, VS: varmet, Mi: float32(persentil(mi, 0)), Q1: float32(median(q1)), Q3: float32(median(q3))}
 		if rn > 0 { // ruteren ble målt: ta med tapet også, så et kvarter der den ikke svarte, ikke ser friskt ut
 			ny.R, ny.RL, ny.RN = float32(median(rr)), float32(rl/float64(rn)), true
 		}
@@ -696,6 +732,8 @@ func (a *App) apiSlett(w http.ResponseWriter, r *http.Request, b []byte) {
 	a.lager.slettAlt()
 	varslene.toem()
 	stromen.toem()
+	hendelser.toem()
+	os.Remove(filepath.Join(a.dir, "nettid.json"))
 	settAutostart(false)
 	a.mu.Lock()
 	a.cfg = Config{ID: tilfeldigHex(16), Nokkel: tilfeldigHex(32), FartHver: 24, AutoOppdater: true}

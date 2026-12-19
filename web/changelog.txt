@@ -1,0 +1,53 @@
+Starlink-vakt: hva som er nytt, nyeste øverst.
+
+## 0.7.0 (19. desember 2026)
+- Oversikten er delt i faner: Oversikt, Nettet mitt, Grafer og fart, Logg og brudd, Innstillinger og Hjelp.
+- Logg over alt som skjer: brudd, antennen, varme, hjemmenettet, navnetjener, IP-adresse, fartstester og programmet. Kan filtreres, lastes ned og tømmes.
+- Varsel ved klokka når varmen på antennen går på og av, med eget lyn-symbol på ikonet (Windows).
+- Færre pling: brudd varsles etter 30 sekunder, og pakketap, ping og jitter bare når det er unormalt i ti minutter (høyst 4 i døgnet). Korte hakk står bare i loggen.
+- Varsel ved ny offentlig IP-adresse, nytt Starlink-punkt og når mer er i veien for antennen enn før.
+- Oppetid dag for dag i 30 og 90 dager, og beste tid på døgnet.
+- Vurdering av om linja holder til videosamtale akkurat nå.
+- Pinggrafen viser spredningen, og du kan skru hvert mål av og på.
+- Tap og jitter for hvert ledd på veien ut, også på Mac og Linux, og et kart over veien til Starlink-punktet.
+- Bruddlista viser været, og kan sorteres etter lengde.
+- Hakk som skyldes satellittbytte telles for seg.
+- Strømkostnaden tar med strømstøtten og viser hvor mye varmen på antennen bruker.
+- «Sjekk nå» for navnetjeneren, mulig grunn når antennen ikke svarer, og siste tall vises med en gang oversikten åpnes.
+- Mac: ikon i menylinja med meny.
+
+## 0.6.3 (19. desember 2026)
+- Sender mindre: et lite øyeblikksbilde hvert tiende minutt. Hvert minutt bare rett etter start og dvale.
+- Målinger som ikke kom fram, ligger i kø i inntil 30 døgn.
+
+## 0.6.2 (19. desember 2026)
+- Hva antennen koster i strøm, med Norgespris og spotpris.
+- Tidspunkt for siste og lengste brudd i «Uka di».
+
+## 0.6.1 (19. desember 2026)
+- Kort for navnetjener (DNS), varsler ved klokka og dobbel ruting merket rødt.
+- Rettet at Mac med trådløst nett ble vist som kabel.
+
+## 0.6.0 (19. desember 2026)
+- Mer fra antennen: signal, kabelfart, bruddlogg, strømforbruk, retning og kart over himmelen.
+
+## 0.5.1 (18. desember 2026)
+- Sikkerhetsrettinger og ryddigere innstillinger.
+
+## 0.5.0 (18. desember 2026)
+- Pek på grafene, tidslinje for siste døgn, forklaring per brudd, værmelding, veiviser i fire steg og Wi-Fi på Mac.
+
+## 0.4.1 (18. desember 2026)
+- Rettet at hovedstatusen sto stille.
+
+## 0.4.0 (18. desember 2026)
+- Vurdering av linja, hakk, pause, diagnose og valget «bare lokalt».
+
+## 0.3.2 og 0.3.3 (18. desember 2026)
+- Tryggere oppstart, øyeblikksbilde av timen så langt og varsel om ny versjon. Første Mac-versjon.
+
+## 0.3.0 og 0.3.1 (18. desember 2026)
+- Veiviser, ikon ved klokka, egen installasjon, veien ut ledd for ledd og alle slags nett.
+
+## 0.1.0 til 0.2.1 (18. desember 2026)
+- Første versjoner: ping, brudd med årsak fra antennen, automatisk oppdatering og fargetema.

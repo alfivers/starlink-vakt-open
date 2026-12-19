@@ -81,6 +81,11 @@ type Minutt struct {
 	LB float32 `json:"lb,omitempty"` // pakketap mot 8.8.8.8, prosent
 	D  float32 `json:"d,omitempty"`  // navneoppslag (DNS), ms
 	TL float32 `json:"tl,omitempty"` // kryptert tilkobling til vg.no (TCP og TLS), ms
+	Mi float32 `json:"mi,omitempty"` // raskeste ping (0.7.0), til spredningsbåndet i grafen
+	Q1 float32 `json:"q1,omitempty"` // 25-persentil
+	Q3 float32 `json:"q3,omitempty"` // 75-persentil
+	KS int     `json:"ks,omitempty"` // av hakkene: så mange begynte da Starlink bytter satellitt
+	VS bool    `json:"vs,omitempty"` // antennen varmet (snøsmelting) dette minuttet
 }
 
 // Brudd er en sammenhengende periode uten svar fra noen av adressene.
@@ -372,6 +377,7 @@ func (m *Maaler) lagreMinutt(start time.Time, buf []pingSvar, vbuf []float64) {
 	mn.F = m.fartSett.Swap(m.fart.Load())
 	mn.R, mn.RL, mn.H, mn.PP, mn.PD, mn.RN, mn.DN = m.lokal.minuttTall(start.Unix())
 	mn.D, mn.TL = ekstra.minutt()
+	mn.VS = m.lokal.varmer()
 	m.lager.leggTilMinutt(mn)
 }
 
@@ -393,7 +399,8 @@ func sammendrag(buf []pingSvar, rad int, forrigeInn *[2]float64) (Minutt, int) {
 	var vSum, vTapt float64
 	var alle []float64
 	var per [2][]float64
-	var tapt, o, hakk, sene int
+	var tapt, o, hakk, sene, bytte int
+	var radFra time.Time // når raden av tapte pinger begynte
 	var nMaal, tMaal [2]int
 	var jsum float64
 	var jn int
@@ -419,6 +426,9 @@ func sammendrag(buf []pingSvar, rad int, forrigeInn *[2]float64) (Minutt, int) {
 				tMaal[s.maal]++
 				vTapt += vekt(i)
 			}
+			if rad == 0 {
+				radFra = s.tid
+			}
 			rad++
 			her++
 			if rad == bruddGrense {
@@ -430,6 +440,9 @@ func sammendrag(buf []pingSvar, rad int, forrigeInn *[2]float64) (Minutt, int) {
 		}
 		if rad > 0 && rad < bruddGrense {
 			hakk++
+			if vedSatellittbytte(radFra) {
+				bytte++
+			}
 		}
 		rad, her = 0, 0
 		v := float64(s.ms)
@@ -441,7 +454,10 @@ func sammendrag(buf []pingSvar, rad int, forrigeInn *[2]float64) (Minutt, int) {
 		}
 		forrige[s.maal] = v
 	}
-	mn := Minutt{N: len(buf), L: float32(100 * vTapt / vSum), O: o, K: hakk, S: sene}
+	mn := Minutt{N: len(buf), L: float32(100 * vTapt / vSum), O: o, K: hakk, S: sene, KS: bytte}
+	if len(alle) > 0 {
+		mn.Mi, mn.Q1, mn.Q3 = float32(persentil(alle, 0)), float32(persentil(alle, 25)), float32(persentil(alle, 75))
+	}
 	if nMaal[0] > 0 {
 		mn.LA = float32(100 * float64(tMaal[0]) / float64(nMaal[0]))
 	}
@@ -458,6 +474,16 @@ func sammendrag(buf []pingSvar, rad int, forrigeInn *[2]float64) (Minutt, int) {
 		*forrigeInn = forrige
 	}
 	return mn, rad
+}
+
+// vedSatellittbytte: Starlink legger om hvilke satellitter som brukes på sekund 12, 27, 42 og 57 i hvert
+// minutt. Et hakk som begynner innen ett sekund fra disse, er trolig et bytte og ikke en feil.
+func vedSatellittbytte(t time.Time) bool {
+	if t.IsZero() {
+		return false
+	}
+	r := t.Unix() % 15
+	return r >= 11 && r <= 13
 }
 
 func median(v []float64) float64 { return persentil(v, 50) }

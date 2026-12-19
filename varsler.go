@@ -2,11 +2,14 @@ package main
 
 // Varsler: korte meldinger som spretter opp ved klokka når noe skjer med linja.
 //
-// Reglene er laget for at det ikke skal bli for mye:
-//   - Høyst 10 varsler i timen til sammen.
-//   - Brudd: høyst ett varsel hvert 5. minutt. «Tilbake» varsles bare etter brudd på minst ett minutt.
-//   - Pakketap, høy ping og høy jitter: ett varsel om gangen, og høyst ett hver halvtime.
-//     Ping og jitter måles mot det som er normalt på akkurat denne linja de siste sju dagene.
+// Reglene er laget for at det bare skal plinge når noe er unormalt. Korte hakk og litt ujevn ping er vanlig
+// på Starlink, fordi antennen bytter satellitt hele tiden. Slikt står i loggen og grafene, uten pling.
+//   - Høyst 6 varsler i timen til sammen.
+//   - Brudd: varsles først når det har vart i 30 sekunder, høyst ett hvert kvarter. «Tilbake» etter minst ett minutt.
+//   - Pakketap, høy ping og høy jitter: måles over ti minutter. Ett varsel per periode med uro (ikke noe nytt før
+//     linja har vært normal i en halvtime), og høyst 4 i døgnet. Ping og jitter måles mot det som er normalt på
+//     akkurat denne linja de siste sju dagene, med faste gulv (100 ms ping og 50 ms jitter).
+//     Gulvene bygger på 5 400 hastighetstester på Starlink: halvparten har jitter under 11 ms, 19 av 20 under 44 ms.
 //   - Antennen (ny programvare, fartsgrense, treg kabel): høyst én gang i døgnet hver.
 //   - Morgenoppsummering: én gang om morgenen, bare hvis noe skjedde i natt.
 //   - Ingenting de første tre minuttene etter start, når målingene står på pause, eller under «ikke forstyrr».
@@ -26,9 +29,11 @@ import (
 )
 
 const (
-	varselMaksTime = 10  // varsler som vises per time
+	varselMaksTime = 6   // varsler som vises per time
+	kvalMaksDogn   = 4   // varsler om pakketap, ping og jitter per døgn
+	bruddVarselSek = 30  // kortere brudd står bare i loggen
 	varselLoggMaks = 100 // linjer som huskes i loggen
-	tapGrense      = 2.0 // prosent pakketap over fem minutter
+	tapGrense      = 3.0 // prosent pakketap over ti minutter
 )
 
 // Varsel er én melding. Kort er kortet i oversikten som åpnes når brukeren trykker på varselet.
@@ -76,13 +81,17 @@ func varselVarighet(sek int) string {
 func varselRo(typ string) (gruppe string, ro int64) {
 	switch typ {
 	case "brudd":
-		return "brudd", 5 * 60
+		return "brudd", 15 * 60
 	case "tilbake":
 		return "tilbake", 0
 	case "tap", "ping", "jitter":
-		return "kvalitet", 30 * 60
+		return "kvalitet", 60 * 60
 	case "morgen":
 		return "morgen", 20 * 3600
+	case "ny_ip", "ny_punkt":
+		return typ, 3600
+	case "varme_paa", "varme_av":
+		return typ, 60 * 60
 	}
 	return typ, 24 * 3600 // antennen: ny programvare, fartsgrense, kabel
 }
@@ -124,13 +133,16 @@ func (v *Varsler) leggTil(x Varsel, paa bool, na int64) bool {
 	}
 	v.sist[gruppe] = na
 	x.T = na
-	vist := 0
+	vist, kval := 0, 0
 	for _, g := range v.logg {
 		if g.Vist && g.T > na-3600 {
 			vist++
 		}
+		if gr, _ := varselRo(g.Type); gr == "kvalitet" && g.Vist && g.T > na-86400 {
+			kval++
+		}
 	}
-	x.Vist = paa && na >= v.stilleTil && vist < varselMaksTime
+	x.Vist = paa && na >= v.stilleTil && vist < varselMaksTime && (gruppe != "kvalitet" || kval < kvalMaksDogn)
 	v.logg = append(v.logg, x)
 	if len(v.logg) > varselLoggMaks {
 		v.logg = append([]Varsel(nil), v.logg[len(v.logg)-varselLoggMaks:]...)
@@ -211,7 +223,7 @@ func (v *Varsler) status() map[string]any {
 }
 
 // meld sender et varsel gjennom reglene. Innstillingene avgjør om det vises eller bare loggføres.
-func (a *App) meld(x Varsel) {
+func (a *App) meld(x Varsel) bool {
 	a.mu.Lock()
 	c := a.cfg
 	a.mu.Unlock()
@@ -225,10 +237,10 @@ func (a *App) meld(x Varsel) {
 	default:
 		paa = paa && !c.VarselAntAv
 	}
-	varslene.leggTil(x, paa, time.Now().Unix())
+	return varslene.leggTil(x, paa, time.Now().Unix())
 }
 
-// kvalitetsVarsel avgjør om tallene for de siste fem minuttene er verdt et varsel. Høyst ett om gangen:
+// kvalitetsVarsel avgjør om tallene for de siste ti minuttene er verdt et varsel. Høyst ett om gangen:
 // pakketap først, så ping, så jitter. nPing og nJit er det som er normalt på linja (0 = vet ikke ennå).
 func kvalitetsVarsel(tap, ping, jit, nPing, nJit float64) *Varsel {
 	komma := func(x float64) string {
@@ -236,22 +248,22 @@ func kvalitetsVarsel(tap, ping, jit, nPing, nJit float64) *Varsel {
 		return s[:len(s)-2] + "," + s[len(s)-1:]
 	}
 	if tap >= tapGrense {
-		return &Varsel{Type: "tap", Tittel: "Pakketap oppdaget", Tekst: komma(tap) + " % av pingene ble borte de siste 5 minuttene. Det gir hakk i samtaler og spill.", Alvor: true, Kort: "k-ping"}
+		return &Varsel{Type: "tap", Tittel: "Pakketap oppdaget", Tekst: komma(tap) + " % av pingene ble borte de siste 10 minuttene. Det gir hakk i samtaler og spill.", Alvor: true, Kort: "k-ping"}
 	}
 	grense := 150.0
 	if nPing > 0 {
-		grense = max(2*nPing, nPing+30)
+		grense = max(2.5*nPing, nPing+60, 100)
 	}
 	if ping >= grense {
-		t := fmt.Sprintf("Pingen har ligget på %.0f ms de siste 5 minuttene.", ping)
+		t := fmt.Sprintf("Pingen har ligget på %.0f ms de siste 10 minuttene.", ping)
 		if nPing > 0 {
 			t += fmt.Sprintf(" Normalt hos deg er %.0f ms.", nPing)
 		}
 		return &Varsel{Type: "ping", Tittel: "Høy ping oppdaget", Tekst: t, Kort: "k-ping"}
 	}
-	grense = 40.0
+	grense = 60.0
 	if nJit > 0 {
-		grense = max(3*nJit, 30)
+		grense = max(3*nJit, 50)
 	}
 	if jit >= grense {
 		t := fmt.Sprintf("Pingen hopper %.0f ms i snitt.", jit)
@@ -263,13 +275,13 @@ func kvalitetsVarsel(tap, ping, jit, nPing, nJit float64) *Varsel {
 	return nil
 }
 
-// femMinutter gir pakketap (snitt), ping (median) og jitter (snitt) for de siste fem hele minuttene.
+// tiMinutter gir pakketap (snitt), ping (median) og jitter (snitt) for de siste ti hele minuttene.
 // ok er false når det er for lite målt, eller når det var brudd i tidsrommet (det varsles for seg).
-func femMinutter(mm []Minutt, na int64) (tap, ping, jit float64, ok bool) {
+func tiMinutter(mm []Minutt, na int64) (tap, ping, jit float64, ok bool) {
 	var pinger []float64
 	var n int
 	for _, m := range mm {
-		if m.T < na-na%60-300 || m.T >= na-na%60 || m.N == 0 || m.F {
+		if m.T < na-na%60-600 || m.T >= na-na%60 || m.N == 0 || m.F {
 			continue
 		}
 		if m.O > 0 {
@@ -284,7 +296,7 @@ func femMinutter(mm []Minutt, na int64) (tap, ping, jit float64, ok bool) {
 			pinger = append(pinger, float64(m.B))
 		}
 	}
-	if n < 4 {
+	if n < 8 {
 		return 0, 0, 0, false
 	}
 	return tap / float64(n), median(pinger), jit / float64(n), true
@@ -324,7 +336,7 @@ func nattTekst(mm []Minutt, brudd int) string {
 		return ""
 	}
 	tap /= float64(n)
-	if o == 0 && tap < 1 {
+	if o < 60 && tap < 2 { // noen korte hakk i løpet av natta er helt vanlig
 		return ""
 	}
 	t := "Ingen brudd"
@@ -338,10 +350,11 @@ func nattTekst(mm []Minutt, brudd int) string {
 func (a *App) varselLokke(ctx context.Context) {
 	varslene.last(filepath.Join(a.dir, "varsler.json"))
 	start := time.Now()
-	var varBrudd, forste = false, true
-	var bruddFra, sisteMinutt, normalTid int64
+	var varBrudd, forste, varsletBrudd, iUro = false, true, false, false
+	var bruddFra, sisteMinutt, normalTid, roligFra int64
 	var nPing, nJit float64
 	morgenDag := -1
+	var hindringTime int64
 	for {
 		select {
 		case <-ctx.Done():
@@ -357,8 +370,14 @@ func (a *App) varselLokke(ctx context.Context) {
 		if n.Tid == 0 || na-n.Tid > 150 {
 			continue
 		}
-		if !forste {
-			if n.Brudd && !varBrudd {
+		if forste {
+			varsletBrudd = n.Brudd // et brudd som alt pågikk da vi startet, varsles ikke
+		} else {
+			if !n.Brudd {
+				varsletBrudd = false
+			}
+			if n.Brudd && !varsletBrudd && na-n.BruddFra >= bruddVarselSek {
+				varsletBrudd = true
 				tekst := "Ingen svar fra nettet siden kl. " + time.Unix(n.BruddFra, 0).Format("15:04:05") + "."
 				if t := varselAarsak[n.Aarsak]; t != "" {
 					tekst += " Ser ut til å være " + t + "."
@@ -391,14 +410,32 @@ func (a *App) varselLokke(ctx context.Context) {
 			nPing, nJit = normalt(a.lager.minutter(na - 7*86400))
 		}
 		aktiv := ""
-		if tap, ping, jit, ok := femMinutter(a.lager.minutter(na-420), na); ok && !n.Brudd {
+		if tap, ping, jit, ok := tiMinutter(a.lager.minutter(na-720), na); ok && !n.Brudd {
 			if v := kvalitetsVarsel(tap, ping, jit, nPing, nJit); v != nil {
 				aktiv = v.Tittel
-				a.meld(*v)
+				if !iUro { // ett varsel per periode med uro
+					a.meld(*v)
+				}
+				iUro, roligFra = true, 0
+			} else if iUro {
+				if roligFra == 0 {
+					roligFra = na
+				} else if na-roligFra >= 30*60 {
+					iUro = false
+				}
 			}
 		}
 		varslene.settAktiv(aktiv)
 		a.vurderAntenne()
+		if na/3600 != hindringTime { // en gang i timen holder: hindringen øker over dager
+			hindringTime = na / 3600
+			if t := hindringOker(a.lager.minutter(na-8*86400), na); t != "" {
+				v := Varsel{Type: "hindring", Tittel: "Mer i veien for antennen enn før", Tekst: t, Kort: "lokalkort"}
+				if a.meld(v) {
+					hendelser.legg(Hendelse{T: na, Gruppe: "antenne", Tittel: v.Tittel, Tekst: v.Tekst, Alvor: true})
+				}
+			}
+		}
 		if t := time.Now(); t.Hour() >= 7 && t.Hour() < 10 && t.YearDay() != morgenDag {
 			morgenDag = t.YearDay()
 			til := time.Date(t.Year(), t.Month(), t.Day(), 7, 0, 0, 0, t.Location()).Unix()

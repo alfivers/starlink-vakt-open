@@ -8,27 +8,31 @@
 <link rel="stylesheet" href="style.css">
 <script src="tema.js"></script>
 <script src="app.js" defer></script>
+<script src="mer.js" defer></script>
 </head>
 <body>
 <header class="topp">
   <a class="merke" href="https://starlink.iversenonline.no/" target="_blank" rel="noopener"><img src="icon.svg" alt="" width="32" height="32"><span><b>Starlink-vakt</b><small>fra starlink.iversenonline.no</small></span></a>
-  <span class="topp-h"><select class="tema" id="b-tema" aria-label="Fargetema" title="Fargetema"><option value="system">System</option><option value="lys">Lys</option><option value="mork">Mørk</option></select><button class="nerdknapp" id="b-nerd" aria-pressed="false" title="Vis flere tekniske detaljer">Nerdemodus</button><span class="pille" id="statuspille">Starter …</span></span>
+  <span class="topp-h"><button type="button" class="nerdknapp" id="b-nytt" aria-haspopup="dialog">Nytt i programmet</button><select class="tema" id="b-tema" aria-label="Fargetema" title="Fargetema"><option value="system">System</option><option value="lys">Lys</option><option value="mork">Mørk</option></select><button class="nerdknapp" id="b-nerd" aria-pressed="false" title="Vis flere tekniske detaljer">Nerdemodus</button><span class="pille" id="statuspille">Starter …</span></span>
 </header>
 <nav class="side" id="sidemeny" aria-label="Meny" hidden>
-  <a href="#f-status" class="paa">Oversikt</a>
-  <a href="#lokalkort">Veien ut</a>
-  <a href="#k-ping">Grafer</a>
-  <a href="#k-fart">Fart</a>
-  <a href="#k-brudd">Brudd</a>
-  <a href="#ukekort">Uka di</a>
-  <a href="#innstillinger">Innstillinger</a>
-  <a href="#omkort">Hjelp og lenker</a>
+  <a href="#f-status" class="paa" data-fane="oversikt">Oversikt</a>
+  <a href="#lokalkort" data-fane="nettet">Nettet mitt</a>
+  <a href="#k-ping" data-fane="grafer">Grafer og fart</a>
+  <a href="#loggkort" data-fane="logg">Logg og brudd</a>
+  <a href="#innstillinger" data-fane="innstillinger">Innstillinger</a>
+  <a href="#omkort" data-fane="hjelp">Hjelp</a>
   <span class="side-bunn">
     <a href="https://starlink.iversenonline.no/" target="_blank" rel="noopener">Nettsiden vår ↗</a>
     <a href="#tilbakemelding">Send forbedring</a>
     <small id="side-ver"></small>
   </span>
 </nav>
+
+<dialog id="nytt-boks" aria-labelledby="nytt-tittel">
+  <div class="korthode"><h2 id="nytt-tittel">Nytt i Starlink-vakt</h2><button type="button" id="nytt-lukk">Lukk</button></div>
+  <div id="nytt-inn" tabindex="0"></div>
+</dialog>
 
 <main>
 <section id="laster" class="kort smal"><p id="laster-tekst">Starter Starlink-vakt … Skjer det ingenting etter noen sekunder, lukker du vinduet og starter programmet på nytt fra Start-menyen.</p></section>
@@ -114,21 +118,21 @@
 </section>
 
 <section id="oversikt" hidden>
-  <div class="kort" id="domkort" hidden>
+  <div class="kort" id="domkort" data-side="oversikt" hidden>
     <h2>Hvor ligger feilen?</h2>
     <p id="dom-tekst"></p>
     <ul class="vei-raad" id="dom-liste" hidden></ul>
     <p class="liten" id="dom-tall"></p>
     <p class="liten">Vurderingen bygger på den siste timen og er en pekepinn, ikke en fasit.</p>
   </div>
-  <div class="kort nyversjon" id="nyversjon" hidden>
+  <div class="kort nyversjon" id="nyversjon" hidden><!-- vises på alle faner -->
     <h2 id="nv-tittel">Ny versjon</h2>
     <p id="nv-nytt"></p>
     <p class="liten">Oppdateringen er signert av starlink.iversenonline.no og sjekkes før den installeres. Programmet starter på nytt, og målingene dine beholdes.</p>
     <div class="knapper"><button class="pri" id="b-installer">Oppdater nå</button><button id="b-ikke-naa">Ikke nå</button></div>
   </div>
 
-  <div class="helt" id="f-status">
+  <div class="helt" id="f-status" data-side="oversikt">
     <div class="helt-hoved">
       <span class="etikett"><i class="puls"></i>Linja nå</span>
       <b class="dom" id="v-status">Starter</b>
@@ -146,7 +150,7 @@
     </div>
   </div>
 
-  <div class="fliser">
+  <div class="fliser" data-side="oversikt">
     <div class="flis"><span class="etikett">Oppetid siste døgn</span><b id="v-o1">–</b><small id="v-o7"></small></div>
     <div class="flis"><span class="etikett">Stabilitet, 7 dager</span><b id="v-stab">–</b><small id="v-stab-u"></small></div>
     <div class="flis"><span class="etikett">Siste fartstest</span><b id="v-fart">–</b><small id="v-fart-u"></small></div>
@@ -155,7 +159,13 @@
     <div class="flis"><span class="etikett">Venter på sending</span><b id="v-ko">–</b><small id="v-ko-u"></small></div>
   </div>
 
-  <div class="kort" id="tidslinjekort">
+  <div class="kort" id="videokort" data-side="oversikt">
+    <h2>Videosamtale akkurat nå</h2>
+    <p class="tall" id="video-dom">–</p>
+    <p class="liten" id="video-tall">Vurderingen kommer etter noen minutter med målinger.</p>
+  </div>
+
+  <div class="kort" id="tidslinjekort" data-side="oversikt">
     <h2>Det siste døgnet</h2>
     <div class="tidslinje" id="tidslinje" role="group" aria-label="Det siste døgnet, kvarter for kvarter"></div>
     <div class="tl-akse" id="tl-akse" aria-hidden="true"></div>
@@ -163,7 +173,14 @@
     <div class="detalj" id="tl-detalj" hidden></div>
   </div>
 
-  <div class="kort" id="lokalkort">
+  <div class="kort" id="oppetidkort" data-side="oversikt">
+    <div class="korthode"><h2>Oppetid dag for dag</h2>
+      <div class="valg" id="dagvalg" role="group" aria-label="Periode"><button type="button" data-d="30" class="paa">30 d</button><button type="button" data-d="90">90 d</button></div></div>
+    <div class="dagstripe" id="dagstripe" role="group" aria-label="Ett felt per dag"></div>
+    <p class="liten" id="dag-tekst">Grønt er minst 99,9 % oppetid, gult minst 99 %, rødt under det, grått er uten måling.</p>
+  </div>
+
+  <div class="kort" id="lokalkort" data-side="nettet">
     <h2 id="lokal-tittel">Antennen og hjemmenettet</h2>
     <div class="lokal vei" id="vei" hidden></div>
     <div class="pingdeler" id="pingdeler" hidden>
@@ -193,11 +210,12 @@
     </details>
   </div>
 
-  <div class="kort" id="dnskort" hidden>
+  <div class="kort" id="dnskort" data-side="nettet" hidden>
     <h2>Navnetjener (DNS)</h2>
     <div class="lokal" id="dns"></div>
     <p id="dns-raad"></p>
     <p class="liten" id="dns-adr" hidden>Adressene du skriver inn: <code>1.1.1.2</code> og <code>1.0.0.2</code>. For IPv6: <code>2606:4700:4700::1112</code> og <code>2606:4700:4700::1002</code>.</p>
+    <div class="knapper"><button type="button" id="b-dns">Sjekk nå</button><span class="liten" id="dns-sjekket" role="status"></span></div>
     <div class="knapper" id="dns-knapper" hidden><a class="knapp" id="dns-lenke" target="_blank" rel="noopener" href="https://starlink.iversenonline.no/dns.html">Slik setter du det på ruteren</a></div>
     <details class="hjelp"><summary>Hva betyr dette?</summary>
       <p><b>Navnetjeneren</b> er telefonkatalogen til internett. Hver gang du åpner en side, spør maskinen den om hvor siden ligger. En treg navnetjener gjør at sider bruker lengre tid på å starte, selv om linja er rask.</p>
@@ -208,33 +226,48 @@
     </details>
   </div>
 
-  <div class="kort" id="stromkort" hidden>
+  <div class="kort" id="veikartkort" data-side="nettet" hidden>
+    <h2>Veien trafikken din går</h2>
+    <div class="rute" id="rute"></div>
+    <div class="kart" id="rutekart" hidden></div>
+    <p class="liten" id="rute-tekst">Trafikken går fra maskinen til antennen, opp til en satellitt, ned til en bakkestasjon og ut på internett ved Starlink-punktet. Hvilken satellitt og bakkestasjon som brukes, får ikke programmet vite.</p>
+  </div>
+
+  <div class="kort" id="stromkort" data-side="nettet" hidden>
     <h2>Strømkostnad for antennen</h2>
     <div class="lokal" id="strom"></div>
     <p id="strom-tekst"></p>
     <p class="liten" id="strom-liten"></p>
     <details class="hjelp"><summary>Hvordan regnes dette ut?</summary>
       <p><b>Forbruket</b> leses fra antennen hvert kvarter. Anslaget for måneden er snittet så langt, ganget opp til hele måneden. Ruter og annet utstyr som ikke får strøm fra antennen, er ikke med.</p>
-      <p><b>Spotpris</b> er timeprisen i prisområdet ditt, slik antennen faktisk brukte strømmen, pluss 25 % mva. (ikke i Nord-Norge) og nettleie. Påslag fra strømselskapet og strømstøtte er ikke med, så regningen din kan bli litt annerledes.</p>
+      <p><b>Spotpris</b> er timeprisen i prisområdet ditt, slik antennen faktisk brukte strømmen, pluss 25 % mva. (ikke i Nord-Norge) og nettleie. Strømstøtten er trukket fra: staten dekker 90 % av timeprisen over 77 øre per kWh uten mva. (gjelder hjemmet ditt, ikke hytta, og ikke sammen med Norgespris). Påslag fra strømselskapet er ikke med, så regningen din kan bli litt annerledes.</p>
       <p><b>Norgespris</b> er fast pris fra staten: 50 øre per kWh med mva. (40 øre i Nord-Norge), pluss nettleie.</p>
       <p><b>Nettleien</b> er satt til 45 øre per kWh hvis du ikke har skrevet inn din egen. Prisområde og nettleie endrer du under Innstillinger.</p>
       <p>Timeprisene hentes fra starlink.iversenonline.no én gang i døgnet. Kilde: <a href="https://www.hvakosterstrommen.no" target="_blank" rel="noopener">Hva koster strømmen.no</a>. Tallene blir på maskinen din.</p>
     </details>
   </div>
 
-  <div class="kort" id="varselkort">
-    <h2>Varsler</h2>
-    <p class="tall" id="varsel-naa"></p>
-    <ul class="varselliste" id="varselliste"></ul>
-    <div class="knapper"><button type="button" id="b-stille1">Ikke forstyrr i 1 time</button><button type="button" id="b-stilledag">Ikke forstyrr resten av dagen</button><button type="button" id="b-stilleav" hidden>Slå på varslene igjen</button></div>
-    <p class="liten">Varslene spretter opp ved klokka når noe skjer: brudd, pakketap, høy ping eller jitter, og meldinger fra antennen. Høyst 10 i timen. Du velger hvilke du vil ha under Innstillinger. Alt lages på maskinen din.</p>
+  <div class="kort" id="loggkort" data-side="logg">
+    <div class="korthode"><h2>Alt som har skjedd</h2>
+      <div class="valg" id="loggfilter" role="group" aria-label="Vis"><button type="button" data-g="" class="paa">Alt</button><button type="button" data-g="brudd">Brudd</button><button type="button" data-g="antenne">Antenne</button><button type="button" data-g="nett">Nett</button><button type="button" data-g="kvalitet">Kvalitet</button><button type="button" data-g="program">Program</button></div></div>
+    <ul class="logg" id="loggliste" tabindex="0"></ul>
+    <div class="knapper"><button type="button" id="logg-mer" hidden>Vis flere</button><a class="knapp" href="/api/hendelser?csv=1" download>Last ned loggen</a><button type="button" id="logg-tom">Tøm loggen</button></div>
+    <p class="liten">Brudd, antennen, varme, hjemmenettet, navnetjener, IP-adresse, fartstester og programmet, samlet på ett sted. Loggen ligger bare på maskinen din, i inntil 90 dager.</p>
   </div>
 
-  <div class="kort" id="k-ping">
+  <div class="kort" id="varselkort" data-side="logg">
+    <h2>Varsler ved klokka</h2>
+    <p class="tall" id="varsel-naa"></p>
+    <div class="knapper"><button type="button" id="b-stille1">Ikke forstyrr i 1 time</button><button type="button" id="b-stilledag">Ikke forstyrr resten av dagen</button><button type="button" id="b-stilleav" hidden>Slå på varslene igjen</button></div>
+    <p class="liten">Varslene spretter opp ved klokka når noe viktig skjer: brudd, pakketap, høy ping eller jitter, varme på antennen av og på, ny IP-adresse eller nytt Starlink-punkt, mer i veien for antennen, og meldinger fra antennen. De kommer bare når noe er unormalt: brudd på minst 30 sekunder, eller uro som har vart i ti minutter. Korte hakk er vanlig på Starlink og står i loggen. Høyst 6 varsler i timen. Du velger hvilke du vil ha under Innstillinger. Alt lages på maskinen din.</p>
+  </div>
+
+  <div class="kort" id="k-ping" data-side="grafer">
     <div class="korthode"><h2>Ping over tid</h2>
       <div class="valg" id="periode" role="group" aria-label="Periode"><button data-p="1t">1 t</button><button data-p="24t" class="paa">24 t</button><button data-p="7d">7 d</button><button data-p="30d">30 d</button></div></div>
     <canvas id="c-ping" height="260"></canvas>
-    <p class="forklaring"><i class="pk a"></i>1.1.1.1 <i class="pk b"></i>8.8.8.8 <i class="pk v"></i>vg.no <i class="pk x"></i>de verste 5 % <i class="pk o"></i>brudd</p>
+    <div class="forklaring" id="ping-lag"><button type="button" class="lag" data-lag="a" aria-pressed="true"><i class="pk a"></i>1.1.1.1</button><button type="button" class="lag" data-lag="b" aria-pressed="true"><i class="pk b"></i>8.8.8.8</button><button type="button" class="lag" data-lag="v" aria-pressed="true"><i class="pk v"></i>vg.no</button><button type="button" class="lag" data-lag="x" aria-pressed="true"><i class="pk x"></i>spredning</button> <i class="pk o"></i>brudd</div>
+    <p class="liten" id="hakk-tekst"></p>
     <details class="hjelp"><summary>Hva betyr dette?</summary>
       <p><b>Ping</b> er hvor lang tid en liten pakke bruker fram og tilbake, målt i millisekunder (ms). Lavere er bedre. Under 40 ms er veldig bra for Starlink, 40–80 ms er greit, og over 100 ms merkes i spill og videosamtaler.</p>
       <p><b>Hakk</b> er korte utfall på én eller to pinger som ikke blir til brudd. <b>Sene svar</b> kom fram, men for sent til å være til nytte, og telles ikke som pakketap. Svarer ingen av målene, spør vi et tredje (9.9.9.9) før det regnes som brudd, og etter en tapt ping pinger vi tettere i fem minutter. Er maskinen selv uten nett, telles det ikke som brudd på linja.</p>
@@ -243,7 +276,7 @@
     </details>
   </div>
 
-  <div class="kort">
+  <div class="kort" data-side="grafer">
     <h2>Jitter og pakketap</h2>
     <canvas id="c-jitter" height="180"></canvas>
     <p class="forklaring"><i class="pk j"></i>jitter (ms) <i class="pk l"></i>pakketap (%)</p>
@@ -254,7 +287,7 @@
     </details>
   </div>
 
-  <div class="kort vaerkort">
+  <div class="kort vaerkort" data-side="grafer">
     <h2>Været og linja</h2>
     <div class="vaerstripe" id="vaerstripe"></div>
     <div id="varselboks" hidden><span class="etikett">Værmelding, neste timer</span><div class="vaerstripe varsel" id="varselstripe"></div></div>
@@ -270,12 +303,20 @@
     </details>
   </div>
 
-  <div class="to">
+  <div class="kort" id="timekort" data-side="grafer">
+    <h2>Beste tid på døgnet</h2>
+    <p id="time-dom">Trenger noen døgn med målinger.</p>
+    <div class="timer" id="timer" role="img" aria-label="Median ping time for time"></div>
+    <div class="tl-akse" aria-hidden="true"><span>00</span><span>06</span><span>12</span><span>18</span><span>23</span></div>
+    <p class="liten">Median ping for hvert klokkeslett, siste 28 dager. Lav søyle er rask. Grønt er de roligste timene.</p>
+  </div>
+
+  <div class="to" data-side="grafer">
     <div class="kort"><h2>Ping gjennom uka</h2><canvas id="c-varme" height="230"></canvas><p class="forklaring">Median ping per time, siste 28 dager. Blått er raskt, rødt er tregest. Mange ser at kveldene er tregest, når flest bruker nettet.</p></div>
     <div class="kort"><h2>Hvor ofte pingen er</h2><canvas id="c-fordeling" height="230"></canvas><p class="forklaring">Andel av minuttene, siste 28 dager. Jo mer grønt og turkis, jo bedre.</p></div>
   </div>
 
-  <div class="kort" id="k-fart">
+  <div class="kort" id="k-fart" data-side="grafer">
     <div class="korthode"><h2>Fartstester</h2><button id="b-fart">Test nå</button></div>
     <canvas id="c-fart" height="200"></canvas>
     <p class="forklaring"><i class="pk ned"></i>nedlasting <i class="pk opp"></i>opplasting (Mbit/s). Testes mot Cloudflare, siste 90 dager.</p>
@@ -287,20 +328,21 @@
     </details>
   </div>
 
-  <div class="kort">
+  <div class="kort" data-side="nettet">
     <h2>Satellittene over deg</h2>
     <div class="kart" id="kart"><p class="liten" id="kart-tom">Kartet vises når programmet vet hvor du er: etter første sending, eller med en gang hvis du velger sted på kartet under Innstillinger.</p></div>
     <p class="forklaring">Starlink-satellittene akkurat nå, regnet ut fra åpne banedata. Den stiplede ringen er området antennen kan se. Kartet viser ruta du valgte, eller midten av kommunen din. Aldri adressen.</p>
   </div>
 
-  <div class="to" id="k-brudd">
-    <div class="kort"><h2>Brudd siste 30 dager</h2><p class="tall" id="v-brudd-sum">–</p><div class="tabell"><table><thead><tr><th>Når</th><th>Varighet</th><th>Årsak</th></tr></thead><tbody id="t-brudd"></tbody></table></div>
+  <div id="k-brudd" data-side="logg">
+    <div class="kort"><div class="korthode"><h2>Brudd siste 30 dager</h2><div class="valg" id="bruddsort" role="group" aria-label="Sorter"><button type="button" data-s="tid" class="paa">Nyeste</button><button type="button" data-s="lengde">Lengste</button></div></div><p class="tall" id="v-brudd-sum">–</p><div class="tabell"><table><thead><tr><th>Når</th><th>Varighet</th><th>Årsak</th><th>Vær da</th></tr></thead><tbody id="t-brudd"></tbody></table></div>
       <div class="detalj" id="brudd-detalj" hidden></div>
       <p class="forklaring">Et brudd er minst 3 sekunder uten svar fra både Cloudflare og Google. Årsaken kommer fra antennen når den vet det selv. Ellers ser programmet på ruteren: svarte den, lå feilen utenfor huset. Svarte den ikke, lå feilen i hjemmenettet.</p></div>
-    <div class="kort"><h2>Sammenlignet med andre</h2><div id="sammen"><p class="liten">Kommer når nok Starlink-vakter i nærheten har målt.</p></div></div>
   </div>
 
-  <div class="kort" id="ukekort">
+  <div class="kort" data-side="oversikt"><h2>Sammenlignet med andre</h2><p id="sam-dom" hidden></p><div id="sammen"><p class="liten">Kommer når nok Starlink-vakter i nærheten har målt.</p></div></div>
+
+  <div class="kort" id="ukekort" data-side="oversikt">
     <h2>Uka di</h2>
     <div class="lokal" id="uke-tall"><p class="liten">Kommer når programmet har målt en stund.</p></div>
     <p id="uke-mot" hidden></p>
@@ -308,7 +350,7 @@
     <p class="liten">De siste 7 dagene. Bildet lages her på maskinen og inneholder bare tallene over, ikke postnummer eller adresser. Del det hvor du vil.</p>
   </div>
 
-  <div class="kort verve" id="vervekort" hidden>
+  <div class="kort verve" id="vervekort" data-side="oversikt" hidden>
     <span class="annonse">Annonse</span>
     <h2>Slik ville linja di vært på Starlink</h2>
     <div id="verve-tall"><p class="liten">Tallene kommer etter første sending, om et par minutter.</p></div>
@@ -317,7 +359,7 @@
     <p class="liten">Vi får en belønning fra Starlink hvis du bestiller med lenken. Beløp og vilkår bestemmes av Starlink og kan endres. Vi er ikke tilknyttet Starlink.</p>
   </div>
 
-  <details class="kort ordliste">
+  <details class="kort ordliste" data-side="hjelp">
     <summary><h2>Ordliste: forklart enkelt</h2></summary>
     <dl>
       <dt>Ping (ms)</dt><dd>Tiden fram og tilbake. Lav ping = rask respons.</dd>
@@ -335,7 +377,7 @@
     </dl>
   </details>
 
-  <div class="kort" id="innstillinger">
+  <div class="kort" id="innstillinger" data-side="innstillinger">
     <h2>Innstillinger</h2>
     <p class="liten">Trykk på en linje for å åpne den. Endringene gjelder når du trykker Lagre.</p>
 
@@ -411,7 +453,7 @@
     <details class="gruppe" id="ig-varsler">
       <summary><span class="g-navn">Varsler</span><span class="g-naa" id="is-varsler"></span></summary>
       <div class="g-inn">
-        <label class="kryss"><input type="checkbox" id="i-varsel"> <span>Vis varsler ved klokka (anbefalt). Høyst 10 i timen. Brudd varsles alltid når dette er på.</span></label>
+        <label class="kryss"><input type="checkbox" id="i-varsel"> <span>Vis varsler ved klokka (anbefalt). Høyst 6 i timen. Brudd på minst 30 sekunder varsles alltid når dette er på.</span></label>
         <label class="kryss"><input type="checkbox" id="i-varsel-kval"> <span>Pakketap, høy ping og høy jitter. Måles mot det som er normalt på linja di, og gir høyst ett varsel hver halvtime.</span></label>
         <label class="kryss"><input type="checkbox" id="i-varsel-ant"> <span>Meldinger fra antennen: ny programvare er klar, Starlink har begrenset farten, eller kabelen går sakte. Høyst én gang i døgnet hver.</span></label>
         <label class="kryss"><input type="checkbox" id="i-varsel-morgen"> <span>Oppsummering om morgenen, bare hvis noe skjedde i natt.</span></label>
@@ -440,7 +482,7 @@
 </main>
 
 <section class="hjelp-del" id="hjelpdel" hidden>
-  <div class="kort" id="omkort">
+  <div class="kort" id="omkort" data-side="hjelp">
     <h2>Hjelp og lenker</h2>
     <p class="liten">Starlink-vakt er laget av starlink.iversenonline.no, en norsk dugnad av og for Starlink-brukere. Lenkene åpnes i nettleseren din.</p>
     <div class="lenker">
@@ -459,7 +501,7 @@
     <p class="liten">Koden er åpen (MIT-lisens): <a href="https://github.com/alfivers/starlink-vakt-open" target="_blank" rel="noopener">github.com/alfivers/starlink-vakt-open</a>. Kontrollsummen over er regnet ut av programfila som kjører nå. Den skal være lik den som står i <a href="https://starlink.iversenonline.no/vakt/SHA256SUMS.txt" target="_blank" rel="noopener">lista over utgitte filer</a>.</p>
   </div>
 
-  <div class="kort" id="tilbakemelding">
+  <div class="kort" id="tilbakemelding" data-side="hjelp">
     <h2>Send forbedring eller kommentar</h2>
     <p class="liten">Fant du en feil, er noe uklart, eller savner du noe? Skriv det her. Meldingen går til oss som lager programmet. Sammen med teksten sendes bare programversjonen og operativsystemet.</p>
     <label class="blokk">Meldingen din <textarea id="tb-tekst" rows="5" maxlength="1500" placeholder="Skriv her …"></textarea></label>

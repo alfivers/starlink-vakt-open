@@ -614,6 +614,11 @@ func (l *Lokal) status() LokalStatus {
 	s.Vei = append([]Ledd(nil), l.vei...)
 	if len(s.Vei) > 0 && s.Vei[0].Adr == s.Ruter { // første ledd er ruteren, som måles i ruterLokke
 		s.Vei[0].Ms, s.Vei[0].Tid, s.Vei[0].Sett = s.RuterMs, s.RuterTid, true
+		var h []float32
+		for _, p := range l.rp[max(0, len(l.rp)-leddHistorikk):] {
+			h = append(h, p.ms)
+		}
+		s.Vei[0].Tap, s.Vei[0].Jit, s.Vei[0].N = leddTall(h)
 	}
 	if l.wifi != nil {
 		w := *l.wifi

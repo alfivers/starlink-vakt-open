@@ -50,6 +50,12 @@ jobs:
         with:
           name: mac
           path: ut
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Enhetstester på Mac (også ikonet i menylinja)
+        shell: pwsh
+        run: go test ./...
       - name: Kjør fra start til slutt
         shell: pwsh
         run: ./cmd/ci-mac.ps1 -Zip ut/Starlink-vakt-mac.zip -Arch ${{ matrix.arch }}

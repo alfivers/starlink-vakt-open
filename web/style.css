@@ -26,7 +26,7 @@ h2{font-size:18px;margin:0 0 10px}
 .korthode h2{margin:0}
 .fliser{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
 .flis{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;min-width:0}
-.flis b{font-size:26px;font-variant-numeric:tabular-nums;line-height:1.2;overflow-wrap:anywhere}
+.flis b{font-size:23px;font-variant-numeric:tabular-nums;line-height:1.2;overflow-wrap:anywhere}
 .flis small,.etikett{color:var(--mute);font-size:13px}
 .flis.ok{border-color:var(--okk)}.flis.ok b{color:var(--ok)}
 .flis.bad{border-color:var(--badk)}.flis.bad b{color:var(--bad)}
@@ -253,3 +253,35 @@ details.mer .lokal{margin-top:10px}
 .vei-raad li.fare{color:var(--bad);font-weight:600}
 .vei-raad li.fare a{font-weight:600}
 #dns-raad{max-width:80ch}
+
+/* 0.7.0: faner, logg, oppetid dag for dag, beste tid, veien og «nytt i programmet» */
+.annen-fane{display:none!important}
+.to[data-side]{align-items:start}
+.lag{background:none;border:0;padding:4px 2px;min-height:32px;color:inherit;font:inherit;cursor:pointer}
+.lag[aria-pressed="false"]{opacity:.4;text-decoration:line-through}
+.dagstripe{display:flex;gap:2px;height:38px;margin:6px 0}
+.dagstripe .tl{flex:1;min-width:2px}
+.logg{list-style:none;margin:0 0 10px;padding:0;max-height:560px;overflow:auto}
+.logg li{display:grid;grid-template-columns:104px 82px 1fr;gap:10px;padding:9px 4px;border-bottom:1px solid var(--line);align-items:baseline}
+.logg li div{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}
+.logg li div span{color:var(--mute);font-size:14px}
+.logg li.alvor b{color:var(--bad)}
+.merkelapp{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:1px 8px;text-align:center;color:var(--mute)}
+.g-brudd{border-color:var(--badk)}.g-antenne{border-color:var(--up)}.g-nett{border-color:var(--acc)}.g-kvalitet{border-color:var(--warnk)}
+@media (max-width:620px){.logg li{grid-template-columns:auto auto;justify-content:start}.logg li div{grid-column:1/-1}}
+.timer{display:flex;align-items:flex-end;gap:3px;height:110px;margin:10px 0 2px}
+.timer i{flex:1;background:var(--acc);border-radius:3px 3px 0 0;opacity:.75}
+.timer i.best{background:var(--ok);opacity:1}
+.timer i.verst{background:var(--warn);opacity:1}
+.rute{display:flex;flex-wrap:wrap;gap:6px 22px;margin:0 0 12px}
+.rledd{position:relative;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 12px;display:flex;flex-direction:column}
+.rledd small{color:var(--mute);font-size:12px}
+.rledd+.rledd::before{content:'›';position:absolute;left:-15px;top:50%;transform:translateY(-50%);color:var(--mute);font-size:18px}
+.grunn{margin:8px 0 0;grid-column:1/-1}
+dialog{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:var(--r);width:min(640px,92vw);max-height:80vh;padding:18px}
+dialog::backdrop{background:#000a}
+#nytt-inn h3{margin:16px 0 6px;font-size:16px}
+#nytt-inn ul{margin:0;padding-left:20px}
+/* smale skjermer: toppen går i to linjer, så bare menyen skal bli stående */
+@media (max-width:520px){.topp{position:static}.side{top:0}}
+#loggfilter{flex-wrap:wrap}

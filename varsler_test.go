@@ -11,18 +11,19 @@ func TestKvalitetsVarsel(t *testing.T) {
 		vil                         string
 	}{
 		{0.5, 35, 6, 30, 5, ""},      // helt normalt
-		{2.5, 35, 6, 30, 5, "tap"},   // pakketap går foran alt annet
-		{3.0, 200, 80, 30, 5, "tap"}, // bare ett varsel om gangen
-		{0.2, 59, 6, 30, 5, ""},      // under både det dobbelte og normalt + 30
-		{0.2, 61, 6, 30, 5, "ping"},
-		{0.2, 130, 6, 100, 5, ""}, // treg linje: dobbelt så høyt kreves
-		{0.2, 201, 6, 100, 5, "ping"},
-		{0.2, 35, 29, 30, 5, ""}, // jitter må over 30 ms uansett
-		{0.2, 35, 31, 30, 5, "jitter"},
-		{0.2, 35, 45, 30, 20, ""}, // urolig linje til vanlig: tre ganger normalen kreves
-		{0.2, 140, 35, 0, 0, ""},  // vet ikke hva som er normalt ennå: faste grenser
-		{0.2, 150, 35, 0, 0, "ping"},
-		{0.2, 40, 40, 0, 0, "jitter"},
+		{2.5, 35, 6, 30, 5, ""},      // litt pakketap er vanlig
+		{3.5, 35, 6, 30, 5, "tap"},   // pakketap går foran alt annet
+		{4.0, 200, 80, 30, 5, "tap"}, // bare ett varsel om gangen
+		{0.2, 99, 6, 30, 5, ""},      // ping må over 100 ms uansett
+		{0.2, 101, 6, 30, 5, "ping"},
+		{0.2, 240, 6, 100, 5, ""}, // treg linje: to og en halv gang så høyt kreves
+		{0.2, 251, 6, 100, 5, "ping"},
+		{0.2, 35, 45, 30, 11, ""}, // jitter må over 50 ms uansett
+		{0.2, 35, 51, 30, 11, "jitter"},
+		{0.2, 35, 55, 30, 20, ""}, // urolig linje til vanlig: tre ganger normalen kreves
+		{0.2, 140, 45, 0, 0, ""},  // vet ikke hva som er normalt ennå: faste grenser
+		{0.2, 150, 45, 0, 0, "ping"},
+		{0.2, 40, 60, 0, 0, "jitter"},
 	} {
 		v := kvalitetsVarsel(c.tap, c.ping, c.jit, c.nPing, c.nJit)
 		fikk := ""
@@ -35,23 +36,23 @@ func TestKvalitetsVarsel(t *testing.T) {
 	}
 }
 
-func TestFemMinutterOgNormalt(t *testing.T) {
+func TestTiMinutterOgNormalt(t *testing.T) {
 	na := int64(1_800_000_030)
 	m0 := na - na%60
 	var mm []Minutt
-	for i := int64(1); i <= 5; i++ {
-		mm = append(mm, Minutt{T: m0 - 60*i, A: 40, J: 8, L: float32(i), N: 24})
+	for i := int64(1); i <= 10; i++ {
+		mm = append(mm, Minutt{T: m0 - 60*i, A: 40, J: 8, L: float32(i%2) * 6, N: 24})
 	}
 	mm = append(mm, Minutt{T: m0, A: 500, L: 90, N: 3}) // minuttet som pågår, telles ikke
-	tap, ping, jit, ok := femMinutter(mm, na)
+	tap, ping, jit, ok := tiMinutter(mm, na)
 	if !ok || tap != 3 || ping != 40 || jit != 8 {
 		t.Errorf("ok %v tap %v ping %v jitter %v", ok, tap, ping, jit)
 	}
 	mm[2].O = 12 // brudd i tidsrommet: varsles for seg, ikke som dårlig kvalitet
-	if _, _, _, ok := femMinutter(mm, na); ok {
-		t.Error("fem minutter med brudd ble vurdert")
+	if _, _, _, ok := tiMinutter(mm, na); ok {
+		t.Error("ti minutter med brudd ble vurdert")
 	}
-	if _, _, _, ok := femMinutter(mm[:2], na); ok {
+	if _, _, _, ok := tiMinutter(mm[:2], na); ok {
 		t.Error("to minutter er for lite å dømme på")
 	}
 	var uke []Minutt
@@ -73,13 +74,15 @@ func TestVarselGrenser(t *testing.T) {
 		t.Fatal("første varsel ble ikke vist")
 	}
 	if v.leggTil(Varsel{Type: "ping"}, true, na+600) {
-		t.Error("ping kom rett etter pakketap: samme gruppe skal ha ro i en halvtime")
+		t.Error("ping kom rett etter pakketap: samme gruppe skal ha ro i en time")
 	}
-	if !v.leggTil(Varsel{Type: "jitter"}, true, na+1801) {
-		t.Error("etter en halvtime skal neste kvalitetsvarsel slippe til")
+	for i, vil := range []bool{true, true, true, false} { // høyst fire om kvalitet i døgnet
+		if v.leggTil(Varsel{Type: "jitter"}, true, na+int64(i+1)*3601) != vil {
+			t.Errorf("kvalitetsvarsel nr. %d i døgnet", i+2)
+		}
 	}
 	if !v.leggTil(Varsel{Type: "brudd"}, true, na+10) || v.leggTil(Varsel{Type: "brudd"}, true, na+100) {
-		t.Error("brudd: ett varsel, og så ro i fem minutter")
+		t.Error("brudd: ett varsel, og så ro i et kvarter")
 	}
 	if !v.leggTil(Varsel{Type: "ant_oppd"}, true, na) || v.leggTil(Varsel{Type: "ant_oppd"}, true, na+80000) || !v.leggTil(Varsel{Type: "ant_oppd"}, true, na+90000) {
 		t.Error("antennen: høyst én gang i døgnet")
@@ -91,7 +94,7 @@ func TestVarselGrenser(t *testing.T) {
 	if n := len(v.logg); n == 0 || v.logg[n-1].Type != "kabel" && v.logg[0].Type == "" {
 		t.Error("varselet ble ikke loggført")
 	}
-	// Høyst ti i timen, uansett hvor mye som skjer.
+	// Høyst seks i timen, uansett hvor mye som skjer.
 	u := &Varsler{ko: make(chan Varsel, 64), sist: map[string]int64{}}
 	vist := 0
 	for i := int64(0); i < 30; i++ {

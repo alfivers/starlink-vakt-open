@@ -12,6 +12,7 @@ import (
 	"context"
 	"encoding/binary"
 	"math"
+	"slices"
 	"sort"
 	"time"
 )
@@ -378,7 +379,7 @@ func (l *Lokal) hentHistorikk(ctx context.Context, web bool) {
 	}
 	h := l.hist
 	h.Tid, h.Watt, h.WattMaks = na, watt, maks
-	stromen.leggTil(na, float64(watt))
+	stromen.leggTil(na, float64(watt), l.dish != nil && slices.Contains(l.dish.Varsler, "is_heating"))
 	for _, n := range nye { // antennen gir de samme bruddene flere ganger: behold ett av hvert
 		finnes := false
 		for i := range h.Brudd {

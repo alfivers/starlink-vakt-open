@@ -31,6 +31,8 @@ Sjekk 'kjører fra Programmer i hjemmemappen' ($pr -like "*$inst/Contents/MacOS/
 Sjekk 'appen er installert' (Test-Path (Join-Path $inst 'Contents/MacOS/starlink-vakt'))
 & plutil -lint (Join-Path $inst 'Contents/Info.plist'); Sjekk 'installert Info.plist er gyldig' ($LASTEXITCODE -eq 0)
 Sjekk 'dataene ligger i Library' (Test-Path (Join-Path $data 'innstillinger.json'))
+Start-Sleep 4
+& pgrep -f 'osascript -l JavaScript' >$null; Sjekk 'ikonet i menylinja kjører' ($LASTEXITCODE -eq 0)
 
 if ($status) {
   Sjekk 'ikke godtatt ennå' (-not $status.godtatt)

@@ -24,6 +24,50 @@ type Ledd struct {
 	Ms    float32 `json:"ms"`              // siste svartid, 0 = ikke svar
 	Sett  bool    `json:"sett"`            // har svart minst én gang
 	Tid   int64   `json:"tid,omitempty"`
+	Tap   float32 `json:"tap"`         // andel uten svar av de siste pingene, prosent
+	Jit   float32 `json:"jitter"`      // hvor mye svartiden varierer, ms
+	N     int     `json:"n,omitempty"` // hvor mange pinger tallene bygger på
+	hist  []float32
+}
+
+const leddHistorikk = 60 // så mange pinger per ledd huskes
+
+// ny legger til ett svar (0 = uteblitt) og regner ut tap og jitter på nytt.
+func (l *Ledd) ny(ms float32, t int64) {
+	l.Ms, l.Tid = ms, t
+	if ms > 0 {
+		l.Sett = true
+	}
+	l.hist = append(l.hist, ms)
+	if len(l.hist) > leddHistorikk {
+		l.hist = append([]float32(nil), l.hist[len(l.hist)-leddHistorikk:]...)
+	}
+	l.Tap, l.Jit, l.N = leddTall(l.hist)
+}
+
+// leddTall gir tapet i prosent og snittet av forskjellen mellom ett svar og det neste.
+func leddTall(h []float32) (tap, jitter float32, n int) {
+	var tapt, par int
+	var sum float64
+	var forr float32
+	for _, v := range h {
+		if v == 0 {
+			tapt++
+			continue
+		}
+		if forr > 0 {
+			sum += math.Abs(float64(v - forr))
+			par++
+		}
+		forr = v
+	}
+	if len(h) > 0 {
+		tap = float32(100 * float64(tapt) / float64(len(h)))
+	}
+	if par > 0 {
+		jitter = float32(sum / float64(par))
+	}
+	return tap, jitter, len(h)
 }
 
 // Wifi er den trådløse forbindelsen mellom maskinen og første ledd.
@@ -31,7 +75,7 @@ type Wifi struct {
 	Signal int    `json:"signal"`          // prosent
 	Baand  string `json:"baand,omitempty"` // 2,4 GHz eller 5 GHz
 	Kanal  int    `json:"kanal,omitempty"`
-	Fart   int    `json:"fart,omitempty"` // koblingshastighet, Mbit/s
+	Fart   int    `json:"fart,omitempty"`   // koblingshastighet, Mbit/s
 	Ukjent bool   `json:"ukjent,omitempty"` // fant ikke ut om det er WiFi eller kabel, eller signalet mangler
 }
 
@@ -159,6 +203,7 @@ func (l *Lokal) veiLokke(ctx context.Context, p pinger, valgt func() (string, bo
 				for _, g := range l.vei {
 					if g.Adr == ny[i].Adr {
 						ny[i].Ms, ny[i].Tid, ny[i].Sett = g.Ms, g.Tid, g.Sett
+						ny[i].Tap, ny[i].Jit, ny[i].N, ny[i].hist = g.Tap, g.Jit, g.N, g.hist
 					}
 				}
 			}
@@ -196,10 +241,7 @@ func (l *Lokal) veiLokke(ctx context.Context, p pinger, valgt func() (string, bo
 		}
 		l.mu.Lock()
 		if i < len(l.vei) && l.vei[i].Adr == ip.String() {
-			l.vei[i].Ms, l.vei[i].Tid = ms, time.Now().Unix()
-			if ms > 0 {
-				l.vei[i].Sett = true
-			}
+			l.vei[i].ny(ms, time.Now().Unix())
 		}
 		l.mu.Unlock()
 	}

@@ -17,9 +17,9 @@ func TestStromRegnestykket(t *testing.T) {
 	}
 	timer[13] = 2.0
 	s.Pris = stromPris{Dato: "2026-12-10", Omr: map[string][]float64{"NO1": timer}}
-	s.leggTil(start.Unix(), 100) // første måling: vi vet ikke hvor lenge den gjelder
-	for i := 1; i <= 8; i++ {    // to timer med 100 W, målt hvert kvarter
-		s.leggTil(start.Add(time.Duration(i)*15*time.Minute).Unix(), 100)
+	s.leggTil(start.Unix(), 100, false) // første måling: vi vet ikke hvor lenge den gjelder
+	for i := 1; i <= 8; i++ {           // to timer med 100 W, målt hvert kvarter
+		s.leggTil(start.Add(time.Duration(i)*15*time.Minute).Unix(), 100, false)
 	}
 	if len(s.Dager) != 1 || !naer(s.Dager[0].Wh, 200) || s.Dager[0].Sek != 7200 {
 		t.Fatalf("dagen: %+v", s.Dager)
@@ -29,11 +29,11 @@ func TestStromRegnestykket(t *testing.T) {
 		t.Errorf("spot %v", s.Dager[0].Spot)
 	}
 	// Et langt opphold (maskinen sov) skal ikke telle som forbruk.
-	s.leggTil(start.Add(10*time.Hour).Unix(), 100)
+	s.leggTil(start.Add(10*time.Hour).Unix(), 100, false)
 	if s.Dager[0].Sek != 7200+stromMaksGlippe {
 		t.Errorf("oppholdet ble regnet med: %d s", s.Dager[0].Sek)
 	}
-	s.leggTil(start.Add(11*time.Hour).Unix(), 0) // antennen oppgir ikke forbruk
+	s.leggTil(start.Add(11*time.Hour).Unix(), 0, false) // antennen oppgir ikke forbruk
 	if s.Dager[0].Sek != 7200+stromMaksGlippe {
 		t.Error("0 W ble ført")
 	}

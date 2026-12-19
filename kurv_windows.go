@@ -160,7 +160,7 @@ type kurv struct {
 	a          *App
 	adr        string
 	vindu      uintptr
-	ikoner     [4]uintptr // grå, grønn, gul, rød
+	ikoner     [8]uintptr // grå, grønn, gul, rød, og de samme med lyn (varmen på antennen er på)
 	farge      int
 	tips       string
 	lagtTil    bool
@@ -192,8 +192,21 @@ func u16(dst []uint16, s string) {
 	dst[n] = 0
 }
 
-// lagIkon tegner en fylt sirkel i den gitte fargen (32 x 32 punkter) og gjør den til et ikon.
-func lagIkon(r, g, b byte) uintptr {
+// iLyn sier om punktet ligger inne i lynet som tegnes når antennen varmer.
+func iLyn(x, y float64) bool {
+	hjorner := [][2]float64{{18, 3}, {8, 18}, {14.5, 18}, {11, 29}, {24, 13}, {17, 13}, {22, 3}}
+	inne := false
+	for i, j := 0, len(hjorner)-1; i < len(hjorner); j, i = i, i+1 {
+		a, b := hjorner[i], hjorner[j]
+		if (a[1] > y) != (b[1] > y) && x < (b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0] {
+			inne = !inne
+		}
+	}
+	return inne
+}
+
+// lagIkon tegner en fylt sirkel i den gitte fargen (32 x 32 punkter), eventuelt med et lyn, og gjør den til et ikon.
+func lagIkon(r, g, b byte, lyn bool) uintptr {
 	const n = 32
 	px := make([]byte, n*n*4)
 	maske := make([]byte, n*n/8)
@@ -203,6 +216,8 @@ func lagIkon(r, g, b byte) uintptr {
 			d := dx*dx + dy*dy
 			i := (y*n + x) * 4
 			switch {
+			case lyn && iLyn(float64(x), float64(y)): // hvitt lyn: varmen på antennen er på
+				px[i], px[i+1], px[i+2], px[i+3] = 255, 255, 255, 255
 			case d <= 11*11: // selve fargen
 				px[i], px[i+1], px[i+2], px[i+3] = b, g, r, 255
 			case d <= 14*14: // mørk kant, så ikonet synes på både lys og mørk oppgavelinje
@@ -243,7 +258,9 @@ func kjorKurv(ctx context.Context, a *App, adr string) {
 	k := &kurv{a: a, adr: adr, forste: true}
 	defer close(kurvFerdig)
 	kurven = k
-	k.ikoner = [4]uintptr{lagIkon(120, 130, 150), lagIkon(46, 204, 113), lagIkon(241, 196, 15), lagIkon(231, 76, 60)}
+	for i, f := range [4][3]byte{{120, 130, 150}, {46, 204, 113}, {230, 160, 0}, {231, 76, 60}} {
+		k.ikoner[i], k.ikoner[i+4] = lagIkon(f[0], f[1], f[2], false), lagIkon(f[0], f[1], f[2], true)
+	}
 	inst, _, _ := kGetModuleHandle.Call(0)
 	klasse, _ := syscall.UTF16PtrFromString(kurvKlasse)
 	navn, _ := syscall.UTF16PtrFromString("Starlink-vakt")
@@ -382,6 +399,10 @@ func (k *kurv) oppdater() {
 		if t := varslene.aktivNaa(); t != "" && farge == 1 {
 			farge = 2
 			linjer = append(linjer, t)
+		}
+		if a.lokal.varmer() {
+			farge += 4 // samme farge, med lyn
+			linjer = append(linjer, "Varmen på antennen er på")
 		}
 		if til := varslene.stilleNaa(); til != 0 {
 			linjer = append(linjer, "Varsler dempet til kl. "+time.Unix(til, 0).Format("15:04"))

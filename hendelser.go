@@ -1,0 +1,379 @@
+package main
+
+// Hendelsesloggen (0.7.0): alt som skjer med linja, antennen, hjemmenettet og programmet, samlet på ett sted.
+// Loggen ligger bare på maskinen. Ingenting av den sendes til starlink.iversenonline.no.
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+)
+
+const (
+	hendelseMaks  = 3000       // linjer som huskes
+	hendelseAlder = 90 * 86400 // eldre enn dette kastes
+)
+
+// Hendelse er én linje i loggen. Gruppe er brudd, kvalitet, antenne, nett eller program.
+type Hendelse struct {
+	T      int64  `json:"t"`
+	Gruppe string `json:"g"`
+	Tittel string `json:"tittel"`
+	Tekst  string `json:"tekst,omitempty"`
+	Alvor  bool   `json:"alvor,omitempty"`
+}
+
+type Logg struct {
+	mu  sync.Mutex
+	fil string
+	l   []Hendelse
+}
+
+var hendelser = &Logg{}
+
+func (g *Logg) last(fil string) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	g.fil = fil
+	if b, err := os.ReadFile(fil); err == nil && len(b) < 4<<20 {
+		var l []Hendelse
+		if json.Unmarshal(b, &l) == nil {
+			g.l = append(l, g.l...)
+		}
+	}
+}
+
+func (g *Logg) legg(x ...Hendelse) {
+	if len(x) == 0 {
+		return
+	}
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	g.l = append(g.l, x...)
+	grense := x[len(x)-1].T - hendelseAlder
+	for len(g.l) > 0 && (len(g.l) > hendelseMaks || g.l[0].T < grense) {
+		g.l = g.l[1:]
+	}
+	if g.fil != "" {
+		if b, err := json.Marshal(g.l); err == nil {
+			if os.WriteFile(g.fil+".tmp", b, 0o600) == nil {
+				os.Rename(g.fil+".tmp", g.fil)
+			}
+		}
+	}
+}
+
+func (g *Logg) alle() []Hendelse {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	return append([]Hendelse{}, g.l...)
+}
+
+func (g *Logg) toem() {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	g.l = nil
+	if g.fil != "" {
+		os.Remove(g.fil)
+	}
+}
+
+// antenneNavn er antennens egne varsler på norsk. Ukjente vises med navnet antennen bruker.
+var antenneNavn = map[string]string{
+	"motors_stuck": "motorene står fast", "thermal_shutdown": "slått av på grunn av varme", "thermal_throttle": "bremser på grunn av varme",
+	"unexpected_location": "antennen er et annet sted enn ventet", "mast_not_near_vertical": "masta står skjevt",
+	"slow_ethernet_speeds": "kabelen gir lav hastighet", "slow_ethernet_speeds_100": "kabelen gir bare 100 Mbit/s",
+	"install_pending": "programvareoppdatering venter", "power_supply_thermal_throttle": "strømforsyningen er varm",
+	"is_power_save_idle": "strømsparing er på", "low_motor_current": "lav motorstrøm", "lower_signal_than_predicted": "svakere signal enn ventet",
+	"obstruction_map_reset": "hindringskartet er nullstilt", "dish_water_detected": "vann oppdaget i antennen",
+	"router_water_detected": "vann oppdaget i ruteren", "no_ethernet_link": "ingen kabelforbindelse",
+}
+
+// tilstand er det loggen ser på akkurat nå. Tomme felt betyr «vet ikke», og gir ingen hendelse.
+type tilstand struct {
+	Brudd    bool
+	BruddFra int64
+	Aarsak   string
+	Antenne  string // ja eller nei
+	Grunn    string // antennens egen årsak til brudd, «-» når den ikke har noen
+	Varsler  []string
+	HarDish  bool
+	Sw       string
+	Oppe     uint64
+	Oppstart string
+	Ruter    string
+	Wifi     string
+	DNS      string
+	Nettet   string // ja eller nei: om maskinen selv har nett
+	Uro      string // det som er galt med kvaliteten akkurat nå, «-» når alt er i orden
+	Pause    bool
+	FartT    int64
+	Fart     string
+}
+
+type felt struct {
+	verdi, ny string
+	n         int
+}
+
+// overvaker husker forrige tilstand, så bare endringer havner i loggen.
+type overvaker struct {
+	felt     map[string]*felt
+	varsler  []string
+	harDish  bool
+	brudd    bool
+	bruddFra int64
+	oppe     uint64
+	fartT    int64
+	sist     int64
+}
+
+// skift sier om et felt har byttet verdi. Den nye verdien må ha stått i «krav» målinger på rad.
+func (s *overvaker) skift(navn, ny string, krav int) (string, bool) {
+	if ny == "" {
+		return "", false
+	}
+	if s.felt == nil {
+		s.felt = map[string]*felt{}
+	}
+	f := s.felt[navn]
+	if f == nil {
+		s.felt[navn] = &felt{verdi: ny}
+		return "", false
+	}
+	if ny == f.verdi {
+		f.ny, f.n = "", 0
+		return "", false
+	}
+	if ny != f.ny {
+		f.ny, f.n = ny, 0
+	}
+	f.n++
+	if f.n < krav {
+		return "", false
+	}
+	gml := f.verdi
+	f.verdi, f.ny, f.n = ny, "", 0
+	return gml, true
+}
+
+func kl(t int64) string { return time.Unix(t, 0).Format("15:04") }
+
+// steg sammenligner med forrige tilstand og gir hendelsene. Går hvert 5. sekund.
+func (s *overvaker) steg(n tilstand, na int64) []Hendelse {
+	var ut []Hendelse
+	ny := func(gruppe, tittel, tekst string, alvor bool) {
+		ut = append(ut, Hendelse{T: na, Gruppe: gruppe, Tittel: tittel, Tekst: tekst, Alvor: alvor})
+	}
+	if s.sist != 0 && na-s.sist > 90 {
+		ny("program", "Maskinen sov eller sto stille", "Ingen målinger fra kl. "+kl(s.sist)+" til "+kl(na)+" ("+varselVarighet(int(na-s.sist))+").", false)
+	}
+	s.sist = na
+
+	if n.Brudd && !s.brudd {
+		s.brudd, s.bruddFra = true, n.BruddFra
+		t := "Ingen svar fra nettet siden kl. " + time.Unix(n.BruddFra, 0).Format("15:04:05") + "."
+		if a := varselAarsak[n.Aarsak]; a != "" {
+			t += " Ser ut til å være " + a + "."
+		}
+		ny("brudd", "Linja falt ut", t, true)
+	} else if !n.Brudd && s.brudd {
+		s.brudd = false
+		ny("brudd", "Linja er tilbake", "Borte i "+varselVarighet(int(na-s.bruddFra))+".", false)
+	}
+
+	if _, b := s.skift("nettet", n.Nettet, 2); b {
+		if n.Nettet == "nei" {
+			ny("nett", "Maskinen mistet nettet", "Ingen nettverksforbindelse: sjekk Wi-Fi eller kabel.", true)
+		} else {
+			ny("nett", "Maskinen har nett igjen", "", false)
+		}
+	}
+	if g, b := s.skift("ruter", n.Ruter, 2); b {
+		ny("nett", "Byttet ruter eller nett", "Fra "+g+" til "+n.Ruter+".", false)
+	}
+	if g, b := s.skift("wifi", n.Wifi, 6); b {
+		ny("nett", "Byttet tilkobling", "Fra "+g+" til "+n.Wifi+".", false)
+	}
+	if g, b := s.skift("dns", n.DNS, 1); b {
+		ny("nett", "Navnetjeneren (DNS) er endret", "Fra "+g+" til "+n.DNS+".", false)
+	}
+
+	if _, b := s.skift("antenne", n.Antenne, 6); b {
+		if n.Antenne == "nei" {
+			ny("antenne", "Fikk ikke kontakt med antennen", "Programmet får ikke svar på 192.168.100.1.", true)
+		} else {
+			ny("antenne", "Kontakt med antennen igjen", "", false)
+		}
+	}
+	if n.HarDish {
+		if g, b := s.skift("grunn", n.Grunn, 1); b {
+			if n.Grunn != "-" {
+				ny("antenne", "Antennen er ikke på nett", "Antennen oppgir: "+n.Grunn+".", true)
+			} else {
+				ny("antenne", "Antennen er på nett igjen", "Før: "+g+".", false)
+			}
+		}
+		if g, b := s.skift("sw", n.Sw, 1); b {
+			ny("antenne", "Ny programvare i antennen", "Fra "+g+" til "+n.Sw+".", false)
+		}
+		if s.oppe > 0 && n.Oppe > 0 && n.Oppe < s.oppe {
+			t := ""
+			if n.Oppstart != "" {
+				t = "Årsak: " + n.Oppstart + "."
+			}
+			ny("antenne", "Antennen startet på nytt", t, false)
+		}
+		if n.Oppe > 0 {
+			s.oppe = n.Oppe
+		}
+		if s.harDish {
+			for _, v := range n.Varsler {
+				if v != "is_heating" && !slices.Contains(s.varsler, v) {
+					ny("antenne", "Antennen melder: "+antenneTekst(v), "", false)
+				}
+			}
+			for _, v := range s.varsler {
+				if v != "is_heating" && !slices.Contains(n.Varsler, v) {
+					ny("antenne", "Ikke lenger: "+antenneTekst(v), "", false)
+				}
+			}
+		}
+		s.harDish, s.varsler = true, append(s.varsler[:0], n.Varsler...)
+	}
+
+	if g, b := s.skift("uro", n.Uro, 1); b {
+		if n.Uro != "-" {
+			ny("kvalitet", n.Uro, "", true)
+		} else {
+			ny("kvalitet", "Linja er normal igjen", "Før: "+g+".", false)
+		}
+	}
+	p := "nei"
+	if n.Pause {
+		p = "ja"
+	}
+	if _, b := s.skift("pause", p, 1); b {
+		if n.Pause {
+			ny("program", "Målingene ble satt på pause", "", false)
+		} else {
+			ny("program", "Målingene er i gang igjen", "", false)
+		}
+	}
+	if n.FartT > s.fartT {
+		if s.fartT != 0 {
+			ny("kvalitet", "Fartstest", n.Fart, false)
+		}
+		s.fartT = n.FartT
+	}
+	return ut
+}
+
+func antenneTekst(v string) string {
+	if t := antenneNavn[v]; t != "" {
+		return t
+	}
+	return strings.ReplaceAll(v, "_", " ")
+}
+
+// varmeSkift følger snøsmeltingen. På meldes med en gang. Av meldes når varmen har vært borte i et kvarter,
+// ellers ville det plinget av og på i snøvær.
+func (s *overvaker) varmeSkift(varmer bool) (paa, endret bool) {
+	if s.felt == nil || s.felt["varme"] == nil {
+		s.skift("varme", "av", 1)
+	}
+	v, krav := "av", 180
+	if varmer {
+		v, krav = "på", 1
+	}
+	_, endret = s.skift("varme", v, krav)
+	return varmer, endret
+}
+
+// les samler tilstanden fra resten av programmet.
+func (a *App) les() tilstand {
+	var t tilstand
+	n := a.maal.naa()
+	t.Brudd, t.BruddFra, t.Aarsak = n.Brudd, n.BruddFra, n.Kode
+	t.Nettet = "nei"
+	if harNett() {
+		t.Nettet = "ja"
+	}
+	t.Uro = "-"
+	if u := varslene.aktivNaa(); u != "" {
+		t.Uro = u
+	}
+	t.Pause = maalPause.Load()
+	l := a.lokal.status()
+	t.Ruter = l.Ruter
+	if len(l.Vei) > 0 {
+		t.Wifi = "kabel"
+		if l.Wifi != nil {
+			t.Wifi = strings.TrimSpace("Wi-Fi " + l.Wifi.Baand)
+		}
+	}
+	if d := l.Dish; d != nil {
+		t.Antenne, t.HarDish = "ja", true
+		t.Grunn = "-"
+		if d.Aarsak != "" {
+			t.Grunn = d.Aarsak
+		}
+		t.Varsler, t.Sw, t.Oppe, t.Oppstart = d.Varsler, d.Sw, d.Oppe, d.Oppstart
+	} else if l.DishFeil != "" {
+		t.Antenne = "nei"
+	}
+	if d := dnsSist.status(); d != nil && d.Hvem != "" {
+		t.DNS = d.Hvem
+		if d.Filter {
+			t.DNS += " med skadevarefilter"
+		}
+	}
+	if f := a.lager.sisteFart(); f != nil {
+		t.FartT = f.T
+		t.Fart = strconv.Itoa(int(f.Ned+0.5)) + " Mbit/s ned, " + strconv.Itoa(int(f.Opp+0.5)) + " Mbit/s opp, ping " + strconv.Itoa(int(f.Ping+0.5)) + " ms."
+	}
+	return t
+}
+
+// vakthold fører hendelsesloggen, og melder fra ved klokka når varmen på antennen går på eller av.
+func (a *App) vakthold(ctx context.Context) {
+	hendelser.last(filepath.Join(a.dir, "hendelser.json"))
+	na := time.Now().Unix()
+	start := Hendelse{T: na, Gruppe: "program", Tittel: "Starlink-vakt startet", Tekst: "Versjon " + versjon + "."}
+	if mm := a.lager.minutter(na - 30*86400); len(mm) > 0 {
+		if sist := mm[len(mm)-1].T + 60; na-sist > 600 {
+			start.Tekst += fmt.Sprintf(" Ingen målinger siden %s kl. %s.", time.Unix(sist, 0).Format("02.01"), kl(sist))
+		}
+	}
+	hendelser.legg(start)
+	var s overvaker
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(5 * time.Second):
+		}
+		if !a.godtatt() {
+			continue
+		}
+		na = time.Now().Unix()
+		n := a.les()
+		ut := s.steg(n, na)
+		if paa, endret := s.varmeSkift(a.lokal.varmer()); endret && n.HarDish {
+			v := Varsel{Type: "varme_av", Tittel: "Varmen på antennen er av", Tekst: "Antennen har sluttet å smelte snø og bruker vanlig strøm igjen.", Kort: "stromkort"}
+			if paa {
+				v = Varsel{Type: "varme_paa", Tittel: "Varmen på antennen er på", Tekst: "Antennen smelter snø eller is. Den bruker mer strøm så lenge det varer.", Kort: "stromkort"}
+			}
+			ut = append(ut, Hendelse{T: na, Gruppe: "antenne", Tittel: v.Tittel, Tekst: v.Tekst})
+			a.meld(v)
+		}
+		hendelser.legg(ut...)
+	}
+}

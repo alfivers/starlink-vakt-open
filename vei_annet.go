@@ -4,7 +4,6 @@ package main
 
 import (
 	"context"
-	"net"
 	"os"
 	"os/exec"
 	"runtime"
@@ -13,9 +12,6 @@ import (
 	"sync"
 	"time"
 )
-
-// Sporing ledd for ledd finnes bare på Windows. Ellers ser programmet på ruteren og de vanlige adressene.
-func sporLedd(nr int) (net.IP, bool) { return nil, true }
 
 // lesWifi leser signalstyrken fra Linux (/proc/net/wireless). Gir nil på kabel og på andre systemer.
 func lesWifi() *Wifi {

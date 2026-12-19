@@ -364,10 +364,13 @@ func plattformFlagg(valg string) (int, bool) {
 	return 0, false
 }
 
-// ---- Uten ikon ved klokka ----
+// ---- Ikon i menylinja (meny_mac.go) og varsler (varsel_mac.go) ----
 
-func kjorKurv(ctx context.Context, a *App, adr string) { macVarsler(ctx, a) }
-func ventPaaKurv()                                     {}
+func kjorKurv(ctx context.Context, a *App, adr string) {
+	go macVarsler(ctx, a)
+	macMeny(ctx, a, adr)
+}
+func ventPaaKurv() {}
 
 // visFeil viser en vanlig systemdialog. Teksten sendes som argument, aldri som en del av skriptet.
 func visFeil(tekst string) {

@@ -187,6 +187,30 @@ func sjekkDNS(ctx context.Context, harV6 bool) *DNSStatus {
 	return s
 }
 
+var dnsSjekkes sync.Mutex
+
+// dnsSjekkNaa er knappen «Sjekk nå»: tester navnetjeneren med en gang. Høyst én om gangen, og høyst hvert 10. sekund.
+func dnsSjekkNaa(ctx context.Context) bool {
+	if !dnsSjekkes.TryLock() {
+		return false
+	}
+	defer dnsSjekkes.Unlock()
+	if s := dnsSist.status(); s != nil && time.Now().Unix()-s.Tid < 10 {
+		return true
+	}
+	ekstra.mu.Lock()
+	harV6 := ekstra.ipv6 == "virker"
+	ekstra.mu.Unlock()
+	s := sjekkDNS(ctx, harV6)
+	if s == nil {
+		return false
+	}
+	dnsSist.mu.Lock()
+	dnsSist.s = s
+	dnsSist.mu.Unlock()
+	return true
+}
+
 // dnsLokke sjekker navnetjeneren ett minutt etter start og så én gang i timen. Oppslagene går 420 ms
 // etter hele sekundet, aldri samtidig med pingene.
 func dnsLokke(ctx context.Context, klar func() bool) {

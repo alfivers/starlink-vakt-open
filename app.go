@@ -216,6 +216,8 @@ func (a *App) kjor(ctx context.Context) {
 	go ekstraLokke(ctx, a.godtatt)
 	go dnsLokke(ctx, a.godtatt)
 	go a.varselLokke(ctx)
+	go a.vakthold(ctx)
+	go a.nettLokke(ctx)
 	go a.stromLokke(ctx)
 	go func() { defer wg.Done(); a.fartLokke(ctx) }()
 	go func() { defer wg.Done(); a.sendLokke(ctx) }()

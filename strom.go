@@ -16,7 +16,9 @@ import (
 const (
 	norgesprisKr    = 0.50 // kr/kWh med mva., fast pris fra staten
 	norgesprisNord  = 0.40 // der husholdninger ikke betaler mva. (NO4)
-	stromNettStd    = 45   // øre/kWh nettleie når brukeren ikke har oppgitt noe
+	stotteGrense    = 0.77 // kr/kWh uten mva.: strømstøtten i 2026 dekker 90 % av timeprisen over dette
+	stotteAndel     = 0.90
+	stromNettStd    = 45 // øre/kWh nettleie når brukeren ikke har oppgitt noe
 	stromMaksDager  = 400
 	stromMaksGlippe = 20 * 60 // sekunder: lengre opphold enn dette regnes ikke som forbruk
 )
@@ -28,6 +30,17 @@ type StromDag struct {
 	Sek  int64   `json:"sek"`            // hvor lenge det er målt
 	WhP  float64 `json:"whp,omitempty"`  // den delen av forbruket vi hadde timepris for
 	Spot float64 `json:"spot,omitempty"` // kroner for WhP, spotpris uten mva. og nettleie
+	Stot float64 `json:"stot,omitempty"` // kroner strømstøtte for WhP, uten mva.
+	WhV  float64 `json:"whv,omitempty"`  // forbruket mens antennen varmet
+	SekV int64   `json:"sekv,omitempty"` // hvor lenge den varmet
+}
+
+// stotte er strømstøtten per kWh (uten mva.) for en time med denne spotprisen.
+func stotte(pris float64) float64 {
+	if pris <= stotteGrense {
+		return 0
+	}
+	return (pris - stotteGrense) * stotteAndel
 }
 
 type stromPris struct {
@@ -85,7 +98,7 @@ func (s *Strom) toem() {
 }
 
 // leggTil fører forbruket siden forrige måling. watt er snittet antennen oppgir for den siste tiden.
-func (s *Strom) leggTil(na int64, watt float64) {
+func (s *Strom) leggTil(na int64, watt float64, varmer bool) {
 	if watt <= 0 || watt > 500 {
 		return
 	}
@@ -112,9 +125,14 @@ func (s *Strom) leggTil(na int64, watt float64) {
 	wh := watt * float64(sek) / 3600
 	d.Wh += wh
 	d.Sek += sek
+	if varmer {
+		d.WhV += wh
+		d.SekV += sek
+	}
 	if tt := s.Pris.Omr[s.sone]; s.Pris.Dato == dato && t.Hour() < len(tt) && tt[t.Hour()] > 0 {
 		d.WhP += wh
 		d.Spot += wh / 1000 * tt[t.Hour()]
+		d.Stot += wh / 1000 * stotte(tt[t.Hour()])
 	}
 	s.lagre()
 }
@@ -134,18 +152,23 @@ type StromStatus struct {
 	KrNorge    float64 `json:"kr_norge"`           // anslag for måneden med Norgespris
 	KrSpotKwh  float64 `json:"kr_spot_kwh"`
 	KrNorgeKwh float64 `json:"kr_norge_kwh"`
-	Mnd        string  `json:"mnd"` // 2026-12
+	KrStotte   float64 `json:"kr_stotte"`            // strømstøtten som er trukket fra i kr_spot (anslag for måneden)
+	VarmeTimer float64 `json:"varme_timer"`          // timer med varme på antennen denne måneden
+	WattVarme  float64 `json:"watt_varme,omitempty"` // snitt mens den varmet
+	WattUten   float64 `json:"watt_uten,omitempty"`  // snitt ellers
+	Mnd        string  `json:"mnd"`                  // 2026-12
 }
 
 func (s *Strom) status(na time.Time, sone string, gjettet bool, nettOre int, wattNa float64) *StromStatus {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	mnd := na.Format("2006-01")
-	var wh, whp, spot float64
-	var sek int64
+	var wh, whp, spot, stot, whv float64
+	var sek, sekv int64
 	for _, d := range s.Dager {
 		if len(d.D) >= 7 && d.D[:7] == mnd {
 			wh, whp, spot, sek = wh+d.Wh, whp+d.WhP, spot+d.Spot, sek+d.Sek
+			stot, whv, sekv = stot+d.Stot, whv+d.WhV, sekv+d.SekV
 		}
 	}
 	ut := &StromStatus{Sone: sone, Gjettet: gjettet, Nett: nettOre, Mnd: mnd, KwhHittil: wh / 1000, Timer: float64(sek) / 3600}
@@ -166,18 +189,29 @@ func (s *Strom) status(na time.Time, sone string, gjettet bool, nettOre int, wat
 	nett := float64(nettOre) / 100
 	ut.KrNorgeKwh = norge + nett
 	ut.KrNorge = ut.KwhMnd * ut.KrNorgeKwh
+	ut.VarmeTimer = float64(sekv) / 3600
+	if sekv >= 1800 {
+		ut.WattVarme = whv / (float64(sekv) / 3600)
+	}
+	if sek-sekv >= 1800 {
+		ut.WattUten = (wh - whv) / (float64(sek-sekv) / 3600)
+	}
+	var stKwh float64 // støtte per kWh uten mva.
 	if whp >= 100 {
 		ut.SpotSnitt = spot / (whp / 1000)
+		stKwh = stot / (whp / 1000)
 	} else if tt := s.Pris.Omr[sone]; len(tt) > 0 && s.Pris.Dato == na.Format("2006-01-02") {
 		var sum float64
 		for _, p := range tt {
 			sum += p
+			stKwh += stotte(p) / float64(len(tt))
 		}
 		ut.SpotSnitt, ut.SpotDag = sum/float64(len(tt)), true
 	}
 	if ut.SpotSnitt > 0 {
-		ut.KrSpotKwh = ut.SpotSnitt*mva + nett
+		ut.KrSpotKwh = (ut.SpotSnitt-stKwh)*mva + nett
 		ut.KrSpot = ut.KwhMnd * ut.KrSpotKwh
+		ut.KrStotte = ut.KwhMnd * stKwh * mva
 	}
 	return ut
 }

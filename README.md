@@ -35,6 +35,10 @@ Personvern og hva som sendes er beskrevet på <https://starlink.iversenonline.no
 | `dns.go` | hvem som svarer på navneoppslag, og om skadevarefilteret (1.1.1.2) er på. Testoppslag én gang i timen (`o-o.myaddr.l.google.com`, `malware.testcategory.com` og tre vanlige navn), vises bare lokalt |
 | `strom.go` | hva antennen koster i strøm denne måneden, med Norgespris og spotpris. Henter dagens timepriser fra nettstedet én gang i døgnet, regner ut lokalt |
 | `varsler.go` | varsler ved klokka: regler, grenser og logg. Regnes ut lokalt |
+| `hendelser.go` | loggen over alt som skjer, og varsel når varmen på antennen går på og av. Bare lokalt |
+| `mer.go` | oppetid per dag, hindring som øker, ny IP-adresse eller nytt Starlink-punkt (spør `1.1.1.1/cdn-cgi/trace` én gang i timen, lagrer bare en kontrollsum) |
+| `spor.go`, `vei_darwin.go`, `vei_linux.go` | sporing ledd for ledd på Mac (`traceroute`) og Linux (UDP med kort levetid, uten root) |
+| `meny_mac.go` | ikon med meny i menylinja på Mac, tegnet med systemets `osascript` |
 | `fart.go` | fartstest |
 | `lager.go` | lokal lagring (JSON-linjer per dag, 400 dager) |
 | `sender.go` | timesammendrag, øyeblikksbilder og sendeløkka |
@@ -74,3 +78,5 @@ Fant du et sikkerhetsproblem? Se [SECURITY.md](SECURITY.md).
 
 ## Lisens
 MIT. Se [LICENSE](LICENSE).
+
+Hva som er nytt i hver versjon: [web/changelog.txt](web/changelog.txt).
