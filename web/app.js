@@ -31,7 +31,9 @@
 
   // ---------- Tegning ----------
   function lerret(c) {
-    var dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = parseInt(c.getAttribute('height'), 10);
+    // Høyden må huskes: c.height = … under skriver over height-attributtet, og grafen vokser ellers for hver tegning ved skjermforstørring.
+    if (!c.dataset.h) c.dataset.h = c.getAttribute('height');
+    var dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = parseInt(c.dataset.h, 10);
     c.style.height = h + 'px';
     c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
     var g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);

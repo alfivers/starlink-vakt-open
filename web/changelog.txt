@@ -41,6 +41,7 @@ Starlink-vakt: hva som er nytt, nyeste øverst.
 - Hvem bruker mest: spør Starlink-ruteren eller ruterens egen teller, bare når du trykker. Dette er ikke testet på ekte utstyr ennå.
 - Spilltest: ping til europeiske datasentre, jitter, tap og NAT-type.
 - Historikken i antennen leses nå hvert 5. minutt. Alt fortsatt bare lesing, og tallene om hjemmenettet blir på maskinen din.
+- Rettet: grafene ble høyere og høyere på skjermer med forstørring (125 % eller mer).
 
 ## 0.7.3 (19. desember 2026)
 - Kabel eller Wi-Fi? Test begge under «Nettet mitt» og se hva som er best hos deg.
