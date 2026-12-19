@@ -40,6 +40,8 @@ type Config struct {
 	VarselKvalAv   bool    `json:"varsel_kval_av,omitempty"`   // ikke varsle om pakketap, høy ping og høy jitter
 	VarselAntAv    bool    `json:"varsel_ant_av,omitempty"`    // ikke varsle om det antennen melder
 	VarselMorgenAv bool    `json:"varsel_morgen_av,omitempty"` // ingen oppsummering om morgenen
+	StromSone      string  `json:"strom_sone,omitempty"`       // prisområde for strøm, NO1 til NO5. Tom = gjett ut fra postnummeret
+	StromNett      *int    `json:"strom_nett,omitempty"`       // nettleie i øre/kWh. Ikke satt = 45
 	LokalAv        bool    `json:"lokal_av,omitempty"`         // ikke mål hjemmenettet (ruter og antenne)
 	Lat            float64 `json:"lat,omitempty"`              // sted brukeren har valgt på kartet, avrundet til en rute på noen km. 0 = ikke valgt
 	Lon            float64 `json:"lon,omitempty"`
@@ -214,6 +216,7 @@ func (a *App) kjor(ctx context.Context) {
 	go ekstraLokke(ctx, a.godtatt)
 	go dnsLokke(ctx, a.godtatt)
 	go a.varselLokke(ctx)
+	go a.stromLokke(ctx)
 	go func() { defer wg.Done(); a.fartLokke(ctx) }()
 	go func() { defer wg.Done(); a.sendLokke(ctx) }()
 	go func() { defer wg.Done(); a.oppdaterLokke(ctx) }()

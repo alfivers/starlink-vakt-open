@@ -313,7 +313,7 @@ func (a *App) apiStatus(w http.ResponseWriter, r *http.Request) {
 		"siste_fart": a.lager.sisteFart(), "fart7": snitt7, "egen7": egen7, "sammen": sam, "kan_endre": fraMaskinen(r),
 		"autostart": harAutostart(), "id": cfg.ID, "punkt": pkt, "ko_timer": a.iKo(t),
 		"ruter": cfg.Ruter, "lokal": a.lokalMedSml(), "sted": sted, "ping_hver": cfg.PingHver,
-		"dns": dnsSist.status(), "varsler": varslene.status(),
+		"dns": dnsSist.status(), "varsler": varslene.status(), "strom": a.stromStatus(cfg), "strom_sone": cfg.StromSone, "strom_nett": cfg.StromNett,
 		"varsel": map[string]bool{"paa": !cfg.VarselAv, "kval": !cfg.VarselKvalAv, "ant": !cfg.VarselAntAv, "morgen": !cfg.VarselMorgenAv},
 	}
 	ut["dom"] = a.dom(t)
@@ -479,6 +479,8 @@ type innst struct {
 	VarselKval   *bool      `json:"varsel_kval"`   // pakketap, høy ping og høy jitter
 	VarselAnt    *bool      `json:"varsel_ant"`    // det antennen melder
 	VarselMorgen *bool      `json:"varsel_morgen"` // oppsummering om morgenen
+	StromSone    *string    `json:"strom_sone"`    // prisområde for strøm, tom = gjett
+	StromNett    *int       `json:"strom_nett"`    // nettleie i øre/kWh
 	Sted         *[]float64 `json:"sted"`          // [lat, lon] fra kartet, eller tom liste for å fjerne
 	Deler        *bool      `json:"deler"`         // send anonyme sammendrag til starlink.iversenonline.no (av = bare lokalt)
 }
@@ -508,6 +510,12 @@ func (a *App) bruk(b []byte) (bool, string) {
 	}
 	if in.PingHver != nil && !pingValg[*in.PingHver] {
 		return false, "ugyldig valg for ping"
+	}
+	if in.StromSone != nil && !stromSoner[*in.StromSone] {
+		return false, "ugyldig prisområde"
+	}
+	if in.StromNett != nil && (*in.StromNett < 0 || *in.StromNett > 300) {
+		return false, "Nettleien må være mellom 0 og 300 øre per kWh."
 	}
 	if in.Ruter != nil && *in.Ruter != "" && ruterAdresse(*in.Ruter) == nil {
 		return false, "Ruter-adressen må være en adresse på hjemmenettet, for eksempel 192.168.1.1. La feltet stå tomt for å finne den automatisk."
@@ -568,6 +576,14 @@ func (a *App) bruk(b []byte) (bool, string) {
 	if in.VarselMorgen != nil {
 		a.cfg.VarselMorgenAv = !*in.VarselMorgen
 	}
+	if in.StromSone != nil {
+		a.cfg.StromSone = *in.StromSone
+	}
+	if in.StromNett != nil {
+		n := *in.StromNett
+		a.cfg.StromNett = &n
+	}
+	stromen.settSone(stromValgSone(a.cfg))
 	if in.Sted != nil {
 		a.cfg.Lat, a.cfg.Lon = lat, lon
 	}
@@ -679,6 +695,7 @@ func (a *App) apiSlett(w http.ResponseWriter, r *http.Request, b []byte) {
 	}
 	a.lager.slettAlt()
 	varslene.toem()
+	stromen.toem()
 	settAutostart(false)
 	a.mu.Lock()
 	a.cfg = Config{ID: tilfeldigHex(16), Nokkel: tilfeldigHex(32), FartHver: 24, AutoOppdater: true}

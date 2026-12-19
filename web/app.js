@@ -350,6 +350,25 @@
     var r = ruterAnker(s), a = $('dns-lenke');
     a.href = NETTSTED + '/dns.html' + (r[0] ? '#' + r[0] : ''); a.textContent = r[1] ? 'Slik setter du det på ' + r[1] : 'Slik setter du det på ruteren';
   }
+  function kr(v) { return v >= 100 ? Math.round(v) + ' kr' : komma(v, v >= 10 ? 0 : 1) + ' kr'; }
+  function visStrom(s) {
+    var x = s.strom, kort = $('stromkort'); if (!kort) return;
+    kort.hidden = !x; if (!x) return;
+    var boks = $('strom'); boks.textContent = '';
+    var mnd = ['januar', 'februar', 'mars', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'desember'][+x.mnd.slice(5) - 1] || 'måneden';
+    var billigst = x.kr_spot > 0 ? (x.kr_norge <= x.kr_spot ? 'norge' : 'spot') : '';
+    lokalRad(boks, 'Forbruk i ' + mnd, komma(x.kwh_mnd, 1) + ' kWh', 'Anslag · snitt ' + Math.round(x.watt) + ' W', '');
+    lokalRad(boks, 'Med Norgespris', kr(x.kr_norge), Math.round(x.kr_norge_kwh * 100) + ' øre/kWh med nettleie', billigst === 'norge' ? 'godt' : '');
+    if (x.kr_spot > 0) lokalRad(boks, 'Med spotpris', kr(x.kr_spot), Math.round(x.kr_spot_kwh * 100) + ' øre/kWh med mva. og nettleie', billigst === 'spot' ? 'godt' : '');
+    var t = 'Antennen ser ut til å bruke ca. ' + komma(x.kwh_mnd, 1) + ' kWh i ' + mnd + '.';
+    if (x.kr_spot > 0) {
+      var d = Math.abs(x.kr_spot - x.kr_norge);
+      t += d < 1 ? ' Norgespris og spotpris kommer omtrent likt ut.' : ' Norgespris blir ' + kr(d) + (x.kr_norge < x.kr_spot ? ' billigere' : ' dyrere') + ' enn spotpris denne måneden, før strømstøtte.';
+    } else t += ' Vi har ikke spotprisen for i dag ennå, så bare Norgespris vises.';
+    settTekst('strom-tekst', t);
+    settTekst('strom-liten', (x.timer >= 1 ? 'Målt ' + komma(x.kwh_hittil, 1) + ' kWh over ' + (x.timer >= 48 ? Math.round(x.timer / 24) + ' døgn' : Math.round(x.timer) + ' timer') + ' så langt i ' + mnd + '.' : 'Bygger på det antennen bruker akkurat nå. Tallet blir sikrere etter noen timer.')
+      + (x.spot_dag ? ' Spotprisen er dagens snitt.' : '') + ' Prisområde ' + x.sone + (x.gjettet ? ' (gjettet ut fra postnummeret)' : '') + ', nettleie ' + x.nett + ' øre.');
+  }
   var varselNokkel = '';
   function visVarsler(s) {
     var v = s.varsler || {}, logg = v.logg || [], liste = $('varselliste'); if (!liste) return;
@@ -548,7 +567,7 @@
       $('velkommen').hidden = s.godtatt; $('oversikt').hidden = !s.godtatt; visRamme(s);
       var pille = $('statuspille'), n = s.naa || {}, st = s.status || {};
       if (!s.godtatt) { pille.textContent = 'Venter på godkjenning'; pille.className = 'pille warn'; $('g-nyevilkar').hidden = !s.tidligere; if (s.tidligere && !$('g-postnr').value) { $('g-postnr').value = s.postnr || ''; $('g-nett').value = s.nett || 'sl'; $('g-plan').value = s.plan || ''; $('g-kit').value = s.kit || ''; $('g-fart').value = String(s.fart_hver || 0); $('g-ping').value = String(s.ping_hver || 10); } if (!ruterForeslaatt && s.ruter_forslag) { ruterForeslaatt = true; if (!$('g-ruter').value) $('g-ruter').value = s.ruter || s.ruter_forslag; } if (!ruterhjelpSatt && s.ruter_funnet && s.ruter_forslag) { ruterhjelpSatt = true; settTekst('g-ruterhjelp', 'Programmet fant ruteren din selv, på ' + s.ruter_forslag + '. Du trenger ikke endre noe. Har du mesh (for eksempel Deco), er dette mesh-enheten, og det er riktig. Adressen blir på maskinen din og sendes aldri til oss.'); } return; }
-      visDom(s); visLokal(s); visVei(s); visDNS(s); visVarsler(s); visUke();
+      visDom(s); visLokal(s); visVei(s); visDNS(s); visStrom(s); visVarsler(s); visUke();
       [['v-a', n.A], ['v-b', n.B], ['v-v', n.V]].forEach(function (x) { var k = karakterPing(x[1]); fargeTall(x[0], k ? k[0] : ''); });
       var e7 = s.egen7;
       if (e7) {
@@ -599,6 +618,7 @@
         $('i-fart').value = String(s.fart_hver); $('i-auto').checked = s.auto_oppdater; $('i-deler').checked = s.deler !== false; $('i-lan').checked = s.lan; $('i-autostart').checked = s.autostart;
         $('i-ping').value = String(s.ping_hver || 5); $('i-ruter').value = s.ruter || ''; $('i-lokal').checked = s.lokal_paa != null ? !!s.lokal_paa : !!(s.lokal && s.lokal.paa);
         valgtSted = s.sted && s.sted.length === 2 ? s.sted : null; stedEndret = false; visSted();
+        $('i-strom-sone').value = s.strom_sone || ''; $('i-strom-nett').value = s.strom_nett == null ? 45 : s.strom_nett;
         var vs = s.varsel || {}; $('i-varsel').checked = vs.paa !== false; $('i-varsel-kval').checked = vs.kval !== false; $('i-varsel-ant').checked = vs.ant !== false; $('i-varsel-morgen').checked = vs.morgen !== false;
         datamengde();
         if (location.hash.length > 1) setTimeout(function () { var m = document.getElementById(location.hash.slice(1)); if (m) m.scrollIntoView(); }, 600); // trykk på et varsel: gå til kortet
@@ -822,6 +842,7 @@
     settTekst('is-linje', [pn ? 'Postnummer ' + pn : 'Postnummer ikke oppgitt', $('i-plan').value ? valgTekst('i-plan') : '', $('i-kit').value ? valgTekst('i-kit') : '', valgtSted ? 'sted valgt' : ''].filter(Boolean).join(' · '));
     settTekst('is-maaling', ['Ping hvert ' + valgTekst('i-ping'), 'fartstest: ' + valgTekst('i-fart').toLowerCase(), $('i-lokal').checked ? 'hjemmenettet måles' : 'hjemmenettet måles ikke', status && status.pause ? 'på pause nå' : ''].filter(Boolean).join(' · '));
     settTekst('is-deling', $('i-deler').checked ? 'Anonyme sammendrag sendes' : 'Bare lokalt: ingenting sendes');
+    settTekst('is-strom', ($('i-strom-sone').value || 'Prisområde fra postnummeret') + ' · nettleie ' + ($('i-strom-nett').value || 0) + ' øre');
     settTekst('is-varsler', !$('i-varsel').checked ? 'Av' : ['Brudd', $('i-varsel-kval').checked ? 'pakketap, ping og jitter' : '', $('i-varsel-ant').checked ? 'antennen' : '', $('i-varsel-morgen').checked ? 'morgenoppsummering' : ''].filter(Boolean).join(' · '));
     settTekst('is-program', [$('i-auto').checked ? 'Oppdateres automatisk' : 'Du godkjenner oppdateringer selv', $('i-autostart').checked ? 'starter med maskinen' : 'starter ikke med maskinen', $('i-lan').checked ? 'vises på hjemmenettet' : ''].filter(Boolean).join(' · '));
   }
@@ -1041,7 +1062,7 @@
   $('i-kart-fjern').addEventListener('click', function () { valgtSted = null; stedEndret = true; visSted(); });
   $('b-lagre').addEventListener('click', function () {
     $('i-feil').textContent = '';
-    var data = { deler: $('i-deler').checked, postnr: $('i-postnr').value.trim(), plan: $('i-plan').value, kit: $('i-kit').value, fart_hver: parseInt($('i-fart').value, 10), auto_oppdater: $('i-auto').checked, lan: $('i-lan').checked, ping_hver: parseInt($('i-ping').value, 10), ruter: $('i-ruter').value.trim(), lokal: $('i-lokal').checked, varsel: $('i-varsel').checked, varsel_kval: $('i-varsel-kval').checked, varsel_ant: $('i-varsel-ant').checked, varsel_morgen: $('i-varsel-morgen').checked };
+    var data = { deler: $('i-deler').checked, postnr: $('i-postnr').value.trim(), plan: $('i-plan').value, kit: $('i-kit').value, fart_hver: parseInt($('i-fart').value, 10), auto_oppdater: $('i-auto').checked, lan: $('i-lan').checked, ping_hver: parseInt($('i-ping').value, 10), ruter: $('i-ruter').value.trim(), lokal: $('i-lokal').checked, varsel: $('i-varsel').checked, varsel_kval: $('i-varsel-kval').checked, varsel_ant: $('i-varsel-ant').checked, varsel_morgen: $('i-varsel-morgen').checked, strom_sone: $('i-strom-sone').value, strom_nett: Math.max(0, Math.min(300, parseInt($('i-strom-nett').value, 10) || 0)) };
     if (stedEndret) data.sted = valgtSted || [];
     post('/api/innstillinger', data).then(function (r) {
       if (!r.ok) {

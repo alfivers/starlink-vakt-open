@@ -208,6 +208,20 @@
     </details>
   </div>
 
+  <div class="kort" id="stromkort" hidden>
+    <h2>Strømkostnad for antennen</h2>
+    <div class="lokal" id="strom"></div>
+    <p id="strom-tekst"></p>
+    <p class="liten" id="strom-liten"></p>
+    <details class="hjelp"><summary>Hvordan regnes dette ut?</summary>
+      <p><b>Forbruket</b> leses fra antennen hvert kvarter. Anslaget for måneden er snittet så langt, ganget opp til hele måneden. Ruter og annet utstyr som ikke får strøm fra antennen, er ikke med.</p>
+      <p><b>Spotpris</b> er timeprisen i prisområdet ditt, slik antennen faktisk brukte strømmen, pluss 25 % mva. (ikke i Nord-Norge) og nettleie. Påslag fra strømselskapet og strømstøtte er ikke med, så regningen din kan bli litt annerledes.</p>
+      <p><b>Norgespris</b> er fast pris fra staten: 50 øre per kWh med mva. (40 øre i Nord-Norge), pluss nettleie.</p>
+      <p><b>Nettleien</b> er satt til 45 øre per kWh hvis du ikke har skrevet inn din egen. Prisområde og nettleie endrer du under Innstillinger.</p>
+      <p>Timeprisene hentes fra starlink.iversenonline.no én gang i døgnet. Kilde: <a href="https://www.hvakosterstrommen.no" target="_blank" rel="noopener">Hva koster strømmen.no</a>. Tallene blir på maskinen din.</p>
+    </details>
+  </div>
+
   <div class="kort" id="varselkort">
     <h2>Varsler</h2>
     <p class="tall" id="varsel-naa"></p>
@@ -378,6 +392,19 @@
         <label class="kryss"><input type="checkbox" id="i-lan"> <span>Vis oversikten for andre på hjemmenettet (bare lesing). Krever omstart.</span></label>
         <div class="knapper"><button type="button" id="b-oppdater">Se etter oppdatering</button><button type="button" id="b-avslutt">Avslutt programmet</button></div>
         <p class="liten" id="v-oppd"></p>
+      </div>
+    </details>
+
+    <details class="gruppe" id="ig-strom">
+      <summary><span class="g-navn">Strøm</span><span class="g-naa" id="is-strom"></span></summary>
+      <div class="g-inn">
+        <label>Prisområde for strøm
+          <select id="i-strom-sone"><option value="">Finn selv ut fra postnummeret</option><option value="NO1">NO1 Østlandet</option><option value="NO2">NO2 Sørlandet</option><option value="NO3">NO3 Midt-Norge</option><option value="NO4">NO4 Nord-Norge</option><option value="NO5">NO5 Vestlandet</option></select>
+        </label>
+        <label>Nettleie, øre per kWh
+          <input type="number" id="i-strom-nett" min="0" max="300" step="1" inputmode="numeric">
+        </label>
+        <p class="liten">Brukes bare til å regne ut hva antennen koster i strøm. Nettleien finner du på strømregningen. Står du i tvil, la 45 stå.</p>
       </div>
     </details>
 
