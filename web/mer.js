@@ -41,6 +41,12 @@
 
   // ---------- Change log (changelog.txt) ----------
   var boks = $('nytt-boks');
+  $('nytt-tb').addEventListener('click', function () {
+    $('nytt-boks').close();
+    gaaTil('#tilbakemelding', true);
+    setTimeout(function () { $('tb-tekst').focus(); }, 80);
+  });
+
   $('b-nytt').addEventListener('click', function () {
     fetch('/changelog.txt', { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
       var inn = $('nytt-inn'), ul = null; inn.textContent = '';

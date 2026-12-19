@@ -15,6 +15,7 @@ Starlink-vakt: hva som er nytt, nyeste øverst.
 - Strømkostnaden tar med strømstøtten og viser hvor mye varmen på antennen bruker.
 - «Sjekk nå» for navnetjeneren, mulig grunn når antennen ikke svarer, og siste tall vises med en gang oversikten åpnes.
 - Mac: ikon i menylinja med meny.
+- «Change log» øverst, med knapp for tilbakemelding til utvikleren.
 
 ## 0.6.3 (19. desember 2026)
 - Sender mindre: et lite øyeblikksbilde hvert tiende minutt. Hvert minutt bare rett etter start og dvale.

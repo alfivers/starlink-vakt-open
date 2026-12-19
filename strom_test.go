@@ -28,6 +28,10 @@ func TestStromRegnestykket(t *testing.T) {
 	if !naer(s.Dager[0].Spot, 0.075+0.2+0.025) {
 		t.Errorf("spot %v", s.Dager[0].Spot)
 	}
+	// Strømstøtte: 90 % av timeprisen over 77 øre, på 100 Wh til 1 kr og 100 Wh til 2 kr.
+	if !naer(s.Dager[0].Stot, 0.1*0.9*(1-0.77)+0.1*0.9*(2-0.77)) {
+		t.Errorf("støtte %v", s.Dager[0].Stot)
+	}
 	// Et langt opphold (maskinen sov) skal ikke telle som forbruk.
 	s.leggTil(start.Add(10*time.Hour).Unix(), 100, false)
 	if s.Dager[0].Sek != 7200+stromMaksGlippe {
@@ -45,12 +49,13 @@ func TestStromRegnestykket(t *testing.T) {
 	if !naer(st.KrNorgeKwh, 0.95) || !naer(st.KrNorge, 74.4*0.95) {
 		t.Errorf("Norgespris: %v kr/kWh, %v kr", st.KrNorgeKwh, st.KrNorge)
 	}
-	if st.SpotDag || !naer(st.KrSpotKwh, st.SpotSnitt*1.25+0.45) || st.KrSpot <= st.KrNorge {
+	stott := s.Dager[0].Stot / (s.Dager[0].WhP / 1000) // støtte per kWh
+	if st.SpotDag || !naer(st.KrSpotKwh, (st.SpotSnitt-stott)*1.25+0.45) || !naer(st.KrStotte, st.KwhMnd*stott*1.25) || st.KrSpot <= st.KrNorge {
 		t.Errorf("spot: %+v", st)
 	}
 	// Nord-Norge: ingen mva., og Norgespris 40 øre.
 	nord := s.status(start.Add(12*time.Hour), "NO4", false, 30, 0)
-	if !naer(nord.KrNorgeKwh, 0.70) || nord.SpotSnitt != 0 && !naer(nord.KrSpotKwh, nord.SpotSnitt+0.30) {
+	if !naer(nord.KrNorgeKwh, 0.70) || nord.SpotSnitt != 0 && !naer(nord.KrSpotKwh, nord.SpotSnitt-stott+0.30) {
 		t.Errorf("NO4: %+v", nord)
 	}
 	// Ny måned uten målinger: bruk det antennen trekker nå. Uten det: ingenting å vise.
