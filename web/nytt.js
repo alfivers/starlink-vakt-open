@@ -266,12 +266,7 @@
     p.parentNode.insertBefore(d, p); d.appendChild(p);
   });
 
-  // ---------- «Mer» på smale skjermer ----------
   var meny = $('sidemeny');
-  function merAv() { meny.classList.remove('apen'); $('b-mer').setAttribute('aria-expanded', 'false'); setTimeout(function () { $('b-mer').classList.toggle('paa', !!meny.querySelector('a.ekstra.paa')); }, 0); }
-  $('b-mer').addEventListener('click', function () { var a = meny.classList.toggle('apen'); this.setAttribute('aria-expanded', String(a)); });
-  hver('#sidemeny a', function (a) { a.addEventListener('click', merAv); });
-  window.addEventListener('hashchange', merAv);
 
   // ---------- Søk og hurtigtaster ----------
   var treff = [], valgt = 0;

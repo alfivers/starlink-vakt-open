@@ -17,16 +17,15 @@
   <span class="topp-h"><button type="button" class="nerdknapp" id="b-nytt" aria-haspopup="dialog">Change log</button><select class="tema" id="b-tema" aria-label="Fargetema" title="Fargetema"><option value="system">System</option><option value="lys">Lys</option><option value="mork">Mørk</option></select><button class="nerdknapp" id="b-nerd" aria-pressed="false" title="Vis flere tekniske detaljer">Nerdemodus</button><span class="pille" id="statuspille">Starter …</span></span>
 </header>
 <nav class="side" id="sidemeny" aria-label="Meny" hidden>
-  <a href="#f-status" class="paa" data-fane="oversikt"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>Oversikt</span></a>
-  <a href="#lokalkort" data-fane="nettet"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9a15 15 0 0 1 20 0M5 13a10 10 0 0 1 14 0M8.5 16.5a5 5 0 0 1 7 0M12 20h.01"/></svg><span>Nettet mitt</span></a>
-  <a href="#forbrukkort" data-fane="antenne"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9a9 9 0 0 0 11 11zM9.5 14.5L16 8M16 3a5 5 0 0 1 5 5M16 8h.01"/></svg><span>Antennen</span></a>
-  <a href="#verktoyflis" data-fane="verktoy"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 7a4 4 0 0 0 5 5l-9 9-4-4 9-9zM14 7l3-3"/></svg><span>Verktøy</span></a>
-  <a href="#k-ping" class="ekstra" data-fane="grafer"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V4M4 20h16M7 15l4-5 3 3 5-7"/></svg><span>Grafer og fart</span></a>
-  <a href="#loggkort" class="ekstra" data-fane="logg"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><span>Logg og brudd</span></a>
-  <a href="#innstillinger" class="ekstra" data-fane="innstillinger"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4"/></svg><span>Innstillinger</span></a>
-  <a href="#omkort" class="ekstra" data-fane="hjelp"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></svg><span>Hjelp</span></a>
+  <a href="#f-status" class="paa" data-fane="oversikt"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span data-kort="Oversikt">Oversikt</span></a>
+  <a href="#lokalkort" data-fane="nettet"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9a15 15 0 0 1 20 0M5 13a10 10 0 0 1 14 0M8.5 16.5a5 5 0 0 1 7 0M12 20h.01"/></svg><span data-kort="Nettet">Nettet mitt</span></a>
+  <a href="#forbrukkort" data-fane="antenne"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9a9 9 0 0 0 11 11zM9.5 14.5L16 8M16 3a5 5 0 0 1 5 5M16 8h.01"/></svg><span data-kort="Antenne">Antennen</span></a>
+  <a href="#verktoyflis" data-fane="verktoy"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 7a4 4 0 0 0 5 5l-9 9-4-4 9-9zM14 7l3-3"/></svg><span data-kort="Verktøy">Verktøy</span></a>
+  <a href="#k-ping" data-fane="grafer"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V4M4 20h16M7 15l4-5 3 3 5-7"/></svg><span data-kort="Grafer">Grafer og fart</span></a>
+  <a href="#loggkort" data-fane="logg"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><span data-kort="Logg">Logg og brudd</span></a>
+  <a href="#innstillinger" data-fane="innstillinger"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4"/></svg><span data-kort="Oppsett">Innstillinger</span></a>
+  <a href="#omkort" data-fane="hjelp"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></svg><span data-kort="Hjelp">Hjelp</span></a>
   <button type="button" class="side-sok" id="b-sok">Søk <kbd>Ctrl K</kbd></button>
-  <button type="button" class="side-mer" id="b-mer" aria-expanded="false"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg><span>Mer</span></button>
   <span class="side-bunn">
     <a href="https://starlink.iversenonline.no/" target="_blank" rel="noopener">Nettsiden vår ↗</a>
     <a href="#tilbakemelding">Send forbedring</a>

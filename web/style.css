@@ -190,6 +190,7 @@ textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
  .side{position:sticky;top:61px;width:auto;flex-direction:row;padding:6px 10px;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);bottom:auto}
  .side a{white-space:nowrap;border-left:0;border-bottom:3px solid transparent;padding:8px 10px}
  .side a.paa{border-bottom-color:var(--acc)}
+ .side-bunn,.side-sok{display:none}
  .side-bunn{flex-direction:row;margin:0;padding:0;border:0}.side-bunn small{display:none}
  body.med-meny main,body.med-meny .hjelp-del,body.med-meny .bunn{margin-left:auto;padding-left:20px;padding-right:20px}
  html{scroll-padding-top:120px}
@@ -353,22 +354,18 @@ dialog#sok-boks{margin-top:10vh}
 .side a{display:flex;align-items:center;gap:10px}
 .side-sok{margin-top:10px;justify-content:space-between;min-height:38px;font-size:14px;color:var(--mute)}
 kbd{font:12px ui-monospace,Consolas,monospace;border:1px solid var(--line);border-radius:5px;padding:1px 6px}
-.side-mer{display:none}
 @media (max-width:900px){
- .side{position:fixed;top:auto;bottom:0;left:0;right:0;width:auto;display:grid;grid-template-columns:repeat(5,1fr);gap:0;padding:4px 4px calc(4px + env(safe-area-inset-bottom));overflow:visible;border:0;border-top:1px solid var(--line);background:var(--panel);z-index:8}
+ .side{position:fixed;top:auto;bottom:0;left:0;right:0;width:auto;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:0;padding:4px 4px calc(4px + env(safe-area-inset-bottom));overflow:visible;border:0;border-top:1px solid var(--line);background:var(--panel);z-index:8}
  .side[hidden]{display:none}
- .side a,.side-mer{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;padding:6px 2px;min-height:52px;white-space:nowrap;border:0;border-radius:10px;background:transparent;color:var(--fg2)}
- .side a.paa,.side-mer.paa{background:var(--panel2);color:var(--acc)}
- .side a.ekstra,.side-bunn,.side-sok{display:none}
- .side.apen a.ekstra{display:flex;order:-1}
- .side.apen{grid-template-columns:repeat(5,1fr)}
+ .side a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;padding:6px 2px;min-height:52px;white-space:nowrap;border:0;border-radius:10px;background:transparent;color:var(--fg2)}
+ .side a.paa{background:var(--panel2);color:var(--acc)}
+ .side-bunn,.side-sok{display:none}
  body.med-meny{padding-bottom:76px}
  .toast{bottom:88px}
  html{scroll-padding-top:80px}
 }
 @media (max-width:520px){.handlinger{grid-template-columns:1fr 1fr}.handlinger .pri{grid-column:1/-1}.sjekkliste li{grid-template-columns:26px 1fr}.sjekkliste span{grid-column:2;text-align:left}}
 @media (prefers-reduced-motion:reduce){#oversikt>[data-side],.toast,button.jobber::after{animation:none}}
-@media (max-width:900px){.side.apen{grid-template-columns:repeat(5,1fr)}.side.apen a.ekstra{order:-2}.side.apen a[data-fane=oversikt]{grid-column-start:1}}
 /* Telefon: status, tre tall og tre knapper uten å rulle */
 @media (max-width:520px){
  .helt{gap:10px;padding:14px}.helt .dom{font-size:30px}.helt .liten{margin:0}.helt-vaer{display:none}
@@ -376,3 +373,4 @@ kbd{font:12px ui-monospace,Consolas,monospace;border:1px solid var(--line);borde
  .helt-ping .mal span{font-size:12px}.helt-ping .mal small{display:none}.helt-ping .mal b{font-size:18px}
  button.stor{min-height:52px;font-size:16px}
 }
+@media (max-width:560px){.side a span{font-size:0}.side a span::after{content:attr(data-kort);font-size:10px}}
