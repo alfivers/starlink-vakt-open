@@ -29,6 +29,10 @@ Starlink-vakt: hva som er nytt, nyeste øverst.
 - Ikke installer på en jobb-PC uten lov fra arbeidsgiveren.
 - Programmet leveres som det er, uten garanti.
 
+## 0.7.1 (19. desember 2026)
+- Ny «Sammenlignet med andre»: velg fylket, samme abonnement eller Norge, og se om du gjør det bedre eller svakere på ping, ping under last, pakketap, fart og oppetid.
+- Ping time for time gjennom døgnet, mot Starlink i Norge.
+
 ## 0.7.0 (19. desember 2026)
 - Oversikten er delt i faner: Oversikt, Nettet mitt, Grafer og fart, Logg og brudd, Innstillinger og Hjelp.
 - Logg over alt som skjer: brudd, antennen, varme, hjemmenettet, navnetjener, IP-adresse, fartstester og programmet. Kan filtreres, lastes ned og tømmes.

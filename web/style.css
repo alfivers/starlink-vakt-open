@@ -285,3 +285,19 @@ dialog::backdrop{background:#000a}
 /* smale skjermer: toppen går i to linjer, så bare menyen skal bli stående */
 @media (max-width:520px){.topp{position:static}.side{top:0}}
 #loggfilter{flex-wrap:wrap}
+/* sammenligningen med andre */
+#samvalg{flex-wrap:wrap;display:inline-flex;margin-bottom:10px}
+.samrader{list-style:none;margin:0 0 6px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px}
+.samrader li{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.samhode{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;font-size:14px}
+.dom-bedre{color:var(--ok)}.dom-likt{color:var(--mute)}.dom-darligere{color:var(--warn)}
+.samstolpe{display:grid;grid-template-columns:42px 1fr 78px;gap:8px;align-items:center}
+.samstolpe small{color:var(--mute);font-size:12px}.samstolpe small:last-child{text-align:right;color:var(--fg)}
+.samstolpe i{display:block;height:8px;border-radius:4px;background:var(--panel)}
+.samstolpe s,.nokkel{display:block;height:8px;border-radius:4px;background:var(--mute);text-decoration:none}
+.samstolpe s.meg,.nokkel.meg,.samtimer i.meg{background:var(--acc)}
+.nokkel{display:inline-block;width:14px;margin:0 2px 0 8px}
+.samtimer{display:flex;gap:4px;height:120px;margin:6px 0 18px}
+.samtimer div{flex:1;display:flex;align-items:flex-end;gap:1px;position:relative}
+.samtimer i{flex:1;background:var(--mute);border-radius:2px 2px 0 0}
+.samtimer small{position:absolute;left:0;top:100%;color:var(--mute);font-size:11px}

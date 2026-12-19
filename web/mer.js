@@ -157,16 +157,64 @@
     forklar.textContent = 'Teams og Zoom, siste kvarter: ping ' + Math.round(p) + ' ms · jitter ' + tall(jit) + ' ms · tap ' + tall(tap) + ' %' + (opp > 0 ? ' · opp ' + Math.round(opp) + ' Mbit/s' : '') + (galt.length ? '. Trekker ned: ' + galt.join(', ') + '.' : '.');
   }
 
-  // ---------- Sammenlignet med andre, i klartekst ----------
+  // ---------- Sammenlignet med andre ----------
+  var samGruppe = '';
+  var GRUPPER = [['kommune', 'Kommunen', 'i kommunen din'], ['fylke', 'Fylket', 'i fylket ditt'], ['plan', 'Samme abonnement', 'med samme abonnement'], ['norge', 'Norge', 'i Norge']];
+  // Hvert mål: navn, ditt tall, gruppens tall, om lavt er best, hvor stor forskjell som regnes som likt, og skrivemåte.
+  function samMaal(x, sam) {
+    var e = s.egen7 || {}, f = s.fart7 || {}, o = s.oppetid || {};
+    var helt = function (v, enhet) { return Math.round(v) + ' ' + enhet; };
+    return [
+      ['Ping', e.ping, x.ping, true, Math.max(3, x.ping * 0.1), function (v) { return helt(v, 'ms'); }],
+      ['Ping under last', f.plast, x.plast, true, Math.max(8, x.plast * 0.15), function (v) { return helt(v, 'ms'); }],
+      ['Pakketap', e.tap, x.tap, true, 0.2, function (v) { return tall(v) + ' %'; }],
+      ['Fart ned', f.ned, x.ned, false, x.ned * 0.1, function (v) { return helt(v, 'Mbit/s'); }],
+      ['Fart opp', f.opp, x.opp, false, x.opp * 0.1, function (v) { return helt(v, 'Mbit/s'); }],
+      ['Oppetid (alle i Norge)', o.d7, sam.oppetid, false, 0.05, function (v) { return String(v.toFixed(2)).replace('.', ',') + ' %'; }]
+    ].filter(function (m) { return typeof m[1] === 'number' && typeof m[2] === 'number' && (m[1] > 0 || m[0] === 'Pakketap'); });
+  }
   function visSamDom() {
-    var p = $('sam-dom'); if (!p || !s) return;
-    var sam = s.sammen, egen = s.egen7, x = sam && (sam.kommune || sam.fylke || sam.norge);
-    p.hidden = !(x && egen && egen.ping > 0 && x.ping > 0); if (p.hidden) return;
-    var hvor = x === sam.norge ? 'i Norge' : x === sam.fylke ? 'i fylket ditt' : 'i kommunen din', d = egen.ping - x.ping;
-    var t = Math.abs(d) < 3 ? 'Pingen din er omtrent som hos andre ' + hvor : 'Pingen din er ' + Math.round(Math.abs(d)) + ' ms ' + (d < 0 ? 'lavere' : 'høyere') + ' enn hos andre ' + hvor;
-    var f = s.fart7;
-    if (f && x.ned > 0) t += ', og farten ned er ' + Math.round(100 * f.ned / x.ned) + ' % av deres';
-    p.textContent = t + '.';
+    var p = $('sam-dom'), boks = $('sam-ny'); if (!p || !s) return;
+    var sam = s.sammen, sl = s && ((s.status || {}).nett || s.nett || 'sl') === 'sl';
+    var finnes = sl && sam && sam.ok ? GRUPPER.filter(function (g) { return sam[g[0]]; }) : [];
+    boks.hidden = p.hidden = !(finnes.length && s.egen7 && s.egen7.ping > 0);
+    if (boks.hidden) return;
+    var valgt = finnes.filter(function (g) { return g[0] === samGruppe; })[0] || finnes[0], x = sam[valgt[0]];
+    var valg = $('samvalg'); valg.textContent = '';
+    finnes.forEach(function (g) {
+      var b = el('button', g === valgt ? 'paa' : '', g[1]); b.type = 'button'; b.setAttribute('aria-pressed', g === valgt);
+      b.addEventListener('click', function () { samGruppe = g[0]; visSamDom(); });
+      valg.appendChild(b);
+    });
+    var ul = $('samrader'), bedre = 0, daarligere = [], maal = samMaal(x, sam); ul.textContent = '';
+    maal.forEach(function (m) {
+      var diff = m[3] ? m[2] - m[1] : m[1] - m[2]; // over null: du er best
+      var dom = Math.abs(m[1] - m[2]) <= m[4] ? 'likt' : diff > 0 ? 'bedre' : 'darligere';
+      if (dom === 'bedre') bedre++; if (dom === 'darligere') daarligere.push(m[0].toLowerCase());
+      var li = el('li'), maks = Math.max(m[1], m[2]) || 1;
+      var hode = el('div', 'samhode'); hode.appendChild(el('b', '', m[0])); hode.appendChild(el('span', 'dom-' + dom, dom === 'bedre' ? 'Bedre enn de andre' : dom === 'likt' ? 'Omtrent likt' : 'Svakere enn de andre')); li.appendChild(hode);
+      [['Du', m[1], 'meg'], ['Andre', m[2], '']].forEach(function (r) {
+        var rad = el('div', 'samstolpe'), ramme = el('i'), strek = el('s', r[2]);
+        strek.style.width = Math.max(1, Math.round(100 * r[1] / maks)) + '%'; ramme.appendChild(strek);
+        rad.appendChild(el('small', '', r[0])); rad.appendChild(ramme); rad.appendChild(el('small', '', m[5](r[1]))); li.appendChild(rad);
+      });
+      ul.appendChild(li);
+    });
+    p.textContent = 'Mot ' + x.n + ' Starlink-vakter ' + valgt[2] + ': du gjør det bedre på ' + bedre + ' av ' + maal.length + (daarligere.length ? ', og svakere på ' + daarligere.join(', ') + '.' : '.') + (x.n < 10 ? ' Få enheter ennå, så ta tallene med en klype salt.' : '');
+    visSamTimer(sam);
+  }
+  function visSamTimer(sam) {
+    var mine = (serie && serie.timer) || [], andre = sam.timer || [];
+    var alle = mine.map(function (m) { return m.ping || 0; }).concat(andre.map(Number)).filter(function (v) { return v > 0; });
+    var vis = mine.length === 24 && andre.length === 24 && alle.length > 12;
+    $('samtimer-boks').hidden = !vis; if (!vis) return;
+    var maks = Math.max.apply(null, alle), boks = $('samtimer'); boks.textContent = '';
+    for (var t = 0; t < 24; t++) {
+      var k = el('div'); k.title = 'Kl. ' + t + ': du ' + (mine[t].ping > 0 ? Math.round(mine[t].ping) + ' ms' : 'ikke målt') + ', andre ' + (andre[t] > 0 ? Math.round(andre[t]) + ' ms' : 'ikke målt');
+      [[mine[t].ping, 'meg'], [andre[t], '']].forEach(function (r) { var i = el('i', r[1]); i.style.height = (r[0] > 0 ? Math.round(100 * r[0] / maks) : 0) + '%'; k.appendChild(i); });
+      k.appendChild(el('small', '', t % 6 === 0 ? String(t) : ''));
+      boks.appendChild(k);
+    }
   }
 
   // ---------- Hakk ved satellittbytte ----------
@@ -216,5 +264,5 @@
     visVideo(); visSamDom(); visRute(); visAntenneGrunn();
     if (forste && fane === 'logg') hentLogg();
   });
-  document.addEventListener('vakt-serie', function (e) { serie = e.detail; tegnDager(); tegnTimer(); visHakk(); visVideo(); });
+  document.addEventListener('vakt-serie', function (e) { serie = e.detail; tegnDager(); tegnTimer(); visHakk(); visVideo(); visSamDom(); });
 })();

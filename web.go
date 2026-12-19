@@ -299,12 +299,15 @@ func (a *App) apiStatus(w http.ResponseWriter, r *http.Request) {
 	}
 	var snitt7 map[string]float64
 	if ff := a.lager.alleFart(t - 7*86400); len(ff) > 0 {
-		var nd, op []float64
+		var nd, op, pl []float64
 		for _, f := range ff {
 			nd = append(nd, float64(f.Ned))
 			op = append(op, float64(f.Opp))
+			if f.PNed > 0 {
+				pl = append(pl, float64(f.PNed))
+			}
 		}
-		snitt7 = map[string]float64{"ned": median(nd), "opp": median(op), "n": float64(len(ff))}
+		snitt7 = map[string]float64{"ned": median(nd), "opp": median(op), "plast": median(pl), "n": float64(len(ff))}
 	}
 	var egen7 map[string]float64
 	if mm := a.lager.minutter(t - 7*86400); len(mm) > 0 {
