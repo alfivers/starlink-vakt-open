@@ -22,12 +22,15 @@ func TestNesteSending(t *testing.T) {
 	}
 	// Seks sendinger i timen, aldri oftere enn hvert tiende minutt, og alltid på samme minutt og sekund.
 	tid, ant := na, 0
-	for tid.Before(na.Add(time.Hour)) {
+	for {
 		v := nesteSending(tid, 7, sek, false)
 		if ant > 0 && v != 10*time.Minute {
 			t.Fatalf("sending %d kom etter %v", ant, v)
 		}
 		tid = tid.Add(v)
+		if !tid.Before(na.Add(time.Hour)) {
+			break
+		}
 		if tid.Minute()%10 != 7 || tid.Second() != 17 {
 			t.Fatalf("sendte %v", tid)
 		}
