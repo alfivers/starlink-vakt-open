@@ -159,11 +159,6 @@ details.hjelp p.nerd-bare{color:var(--nerdfg);border-left:3px solid var(--up);pa
 .annonse{position:absolute;top:14px;right:16px;font-size:12px;color:var(--mute);border:1px solid var(--line);border-radius:6px;padding:2px 8px}
 @media (prefers-reduced-motion:reduce){.vv-linje i{transition:none}}
 /* Veien ut: ledd for ledd */
-.vei{margin-bottom:12px}
-.veiledd{position:relative}
-.veiledd+.veiledd::before{content:"→";position:absolute;left:-13px;top:50%;transform:translateY(-50%);color:var(--mute);font-size:14px}
-.vei-raad{margin:0 0 14px;padding-left:20px;color:var(--fg2)}.vei-raad li{margin:4px 0}
-@media (max-width:720px){.veiledd+.veiledd::before{display:none}}
 /* Sidemeny som i et vanlig Windows-program. Smal skjerm: en rad øverst som kan rulles sidelengs. */
 .side{position:fixed;top:61px;bottom:0;left:0;width:212px;padding:14px 10px;display:flex;flex-direction:column;gap:2px;border-right:1px solid var(--line);background:var(--toppbg);backdrop-filter:blur(6px);overflow-y:auto;z-index:4}
 .side a{display:block;padding:9px 12px;border-radius:8px;color:var(--fg2);text-decoration:none;font-size:15px;border-left:3px solid transparent}
@@ -196,7 +191,6 @@ textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
  html{scroll-padding-top:120px}
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-.vei{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 
 /* 0.5.0: pek på grafene, tidslinje, detaljer, pingfordeling, værmelding */
 canvas.pekbar{cursor:crosshair;touch-action:pan-y}
@@ -222,9 +216,7 @@ tr.trykk{cursor:pointer}tr.trykk:hover td,tr.trykk:focus-visible td{background:v
 .pille.lokal{border-color:var(--up);color:var(--up)}
 pre.sendt{max-height:320px;overflow:auto;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}
 #uke-mot,#vaer-virkning{margin:10px 0}
-.veiledd::after{content:"";position:absolute;left:10px;right:10px;bottom:4px;height:3px;border-radius:3px;background:linear-gradient(90deg,transparent,var(--acc),transparent);background-size:200% 100%;animation:veipuls 2.4s linear infinite;opacity:.55}
 @keyframes veipuls{from{background-position:200% 0}to{background-position:-200% 0}}
-@media (prefers-reduced-motion:reduce){.veiledd::after{animation:none}}
 /* Innstillinger i grupper som åpnes og lukkes. Hver linje viser kort hva som er valgt. */
 .gruppe{border:1px solid var(--line);border-radius:12px;margin:10px 0;background:var(--panel2);overflow:hidden}
 .gruppe>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:12px 14px;min-height:48px}
@@ -251,8 +243,6 @@ details.mer .lokal{margin-top:10px}
 .varselliste li{display:grid;gap:2px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--glass)}
 .varselliste b.daarlig{color:var(--bad)}
 .varselliste li>span:last-child{color:var(--fg2);font-size:14px}
-.vei-raad li.fare{color:var(--bad);font-weight:600}
-.vei-raad li.fare a{font-weight:600}
 #dns-raad{max-width:80ch}
 
 /* 0.7.0: faner, logg, oppetid dag for dag, beste tid, veien og «nytt i programmet» */
@@ -374,3 +364,23 @@ kbd{font:12px ui-monospace,Consolas,monospace;border:1px solid var(--line);borde
  button.stor{min-height:52px;font-size:16px}
 }
 @media (max-width:560px){.side a span{font-size:0}.side a span::after{content:attr(data-kort);font-size:10px}}
+
+/* Veien fra maskinen til internett */
+.rute-dom{margin:0 0 12px;padding:10px 14px;border-radius:12px;font-weight:600;border:1px solid var(--line);background:var(--glass)}
+.rute-dom.godt{color:var(--ok);border-color:var(--okk)}.rute-dom.middels{color:var(--warn);border-color:var(--warnk)}.rute-dom.daarlig{color:var(--bad);border-color:var(--badk)}
+.vei-raad{list-style:none;margin:0 0 12px;padding:0}
+.vei-raad li{margin:0 0 8px;padding:10px 14px;border-radius:12px;background:var(--panel2);color:var(--fg2);font-size:14px;line-height:1.5}
+.vei-raad li.fare{border-left:4px solid var(--warnk)}
+.vei-raad li.fare strong{display:block;color:var(--warn);font-size:15px}
+.vei-raad li.fare a{display:inline-block;margin-top:6px;font-weight:600}
+.veiliste{margin:0 0 16px}
+.ledd{position:relative;display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:14px;align-items:center;padding:9px 0}
+.ledd i{width:14px;height:14px;border-radius:50%;background:var(--mute);box-shadow:0 0 0 4px var(--panel);z-index:1}
+.ledd:not(:last-child)::after{content:"";position:absolute;left:6px;top:50%;height:100%;width:2px;background:var(--line)}
+.ledd.godt i{background:var(--ok)}.ledd.middels i{background:var(--warn)}.ledd.daarlig i{background:var(--bad)}
+.ledd-navn{display:flex;flex-direction:column;min-width:0}
+.ledd-navn small{color:var(--mute);font-size:13px;overflow-wrap:anywhere}
+.ledd>b{font-size:20px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ledd.godt>b{color:var(--ok)}.ledd.middels>b{color:var(--warn)}.ledd.daarlig>b{color:var(--bad)}
+#lokal{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.pingdeler{margin:0 0 16px}

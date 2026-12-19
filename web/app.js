@@ -917,17 +917,19 @@
     var l = s.lokal || {}, boks = $('vei'), raad = $('vei-raad'), n = s.naa || {};
     boks.textContent = ''; raad.textContent = '';
     var ledd = (l.vei || []).filter(function (x, i) { return i === 0 || x.sett; });
-    boks.hidden = raad.hidden = !l.paa || !ledd.length;
+    boks.hidden = raad.hidden = $('vei-dom').hidden = !l.paa || !ledd.length;
     if (boks.hidden) return;
     function steg(navn, verdi, under, nivaa) {
-      var r = document.createElement('div'), a = document.createElement('span'), v = document.createElement('b');
-      r.className = 'lokalrad veiledd'; a.className = 'etikett'; a.textContent = navn; v.textContent = verdi; if (nivaa) v.className = nivaa;
-      r.appendChild(a); r.appendChild(v);
-      if (under) { var u = document.createElement('small'); u.textContent = under; r.appendChild(u); }
+      var r = document.createElement('div'), m = document.createElement('div'), a = document.createElement('span'), v = document.createElement('b');
+      r.className = 'ledd ' + (nivaa || ''); m.className = 'ledd-navn'; a.textContent = navn; v.textContent = verdi;
+      m.appendChild(a);
+      if (under) { var u = document.createElement('small'); u.textContent = under; m.appendChild(u); }
+      r.appendChild(document.createElement('i')); r.appendChild(m); r.appendChild(v);
       boks.appendChild(r);
     }
     function tips(t, klasse, lenke, lenketekst) {
       var li = document.createElement('li'); li.textContent = t; if (klasse) li.className = klasse;
+      if (klasse === 'fare') { var o = document.createElement('strong'); o.textContent = 'Dobbel ruting'; li.insertBefore(o, li.firstChild); }
       if (lenke) { var a = document.createElement('a'); a.href = lenke; a.target = '_blank'; a.rel = 'noopener'; a.textContent = lenketekst; li.appendChild(document.createTextNode(' ')); li.appendChild(a); }
       raad.appendChild(li);
     }
@@ -939,21 +941,23 @@
     ledd.forEach(function (x) {
       if (privatAdr(x.adr)) rutere++; // bare rutere hjemme hos deg, ikke antennen eller Starlinks eget nett
       if (x.merke === 'TP-Link Deco') deco = true;
-      var under = x.adr + (x.merke ? ' · ser ut som ' + x.merke : '') + (x.n >= 5 ? ' · tap ' + komma(x.tap, x.tap && x.tap < 10 ? 1 : 0) + ' % · jitter ' + komma(x.jitter) + ' ms' : '');
+      var rom = /^Starlinks nett/.test(x.navn), under = x.adr + (x.merke ? ' · ser ut som ' + x.merke : '') + (x.n >= 5 && (nerd || x.tap >= 1) ? ' · tap ' + komma(x.tap, x.tap && x.tap < 10 ? 1 : 0) + ' %' : '') + (x.n >= 5 && (nerd || x.jitter >= 15) ? ' · jitter ' + komma(x.jitter) + ' ms' : '');
       if (!x.tid) steg(x.navn, 'Måler …', under);
-      else if (x.ms > 0) steg(x.navn, ms(x.ms), under, x.ms <= 10 ? 'godt' : x.ms <= 30 ? 'middels' : 'daarlig');
+      else if (x.ms > 0) steg(x.navn, ms(x.ms), under, x.ms <= (rom ? 60 : 10) ? 'godt' : x.ms <= (rom ? 100 : 30) ? 'middels' : 'daarlig');
       else { steg(x.navn, 'Svarer ikke', under, 'daarlig'); if (!forsteDod) forsteDod = x; }
     });
     var ut = n.A > 0 ? n.A : n.B;
     steg('Internett', n.Brudd ? 'Brudd' : ut > 0 ? ms(ut) : '–', n.Brudd ? 'ingen svar utenfra' : 'ping til 1.1.1.1', n.Brudd ? 'daarlig' : ut > 0 ? 'godt' : '');
+    var dom = $('vei-dom');
+    dom.textContent = n.Brudd ? 'Brudd akkurat nå' : forsteDod ? forsteDod.navn + ' svarer ikke på ping' : rutere >= 2 ? 'Nettet virker, men oppsettet bør rettes' : 'Alt svarer som det skal';
+    dom.className = 'rute-dom ' + (n.Brudd ? 'daarlig' : forsteDod || rutere >= 2 ? 'middels' : 'godt');
     if (n.Brudd) tips(forsteDod ? 'Første ledd som ikke svarer nå: ' + forsteDod.navn + ' (' + forsteDod.adr + '). Feilen ligger der, eller i kabelen eller Wi-Fi-et rett før.' : 'Alle ledd hjemme hos deg svarer. Feilen ligger utenfor huset.');
     else if (forsteDod) tips(forsteDod.navn + ' (' + forsteDod.adr + ') svarer ikke på ping akkurat nå, men nettet virker. Noen enheter svarer ikke alltid.');
     if (w && w.signal && w.signal < 50) tips('Wi-Fi-signalet til denne maskinen er svakt (' + w.signal + ' %). Flytt maskinen nærmere, eller bruk kabel. Svakt Wi-Fi gir ujevn ping selv om linja er god.');
     if (w && w.baand === '2,4 GHz') tips('Maskinen bruker 2,4 GHz. 5 GHz er raskere og roligere på kort avstand.');
     if (rutere >= 2) {
-      steg('Oppsettet', 'Dobbel ruting', 'To rutere etter hverandre. Dette bør du rette', 'daarlig');
-      tips(annetNett(s) ? 'To rutere står etter hverandre og ruter begge to (dobbel ruting). Det gir trøbbel for spill, samtaler og fjerntilgang, og gjør feil vanskelige å finne. Sett boksen fra leverandøren i bromodus, så bare din egen ruter styrer nettet. Sett så Cloudflare DNS på din egen ruter.'
-        : 'To rutere står etter hverandre og ruter begge to (dobbel ruting). Det gir trøbbel for spill, samtaler og fjerntilgang, og gjør feil vanskelige å finne. Anbefalt: sett Starlink-ruteren i omkobling (bypass) i Starlink-appen, så bare din egen ruter styrer nettet. Sett så Cloudflare DNS på din egen ruter.', 'fare', NETTSTED + '/dns.html#bypass', 'Slik gjør du det');
+      tips(annetNett(s) ? 'To rutere står etter hverandre og ruter begge to. Det gir trøbbel for spill, samtaler og fjerntilgang. Sett boksen fra leverandøren i bromodus, så bare din egen ruter styrer nettet. Sett så Cloudflare DNS på din egen ruter.'
+        : 'To rutere står etter hverandre og ruter begge to. Det gir trøbbel for spill, samtaler og fjerntilgang. Sett Starlink-ruteren i omkobling (bypass) i Starlink-appen, og sett Cloudflare DNS på din egen ruter.', 'fare', NETTSTED + '/dns.html#bypass', 'Slik gjør du det');
     }
     if (deco) tips('Programmet logger seg ikke inn på Deco, og ber aldri om passordet. Signalet mellom Deco-enhetene ser du i Deco-appen.');
   }
