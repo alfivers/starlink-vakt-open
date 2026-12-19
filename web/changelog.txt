@@ -16,6 +16,7 @@ Starlink-vakt: hva som er nytt, nyeste øverst.
 - «Sjekk nå» for navnetjeneren, mulig grunn når antennen ikke svarer, og siste tall vises med en gang oversikten åpnes.
 - Mac: ikon i menylinja med meny.
 - «Change log» øverst, med knapp for tilbakemelding til utvikleren.
+- Rettet: tilbakemeldingsskjemaet ga bare «prøv igjen senere» når oversikten ble sett fra en annen maskin. Nå står det hva du kan gjøre.
 
 ## 0.6.3 (19. desember 2026)
 - Sender mindre: et lite øyeblikksbilde hvert tiende minutt. Hvert minutt bare rett etter start og dvale.

@@ -650,6 +650,8 @@
         if (location.hash.length > 1) setTimeout(function () { var m = document.getElementById(location.hash.slice(1)); if (m) m.scrollIntoView(); }, 600); // trykk på et varsel: gå til kortet
         if (!s.kan_endre) document.getElementById('innstillinger').hidden = true;
       }
+      // Sett fra en annen maskin kan ingenting sendes: si det i stedet for å la sendingen bli avvist.
+      $('tb-lan').hidden = !!s.kan_endre || !!s.fraLager; $('tb-send').disabled = !s.kan_endre;
       $('i-pause').textContent = s.pause ? 'Fortsett målingene' : 'Sett målingene på pause';
       visInnstSammendrag();
   }
@@ -906,7 +908,7 @@
     $('tb-send').disabled = true; st.textContent = 'Sender …';
     post('/api/tilbakemelding', { melding: tekst, epost: $('tb-epost').value.trim() })
       .then(function (r) { $('tb-send').disabled = false; if (!r.ok) { st.textContent = r.why || 'Det gikk ikke. Prøv igjen senere.'; return; } $('tb-tekst').value = ''; st.textContent = 'Takk! Meldingen er sendt.'; })
-      .catch(function () { $('tb-send').disabled = false; st.textContent = 'Det gikk ikke. Prøv igjen senere.'; });
+      .catch(function () { $('tb-send').disabled = false; st.textContent = 'Det gikk ikke. Prøv igjen senere, eller skriv til post@iversenonline.no.'; });
   });
   // ---------- Veien ut: ledd for ledd fra maskinen til internett ----------
   function visVei(s) {

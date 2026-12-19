@@ -47,7 +47,7 @@ jobs:
           VERSJON: ${{ inputs.versjon }}
           NR: ${{ inputs.nr }}
         run: |
-          go build -trimpath -buildvcs=false -ldflags "-s -w -H=windowsgui -X main.versjon=$env:VERSJON -X main.versjonNr=$env:NR" -o ut/starlink-vakt-windows-amd64.exe .
+          go build -trimpath -buildvcs=false -ldflags "-H=windowsgui -X main.versjon=$env:VERSJON -X main.versjonNr=$env:NR" -o ut/starlink-vakt-windows-amd64.exe .
           go version | Tee-Object ut/bygg-info.txt
           "versjon=$env:VERSJON nr=$env:NR kilde=$env:GITHUB_SHA" | Tee-Object -Append ut/bygg-info.txt
           $h = (Get-FileHash ut/starlink-vakt-windows-amd64.exe -Algorithm SHA256).Hash.ToLower()

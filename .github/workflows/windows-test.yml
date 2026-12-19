@@ -23,7 +23,7 @@ jobs:
         shell: pwsh
         run: ./cmd/mkres.ps1 -Versjon 0.0.0-ci -Nr 9999
       - name: Bygg som utgivelsen
-        run: go build -trimpath -ldflags "-s -w -H=windowsgui -X main.versjon=0.0.0-ci -X main.versjonNr=9999" -o ut\starlink-vakt-windows-amd64.exe .
+        run: go build -trimpath -ldflags "-H=windowsgui -X main.versjon=0.0.0-ci -X main.versjonNr=9999" -o ut\starlink-vakt-windows-amd64.exe .
       - name: Versjonsinformasjon i fila
         shell: pwsh
         run: |
