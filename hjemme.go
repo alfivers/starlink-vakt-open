@@ -85,8 +85,11 @@ func merkEnheter(funnet []Enhet, kjent map[string]int64, na int64) (map[string]i
 		t, finnes := kjent[funnet[i].Mac]
 		if !finnes {
 			t = na
+			if forste {
+				t = na - 86400 // fra første søk: regnes aldri som ny
+			}
 			if len(kjent) < 1000 {
-				kjent[funnet[i].Mac] = na
+				kjent[funnet[i].Mac] = t
 			}
 			if !forste {
 				nye++
