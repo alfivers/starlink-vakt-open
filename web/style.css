@@ -301,3 +301,6 @@ dialog::backdrop{background:#000a}
 .samtimer div{flex:1;display:flex;align-items:flex-end;gap:1px;position:relative}
 .samtimer i{flex:1;background:var(--mute);border-radius:2px 2px 0 0}
 .samtimer small{position:absolute;left:0;top:100%;color:var(--mute);font-size:11px}
+details.trekk{border:1px solid var(--line);border-radius:10px;margin:8px 0;padding:0 12px}
+details.trekk summary{cursor:pointer;font-weight:600;padding:10px 0}
+details.trekk[open] summary{border-bottom:1px solid var(--line)}

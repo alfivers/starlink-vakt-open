@@ -49,10 +49,15 @@
 
   $('b-nytt').addEventListener('click', function () {
     fetch('/changelog.txt', { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
-      var inn = $('nytt-inn'), ul = null; inn.textContent = '';
+      var inn = $('nytt-inn'), ul = null, maal = inn; inn.textContent = '';
       t.split(/\r?\n/).forEach(function (l) {
-        if (l.indexOf('## ') === 0) { inn.appendChild(el('h3', '', l.slice(3))); ul = null; }
-        else if (l.indexOf('- ') === 0) { if (!ul) { ul = el('ul'); inn.appendChild(ul); } ul.appendChild(el('li', '', l.slice(2))); }
+        if (l.indexOf('## ') === 0) {
+          // Versjonene vises rett ut. Avsnittene om kode og sikkerhet ligger i trekkspill, lukket til man trykker.
+          var navn = l.slice(3); ul = null; maal = inn;
+          if (/^\d/.test(navn)) inn.appendChild(el('h3', '', navn));
+          else { maal = el('details', 'trekk'); maal.appendChild(el('summary', '', navn)); inn.appendChild(maal); }
+        }
+        else if (l.indexOf('- ') === 0) { if (!ul) { ul = el('ul'); maal.appendChild(ul); } ul.appendChild(el('li', '', l.slice(2))); }
       });
       if (boks.showModal) boks.showModal(); else boks.setAttribute('open', '');
     });
