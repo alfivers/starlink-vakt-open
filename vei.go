@@ -79,6 +79,21 @@ type Wifi struct {
 	Ukjent bool   `json:"ukjent,omitempty"` // fant ikke ut om det er WiFi eller kabel, eller signalet mangler
 }
 
+// tilkoblingValg er det brukeren kan velge under Innstillinger. Tom = finn selv.
+var tilkoblingValg = map[string]bool{"": true, "kabel": true, "wifi": true}
+
+// medTilkobling lar brukerens valg gå foran det programmet fant selv. I en virtuell maskin eller container
+// ser ikke programmet det trådløse kortet, og tror da at maskinen står på kabel.
+func medTilkobling(valg string, w *Wifi) *Wifi {
+	switch {
+	case valg == "kabel":
+		return nil
+	case valg == "wifi" && w == nil:
+		return &Wifi{Ukjent: true} // på WiFi, men signalet kan ikke leses
+	}
+	return w
+}
+
 // merkeFor gjetter hvem som har laget ruteren, ut fra adressen den bruker som standard. Det er en
 // gjetning (brukeren kan ha endret adressen), og vises derfor som «ser ut som».
 func merkeFor(ip net.IP) string {

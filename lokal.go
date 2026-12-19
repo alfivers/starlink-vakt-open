@@ -399,6 +399,7 @@ type Lokal struct {
 	paa        bool
 	vei        []Ledd
 	wifi       *Wifi
+	tilkobling string // kabel eller wifi hvis brukeren har valgt selv. Tom = finn selv
 }
 
 // ruterAdresse godtar bare en privat IPv4-adresse (hjemmenett), så programmet aldri kan brukes til
@@ -527,6 +528,12 @@ func (l *Lokal) settRuter(ip net.IP, kilde string) {
 	l.mu.Unlock()
 }
 
+func (l *Lokal) settTilkobling(valg string) {
+	l.mu.Lock()
+	l.tilkobling = valg
+	l.mu.Unlock()
+}
+
 func (l *Lokal) dishLokke(ctx context.Context, valgt func() (string, bool), tempo func() (int, bool)) {
 	web := false
 	feilRad := 0
@@ -620,8 +627,8 @@ func (l *Lokal) status() LokalStatus {
 		}
 		s.Vei[0].Tap, s.Vei[0].Jit, s.Vei[0].N = leddTall(h)
 	}
-	if l.wifi != nil {
-		w := *l.wifi
+	if v := medTilkobling(l.tilkobling, l.wifi); v != nil {
+		w := *v
 		s.Wifi = &w
 	}
 	return s

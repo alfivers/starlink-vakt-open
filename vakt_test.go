@@ -159,6 +159,22 @@ func TestWifiMac(t *testing.T) {
 	}
 }
 
+func TestMedTilkobling(t *testing.T) {
+	lest := &Wifi{Signal: 80}
+	if medTilkobling("", nil) != nil || medTilkobling("", lest) != lest {
+		t.Fatal("uten valg skal det programmet fant, stå")
+	}
+	if medTilkobling("kabel", lest) != nil {
+		t.Fatal("valgt kabel skal gi kabel")
+	}
+	if w := medTilkobling("wifi", nil); w == nil || !w.Ukjent {
+		t.Fatalf("valgt WiFi uten trådløst kort: %+v", w)
+	}
+	if medTilkobling("wifi", lest) != lest {
+		t.Fatal("valgt WiFi skal beholde signalet som ble lest")
+	}
+}
+
 func TestUke(t *testing.T) {
 	u := regnUke([]Minutt{{T: 60, A: 20, N: 6, J: 4}, {T: 120, A: 40, N: 6, J: 6, L: 50, O: 30}, {T: 180}})
 	if u == nil || u.Min != 2 || u.Brudd != 30 || u.Ping != 30 || u.Tap != 25 || u.Oppetid != 75 {

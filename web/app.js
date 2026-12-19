@@ -642,7 +642,7 @@
         forsteGang = false;
         $('i-postnr').value = s.postnr || ''; $('i-plan').value = s.plan || ''; $('i-kit').value = s.kit || '';
         $('i-fart').value = String(s.fart_hver); $('i-auto').checked = s.auto_oppdater; $('i-deler').checked = s.deler !== false; $('i-lan').checked = s.lan; $('i-autostart').checked = s.autostart;
-        $('i-ping').value = String(s.ping_hver || 5); $('i-ruter').value = s.ruter || ''; $('i-lokal').checked = s.lokal_paa != null ? !!s.lokal_paa : !!(s.lokal && s.lokal.paa);
+        $('i-ping').value = String(s.ping_hver || 5); $('i-ruter').value = s.ruter || ''; $('i-tilkobling').value = s.tilkobling || ''; $('i-lokal').checked = s.lokal_paa != null ? !!s.lokal_paa : !!(s.lokal && s.lokal.paa);
         valgtSted = s.sted && s.sted.length === 2 ? s.sted : null; stedEndret = false; visSted();
         $('i-strom-sone').value = s.strom_sone || ''; $('i-strom-nett').value = s.strom_nett == null ? 45 : s.strom_nett;
         var vs = s.varsel || {}; $('i-varsel').checked = vs.paa !== false; $('i-varsel-kval').checked = vs.kval !== false; $('i-varsel-ant').checked = vs.ant !== false; $('i-varsel-morgen').checked = vs.morgen !== false;
@@ -929,8 +929,8 @@
       if (lenke) { var a = document.createElement('a'); a.href = lenke; a.target = '_blank'; a.rel = 'noopener'; a.textContent = lenketekst; li.appendChild(document.createTextNode(' ')); li.appendChild(a); }
       raad.appendChild(li);
     }
-    var w = l.wifi;
-    if (w && !w.signal) steg('Denne maskinen', w.baand ? 'Wi-Fi' : 'Ukjent', w.baand ? [w.baand, w.kanal ? 'kanal ' + w.kanal : '', 'signalet er ikke oppgitt'].filter(Boolean).join(' · ') : 'Fant ikke ut om det er Wi-Fi eller kabel');
+    var w = l.wifi, traadlost = w && (w.baand || s.tilkobling === 'wifi'); // valgt selv under Innstillinger: Wi-Fi uten signal
+    if (w && !w.signal) steg('Denne maskinen', traadlost ? 'Wi-Fi' : 'Ukjent', traadlost ? [w.baand, w.kanal ? 'kanal ' + w.kanal : '', 'signalet er ikke oppgitt'].filter(Boolean).join(' · ') : 'Fant ikke ut om det er Wi-Fi eller kabel');
     else if (w) steg('Denne maskinen', 'Wi-Fi ' + w.signal + ' %', [w.baand, w.kanal ? 'kanal ' + w.kanal : '', w.fart ? w.fart + ' Mbit/s' : ''].filter(Boolean).join(' · '), w.signal >= 70 ? 'godt' : w.signal >= 50 ? 'middels' : 'daarlig');
     else steg('Denne maskinen', 'Kabel', 'ikke trådløst');
     var forsteDod = null, rutere = 0, deco = false;
@@ -946,7 +946,7 @@
     steg('Internett', n.Brudd ? 'Brudd' : ut > 0 ? ms(ut) : '–', n.Brudd ? 'ingen svar utenfra' : 'ping til 1.1.1.1', n.Brudd ? 'daarlig' : ut > 0 ? 'godt' : '');
     if (n.Brudd) tips(forsteDod ? 'Første ledd som ikke svarer nå: ' + forsteDod.navn + ' (' + forsteDod.adr + '). Feilen ligger der, eller i kabelen eller Wi-Fi-et rett før.' : 'Alle ledd hjemme hos deg svarer. Feilen ligger utenfor huset.');
     else if (forsteDod) tips(forsteDod.navn + ' (' + forsteDod.adr + ') svarer ikke på ping akkurat nå, men nettet virker. Noen enheter svarer ikke alltid.');
-    if (w && w.signal < 50) tips('Wi-Fi-signalet til denne maskinen er svakt (' + w.signal + ' %). Flytt maskinen nærmere, eller bruk kabel. Svakt Wi-Fi gir ujevn ping selv om linja er god.');
+    if (w && w.signal && w.signal < 50) tips('Wi-Fi-signalet til denne maskinen er svakt (' + w.signal + ' %). Flytt maskinen nærmere, eller bruk kabel. Svakt Wi-Fi gir ujevn ping selv om linja er god.');
     if (w && w.baand === '2,4 GHz') tips('Maskinen bruker 2,4 GHz. 5 GHz er raskere og roligere på kort avstand.');
     if (rutere >= 2) {
       steg('Oppsettet', 'Dobbel ruting', 'To rutere etter hverandre. Dette bør du rette', 'daarlig');
@@ -1081,7 +1081,7 @@
   $('i-kart-fjern').addEventListener('click', function () { valgtSted = null; stedEndret = true; visSted(); });
   $('b-lagre').addEventListener('click', function () {
     $('i-feil').textContent = '';
-    var data = { deler: $('i-deler').checked, postnr: $('i-postnr').value.trim(), plan: $('i-plan').value, kit: $('i-kit').value, fart_hver: parseInt($('i-fart').value, 10), auto_oppdater: $('i-auto').checked, lan: $('i-lan').checked, ping_hver: parseInt($('i-ping').value, 10), ruter: $('i-ruter').value.trim(), lokal: $('i-lokal').checked, varsel: $('i-varsel').checked, varsel_kval: $('i-varsel-kval').checked, varsel_ant: $('i-varsel-ant').checked, varsel_morgen: $('i-varsel-morgen').checked, strom_sone: $('i-strom-sone').value, strom_nett: Math.max(0, Math.min(300, parseInt($('i-strom-nett').value, 10) || 0)) };
+    var data = { deler: $('i-deler').checked, postnr: $('i-postnr').value.trim(), plan: $('i-plan').value, kit: $('i-kit').value, fart_hver: parseInt($('i-fart').value, 10), auto_oppdater: $('i-auto').checked, lan: $('i-lan').checked, ping_hver: parseInt($('i-ping').value, 10), ruter: $('i-ruter').value.trim(), tilkobling: $('i-tilkobling').value, lokal: $('i-lokal').checked, varsel: $('i-varsel').checked, varsel_kval: $('i-varsel-kval').checked, varsel_ant: $('i-varsel-ant').checked, varsel_morgen: $('i-varsel-morgen').checked, strom_sone: $('i-strom-sone').value, strom_nett: Math.max(0, Math.min(300, parseInt($('i-strom-nett').value, 10) || 0)) };
     if (stedEndret) data.sted = valgtSted || [];
     post('/api/innstillinger', data).then(function (r) {
       if (!r.ok) {

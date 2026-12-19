@@ -36,6 +36,7 @@ type Config struct {
 	PingHver       int     `json:"ping_hver,omitempty"`        // sekunder mellom pingene: 2, 5 (standard), 10, 30 eller 60
 	Ping5          bool    `json:"ping5,omitempty"`            // flyttet fra gammel standard (10 s) til ny (5 s), gjøres bare én gang
 	Ruter          string  `json:"ruter,omitempty"`            // ruterens adresse hvis brukeren har skrevet den selv. Tom = finn selv
+	Tilkobling     string  `json:"tilkobling,omitempty"`       // kabel eller wifi hvis brukeren har valgt selv. Tom = finn selv
 	VarselAv       bool    `json:"varsel_av,omitempty"`        // ikke vis varsler ved klokka i det hele tatt
 	VarselKvalAv   bool    `json:"varsel_kval_av,omitempty"`   // ikke varsle om pakketap, høy ping og høy jitter
 	VarselAntAv    bool    `json:"varsel_ant_av,omitempty"`    // ikke varsle om det antennen melder
@@ -143,6 +144,10 @@ func nyApp(dir string) (*App, error) {
 	if a.cfg.Ruter != "" && ruterAdresse(a.cfg.Ruter) == nil {
 		a.cfg.Ruter = ""
 	}
+	if !tilkoblingValg[a.cfg.Tilkobling] {
+		a.cfg.Tilkobling = ""
+	}
+	a.lokal.settTilkobling(a.cfg.Tilkobling)
 	a.lagre()
 	return a, nil
 }

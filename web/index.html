@@ -407,8 +407,10 @@
         <label class="kryss"><input type="checkbox" id="i-lokal"> <span>Mål hjemmenettet: ping ruteren og les status fra Starlink-antennen (bare lesing).</span></label>
         <div class="skjema">
           <label>Ruterens adresse <input id="i-ruter" inputmode="decimal" maxlength="15" autocomplete="off" spellcheck="false" placeholder="Finnes automatisk"></label>
+          <label>Tilkobling <select id="i-tilkobling"><option value="">Finn selv</option><option value="kabel">Kabel</option><option value="wifi">Wi-Fi</option></select></label>
         </div>
         <p class="liten">Starlink-ruteren har vanligvis 192.168.1.1. Har du egen ruter, kan du skrive adressen dens her. La feltet stå tomt, så finner programmet den selv. Bare adresser på hjemmenettet godtas, og adressen sendes aldri videre.</p>
+        <p class="liten">Kjører programmet i en virtuell maskin eller container, ser det ikke det trådløse kortet og viser «Kabel». Velg da tilkoblingen selv.</p>
         <div class="knapper"><button type="button" id="i-pause">Sett målingene på pause</button><span class="liten">Pausen oppheves når programmet starter på nytt.</span></div>
       </div>
     </details>
