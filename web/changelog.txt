@@ -29,6 +29,9 @@ Starlink-vakt: hva som er nytt, nyeste øverst.
 - Ikke installer på en jobb-PC uten lov fra arbeidsgiveren.
 - Programmet leveres som det er, uten garanti.
 
+## 0.7.2 (19. desember 2026)
+- Tilkoblingen (kabel eller Wi-Fi) kan velges selv under Innstillinger, for eksempel når programmet kjører i en container. Takk til Stian for forslaget og koden.
+
 ## 0.7.1 (19. desember 2026)
 - Ny «Sammenlignet med andre»: velg fylket, samme abonnement eller Norge, og se om du gjør det bedre eller svakere på ping, ping under last, pakketap, fart og oppetid.
 - Ping time for time gjennom døgnet, mot Starlink i Norge.
@@ -50,7 +53,6 @@ Starlink-vakt: hva som er nytt, nyeste øverst.
 - Mac: ikon i menylinja med meny.
 - «Change log» øverst, med knapp for tilbakemelding til utvikleren.
 - Rettet: tilbakemeldingsskjemaet ga bare «prøv igjen senere» når oversikten ble sett fra en annen maskin. Nå står det hva du kan gjøre.
-- Tilkoblingen (kabel eller Wi-Fi) kan velges selv under Innstillinger, for eksempel når programmet kjører i en container.
 
 ## 0.6.3 (19. desember 2026)
 - Sender mindre: et lite øyeblikksbilde hvert tiende minutt. Hvert minutt bare rett etter start og dvale.
