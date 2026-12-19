@@ -32,6 +32,16 @@ Starlink-vakt: hva som er nytt, nyeste øverst.
 - Ikke installer på en jobb-PC uten lov fra arbeidsgiveren.
 - Programmet leveres som det er, uten garanti.
 
+## 0.7.4 (19. desember 2026)
+- Ser ut og føles som et program: fast meny på PC, knapper nederst på mobil, søk med Ctrl+K, egen Verktøy-side, og du velger selv hvilke kort du ser og i hvilken rekkefølge.
+- Store knapper: «Sjekk nå», «Test fart» og «Test spill». Knappene viser at de jobber, og sier fra når de er ferdige.
+- Forbruk: nedlasting og opplasting akkurat nå, GB per dag og måned, når linja ble mest brukt, og varsel ved en grense du velger.
+- Antennen: hjelp til å justere retningen, og et helsekort med GPS, signal, sikt, kabel og temperatur.
+- Nettet hjemme: enheter på nettet (med varsel om nye), hvilket mesh-punkt du er koblet til, dekningstur rom for rom, og kanalsjekk av nabonettene.
+- Hvem bruker mest: spør Starlink-ruteren eller ruterens egen teller, bare når du trykker. Dette er ikke testet på ekte utstyr ennå.
+- Spilltest: ping til europeiske datasentre, jitter, tap og NAT-type.
+- Historikken i antennen leses nå hvert 5. minutt. Alt fortsatt bare lesing, og tallene om hjemmenettet blir på maskinen din.
+
 ## 0.7.3 (19. desember 2026)
 - Kabel eller Wi-Fi? Test begge under «Nettet mitt» og se hva som er best hos deg.
 - Hvilken satellitt bruker du nå? Et gjett med retning og avstand, under satellittkartet.

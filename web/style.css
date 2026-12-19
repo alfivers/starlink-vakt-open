@@ -315,3 +315,64 @@ details.trekk[open] summary{border-bottom:1px solid var(--line)}
 #c-puls{width:100%;height:180px}
 #jordakart iframe{width:100%;height:100%;border:0}
 #jordakart{height:360px}
+
+/* 0.7.4: app-følelsen */
+b,.tall,.flis b,.mal b{font-variant-numeric:tabular-nums}
+#oversikt>[data-side]:not(.annen-fane){animation:inn .18s ease-out}
+@keyframes inn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+button,.knapp{transition:border-color .15s,background .15s,transform .05s}
+button:active:not(:disabled),.knapp:active{transform:translateY(1px)}
+button.jobber{opacity:1;cursor:progress}
+button.jobber::after{content:"";width:13px;height:13px;margin-left:8px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:snurr .7s linear infinite}
+@keyframes snurr{to{transform:rotate(360deg)}}
+.valgt-bort,.uten>:not(h2):not(p.tall){display:none!important}
+.handlinger{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+button.stor{min-height:60px;font-size:17px;font-weight:600;justify-content:center;border-radius:var(--r)}
+.verktoyflis button{flex-direction:column;align-items:flex-start;gap:2px;background:var(--panel);border-radius:var(--r);padding:16px;text-align:left}
+.verktoyflis small{color:var(--mute);font-size:13px}
+.tre{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:8px 0 12px}
+.tre>div{display:flex;flex-direction:column}
+.tre b{font-size:22px}.tre small{color:var(--mute);font-size:13px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:20;max-width:90vw;background:var(--pri);color:#fff;padding:10px 18px;border-radius:999px;box-shadow:0 6px 24px #0006;animation:inn .18s ease-out}
+dialog#sok-boks,dialog#sjekk-boks{width:min(520px,92vw);background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+dialog#sok-boks{margin-top:10vh}
+#sok-felt{width:100%}
+#sok-liste,.sjekkliste,.kortvalg{list-style:none;margin:8px 0 0;padding:0}
+#sok-liste button{width:100%;margin-top:4px}
+#sok-liste button.paa{border-color:var(--acc)}
+.sjekkliste li{display:grid;grid-template-columns:26px max-content 1fr;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.sjekkliste i{font-style:normal;font-weight:700;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--okk);color:var(--ok)}
+.sjekkliste li.ikke i{border-color:var(--warnk);color:var(--warn)}
+.sjekkliste span{color:var(--mute);text-align:right}
+.kortvalg li{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.kortvalg li.fanenavn{color:var(--mute);font-size:13px;margin-top:10px}
+.kortvalg button{min-height:36px}
+.koblerader li.ny{border-color:var(--warnk)}
+.koblerader input{min-height:36px;max-width:60%}
+.side .ik{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.side a{display:flex;align-items:center;gap:10px}
+.side-sok{margin-top:10px;justify-content:space-between;min-height:38px;font-size:14px;color:var(--mute)}
+kbd{font:12px ui-monospace,Consolas,monospace;border:1px solid var(--line);border-radius:5px;padding:1px 6px}
+.side-mer{display:none}
+@media (max-width:900px){
+ .side{position:fixed;top:auto;bottom:0;left:0;right:0;width:auto;display:grid;grid-template-columns:repeat(5,1fr);gap:0;padding:4px 4px calc(4px + env(safe-area-inset-bottom));overflow:visible;border:0;border-top:1px solid var(--line);background:var(--panel);z-index:8}
+ .side[hidden]{display:none}
+ .side a,.side-mer{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;padding:6px 2px;min-height:52px;white-space:nowrap;border:0;border-radius:10px;background:transparent;color:var(--fg2)}
+ .side a.paa,.side-mer.paa{background:var(--panel2);color:var(--acc)}
+ .side a.ekstra,.side-bunn,.side-sok{display:none}
+ .side.apen a.ekstra{display:flex;order:-1}
+ .side.apen{grid-template-columns:repeat(5,1fr)}
+ body.med-meny{padding-bottom:76px}
+ .toast{bottom:88px}
+ html{scroll-padding-top:80px}
+}
+@media (max-width:520px){.handlinger{grid-template-columns:1fr 1fr}.handlinger .pri{grid-column:1/-1}.sjekkliste li{grid-template-columns:26px 1fr}.sjekkliste span{grid-column:2;text-align:left}}
+@media (prefers-reduced-motion:reduce){#oversikt>[data-side],.toast,button.jobber::after{animation:none}}
+@media (max-width:900px){.side.apen{grid-template-columns:repeat(5,1fr)}.side.apen a.ekstra{order:-2}.side.apen a[data-fane=oversikt]{grid-column-start:1}}
+/* Telefon: status, tre tall og tre knapper uten å rulle */
+@media (max-width:520px){
+ .helt{gap:10px;padding:14px}.helt .dom{font-size:30px}.helt .liten{margin:0}.helt-vaer{display:none}
+ .helt-ping{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.helt-ping .mal{flex-direction:column;align-items:center;gap:0;padding:6px}
+ .helt-ping .mal span{font-size:12px}.helt-ping .mal small{display:none}.helt-ping .mal b{font-size:18px}
+ button.stor{min-height:52px;font-size:16px}
+}

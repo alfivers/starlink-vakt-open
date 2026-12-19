@@ -77,6 +77,7 @@ type Wifi struct {
 	Kanal  int    `json:"kanal,omitempty"`
 	Fart   int    `json:"fart,omitempty"`   // koblingshastighet, Mbit/s
 	Ukjent bool   `json:"ukjent,omitempty"` // fant ikke ut om det er WiFi eller kabel, eller signalet mangler
+	Punkt  string `json:"punkt,omitempty"`  // de to siste delene av tilgangspunktets adresse, for mesh-bytter
 }
 
 // tilkoblingValg er det brukeren kan velge under Innstillinger. Tom = finn selv.

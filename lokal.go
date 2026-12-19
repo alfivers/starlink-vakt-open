@@ -8,7 +8,7 @@ package main
 //
 // Antennen har et eget lokalt grensesnitt på den faste adressen 192.168.100.1 (gRPC, uten innlogging).
 // Programmet stiller tre faste spørsmål som kun leser: status («get_status») hvert 10. sekund, og
-// historikk og hindringskart hvert 15. minutt (se antenne.go). Det sender aldri kommandoer som
+// historikk og hindringskart hvert 5. minutt (se antenne.go). Det sender aldri kommandoer som
 // omstart, parkering eller innstillinger. Svarene tolkes for hånd (protobuf), med grenser på alt.
 // Serienummeret til antennen og posisjonen leses ikke ut og lagres ikke.
 

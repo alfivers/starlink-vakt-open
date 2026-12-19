@@ -1,7 +1,7 @@
 package main
 
-// Mer fra Starlink-antennen: flere felt i statusen, og tre ting som hentes sjelden (hvert 15. minutt):
-// antennens egen bruddlogg, strømforbruket og kartet over hvor sikten er hindret.
+// Mer fra Starlink-antennen: flere felt i statusen, og fire ting som hentes sjelden (hvert 5. minutt):
+// antennens egen bruddlogg, strømforbruket, trafikken og kartet over hvor sikten er hindret.
 //
 // Alt her er lesing. Programmet stiller tre faste spørsmål til antennen (status, historikk og
 // hindringskart). Ingen av dem endrer noe, og programmet inneholder ingen kommandoer som omstart,
@@ -18,7 +18,7 @@ import (
 )
 
 const (
-	histHver     = 15 * time.Minute
+	histHver     = 5 * time.Minute
 	histBehold   = 24 * 3600 // sekunder med antennens brudd som huskes
 	histMaksAnt  = 500
 	himmelMaks   = 200 // største side i hindringskartet som godtas
@@ -364,6 +364,8 @@ func (l *Lokal) hentHistorikk(ctx context.Context, web bool) {
 	if err != nil {
 		return
 	}
+	teller, ned, opp := tolkDishTrafikk(b)
+	forbruket.leggTil(na, teller, ned, opp)
 	watt, maks, nye, ok := tolkDishHist(b, na)
 	if !ok {
 		return

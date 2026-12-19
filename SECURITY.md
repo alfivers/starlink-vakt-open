@@ -16,3 +16,4 @@ Vi svarer så fort vi kan. Dette er et hobbyprosjekt, så det kan gå noen dager
 - Oppdateringer installeres bare hvis versjonsfila er signert med nøkkelen i `pubkey.go` og filen har riktig kontrollsum. Programmet nekter å gå tilbake til en eldre versjon.
 - Den hemmelige signeringsnøkkelen ligger ikke i dette arkivet.
 - Programmet leser bare fra antennen og ruteren og sender aldri kommandoer dit.
+- Når du selv ber om det, leter programmet på hjemmenettet (enheter, ruterens teller med UPnP, klientlista i Starlink-ruteren). Svarene blir på maskinen din. Spilltesten spør datasentre og STUN-tjenere, som da ser IP-adressen din.

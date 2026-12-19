@@ -3,9 +3,15 @@
 package main
 
 import (
+	"context"
 	"encoding/binary"
+	"fmt"
 	"net"
+	"os"
+	"os/exec"
+	"path/filepath"
 	"syscall"
+	"time"
 	"unsafe"
 )
 
@@ -110,7 +116,7 @@ func lesWifi() *Wifi {
 	if uintptr(str) < unsafe.Sizeof(*k) || k.Signal > 100 {
 		return nil
 	}
-	w := &Wifi{Signal: int(k.Signal), Fart: int(k.RxFart / 1000)}
+	w := &Wifi{Signal: int(k.Signal), Fart: int(k.RxFart / 1000), Punkt: fmt.Sprintf("%02x:%02x", k.Bssid[4], k.Bssid[5])}
 	var kanal *uint32
 	if r, _, _ := wQueryInterf.Call(h, uintptr(unsafe.Pointer(&guid)), 8, 0, uintptr(unsafe.Pointer(&str)), uintptr(unsafe.Pointer(&kanal)), 0); r == 0 && kanal != nil {
 		if str >= 4 && *kanal > 0 && *kanal < 234 {
@@ -124,4 +130,18 @@ func lesWifi() *Wifi {
 		wFreeMemory.Call(uintptr(unsafe.Pointer(kanal)))
 	}
 	return w
+}
+
+// arpTekst og wifiNett kjører to faste Windows-kommandoer uten vindu. Begge bare leser.
+func arpTekst() string { return stille("arp", "-a") }
+
+func wifiNett() string { return stille("netsh", "wlan", "show", "networks", "mode=bssid") }
+
+func stille(navn string, arg ...string) string {
+	ctx, avbryt := context.WithTimeout(context.Background(), 8*time.Second)
+	defer avbryt()
+	c := exec.CommandContext(ctx, filepath.Join(os.Getenv("SystemRoot"), "System32", navn+".exe"), arg...)
+	c.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
+	b, _ := c.Output()
+	return string(b)
 }

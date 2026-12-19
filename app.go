@@ -37,6 +37,8 @@ type Config struct {
 	Ping5          bool    `json:"ping5,omitempty"`            // flyttet fra gammel standard (10 s) til ny (5 s), gjøres bare én gang
 	Ruter          string  `json:"ruter,omitempty"`            // ruterens adresse hvis brukeren har skrevet den selv. Tom = finn selv
 	Tilkobling     string  `json:"tilkobling,omitempty"`       // kabel eller wifi hvis brukeren har valgt selv. Tom = finn selv
+	ForbrukGrense  int     `json:"forbruk_grense,omitempty"`   // GB i måneden før det varsles. 0 = ikke noe varsel
+	EnhetVakt      bool    `json:"enhet_vakt,omitempty"`       // se etter nye enheter hver time
 	FartTak        int     `json:"fart_tak,omitempty"`         // GB i måneden til planlagte fartstester. 0 = ikke noe tak
 	VarselAv       bool    `json:"varsel_av,omitempty"`        // ikke vis varsler ved klokka i det hele tatt
 	VarselKvalAv   bool    `json:"varsel_kval_av,omitempty"`   // ikke varsle om pakketap, høy ping og høy jitter
@@ -225,6 +227,7 @@ func (a *App) kjor(ctx context.Context) {
 	go a.vakthold(ctx)
 	go a.nettLokke(ctx)
 	go a.stromLokke(ctx)
+	go a.hjemmeLokke(ctx)
 	go func() { defer wg.Done(); a.fartLokke(ctx) }()
 	go func() { defer wg.Done(); a.sendLokke(ctx) }()
 	go func() { defer wg.Done(); a.oppdaterLokke(ctx) }()

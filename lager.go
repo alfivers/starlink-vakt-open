@@ -12,13 +12,15 @@ import (
 )
 
 // Lager tar vare på målingene lokalt, som tekstfiler med én måling per linje (JSON):
-//   data/maal/AAAA-MM-DD.jsonl   ett minutt per linje
-//   data/brudd.jsonl, data/fart.jsonl
+//
+//	data/maal/AAAA-MM-DD.jsonl   ett minutt per linje
+//	data/brudd.jsonl, data/fart.jsonl
+//
 // De siste 31 dagene ligger også i minnet. Filer eldre enn 400 dager slettes.
 type Lager struct {
-	dir string
-	mu  sync.RWMutex
-	min []Minutt
+	dir   string
+	mu    sync.RWMutex
+	min   []Minutt
 	brudd []Brudd
 	fart  []Fart
 	vaer  map[int64]Vaer // været i kommunen per time (fra serveren)
@@ -35,7 +37,7 @@ type Fart struct {
 	Ned  float32 `json:"ned"`
 	Opp  float32 `json:"opp"`
 	Ping float32 `json:"ping"`
-	MB   float32 `json:"mb"` // datamengde testen brukte
+	MB   float32 `json:"mb"`             // datamengde testen brukte
 	PNed float32 `json:"pned,omitempty"` // ping mens nedlastingen pågikk (under last, «bufferbloat»)
 	POpp float32 `json:"popp,omitempty"` // ping mens opplastingen pågikk
 	Colo string  `json:"colo,omitempty"` // Cloudflare-datasenteret testen gikk mot (f.eks. OSL)
@@ -232,4 +234,5 @@ func (l *Lager) slettAlt() {
 	os.Remove(filepath.Join(l.dir, "sendt.json"))
 	os.Remove(filepath.Join(l.dir, "vaer.jsonl"))
 	os.Remove(filepath.Join(l.dir, "kobletest.json"))
+	toemHjemme()
 }

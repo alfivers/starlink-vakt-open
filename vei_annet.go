@@ -74,3 +74,29 @@ func lesWifiMac() *Wifi {
 	macWifiSist = &Wifi{Ukjent: true} // fant ikke ut av det: ikke påstå at det er kabel
 	return macWifiSist
 }
+
+// arpTekst leser maskinens ARP-tabell.
+func arpTekst() string {
+	if runtime.GOOS == "linux" {
+		b, _ := os.ReadFile("/proc/net/arp")
+		return string(b)
+	}
+	b, _ := kjorKort("/usr/sbin/arp", "-an")
+	return b
+}
+
+// wifiNett gir «kanal:signal» per nett. Bare Linux med nmcli har en slik liste vi kan lese.
+func wifiNett() string {
+	if runtime.GOOS != "linux" {
+		return ""
+	}
+	b, _ := kjorKort("nmcli", "-t", "-f", "CHAN,SIGNAL", "dev", "wifi", "list")
+	return b
+}
+
+func kjorKort(navn string, arg ...string) (string, error) {
+	ctx, avbryt := context.WithTimeout(context.Background(), 8*time.Second)
+	defer avbryt()
+	b, err := exec.CommandContext(ctx, navn, arg...).Output()
+	return string(b), err
+}

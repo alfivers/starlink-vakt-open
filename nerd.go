@@ -143,24 +143,7 @@ func (a *App) apiJordaStart(w http.ResponseWriter, _ *http.Request, b []byte) {
 // kjorJorda åpner og lukker en forbindelse tre ganger til hvert valgte senter. Ingenting sendes over den.
 func kjorJorda(valgt []string) {
 	for _, id := range valgt {
-		var t []float64
-		ctx, avbryt := context.WithTimeout(context.Background(), 8*time.Second)
-		if ip, err := net.DefaultResolver.LookupIP(ctx, "ip4", "dynamodb."+id+".amazonaws.com"); err == nil && len(ip) > 0 {
-			for i := 0; i < 3; i++ {
-				t0 := time.Now()
-				c, err := net.DialTimeout("tcp4", net.JoinHostPort(ip[0].String(), "443"), 2*time.Second)
-				if err == nil {
-					t = append(t, float64(time.Since(t0).Microseconds())/1000)
-					c.Close()
-				}
-			}
-		}
-		avbryt()
-		v := 0.0
-		if len(t) > 0 {
-			sort.Float64s(t)
-			v = math.Round(t[len(t)/2]*10) / 10
-		}
+		v := tcpTid(id)
 		jorda.Lock()
 		jorda.res[id] = v
 		jorda.Unlock()
@@ -235,4 +218,26 @@ func (a *App) apiSno(w http.ResponseWriter, _ *http.Request) {
 	stromen.mu.Unlock()
 	naa := time.Now()
 	svarJSON(w, map[string]any{"dager": snoDager(dager, a.lager.alleVaer(naa.Unix()-15*86400), naa, 14)})
+}
+
+// tcpTid gir medianen av tre tilkoblinger til et datasenter i millisekunder, eller 0 uten svar.
+func tcpTid(id string) float64 {
+	var t []float64
+	ctx, avbryt := context.WithTimeout(context.Background(), 8*time.Second)
+	defer avbryt()
+	if ip, err := net.DefaultResolver.LookupIP(ctx, "ip4", "dynamodb."+id+".amazonaws.com"); err == nil && len(ip) > 0 {
+		for i := 0; i < 3; i++ {
+			t0 := time.Now()
+			c, err := net.DialTimeout("tcp4", net.JoinHostPort(ip[0].String(), "443"), 2*time.Second)
+			if err == nil {
+				t = append(t, float64(time.Since(t0).Microseconds())/1000)
+				c.Close()
+			}
+		}
+	}
+	if len(t) == 0 {
+		return 0
+	}
+	sort.Float64s(t)
+	return math.Round(t[len(t)/2]*10) / 10
 }

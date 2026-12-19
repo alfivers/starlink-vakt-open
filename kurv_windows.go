@@ -98,6 +98,7 @@ const (
 	menyAvslutt
 	menyStille1
 	menyStilleDag
+	menyVerktoy
 )
 
 type kPunkt struct{ X, Y int32 }
@@ -440,6 +441,7 @@ func (k *kurv) meny() {
 	}
 	legg(menyAapne, "Åpne Starlink-vakt", 0)
 	legg(menyFart, "Kjør fartstest nå", graa)
+	legg(menyVerktoy, "Verktøy og tester", graa)
 	legg(menyPause, "Sett målingene på pause", hake(maalPause.Load()))
 	kAppendMenu.Call(h, mfSkille, 0, 0)
 	legg(menyVarsel, "Vis varsler", hake(varsel))
@@ -464,6 +466,8 @@ func (k *kurv) meny() {
 		default:
 		}
 		aapneNettleser(k.adr)
+	case menyVerktoy:
+		aapneNettleser(k.adr + "#verktoyflis")
 	case menyPause:
 		maalPause.Store(!maalPause.Load())
 	case menyVarsel:

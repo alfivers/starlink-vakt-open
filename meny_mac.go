@@ -42,6 +42,7 @@ function run(argv) {
       'fart:': { types: ['void', ['id']], implementation: function () { si('fart'); } },
       'pause:': { types: ['void', ['id']], implementation: function () { si('pause'); } },
       'stille:': { types: ['void', ['id']], implementation: function () { si('stille'); } },
+      'verktoy:': { types: ['void', ['id']], implementation: function () { si('verktoy'); } },
       'avslutt:': { types: ['void', ['id']], implementation: function () { si('avslutt'); } },
       'tikk:': { types: ['void', ['id']], implementation: function () {
         var alder = -$.NSFileManager.defaultManager.attributesOfItemAtPathError(fil, null).fileModificationDate.timeIntervalSinceNow;
@@ -65,6 +66,7 @@ function run(argv) {
   meny.addItem($.NSMenuItem.separatorItem);
   valg('Åpne Starlink-vakt', 'aapne:');
   valg('Kjør fartstest nå', 'fart:');
+  valg('Verktøy og tester', 'verktoy:');
   valg('Sett målingene på pause / fortsett', 'pause:');
   valg('Ikke forstyrr i 1 time / slå på igjen', 'stille:');
   meny.addItem($.NSMenuItem.separatorItem);
@@ -151,6 +153,8 @@ func macMeny(ctx context.Context, a *App, adr string) {
 			default:
 			}
 			aapneNettleser(adr)
+		case "verktoy":
+			aapneNettleser(adr + "#verktoyflis")
 		case "pause":
 			maalPause.Store(!maalPause.Load())
 		case "stille":
