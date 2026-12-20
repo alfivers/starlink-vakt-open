@@ -5,11 +5,9 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"log"
 	"math"
-	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -116,10 +114,8 @@ func tilfeldigHex(n int) string {
 func nyApp(dir string) (*App, error) {
 	a := &App{dir: dir, port: standardPort, token: tilfeldigHex(16), fartNa: make(chan struct{}, 1), sendNa: make(chan struct{}, 1), oppdNa: make(chan bool, 1), installerNa: make(chan int, 1), fartEndret: make(chan struct{}, 1)}
 	a.cfg = Config{FartHver: fartTre, AutoOppdater: true}
-	if b, err := os.ReadFile(filepath.Join(dir, "innstillinger.json")); err == nil {
-		if err := json.Unmarshal(b, &a.cfg); err != nil {
-			return nil, errors.New("innstillinger.json er ødelagt. Slett filen for å starte på nytt")
-		}
+	if c, ok := lesInnstillinger(dir); ok {
+		a.cfg = c
 	}
 	if len(a.cfg.ID) != 32 || len(a.cfg.Nokkel) != 64 {
 		a.cfg.ID = tilfeldigHex(16)
@@ -168,7 +164,11 @@ func nyApp(dir string) (*App, error) {
 	return a, nil
 }
 
+var lagreLaas sync.Mutex // to lagringer samtidig skal ikke kunne legge en gammel utgave øverst
+
 func (a *App) lagre() {
+	lagreLaas.Lock()
+	defer lagreLaas.Unlock()
 	a.mu.Lock()
 	if a.slettet {
 		a.mu.Unlock()
@@ -177,9 +177,11 @@ func (a *App) lagre() {
 	b, _ := json.MarshalIndent(a.cfg, "", "  ")
 	a.mu.Unlock()
 	p := filepath.Join(a.dir, "innstillinger.json")
-	if err := os.WriteFile(p+".tmp", b, 0o600); err == nil {
-		os.Rename(p+".tmp", p)
+	if err := skrivTrygt(p, b); err != nil {
+		log.Println("Innstillingene ble ikke lagret:", err)
+		return
 	}
+	skrivTrygt(p+".bak", b)
 }
 
 func (a *App) godtatt() bool {

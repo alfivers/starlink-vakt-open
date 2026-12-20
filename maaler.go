@@ -112,6 +112,8 @@ type Maaler struct {
 	sistTid  int64
 	rad      int   // tapte pinger på rad
 	bruddFra int64 // når pågående brudd startet (0 = ingen)
+	tapFra   int64 // når den første tapte pingen i raden ble sendt
+	tapSist  int64 // og den siste
 	radMin   int   // tapte på rad ved slutten av forrige minutt (brudd over minuttskiftet)
 
 	intervall func() int   // sekunder mellom pingene, valgt av brukeren (nil = standard)
@@ -174,6 +176,7 @@ func (m *Maaler) kjor(ctx context.Context) {
 	vsvar := make(chan float32, 2)
 	var vbuf []float64
 	minuttStart := time.Now().Truncate(time.Minute)
+	pauset := false
 	for {
 		select {
 		case <-ctx.Done():
@@ -182,18 +185,27 @@ func (m *Maaler) kjor(ctx context.Context) {
 		case <-tick:
 			tick = neste()
 			t := time.Now()
+			if sistSek > 0 && t.Unix()-sistSek > dvaleGrense {
+				// Maskinen sov: et brudd som pågikk, er bare målt fram til den sovnet. Resten vet vi ikke noe om.
+				m.avbryt(true)
+				m.radMin, m.forrigeMs = 0, [2]float64{}
+			}
 			if maalPause.Load() {
-				m.mu.Lock()
-				m.rad, m.bruddFra = 0, 0
-				m.mu.Unlock()
+				m.avbryt(!pauset)
+				if !pauset {
+					pauset = true
+					m.lagreMinutt(minuttStart, buf, vbuf)
+					buf, vbuf = buf[:0], vbuf[:0]
+					m.radMin, m.forrigeMs = 0, [2]float64{}
+				}
 				sistSek = t.Unix()
 				continue
 			}
+			pauset = false
 			if !harNett() { // maskinen selv er uten nett: det er ikke et brudd på linja
+				m.avbryt(false) // også for svar som kom inn etterpå
 				if !m.utenNett.Swap(true) {
-					m.mu.Lock()
-					m.rad, m.bruddFra = 0, 0
-					m.mu.Unlock()
+					m.radMin, m.forrigeMs = 0, [2]float64{}
 				}
 				sistSek = t.Unix()
 				continue
@@ -328,6 +340,20 @@ func (m *Maaler) kjor(ctx context.Context) {
 	}
 }
 
+const dvaleGrense = 90 // sekunder uten en eneste runde: maskinen sov
+
+// avbryt nullstiller tellingen når målingene stopper. Et brudd som pågikk da brukeren trykket pause, er målt og
+// tas vare på fram til siste ping. Mister maskinen selv nettet, vet vi ikke om linja var nede, og det forkastes.
+func (m *Maaler) avbryt(taVare bool) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if taVare && m.bruddFra > 0 && m.tapSist > m.bruddFra {
+		k, kd := m.lokal.aarsak(m.bruddFra, m.tapSist)
+		m.lager.leggTilBrudd(Brudd{S: m.bruddFra, D: int(m.tapSist - m.bruddFra), K: k, KD: kd})
+	}
+	m.rad, m.bruddFra = 0, 0
+}
+
 func (m *Maaler) registrer(s *pingSvar) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -340,8 +366,14 @@ func (m *Maaler) registrer(s *pingSvar) {
 	}
 	if s.ms == 0 && !s.oppe {
 		m.rad++
+		t := s.tid.Unix()
+		if m.rad == 1 || t < m.tapFra {
+			m.tapFra = t
+		}
+		m.tapSist = t
 		if m.rad == bruddGrense {
-			m.bruddFra = s.tid.Unix() - int64(bruddGrense-1)
+			// Den første tapte pingen kan være flere sekunder eldre enn de neste: da gjelder den.
+			m.bruddFra = m.tapFra
 		}
 		return
 	}

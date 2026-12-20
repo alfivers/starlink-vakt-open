@@ -74,7 +74,7 @@ func TestSmaaTall(t *testing.T) {
 	if tap != 25 || jit != 3 || n != 4 {
 		t.Errorf("leddTall: %v %v %v", tap, jit, n)
 	}
-	if stotte(0.5) != 0 || math.Abs(stotte(1.77)-0.9) > 1e-9 {
+	if stotte(0.5, 2026) != 0 || math.Abs(stotte(1.77, 2026)-0.9) > 1e-9 || math.Abs(stotte(1.79, 2027)-0.9) > 1e-9 {
 		t.Error("strømstøtte")
 	}
 	if ip, ferdig := tolkTraceroute("traceroute to 1.1.1.1\n 2  192.168.100.1  3.1 ms\n"); ferdig || ip.String() != "192.168.100.1" {

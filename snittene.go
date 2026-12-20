@@ -1,0 +1,77 @@
+package main
+
+import "math"
+
+// snittTall er snittene øverst i oversikten. De bygger på opptil 30 dager med minutter, så de regnes bare ut på nytt
+// når det har kommet et nytt minutt eller en ny fartstest. Det sparer mye på en Raspberry Pi.
+type snittTall struct {
+	oppetid map[string]any
+	fart7   map[string]float64
+	egen7   map[string]float64
+	ping    map[string]any
+}
+
+func (l *Lager) snittene(t int64) *snittTall {
+	l.mu.RLock()
+	n := [4]int64{t / 60, int64(len(l.min)), int64(len(l.fart))}
+	if len(l.min) > 0 {
+		n[3] = l.min[len(l.min)-1].T
+	}
+	l.mu.RUnlock()
+	l.snittMu.Lock()
+	defer l.snittMu.Unlock()
+	if l.snitt != nil && l.snittNr == n {
+		return l.snitt
+	}
+	l.snitt, l.snittNr = regnSnitt(l.minutter(t-30*86400), l.alleFart(t-7*86400), t), n
+	return l.snitt
+}
+
+// regnSnitt går gjennom minuttene én gang. mm er sortert etter tid.
+func regnSnitt(mm []Minutt, ff []Fart, t int64) *snittTall {
+	s := &snittTall{oppetid: map[string]any{}}
+	fra := func(sek int64) []Minutt {
+		for i, m := range mm {
+			if m.T >= t-sek {
+				return mm[i:]
+			}
+		}
+		return nil
+	}
+	for navn, dager := range map[string]int64{"d1": 1, "d7": 7, "d30": 30} {
+		d := fra(dager * 86400)
+		if len(d) == 0 {
+			s.oppetid[navn] = nil
+			continue
+		}
+		var ute int
+		for _, m := range d {
+			ute += m.O
+		}
+		s.oppetid[navn] = math.Round((1-float64(ute)/float64(len(d)*60))*100000) / 1000
+	}
+	if len(ff) > 0 {
+		var ned, opp, last []float64
+		for _, f := range ff {
+			ned, opp = append(ned, float64(f.Ned)), append(opp, float64(f.Opp))
+			if f.PNed > 0 {
+				last = append(last, float64(f.PNed))
+			}
+		}
+		s.fart7 = map[string]float64{"ned": median(ned), "opp": median(opp), "plast": median(last), "n": float64(len(ff))}
+	}
+	if d := fra(7 * 86400); len(d) > 0 {
+		var p []float64
+		var tap, jit float64
+		for _, m := range d {
+			if m.A > 0 {
+				p = append(p, float64(m.A))
+			}
+			tap += float64(m.L)
+			jit += float64(m.J)
+		}
+		s.egen7 = map[string]float64{"ping": median(p), "tap": tap / float64(len(d)), "jitter": jit / float64(len(d))}
+	}
+	s.ping = map[string]any{"time": pingSnitt(fra(3600)), "dogn": pingSnitt(fra(86400))}
+	return s
+}

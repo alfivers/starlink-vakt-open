@@ -14,14 +14,29 @@ import (
 // skjer på maskinen, og ingenting av dette sendes noe sted.
 
 const (
-	norgesprisKr    = 0.50 // kr/kWh med mva., fast pris fra staten
-	norgesprisNord  = 0.40 // der husholdninger ikke betaler mva. (NO4)
-	stotteGrense    = 0.77 // kr/kWh uten mva.: strømstøtten i 2026 dekker 90 % av timeprisen over dette
 	stotteAndel     = 0.90
 	stromNettStd    = 45 // øre/kWh nettleie når brukeren ikke har oppgitt noe
 	stromMaksDager  = 400
 	stromMaksGlippe = 20 * 60 // sekunder: lengre opphold enn dette regnes ikke som forbruk
 )
+
+// stromSats er statens satser for et år, i kr/kWh uten mva. Nye satser fastsettes i forskrift hver desember.
+// Et år som mangler i lista, bruker det siste vi kjenner.
+type stromSats struct {
+	norge  float64 // Norgespris (med 25 % mva. utenom NO4)
+	grense float64 // strømstøtten dekker 90 % av timeprisen over dette
+}
+
+var stromSatser = map[int]stromSats{
+	2026: {0.40, 0.77},
+	2027: {0.45, 0.79},
+}
+
+const stromSisteAar = 2027
+
+func satsFor(aar int) stromSats {
+	return stromSatser[min(max(aar, 2026), stromSisteAar)]
+}
 
 // StromDag er ett døgn: målt forbruk, og hva det kostet til spotpris (uten mva. og nettleie).
 type StromDag struct {
@@ -36,11 +51,8 @@ type StromDag struct {
 }
 
 // stotte er strømstøtten per kWh (uten mva.) for en time med denne spotprisen.
-func stotte(pris float64) float64 {
-	if pris <= stotteGrense {
-		return 0
-	}
-	return (pris - stotteGrense) * stotteAndel
+func stotte(pris float64, aar int) float64 {
+	return max(0, pris-satsFor(aar).grense) * stotteAndel
 }
 
 type stromPris struct {
@@ -73,10 +85,7 @@ func (s *Strom) lagre() {
 		return
 	}
 	if b, err := json.Marshal(s); err == nil {
-		tmp := s.fil + ".tmp"
-		if os.WriteFile(tmp, b, 0o600) == nil {
-			os.Rename(tmp, s.fil)
-		}
+		skrivTrygt(s.fil, b)
 	}
 }
 
@@ -132,7 +141,7 @@ func (s *Strom) leggTil(na int64, watt float64, varmer bool) {
 	if tt := s.Pris.Omr[s.sone]; s.Pris.Dato == dato && t.Hour() < len(tt) && tt[t.Hour()] > 0 {
 		d.WhP += wh
 		d.Spot += wh / 1000 * tt[t.Hour()]
-		d.Stot += wh / 1000 * stotte(tt[t.Hour()])
+		d.Stot += wh / 1000 * stotte(tt[t.Hour()], t.Year())
 	}
 	s.lagre()
 }
@@ -182,10 +191,11 @@ func (s *Strom) status(na time.Time, sone string, gjettet bool, nettOre int, wat
 	}
 	dagerIMnd := time.Date(na.Year(), na.Month()+1, 0, 0, 0, 0, 0, na.Location()).Day()
 	ut.KwhMnd = ut.Watt * 24 * float64(dagerIMnd) / 1000
-	mva, norge := 1.25, norgesprisKr
-	if sone == "NO4" {
-		mva, norge = 1, norgesprisNord
+	mva := 1.25
+	if sone == "NO4" { // husholdninger i nord betaler ikke mva. på strøm
+		mva = 1
 	}
+	norge := satsFor(na.Year()).norge * mva
 	nett := float64(nettOre) / 100
 	ut.KrNorgeKwh = norge + nett
 	ut.KrNorge = ut.KwhMnd * ut.KrNorgeKwh
@@ -204,7 +214,7 @@ func (s *Strom) status(na time.Time, sone string, gjettet bool, nettOre int, wat
 		var sum float64
 		for _, p := range tt {
 			sum += p
-			stKwh += stotte(p) / float64(len(tt))
+			stKwh += stotte(p, na.Year()) / float64(len(tt))
 		}
 		ut.SpotSnitt, ut.SpotDag = sum/float64(len(tt)), true
 	}

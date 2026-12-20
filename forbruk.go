@@ -121,7 +121,7 @@ func (f *Forbruk) leggTil(na int64, teller uint64, ned, opp []float32) {
 	}
 	if f.fil != "" {
 		if b, err := json.Marshal(f); err == nil {
-			os.WriteFile(f.fil, b, 0o600)
+			skrivTrygt(f.fil, b)
 		}
 	}
 }

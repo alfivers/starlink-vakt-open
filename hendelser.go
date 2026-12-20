@@ -63,9 +63,7 @@ func (g *Logg) legg(x ...Hendelse) {
 	}
 	if g.fil != "" {
 		if b, err := json.Marshal(g.l); err == nil {
-			if os.WriteFile(g.fil+".tmp", b, 0o600) == nil {
-				os.Rename(g.fil+".tmp", g.fil)
-			}
+			skrivTrygt(g.fil, b)
 		}
 	}
 }
@@ -184,6 +182,8 @@ func (s *overvaker) steg(n tilstand, na int64) []Hendelse {
 			t += " Ser ut til å være " + a + "."
 		}
 		ny("brudd", "Linja falt ut", t, true)
+	} else if !n.Brudd && s.brudd && (n.Pause || n.Nettet == "nei") {
+		s.brudd = false // vi måler ikke nå, så vi vet ikke om linja er tilbake
 	} else if !n.Brudd && s.brudd {
 		s.brudd = false
 		ny("brudd", "Linja er tilbake", "Borte i "+varselVarighet(int(na-s.bruddFra))+".", false)

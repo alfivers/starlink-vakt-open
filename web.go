@@ -118,7 +118,7 @@ func (a *App) startWeb(ctx context.Context) error {
 		if r.URL.Query().Get("csv") != "" {
 			w.Header().Set("Content-Type", "text/csv; charset=utf-8")
 			w.Header().Set("Content-Disposition", `attachment; filename="starlink-vakt-logg.csv"`)
-			fmt.Fprintln(w, "tid;gruppe;hendelse;forklaring")
+			fmt.Fprintln(w, csvBOM+"tid;gruppe;hendelse;forklaring")
 			ren := strings.NewReplacer(";", ",", "\n", " ", "\r", " ")
 			for _, h := range hendelser.alle() {
 				fmt.Fprintf(w, "%s;%s;%s;%s\n", time.Unix(h.T, 0).Format("2006-01-02 15:04:05"), h.Gruppe, ren.Replace(h.Tittel), ren.Replace(h.Tekst))
@@ -299,7 +299,7 @@ func (a *App) endring(f func(http.ResponseWriter, *http.Request, []byte)) http.H
 			http.Error(w, "", http.StatusForbidden)
 			return
 		}
-		b, err := io.ReadAll(io.LimitReader(r.Body, 4096))
+		b, err := io.ReadAll(io.LimitReader(r.Body, 16<<10)) // en lang tilbakemelding med æøå tar mer enn fire kB
 		if err != nil {
 			http.Error(w, "", http.StatusBadRequest)
 			return
@@ -357,44 +357,7 @@ func svarJSON(w http.ResponseWriter, v any) {
 func (a *App) apiStatus(w http.ResponseWriter, r *http.Request) {
 	naa := a.maal.naa()
 	t := time.Now().Unix()
-	oppetid := func(sek int64) *float64 {
-		mm := a.lager.minutter(t - sek)
-		if len(mm) == 0 {
-			return nil
-		}
-		var n, o float64
-		for _, m := range mm {
-			n += 60
-			o += float64(m.O)
-		}
-		v := math.Round((1-o/n)*100000) / 1000
-		return &v
-	}
-	var snitt7 map[string]float64
-	if ff := a.lager.alleFart(t - 7*86400); len(ff) > 0 {
-		var nd, op, pl []float64
-		for _, f := range ff {
-			nd = append(nd, float64(f.Ned))
-			op = append(op, float64(f.Opp))
-			if f.PNed > 0 {
-				pl = append(pl, float64(f.PNed))
-			}
-		}
-		snitt7 = map[string]float64{"ned": median(nd), "opp": median(op), "plast": median(pl), "n": float64(len(ff))}
-	}
-	var egen7 map[string]float64
-	if mm := a.lager.minutter(t - 7*86400); len(mm) > 0 {
-		var p []float64
-		var l, j float64
-		for _, m := range mm {
-			if m.A > 0 {
-				p = append(p, float64(m.A))
-			}
-			l += float64(m.L)
-			j += float64(m.J)
-		}
-		egen7 = map[string]float64{"ping": median(p), "tap": l / float64(len(mm)), "jitter": j / float64(len(mm))}
-	}
+	sn := a.lager.snittene(t)
 	a.mu.Lock()
 	cfg := a.cfg
 	st := a.status
@@ -412,14 +375,14 @@ func (a *App) apiStatus(w http.ResponseWriter, r *http.Request) {
 		"versjon": versjon, "os": osNavn(), "godtatt": cfg.Godtatt != "" && cfg.VilkarNr >= vilkarNr,
 		"postnr": cfg.Postnr, "nett": cfg.Nett, "plan": cfg.Plan, "kit": cfg.Kit, "fart_hver": cfg.FartHver, "auto_oppdater": cfg.AutoOppdater, "deler": !cfg.IkkeDel, "pause": maalPause.Load(),
 		"lan": cfg.LAN, "status": st, "naa": naa, "lokal_paa": !cfg.LokalAv,
-		"oppetid":    map[string]any{"d1": oppetid(86400), "d7": oppetid(7 * 86400), "d30": oppetid(30 * 86400)},
-		"siste_fart": a.lager.sisteFart(), "fart7": snitt7, "egen7": egen7, "sammen": sam, "kan_endre": fraMaskinen(r),
+		"oppetid":    sn.oppetid,
+		"siste_fart": a.lager.sisteFart(), "fart7": sn.fart7, "egen7": sn.egen7, "sammen": sam, "kan_endre": fraMaskinen(r),
 		"autostart": harAutostart(), "pris_nytt": a.hentPrisNytt(), "trenger_kode": !fraMaskinen(r) && a.oppsettAktiv(), "id": cfg.ID, "punkt": pkt, "ko_timer": a.iKo(t),
 		"ruter": cfg.Ruter, "tilkobling": cfg.Tilkobling, "fart_tak": cfg.FartTak, "brukt_mb": bruktMB(a.lager.alleFart(maanedStart(time.Now()))), "kobletest": a.kobleStatus(), "lokal": a.lokalMedSml(), "sted": sted, "ping_hver": cfg.PingHver,
 		"dns": dnsSist.status(), "varsler": varslene.status(), "strom": a.stromStatus(cfg), "strom_sone": cfg.StromSone, "strom_nett": cfg.StromNett,
 		"varsel": map[string]bool{"paa": !cfg.VarselAv, "kval": !cfg.VarselKvalAv, "ant": !cfg.VarselAntAv, "morgen": !cfg.VarselMorgenAv, "vaer": !cfg.VarselVaerAv},
 	}
-	ut["ping_snitt"] = map[string]any{"time": pingSnitt(a.lager.minutter(t - 3600)), "dogn": pingSnitt(a.lager.minutter(t - 86400))}
+	ut["ping_snitt"] = sn.ping
 	ut["dom"] = a.dom(t)
 	ut["uker"] = a.ukene(t)
 	if fraMaskinen(r) {
@@ -572,11 +535,15 @@ func samle(mm []Minutt, lengde int64) []Minutt {
 func (a *App) apiEksport(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
 	w.Header().Set("Content-Disposition", `attachment; filename="starlink-vakt.csv"`)
-	fmt.Fprintln(w, "tid;ping_1111_ms;ping_8888_ms;p95_ms;jitter_ms;tap_prosent;brudd_sek;pinger;ping_vg_ms;fartstest;ruter_ms;ruter_tap_prosent;hindring_prosent;antenne_ping_ms;antenne_tap_prosent;hakk;sene_svar;tap_1111_prosent;tap_8888_prosent;dns_ms;tls_vg_ms")
+	fmt.Fprintln(w, csvBOM+"tid;ping_1111_ms;ping_8888_ms;p95_ms;jitter_ms;tap_prosent;brudd_sek;pinger;ping_vg_ms;fartstest;ruter_ms;ruter_tap_prosent;hindring_prosent;antenne_ping_ms;antenne_tap_prosent;hakk;sene_svar;tap_1111_prosent;tap_8888_prosent;dns_ms;tls_vg_ms")
 	for _, m := range a.lager.minutter(0) {
-		fmt.Fprintf(w, "%s;%.1f;%.1f;%.1f;%.1f;%.1f;%d;%d;%.1f;%t;%.1f;%.1f;%.2f;%.1f;%.1f;%d;%d;%.1f;%.1f;%.0f;%.0f\n", time.Unix(m.T, 0).Format("2006-01-02 15:04"), m.A, m.B, m.X, m.J, m.L, m.O, m.N, m.V, m.F, m.R, m.RL, m.H, m.PP, m.PD, m.K, m.S, m.LA, m.LB, m.D, m.TL)
+		linje := fmt.Sprintf("%s;%.1f;%.1f;%.1f;%.1f;%.1f;%d;%d;%.1f;%t;%.1f;%.1f;%.2f;%.1f;%.1f;%d;%d;%.1f;%.1f;%.0f;%.0f\n", time.Unix(m.T, 0).Format("2006-01-02 15:04"), m.A, m.B, m.X, m.J, m.L, m.O, m.N, m.V, m.F, m.R, m.RL, m.H, m.PP, m.PD, m.K, m.S, m.LA, m.LB, m.D, m.TL)
+		io.WriteString(w, strings.ReplaceAll(linje, ".", ",")) // norsk Excel leser 12.5 som en dato
 	}
 }
+
+// csvBOM gjør at Excel leser æ, ø og å riktig.
+const csvBOM = "\ufeff"
 
 type innst struct {
 	Postnr       *string    `json:"postnr"`
@@ -611,6 +578,13 @@ func (a *App) bruk(b []byte) (bool, string) {
 		return false, "Postnummeret må ha fire sifre."
 	}
 	if in.Postnr != nil && *in.Postnr == "" && (in.Deler == nil || *in.Deler) {
+		return false, "Skriv postnummeret ditt for å dele, eller ta bort krysset for deling."
+	}
+	a.mu.Lock()
+	manglerNr := in.Postnr == nil && in.Deler != nil && *in.Deler && a.cfg.Postnr == ""
+	skruddPaa := in.Deler != nil && *in.Deler && a.cfg.IkkeDel
+	a.mu.Unlock()
+	if manglerNr {
 		return false, "Skriv postnummeret ditt for å dele, eller ta bort krysset for deling."
 	}
 	if in.Nett != nil && !nettValg[*in.Nett] {
@@ -651,6 +625,9 @@ func (a *App) bruk(b []byte) (bool, string) {
 		if lat, lon = rundSted((*in.Sted)[0], (*in.Sted)[1]); lat == 0 {
 			return false, "Stedet må ligge i Norge."
 		}
+	}
+	if skruddPaa {
+		a.startKoNaa() // før delingen slås på: det som ble målt mens den var av, sendes aldri
 	}
 	a.mu.Lock()
 	if in.Postnr != nil {
@@ -720,7 +697,6 @@ func (a *App) bruk(b []byte) (bool, string) {
 	if in.Sted != nil {
 		a.cfg.Lat, a.cfg.Lon = lat, lon
 	}
-	skruddPaa := in.Deler != nil && *in.Deler && a.cfg.IkkeDel
 	if in.Deler != nil {
 		a.cfg.IkkeDel = !*in.Deler
 	}
@@ -731,7 +707,6 @@ func (a *App) bruk(b []byte) (bool, string) {
 		mittVaer.glemHvisFlyttet(lat, lon)
 	}
 	if skruddPaa {
-		a.startKoNaa() // det som ble målt mens delingen var av, sendes ikke
 		a.bestillSending()
 	}
 	return true, ""
@@ -767,6 +742,12 @@ func (a *App) apiGodta(w http.ResponseWriter, r *http.Request, b []byte) {
 	if ok, why := a.bruk(b); !ok {
 		svarJSON(w, map[string]any{"ok": false, "why": why})
 		return
+	}
+	a.mu.Lock()
+	varLokal := a.cfg.IkkeDel && a.cfg.Godtatt != ""
+	a.mu.Unlock()
+	if in.Deling && varLokal {
+		a.startKoNaa() // brukte programmet bare lokalt før: de gamle målingene sendes aldri
 	}
 	a.mu.Lock()
 	a.cfg.IkkeDel = !in.Deling
@@ -843,6 +824,7 @@ func (a *App) apiSlett(w http.ResponseWriter, r *http.Request, b []byte) {
 	a.slettet = true
 	a.mu.Unlock()
 	os.Remove(filepath.Join(a.dir, "innstillinger.json"))
+	os.Remove(filepath.Join(a.dir, "innstillinger.json.bak"))
 	log.SetOutput(os.Stderr) // loggen tømmes og slettes også
 	os.Truncate(filepath.Join(a.dir, "vakt.log"), 0)
 	os.Remove(filepath.Join(a.dir, "vakt.log"))

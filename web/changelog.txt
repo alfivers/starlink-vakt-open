@@ -1,13 +1,28 @@
 Starlink-vakt: hva som er nytt, nyeste øverst.
 
+## 0.7.8 (ikke sluppet)
+- Strømbrudd kan ikke lenger ødelegge innstillingene. Programmet har en reservekopi og starter uansett.
+- Strømkostnaden bruker de nye satsene fra 1. januar 2027: Norgespris 45 øre og strømstøtte over 79 øre, begge uten mva.
+- Fila du laster ned til Excel, har norske desimaltegn. Før ble noen tall lest som datoer.
+- Slår du på deling etter å ha brukt programmet bare lokalt, sendes bare målinger fra nå av, uansett hvor du slår den på.
+- Brudd starter ved det første svaret som uteble. Før kunne starten bli noen sekunder feil.
+- Et brudd som pågår når du trykker pause, tas vare på, og loggen sier ikke lenger at linja er tilbake.
+- Går maskinen i dvale midt i et brudd, telles ikke tiden den sov som brudd.
+- Oversikten sier fra når målingene står på pause, og når maskinen selv er uten nett.
+- Vurderingen av hvor feilen ligger, bruker årsaken som ble funnet mens bruddet pågikk.
+- «Statistikk over tid» teller også brudd i hjemmenettet, slik oppetiden alltid har gjort.
+- Varsel om brudd og storm kommer fram selv om det har vært mange andre varsler den siste timen.
+- Fartstest: stopper når testserveren sier nei, prøver én gang til etter et kvarter, og en sjelden feil som kunne stoppe programmet, er rettet.
+- Lettere å kjøre på en Raspberry Pi: oversikten regner mindre, og gamle målinger ryddes hver dag.
+
 ## 0.7.7 (20. desember 2026)
 - Fartstest tre ganger i døgnet: kl. 04:00, 08:15 og 20:30. Hadde du «én gang i døgnet», er du flyttet hit. Det bruker ca. 18 GB i måneden mot 6 før. Vil du ha én, velger du det under Innstillinger.
 - Ny knapp øverst: «Pause alle målinger» stopper både ping og fartstester, og «Start alle målinger» setter i gang igjen.
 - Varsel om farevarsler fra Meteorologisk institutt (vind, snø, lyn), både i forkant og når det blåser.
-- Varsel kvelden før mye snø, og ved kraftig solstorm.
+- Varsel når det er ventet mye snø, og ved kraftig solstorm.
 - Varslene har fått mer personlig tekst. Høyst 20 i døgnet.
 - Mac: varslene har lyd. Linux med skrivebord: varsler virker nå.
-- Linux og Raspberry Pi: ny .deb-pakke, og avinstallering med «starlink-vakt -avinstaller».
+- Linux og Raspberry Pi: ny .deb-pakke, og avinstallering med «~/starlink-vakt/starlink-vakt -avinstaller».
 - Lisensen for Go ligger med i programmet.
 - Historikk: ny «Statistikk over tid» med siste time, døgn, uke, måned, 6 måneder og år. Du kan bla bakover, se grafer, døgnrytme og ukedager, og sammenligne med perioden før.
 - Historikk: «Alt som har skjedd» ligger nå nederst.

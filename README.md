@@ -29,7 +29,7 @@ Ingen eksterne Go-biblioteker, bare standardbiblioteket. Programmet leser bare f
 - **Slett det som er sendt:** «Slett alt og avslutt» i Innstillinger sletter målingene dine hos oss og på maskinen.
 - **Avinstaller på Windows:** Innstillinger > Apper > Starlink-vakt > Avinstaller, eller kjør `starlink-vakt.exe -avinstaller`.
 - **Avinstaller på Mac:** kjør `Starlink-vakt.app/Contents/MacOS/starlink-vakt -avinstaller`, og slett appen.
-- **Linux og Raspberry Pi:** kjør `starlink-vakt -avinstaller` (eller `sudo apt remove starlink-vakt` for pakken).
+- **Linux og Raspberry Pi:** kjør `~/starlink-vakt/starlink-vakt -avinstaller`. Brukte du .deb-pakken, kjører du `sudo apt remove starlink-vakt` etterpå.
 
 Personvern og hva som sendes er beskrevet på <https://starlink.iversenonline.no/vakt.html>.
 

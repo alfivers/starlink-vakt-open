@@ -352,7 +352,7 @@ func ventEtterAvvisning(n int) time.Duration {
 func (a *App) startKoNaa() {
 	na := time.Now()
 	b, _ := json.Marshal(sendtStatus{Time: na.Truncate(time.Hour).Unix(), Fart: na.Unix()})
-	os.WriteFile(filepath.Join(a.dir, "sendt.json"), b, 0o600)
+	skrivTrygt(filepath.Join(a.dir, "sendt.json"), b)
 }
 
 // gyldigVaer slipper bare gjennom vær for hele timer i tidsrommet, med rimelige tall og et kjent symbolformat.
@@ -525,7 +525,7 @@ func (a *App) send(ctx context.Context) error {
 		s.Fart = svar.Fart
 	}
 	b, _ := json.Marshal(s)
-	os.WriteFile(filepath.Join(a.dir, "sendt.json"), b, 0o600)
+	skrivTrygt(filepath.Join(a.dir, "sendt.json"), b)
 	// Været brukes bare til visning. Likevel sjekkes hver rad: riktig tidsrom, rimelige tall og høyst 60 rader.
 	na := time.Now().Unix()
 	var varsel []Vaer

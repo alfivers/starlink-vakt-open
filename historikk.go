@@ -179,6 +179,8 @@ var histMinne = struct {
 	dager map[string]*dagSamling
 }{dager: map[string]*dagSamling{}}
 
+var tomDag = &dagSamling{}
+
 func (l *Lager) dag(d, naa time.Time) *dagSamling {
 	navn := l.dagFil(d)
 	ferdig := d.AddDate(0, 0, 1).Before(naa.Add(-time.Hour))
@@ -195,6 +197,13 @@ func (l *Lager) dag(d, naa time.Time) *dagSamling {
 		}
 	})
 	if ferdig {
+		tom := true
+		for i := range x.timer {
+			tom = tom && x.timer[i].min == 0
+		}
+		if tom {
+			x = tomDag // dager uten målinger deler én tom samling, så et helt år uten data ikke fyller minnet
+		}
 		histMinne.dager[navn] = x
 	}
 	return x
@@ -228,8 +237,8 @@ func summer(s *samling, sekunder int64, brudd []Brudd, fart []Fart, fra, til, fo
 	start := max(fra, forste)
 	sist := start
 	for _, b := range brudd {
-		if b.S < fra || b.S >= til || b.K == "lokal" {
-			continue
+		if b.S < fra || b.S >= til {
+			continue // også brudd i hjemmenettet telles: nedetiden og oppetiden regner dem med
 		}
 		u.Brudd++
 		u.Lengste = max(u.Lengste, b.D)

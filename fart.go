@@ -36,8 +36,15 @@ var sisteColo atomic.Value
 var fartKlient = &http.Client{Timeout: 30 * time.Second}
 
 func (a *App) fartLokke(ctx context.Context) {
+	nyttForsok := false // en planlagt test som feilet, prøves én gang til etter et kvarter
 	for {
 		vent := a.nesteFart()
+		igjen := nyttForsok
+		if igjen {
+			vent = min(vent, 15*time.Minute)
+		}
+		nyttForsok = false
+		planlagt := false
 		select {
 		case <-ctx.Done():
 			return
@@ -48,6 +55,7 @@ func (a *App) fartLokke(ctx context.Context) {
 			if maalPause.Load() {
 				continue // alle målinger er satt på pause
 			}
+			planlagt = true
 			a.mu.Lock()
 			av, tak := a.cfg.FartHver == 0, a.cfg.FartTak
 			a.mu.Unlock()
@@ -74,6 +82,7 @@ func (a *App) fartLokke(ctx context.Context) {
 		a.mu.Unlock()
 		if err != nil {
 			log.Println("Fartstest feilet:", err)
+			nyttForsok = planlagt && !igjen
 			continue
 		}
 		a.lager.leggTilFart(f)
@@ -115,10 +124,7 @@ func (a *App) nesteFart() time.Duration {
 func maalFart(ctx context.Context, m *Maaler) (Fart, error) {
 	var f Fart
 	f.T = time.Now().Unix()
-	n := m.naa()
-	if n.A > 0 {
-		f.Ping = n.A
-	}
+	f.Ping = hvilePing(m.lager.minutter(f.T-5*60), m.naa().A)
 	ned, nb, pn, err := overfor(ctx, true)
 	if err != nil {
 		return f, err
@@ -136,6 +142,25 @@ func maalFart(ctx context.Context, m *Maaler) (Fart, error) {
 	return f, nil
 }
 
+// hvilePing er vanlig ping rett før testen: midten av de siste minuttene. Én enkelt ping kan slå feil ut.
+func hvilePing(mm []Minutt, siste float32) float32 {
+	var v []float64
+	for _, x := range mm {
+		if x.A > 0 && !x.F {
+			v = append(v, float64(x.A))
+		}
+	}
+	if len(v) == 0 {
+		return siste
+	}
+	return float32(math.Round(median(v)*10) / 10)
+}
+
+// avvist betyr at testserveren sa nei (f.eks. for mange tester). Da er tallene verdiløse.
+type avvist int
+
+func (k avvist) Error() string { return "testserveren svarte med feil " + strconv.Itoa(int(k)) }
+
 // overfor kjører fire strømmer samtidig i fast tid og regner ut Mbit/s fra det som kom fram
 // etter det første sekundet (oppstarten teller ikke med).
 // Den returnerer også typisk ping mens overføringen pågikk.
@@ -149,7 +174,7 @@ func overfor(ctx context.Context, ned bool) (mbit float64, totalt int64, lastPin
 	var biter, etterStart atomic.Int64
 	t0 := time.Now()
 	oppvarmet := t0.Add(time.Second)
-	var feil atomic.Value
+	var feil atomic.Pointer[error]
 	var wg sync.WaitGroup
 	var pinger []float64
 	ferdig := make(chan struct{})
@@ -185,7 +210,12 @@ func overfor(ctx context.Context, ned bool) (mbit float64, totalt int64, lastPin
 					e = sendOpp(c, &biter, &etterStart, oppvarmet)
 				}
 				if e != nil && c.Err() == nil {
-					feil.Store(e)
+					if _, nei := e.(avvist); nei {
+						feil.Store(&e)
+						stopp() // ingen vits i å fortsette
+					} else {
+						feil.CompareAndSwap(nil, &e)
+					}
 					return
 				}
 			}
@@ -194,10 +224,15 @@ func overfor(ctx context.Context, ned bool) (mbit float64, totalt int64, lastPin
 	wg.Wait()
 	<-ferdig
 	lastPing = float32(math.Round(median(pinger)*10) / 10)
+	if e := feil.Load(); e != nil {
+		if _, nei := (*e).(avvist); nei {
+			return 0, biter.Load(), 0, *e
+		}
+	}
 	sek := time.Since(oppvarmet).Seconds()
 	if etterStart.Load() == 0 || sek <= 0 {
-		if e, ok := feil.Load().(error); ok {
-			return 0, biter.Load(), 0, e
+		if e := feil.Load(); e != nil {
+			return 0, biter.Load(), 0, *e
 		}
 		return 0, biter.Load(), 0, io.ErrUnexpectedEOF
 	}
@@ -212,6 +247,9 @@ func hentNed(ctx context.Context, biter, etter *atomic.Int64, oppvarmet time.Tim
 		return err
 	}
 	defer res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		return avvist(res.StatusCode)
+	}
 	if r := res.Header.Get("Cf-Ray"); len(r) > 4 && r[len(r)-4] == '-' {
 		if k := r[len(r)-3:]; strings.ToUpper(k) == k && strings.Trim(k, "ABCDEFGHIJKLMNOPQRSTUVWXYZ") == "" {
 			sisteColo.Store(k)
@@ -276,5 +314,8 @@ func sendOpp(ctx context.Context, biter, etter *atomic.Int64, oppvarmet time.Tim
 	}
 	io.Copy(io.Discard, io.LimitReader(res.Body, 1<<16))
 	res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		return avvist(res.StatusCode)
+	}
 	return nil
 }

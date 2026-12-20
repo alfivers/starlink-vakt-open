@@ -100,7 +100,7 @@ func (m *minVaer) sett(a *MinAdresse) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(m.fil, b, 0o600)
+	return skrivTrygt(m.fil, b)
 }
 
 // glemHvisFlyttet sletter adressen når brukeren har valgt et sted utenfor ruta den ligger i.

@@ -160,17 +160,18 @@ func (v *Varsler) leggTil(x Varsel, paa bool, na int64) bool {
 		}
 	}
 	tak := varselMaksDogn
-	if gruppe != "brudd" && gruppe != "tilbake" && gruppe != "storm" && gruppe != "storm_naa" {
+	viktig := gruppe == "brudd" || gruppe == "tilbake" || gruppe == "storm" || gruppe == "storm_naa"
+	if !viktig {
 		tak -= varselSpart
 	}
-	x.Vist = paa && na >= v.stilleTil && dogn < tak && vist < varselMaksTime && (gruppe != "kvalitet" || kval < kvalMaksDogn)
+	x.Vist = paa && na >= v.stilleTil && dogn < tak && (viktig || vist < varselMaksTime) && (gruppe != "kvalitet" || kval < kvalMaksDogn)
 	v.logg = append(v.logg, x)
 	if len(v.logg) > varselLoggMaks {
 		v.logg = append([]Varsel(nil), v.logg[len(v.logg)-varselLoggMaks:]...)
 	}
 	if v.fil != "" {
 		if b, err := json.Marshal(v.logg); err == nil {
-			os.WriteFile(v.fil, b, 0o600)
+			skrivTrygt(v.fil, b)
 		}
 	}
 	if x.Vist {
@@ -374,6 +375,7 @@ func (a *App) varselLokke(ctx context.Context) {
 	varslene.last(filepath.Join(a.dir, "varsler.json"))
 	start := time.Now()
 	var varBrudd, forste, varsletBrudd, iUro = false, true, false, false
+	var bruddVist bool // «Nettet falt ut» ble vist, så brukeren venter på «Du er på nett igjen»
 	var bruddFra, sisteMinutt, normalTid, roligFra int64
 	var nPing, nJit float64
 	morgenDag := -1
@@ -386,6 +388,7 @@ func (a *App) varselLokke(ctx context.Context) {
 		}
 		if !a.godtatt() || maalPause.Load() {
 			varslene.settAktiv("")
+			varBrudd, varsletBrudd, bruddVist = false, false, false
 			continue
 		}
 		na := time.Now().Unix()
@@ -405,10 +408,10 @@ func (a *App) varselLokke(ctx context.Context) {
 				if t := varselAarsak[n.Aarsak]; t != "" {
 					tekst += " Det ser ut til å være " + t + "."
 				}
-				a.meld(Varsel{Type: "brudd", Tittel: "Nettet falt ut", Tekst: tekst, Alvor: true, Kort: "k-brudd"})
+				bruddVist = a.meld(Varsel{Type: "brudd", Tittel: "Nettet falt ut", Tekst: tekst, Alvor: true, Kort: "k-brudd"})
 			} else if !n.Brudd && varBrudd {
 				if bb := a.lager.alleBrudd(bruddFra - 5); len(bb) > 0 {
-					if b := bb[len(bb)-1]; b.D >= 60 { // korte brudd får ikke et eget «tilbake»
+					if b := bb[len(bb)-1]; b.D >= 60 && bruddVist { // korte brudd får ikke et eget «tilbake»
 						tekst := "Det var borte i " + varselVarighet(b.D) + "."
 						if t := varselAarsak[b.K]; t != "" {
 							tekst += " Årsak: " + t + "."
@@ -416,6 +419,7 @@ func (a *App) varselLokke(ctx context.Context) {
 						a.meld(Varsel{Type: "tilbake", Tittel: "Du er på nett igjen", Tekst: tekst, Kort: "k-brudd"})
 					}
 				}
+				bruddVist = false
 			}
 		}
 		if n.Brudd && !varBrudd {

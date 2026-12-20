@@ -19,6 +19,9 @@ func (a *App) hjemmeVurdering(t int64) (tittel, tekst string) {
 	var rtap, itap float64
 	var rn, in int
 	for _, m := range mm {
+		if m.O > 0 {
+			continue // under et brudd er alt borte uansett: da sier tallene ikke hvor det svake leddet er
+		}
 		if m.RN {
 			if m.R > 0 {
 				rm = append(rm, float64(m.R))
@@ -51,12 +54,16 @@ func (a *App) hjemmeVurdering(t int64) (tittel, tekst string) {
 // vurdering gir en setning om hvor feilen sannsynligvis ligger, ut fra den siste timen. Det er en pekepinn, ikke en fasit.
 func (a *App) vurdering(t int64) string {
 	mm := a.lager.minutter(t - 3600)
-	var brudd, n int
+	var brudd, n, uten int // uten: minutter uten brudd, der snittene kan sammenlignes
 	var rl, pd, ind, hind float64
 	var rn, dn int
 	for _, m := range mm {
 		n++
 		brudd += m.O
+		if m.O > 0 {
+			continue
+		}
+		uten++
 		ind += float64(m.L)
 		if m.RN {
 			rl += float64(m.RL)
@@ -71,10 +78,14 @@ func (a *App) vurdering(t int64) string {
 	if n < 10 {
 		return "For lite data ennå til å si noe (trenger minst ti minutter)."
 	}
-	if brudd == 0 && ind/float64(n) < 1 {
+	tap := ind / float64(max(uten, 1))
+	if brudd == 0 && tap < 1 {
 		return "Ingen brudd og lite pakketap den siste timen. Linja ser frisk ut."
 	}
-	if rn > 0 && rl/float64(rn) >= 2 && ind/float64(n) >= 1 {
+	if s := bruddAarsak(a.lager.alleBrudd(t - 3600)); s != "" {
+		return s
+	}
+	if rn > 0 && rl/float64(rn) >= 2 && tap >= 1 {
 		return "Mest sannsynlig hjemme: ruteren taper pinger (WiFi, kabel eller ruter)."
 	}
 	if dn > 0 && hind/float64(dn) >= 3 {
@@ -83,10 +94,36 @@ func (a *App) vurdering(t int64) string {
 	if dn > 0 && pd/float64(dn) >= 2 {
 		return "Mest sannsynlig hos Starlink: antennens egen ping til Starlink-punktet taper."
 	}
-	if brudd > 0 || ind/float64(n) >= 1 {
-		return "Hjemmenettet og antennen ser friske ut, men internett taper pinger: sannsynligvis ute på nettet eller hos Starlink."
+	if rn == 0 && dn == 0 {
+		return "Internett taper pinger, men ruteren og antennen er ikke målt. Da går det ikke an å si hvor feilen ligger."
 	}
-	return "Uavklart."
+	return "Hjemmenettet og antennen ser friske ut, men internett taper pinger: sannsynligvis ute på nettet eller hos Starlink."
+}
+
+// bruddAarsak sier hvor bruddene lå, ut fra årsaken som ble funnet mens de pågikk. Den som tok lengst tid, gjelder.
+// Er årsaken til mesteparten av bruddtiden ukjent, sies ingenting.
+func bruddAarsak(bb []Brudd) string {
+	sek := map[string]int{}
+	sum, mest := 0, ""
+	for _, b := range bb {
+		sek[b.K] += b.D
+		sum += b.D
+	}
+	for _, k := range []string{"lokal", "hindring", "nett", "antenne", "ute"} {
+		if sek[k] > sek[mest] || (mest == "" && sek[k] > 0) {
+			mest = k
+		}
+	}
+	if mest == "" || sek[mest]*2 < sum {
+		return ""
+	}
+	return map[string]string{
+		"lokal":    "Mest sannsynlig hjemme: ruteren svarte heller ikke under bruddet (WiFi, kabel eller ruter).",
+		"hindring": "Mest sannsynlig hindring i sikten: antennen meldte at noe skygget for himmelen under bruddet.",
+		"nett":     "Mest sannsynlig hos Starlink: antennen hadde strøm, men fant ikke nett eller satellitt under bruddet.",
+		"antenne":  "Antennen var selv ute av drift under bruddet, for eksempel omstart, oppdatering eller varmevern.",
+		"ute":      "Ruteren svarte under bruddet, så hjemmenettet ser friskt ut. Feilen lå hos antennen eller lenger ute.",
+	}[mest]
 }
 
 func (a *App) diagnoseTekst() string {

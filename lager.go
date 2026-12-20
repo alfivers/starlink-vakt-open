@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"bytes"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -25,6 +26,10 @@ type Lager struct {
 	fart  []Fart
 	vaer  map[int64]Vaer // været i kommunen per time (fra serveren)
 	merk  map[int64]Merknad
+
+	snittMu sync.Mutex // snittene øverst i oversikten, se snittene.go
+	snitt   *snittTall
+	snittNr [4]int64
 }
 
 const (
@@ -69,12 +74,24 @@ func nyttLager(dir string) *Lager {
 			l.fart = append(l.fart, x)
 		}
 	})
+	gamle := 0
 	lesLinjer(filepath.Join(dir, "vaer.jsonl"), func(b []byte) {
 		var x Vaer
 		if json.Unmarshal(b, &x) == nil && x.T > grense.Unix() {
 			l.vaer[x.T] = x
+		} else {
+			gamle++
 		}
 	})
+	if gamle > 31*24 { // bare den siste måneden brukes: skriv fila på nytt, så den ikke vokser for alltid
+		var ny bytes.Buffer
+		for _, v := range l.alleVaer(0) {
+			if b, err := json.Marshal(v); err == nil {
+				ny.Write(append(b, '\n'))
+			}
+		}
+		skrivTrygt(filepath.Join(dir, "vaer.jsonl"), ny.Bytes())
+	}
 	l.lesMerknader()
 	l.rydd()
 	return l
@@ -84,16 +101,25 @@ func (l *Lager) dagFil(d time.Time) string {
 	return filepath.Join(l.dir, "maal", d.Format("2006-01-02")+".jsonl")
 }
 
+// lesLinjer går gjennom filen linje for linje. En linje som er ødelagt eller altfor lang (f.eks. etter et
+// strømbrudd) hoppes over, og resten av filen leses som vanlig.
 func lesLinjer(p string, f func([]byte)) {
 	fh, err := os.Open(p)
 	if err != nil {
 		return
 	}
 	defer fh.Close()
-	sc := bufio.NewScanner(fh)
-	sc.Buffer(make([]byte, 4096), 4096)
-	for sc.Scan() {
-		f(sc.Bytes())
+	r := bufio.NewReaderSize(fh, 64<<10)
+	forLang := false
+	for {
+		b, fortsetter, err := r.ReadLine()
+		if err != nil {
+			return
+		}
+		if !fortsetter && !forLang {
+			f(bytes.Trim(b, "\x00"))
+		}
+		forLang = fortsetter
 	}
 }
 
@@ -102,20 +128,39 @@ func leggTilLinje(p string, v any) {
 	if err != nil {
 		return
 	}
-	fh, err := os.OpenFile(p, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
+	fh, err := os.OpenFile(p, os.O_CREATE|os.O_RDWR|os.O_APPEND, 0o600)
 	if err != nil {
 		return
+	}
+	if st, err := fh.Stat(); err == nil && st.Size() > 0 {
+		var siste [1]byte
+		if _, err := fh.ReadAt(siste[:], st.Size()-1); err == nil && siste[0] != '\n' {
+			b = append([]byte{'\n'}, b...) // forrige linje ble avbrutt: ikke ødelegg denne også
+		}
 	}
 	fh.Write(append(b, '\n'))
 	fh.Close()
 }
 
 func (l *Lager) leggTilMinutt(m Minutt) {
-	l.mu.RLock()
-	gammel := len(l.min) > 0 && m.T <= l.min[len(l.min)-1].T
-	l.mu.RUnlock()
-	if gammel {
+	l.mu.Lock()
+	if na := time.Now().Unix(); m.T <= na { // klokka sto en stund i framtida: minuttene derfra er feil
+		n := len(l.min)
+		for n > 0 && l.min[n-1].T > na+3600 {
+			n--
+		}
+		l.min = l.min[:n]
+	}
+	var forrige int64
+	if n := len(l.min); n > 0 {
+		forrige = l.min[n-1].T
+	}
+	l.mu.Unlock()
+	if m.T <= forrige {
 		return // klokka har gått bakover (f.eks. Raspberry Pi uten klokke ved oppstart): hopp over
+	}
+	if forrige > 0 && time.Unix(forrige, 0).YearDay() != time.Unix(m.T, 0).YearDay() {
+		l.rydd() // ny dag: også en maskin som står på i årevis, rydder
 	}
 	leggTilLinje(l.dagFil(time.Unix(m.T, 0)), m)
 	l.mu.Lock()
@@ -215,6 +260,14 @@ func (l *Lager) sisteFart() *Fart {
 
 // rydd sletter dagfiler eldre enn 400 dager. Rører bare filer med riktig navn i egen mappe.
 func (l *Lager) rydd() {
+	l.mu.Lock()
+	gammelt := time.Now().AddDate(0, 0, -minnetDager).Unix()
+	for t := range l.vaer {
+		if t < gammelt {
+			delete(l.vaer, t)
+		}
+	}
+	l.mu.Unlock()
 	grense := time.Now().AddDate(0, 0, -beholdDager).Format("2006-01-02")
 	ents, _ := os.ReadDir(filepath.Join(l.dir, "maal"))
 	for _, e := range ents {

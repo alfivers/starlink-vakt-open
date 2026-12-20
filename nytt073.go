@@ -145,7 +145,7 @@ func (a *App) kjorKobletest(type_ string) {
 	res := a.kobleStatus().Res
 	res[type_] = k
 	if b, err := json.Marshal(res); err == nil {
-		os.WriteFile(a.kobleFil(), b, 0o600)
+		skrivTrygt(a.kobleFil(), b)
 	}
 }
 

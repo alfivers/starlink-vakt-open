@@ -178,7 +178,7 @@ func (a *App) settOppd(t string, m *manifest) {
 		a.status.NyVersjon, a.status.NyNr = m.Versjon, m.Nr
 		a.status.Nytt = m.Nytt
 		if len(a.status.Nytt) > 800 {
-			a.status.Nytt = a.status.Nytt[:800]
+			a.status.Nytt = strings.ToValidUTF8(a.status.Nytt[:800], "")
 		}
 	}
 	a.mu.Unlock()
@@ -289,7 +289,7 @@ func nyesteManifest(utgitt string) bool {
 			}
 		}
 	}
-	os.WriteFile(manifestFil, []byte(t.UTC().Format(time.RFC3339)), 0o600)
+	skrivTrygt(manifestFil, []byte(t.UTC().Format(time.RFC3339)))
 	return true
 }
 

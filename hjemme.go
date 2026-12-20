@@ -144,7 +144,7 @@ func (a *App) finnEnheter() {
 	enheter.liste, enheter.tid, enheter.kjorer = liste, na, false
 	if enheter.fil != "" {
 		if b, err := json.Marshal(enheter.Kjent); err == nil {
-			os.WriteFile(enheter.fil, b, 0o600)
+			skrivTrygt(enheter.fil, b)
 		}
 	}
 	enheter.Unlock()

@@ -285,6 +285,8 @@
     var sek = n.Tid ? Math.max(0, Math.round(Date.now() / 1000 - n.Tid)) : null;
     settTekst('v-sist', sek == null ? '' : 'Siste måling for ' + sek + ' sek siden' + (st.fart_kjorer ? ' · fartstest pågår' : '') + (nerd ? ' · metode ' + (st.ping_metode || '?') : ''));
     var skjult = fl.classList.contains('annen-fane') ? ' annen-fane' : ''; // kortet kan ligge på en annen fane
+    if (s.pause) { fl.className = 'helt' + skjult; settTekst('v-status', 'Satt på pause'); settTekst('v-status-u', 'Målingene står stille. Trykk «Start alle målinger» for å sette dem i gang igjen.'); return; }
+    if (s.dom && s.dom.uten_nett) { fl.className = 'helt middels' + skjult; settTekst('v-status', 'Maskinen er uten nett'); settTekst('v-status-u', 'Denne maskinen har ingen nettverksforbindelse. Sjekk Wi-Fi eller kabel. Det regnes ikke som brudd på linja.'); return; }
     if (gammel) { fl.className = 'helt' + skjult; settTekst('v-status', 'Starter'); settTekst('v-status-u', 'Første måling kommer om noen sekunder.'); return; }
     if (n.Brudd) { fl.className = 'helt bad' + skjult; settTekst('v-status', 'Brudd nå'); settTekst('v-status-u', 'Ingen svar fra nettet siden ' + tid(n.BruddFra) + '. ' + (bruddRaad[n.Aarsak] || 'Sjekk at antennen har strøm og fri sikt mot himmelen.')); return; }
     var p = n.A > 0 ? n.A : n.B, k = karakterPing(p), s15 = siste(15), tap = s15 ? s15.tap : 0;
@@ -832,7 +834,7 @@
     ut.push('Årsak: ' + aarsakTekst(b) + (b.kd && kodeNavn[b.kd] ? ' (antennen meldte: ' + kodeNavn[b.kd] + ')' : '') + '. ' + (bruddRaad[b.k] || 'Programmet fant ikke ut hvor feilen lå. Sto maskinen i dvale, eller var nettverkskabelen ute?'));
     // Setningen om ruteren følger årsaken programmet lagret da bruddet skjedde, så de to aldri sier hver sin ting.
     var m = steglengde() === 60 ? naermest(serie && serie.punkter, b.s - 30, 180) : null;
-    if (b.k && b.k !== 'lokal') ut.push('Ruteren svarte under bruddet' + (m && m.rn && m.r > 0 ? ' (' + ms(m.r) + ')' : '') + ', så hjemmenettet var i orden.');
+    if (b.k && b.k !== 'lokal' && m && m.rn && m.r > 0) ut.push('Ruteren svarte rundt bruddet (' + ms(m.r) + '), så hjemmenettet var i orden.');
     if (m) {
       if (m.h > 0) ut.push('Antennen meldte at sikten var hindret ' + komma(m.h, 1) + ' % av tiden rundt bruddet.');
       if (m.pd > 0) ut.push('Antennen mistet selv ' + komma(m.pd, 1) + ' % av pingene til Starlink-nettet.');

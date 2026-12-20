@@ -174,7 +174,7 @@ func (a *App) nettLokke(ctx context.Context) {
 		}
 		if f != forr {
 			if b, err := json.Marshal(f); err == nil {
-				os.WriteFile(fil, b, 0o600)
+				skrivTrygt(fil, b)
 			}
 		}
 	}
