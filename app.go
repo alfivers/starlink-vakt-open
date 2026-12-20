@@ -246,6 +246,7 @@ func (a *App) kjor(ctx context.Context) {
 	go a.vaerLokke(ctx)
 	go a.vaerVarselLokke(ctx)
 	go a.hjemmeLokke(ctx)
+	go a.innsiktLokke(ctx)
 	go func() { defer wg.Done(); a.fartLokke(ctx) }()
 	go func() { defer wg.Done(); a.sendLokke(ctx) }()
 	go func() { defer wg.Done(); a.oppdaterLokke(ctx) }()

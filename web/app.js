@@ -288,7 +288,7 @@
     if (s.pause) { fl.className = 'helt' + skjult; settTekst('v-status', 'Satt på pause'); settTekst('v-status-u', 'Målingene står stille. Trykk «Start alle målinger» for å sette dem i gang igjen.'); return; }
     if (s.dom && s.dom.uten_nett) { fl.className = 'helt middels' + skjult; settTekst('v-status', 'Maskinen er uten nett'); settTekst('v-status-u', 'Denne maskinen har ingen nettverksforbindelse. Sjekk Wi-Fi eller kabel. Det regnes ikke som brudd på linja.'); return; }
     if (gammel) { fl.className = 'helt' + skjult; settTekst('v-status', 'Starter'); settTekst('v-status-u', 'Første måling kommer om noen sekunder.'); return; }
-    if (n.Brudd) { fl.className = 'helt bad' + skjult; settTekst('v-status', 'Brudd nå'); settTekst('v-status-u', 'Ingen svar fra nettet siden ' + tid(n.BruddFra) + '. ' + (bruddRaad[n.Aarsak] || 'Sjekk at antennen har strøm og fri sikt mot himmelen.')); return; }
+    if (n.Brudd) { fl.className = 'helt bad' + skjult; settTekst('v-status', 'Brudd nå'); settTekst('v-status-u', 'Ingen svar fra nettet siden ' + tid(n.BruddFra) + '. ' + (bruddRaad[n.Aarsak] || 'Sjekk at antennen har strøm og fri sikt mot himmelen.') + (n.Aarsak === 'lokal' || annetNett(s) ? '' : ' Er det bare deg? Se fra mobilen: starlink.iversenonline.no/bare-meg.html')); return; }
     var p = n.A > 0 ? n.A : n.B, k = karakterPing(p), s15 = siste(15), tap = s15 ? s15.tap : 0;
     if (!k) { fl.className = 'helt middels' + skjult; settTekst('v-status', 'Ujevn'); settTekst('v-status-u', 'Noen pinger kommer ikke fram akkurat nå.'); return; }
     var nivaa = k[0];
@@ -841,6 +841,8 @@
     }
     var v = vaerLinje(vaerVed(b.s)); if (v) ut.push(v + '.');
     if (b.logg) ut.push('Årsaken er hentet fra antennens egen bruddlogg.');
+    if (b.andre) ut.push('Var det bare deg? ' + (b.andre.brudd === 0 ? 'Trolig: ingen av ' + b.andre.av + ' andre vakter ' + b.andre.hvor + ' hadde brudd i samme time.'
+      : b.andre.brudd + ' av ' + b.andre.av + ' andre vakter ' + b.andre.hvor + ' hadde også brudd i samme time.'));
     var egen = egenTekst(b); if (egen) ut.push('Din merknad: ' + egen + '.');
     return ut;
   }

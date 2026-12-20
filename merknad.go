@@ -17,6 +17,8 @@ type Merknad struct {
 	KD   string `json:"kd,omitempty"`   // årsakskode fra antennens bruddlogg
 	Egen string `json:"egen,omitempty"` // brukerens valg
 	Merk string `json:"merk,omitempty"` // brukerens egne ord
+	// svaret på «Var det bare meg?»
+	Andre *Andre `json:"andre,omitempty"`
 }
 
 // Valgene i oversikten må være de samme (web/app.js).
@@ -47,6 +49,9 @@ func (l *Lager) medMerknad(b Brudd) Brudd {
 		b.K, b.KD, b.Logg = g, m.KD, true
 	}
 	b.Egen, b.Merk = m.Egen, m.Merk
+	if m.Andre != nil {
+		b.Andre = m.Andre
+	}
 	return b
 }
 

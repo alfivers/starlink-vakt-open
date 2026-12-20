@@ -30,6 +30,7 @@ import (
 
 const (
 	varselMaksTime = 6   // varsler som vises per time
+	varselEkstra   = 4   // så mange til om brudd og storm
 	varselMaksDogn = 20  // og i døgnet
 	varselSpart    = 6   // av dem er så mange spart til brudd og storm
 	kvalMaksDogn   = 4   // varsler om pakketap, ping og jitter per døgn
@@ -95,6 +96,8 @@ func varselRo(typ string) (gruppe string, ro int64) {
 		return typ, 0 // nøkkelen hindrer gjentak
 	case "sno":
 		return typ, 20 * 3600
+	case "kabel_veksler":
+		return typ, 7 * 24 * 3600
 	case "ny_ip", "ny_punkt":
 		return typ, 3600
 	case "varme_paa", "varme_av":
@@ -161,10 +164,13 @@ func (v *Varsler) leggTil(x Varsel, paa bool, na int64) bool {
 	}
 	tak := varselMaksDogn
 	viktig := gruppe == "brudd" || gruppe == "tilbake" || gruppe == "storm" || gruppe == "storm_naa"
-	if !viktig {
+	maksTime := varselMaksTime
+	if viktig {
+		maksTime += varselEkstra
+	} else {
 		tak -= varselSpart
 	}
-	x.Vist = paa && na >= v.stilleTil && dogn < tak && (viktig || vist < varselMaksTime) && (gruppe != "kvalitet" || kval < kvalMaksDogn)
+	x.Vist = paa && na >= v.stilleTil && dogn < tak && vist < maksTime && (gruppe != "kvalitet" || kval < kvalMaksDogn)
 	v.logg = append(v.logg, x)
 	if len(v.logg) > varselLoggMaks {
 		v.logg = append([]Varsel(nil), v.logg[len(v.logg)-varselLoggMaks:]...)

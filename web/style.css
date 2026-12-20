@@ -472,3 +472,4 @@ button,.knapp{font-weight:500}
 .merknad select, .merknad input, .merknad button { font: inherit; min-height: 44px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); }
 .merknad input { flex: 1 1 220px; min-width: 0; }
 .merknad button { cursor: pointer; }
+#kabel-dom.godt{color:var(--ok)}#kabel-dom.middels{color:var(--warn)}#kabel-dom.daarlig{color:var(--bad)}

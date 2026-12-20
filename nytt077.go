@@ -45,6 +45,7 @@ const fareAdresse = "https://api.met.no/weatherapi/metalerts/2.0/current.json"
 type Fare struct {
 	Hendelse string
 	Navn     string // «Kuling», «Snø» osv.
+	Uvaer    string // navnet på ekstremværet, når det har fått et
 	Tekst    string
 	Niva     int // 2 gult, 3 oransje, 4 rødt
 	Start    int64
@@ -62,6 +63,7 @@ func tolkFare(r io.Reader, na int64) []Fare {
 				Event  string `json:"event"`
 				Navn   string `json:"eventAwarenessName"`
 				Tekst  string `json:"description"`
+				Uvaer  string `json:"incidentName"`
 				Niva   string `json:"awareness_level"`
 				Omrade string `json:"geographicDomain"`
 				Status string `json:"status"`
@@ -88,7 +90,7 @@ func tolkFare(r io.Reader, na int64) []Fare {
 		if navn == "" {
 			navn = "Farevarsel"
 		}
-		ut = append(ut, Fare{Hendelse: p.Event, Navn: navn, Tekst: rensMerknad(p.Tekst), Niva: niva, Start: i[0].Unix(), Slutt: i[1].Unix()})
+		ut = append(ut, Fare{Hendelse: p.Event, Navn: navn, Uvaer: rensMerknad(p.Uvaer), Tekst: rensMerknad(p.Tekst), Niva: niva, Start: i[0].Unix(), Slutt: i[1].Unix()})
 	}
 	return ut
 }
@@ -209,9 +211,11 @@ func (a *App) vaerVarselLokke(ctx context.Context) {
 		na := time.Now().Unix()
 		lat, lon, sted := a.mittSted()
 		if lat != 0 {
-			for _, f := range hentFare(ctx, lat, lon, na) {
+			ff := hentFare(ctx, lat, lon, na)
+			for _, f := range ff {
 				a.meld(fareVarsel(f, sted, na))
 			}
+			innsikt.stormMaalt(ff, na)
 		}
 		timer := hentVarsel(na) // fra serveren
 		mittVaer.mu.Lock()

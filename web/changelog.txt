@@ -1,6 +1,11 @@
 Starlink-vakt: hva som er nytt, nyeste øverst.
 
-## 0.7.8 (ikke sluppet)
+## 0.7.8 (20. desember 2026)
+- Nytt: Var det bare deg? Etter et brudd på minst ett minutt ser du om andre i fylket også hadde brudd i samme time. Står du uten nett, kan du sjekke fra mobilen.
+- Nytt: Snøregnskap. Hva smeltingen på antennen har kostet i vinter, måned for måned, og om varmen ser ut til å hjelpe.
+- Nytt: Kabelhelse. Følger farten på kabelen mellom antennen og ruteren, og varsler når den begynner å hoppe opp og ned.
+- Nytt: Stormlogg. Hvordan linja di klarte hvert farevarsel, med navn på uværet når det har fått et.
+- Nytt: Programvarevakt. Sammenligner uka før og uka etter hver ny versjon i antennen.
 - Strømbrudd kan ikke lenger ødelegge innstillingene. Programmet har en reservekopi og starter uansett.
 - Strømkostnaden bruker de nye satsene fra 1. januar 2027: Norgespris 45 øre og strømstøtte over 79 øre, begge uten mva.
 - Fila du laster ned til Excel, har norske desimaltegn. Før ble noen tall lest som datoer.

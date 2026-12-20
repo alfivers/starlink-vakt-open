@@ -94,7 +94,7 @@ func TestVarselGrenser(t *testing.T) {
 	if n := len(v.logg); n == 0 || v.logg[n-1].Type != "kabel" && v.logg[0].Type == "" {
 		t.Error("varselet ble ikke loggført")
 	}
-	// Høyst seks i timen, uansett hvor mye som skjer.
+	// Høyst ti i timen, også om brudd.
 	u := &Varsler{ko: make(chan Varsel, 64), sist: map[string]int64{}}
 	vist := 0
 	for i := int64(0); i < 30; i++ {
@@ -102,8 +102,8 @@ func TestVarselGrenser(t *testing.T) {
 			vist++
 		}
 	}
-	if vist != varselMaksTime {
-		t.Errorf("%d varsler på en halvtime, ventet %d", vist, varselMaksTime)
+	if vist != varselMaksTime+varselEkstra {
+		t.Errorf("%d varsler på en halvtime, ventet %d", vist, varselMaksTime+varselEkstra)
 	}
 	if !u.leggTil(Varsel{Type: "tilbake"}, true, na+3700) {
 		t.Error("etter en time skal det slippe til igjen")

@@ -446,6 +446,9 @@ func (a *App) send(ctx context.Context) error {
 			pr = append(pr, float64(m.R))
 		}
 	}
+	if _, _, _, ol, _ := aarsakSekunder(brudd, naa); ol > 0 {
+		nu.O = max(0, nu.O-ol) // feil i hjemmenettet skal ikke se ut som brudd hos Starlink for de andre
+	}
 	if nm > 0 {
 		nu.A, nu.L, nu.R = float32(median(pa)), float32(tap/float64(nm)), float32(median(pr))
 	}
@@ -526,6 +529,14 @@ func (a *App) send(ctx context.Context) error {
 	}
 	b, _ := json.Marshal(s)
 	skrivTrygt(filepath.Join(a.dir, "sendt.json"), b)
+	var sam struct {
+		Omraade *Andre `json:"omraade"`
+	}
+	if json.Unmarshal(svar.Sammen, &sam) == nil {
+		if b := a.lager.andreVedBrudd(sam.Omraade, time.Now().Unix()); b != nil {
+			hendelser.legg(Hendelse{T: time.Now().Unix(), Gruppe: "brudd", Tittel: "Var det bare deg?", Tekst: "Bruddet kl. " + kl(b.S) + ": " + andreTekst(b.Andre)})
+		}
+	}
 	// Været brukes bare til visning. Likevel sjekkes hver rad: riktig tidsrom, rimelige tall og høyst 60 rader.
 	na := time.Now().Unix()
 	var varsel []Vaer

@@ -12,6 +12,7 @@
 <script src="nytt.js" defer></script>
 <script src="saker.js" defer></script>
 <script src="nytt076.js" defer></script>
+<script src="nytt078.js" defer></script>
 <script src="historikk.js" defer></script>
 </head>
 <body>
@@ -416,8 +417,8 @@
     <p class="liten" id="dvale-tekst" hidden></p>
     <details class="hjelp"><summary>Hvordan regnes dette ut?</summary>
       <p><b>Forbruket</b> leses fra antennen hvert 5. minutt. Anslaget for måneden er snittet så langt, ganget opp til hele måneden. Ruter og annet utstyr som ikke får strøm fra antennen, er ikke med.</p>
-      <p><b>Spotpris</b> er timeprisen i prisområdet ditt, slik antennen faktisk brukte strømmen, pluss 25 % mva. (ikke i Nord-Norge) og nettleie. Strømstøtten er trukket fra: staten dekker 90 % av timeprisen over 77 øre per kWh uten mva. (gjelder hjemmet ditt, ikke hytta, og ikke sammen med Norgespris). Påslag fra strømselskapet er ikke med, så regningen din kan bli litt annerledes.</p>
-      <p><b>Norgespris</b> er fast pris fra staten: 50 øre per kWh med mva. (40 øre i Nord-Norge), pluss nettleie.</p>
+      <p><b>Spotpris</b> er timeprisen i prisområdet ditt, slik antennen faktisk brukte strømmen, pluss 25 % mva. (ikke i Nord-Norge) og nettleie. Strømstøtten er trukket fra: staten dekker 90 % av timeprisen over 77 øre per kWh uten mva., 79 øre fra 2027 (gjelder hjemmet ditt, ikke hytta, og ikke sammen med Norgespris). Påslag fra strømselskapet er ikke med, så regningen din kan bli litt annerledes.</p>
+      <p><b>Norgespris</b> er fast pris fra staten, pluss nettleie. I 2026 er den 50 øre per kWh med mva. (40 øre i Nord-Norge). Fra 1. januar 2027 er den 56,25 øre (45 øre i Nord-Norge).</p>
       <p><b>Nettleien</b> er satt til 45 øre per kWh hvis du ikke har skrevet inn din egen. Prisområde og nettleie endrer du under Innstillinger.</p>
       <p>Timeprisene hentes fra starlink.iversenonline.no én gang i døgnet. Kilde: <a href="https://www.hvakosterstrommen.no" target="_blank" rel="noopener">Hva koster strømmen.no</a>. Tallene blir på maskinen din.</p>
     </details>
@@ -552,6 +553,41 @@
     <p id="sno-dom"></p>
     <div class="samtimer" id="sno-graf" role="img" aria-label="Timer med varme på antennen og snø, dag for dag"></div>
     <p class="liten"><span class="nokkel meg"></span> Timer med varme på antennen <span class="nokkel"></span> Snø (mm, fra Meteorologisk institutt)</p>
+  </div>
+
+  <div class="kort" id="snoregnkort" data-side="nettet" hidden>
+    <h2>Snøregnskap</h2>
+    <p id="snoregn-dom"></p>
+    <p id="snoregn-hjelp"></p>
+    <p class="liten" id="snoregn-tall"></p>
+    <ul class="typerader" id="snoregn-rader"></ul>
+    <details class="hjelp"><summary>Hvordan regnes dette ut?</summary>
+      <p>Programmet måler hva antennen bruker uten varme, og trekker det fra det den bruker med varme. Resten er det smeltingen kostet. Kronene følger satsene for året og nettleien du har skrevet inn under Innstillinger. Strømstøtten er trukket fra i spotprisen.</p>
+      <p>Om varmen hjelper, er en sammenligning av timer med snø, med og uten varme. Snø er timer med nedbør og høyst en halv grad, ifølge Meteorologisk institutt. Det er en pekepinn, ikke et bevis.</p>
+    </details>
+  </div>
+
+  <div class="kort" id="kabelkort" data-side="nettet" hidden>
+    <h2>Kabelhelse</h2>
+    <p id="kabel-dom"></p>
+    <div class="samtimer" id="kabel-graf" role="img"></div>
+    <p class="liten"><span class="nokkel meg"></span> Laveste fart på kabelen hver dag. Lave dager kan bety dårlig kontakt, fukt eller en skadet kabel.</p>
+    <details class="hjelp"><summary>Hva betyr dette?</summary>
+      <p>Antennen og ruteren avtaler en fart på kabelen mellom seg, vanligvis 1000 Mbit/s. En kabel som er i ferd med å ryke, faller ofte til 100 og tilbake igjen før den slutter helt. Skifter farten tre ganger på en uke, får du et varsel.</p>
+    </details>
+  </div>
+
+  <div class="kort" id="swkort" data-side="nettet" hidden>
+    <h2>Programvarevakt</h2>
+    <p class="liten">Uka før og uka etter hver ny versjon i antennen. Brudd i hjemmenettet er ikke med.</p>
+    <ul class="typerader" id="sw-rader"></ul>
+  </div>
+
+  <div class="kort" id="stormkort" data-side="historikk" hidden>
+    <h2>Stormlogg</h2>
+    <p class="liten">Hvordan linja di klarte hvert farevarsel fra Meteorologisk institutt. Brudd i hjemmenettet er ikke med.</p>
+    <p id="storm-tom"></p>
+    <ul class="typerader" id="storm-rader"></ul>
   </div>
 
   <div class="kort" id="k-fart" data-side="historikk">

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"math"
 	"os"
 	"path/filepath"
 	"strings"
@@ -159,5 +160,114 @@ func TestSnittene(t *testing.T) {
 	l.leggTilMinutt(Minutt{T: na - 60, A: 40, O: 60})
 	if l.snittene(na).oppetid["d1"] != 50.0 {
 		t.Error("nytt minutt skal med")
+	}
+}
+
+func TestKabelhelse(t *testing.T) {
+	x := &Innsikt{}
+	na := time.Date(2026, 12, 20, 12, 0, 0, 0, time.Local)
+	for d := 9; d >= 0; d-- {
+		x.kabelMaalt(1000, na.AddDate(0, 0, -d))
+	}
+	if n, _ := kabelDom(x.Kabel, na); n != "godt" || len(x.Kabel) != 10 {
+		t.Errorf("jevn kabel ga %q og %d dager", n, len(x.Kabel))
+	}
+	for i := 0; i < 2; i++ {
+		x.kabelMaalt(100, na)
+		x.kabelMaalt(1000, na)
+	}
+	if n, _ := kabelDom(x.Kabel, na); n != "bad" || x.Kabel[9].Skift != 4 || x.Kabel[9].Min != 100 {
+		t.Errorf("kabel som hopper ga %q, %+v", n, x.Kabel[9])
+	}
+	if n, _ := kabelDom([]KabelDag{{D: "2026-11-01", Min: 1000, Maks: 1000}, {D: "2026-12-20", Min: 100, Maks: 100}}, na); n != "middels" {
+		t.Errorf("tregere kabel ga %q", n)
+	}
+}
+
+func TestProgramvarevakt(t *testing.T) {
+	bytte := int64(1_780_000_000)
+	var mm []Minutt
+	for i := int64(-7 * 1440); i < 7*1440; i++ {
+		p := float32(30)
+		if i >= 0 {
+			p = 45
+		}
+		mm = append(mm, Minutt{T: bytte + i*60, A: p})
+	}
+	x := &Innsikt{}
+	x.swMaalt("a", bytte-swVindu, func() []Hendelse { return nil })
+	x.swMaalt("a", bytte-60, nil)
+	x.swMaalt("b", bytte, nil)
+	if len(x.Sw) != 2 || x.Sw[0].Fra != 0 || x.Sw[1].Fra != bytte {
+		t.Fatalf("versjonene ble %+v", x.Sw)
+	}
+	swRegn(x.Sw, mm, nil, bytte+3600)
+	if p := x.Sw[1]; p.Nivaa != "" || p.Ferdig {
+		t.Errorf("etter en time skal den vente: %+v", p)
+	}
+	swRegn(x.Sw, mm, nil, bytte+swVindu)
+	if p := x.Sw[1]; p.Nivaa != "verre" || !p.Ferdig || p.For.Ping != 30 || p.Etter.Ping != 45 {
+		t.Errorf("høyere ping etter byttet ga %+v", p)
+	}
+	logg := []Hendelse{{T: 5, Tittel: "Ny programvare i antennen", Tekst: "Fra 2026.1.0 til 2026.2.0."}}
+	if ss := swFraLogg(logg); len(ss) != 2 || ss[1].Sw != "2026.2.0" || ss[1].Fra != 5 {
+		t.Errorf("fra loggen: %+v", ss)
+	}
+}
+
+func TestStormlogg(t *testing.T) {
+	na := time.Now().Unix()
+	l := nyttLager(t.TempDir())
+	for i := int64(1); i <= 300; i++ {
+		l.min = append([]Minutt{{T: na - na%60 - i*60, A: 40}}, l.min...)
+	}
+	l.brudd = []Brudd{{S: na - 1800, D: 120, K: "ute"}, {S: na - 1500, D: 90, K: "lokal"}}
+	x := &Innsikt{}
+	f := Fare{Hendelse: "gale", Navn: "Kuling", Niva: 2, Start: na - 7200, Slutt: na + 3600}
+	x.stormMaalt([]Fare{f, {Hendelse: "snow", Navn: "Snø", Niva: 2, Start: na + 3600, Slutt: na + 7200}}, na)
+	f.Slutt, f.Niva, f.Uvaer = na+7200, 3, "Prøve"
+	x.stormMaalt([]Fare{f}, na+600)
+	if len(x.Storm) != 1 || x.Storm[0].Navn != "Prøve" || x.Storm[0].Niva != 3 || x.Storm[0].Slutt != na+7200 {
+		t.Fatalf("stormen ble %+v", x.Storm)
+	}
+	stormRegn(x.Storm, l, na)
+	if s := x.Storm[0]; s.Tall.Brudd != 1 || s.Tall.Ute != 120 || s.Tall.Ping != 40 || s.Ferdig {
+		t.Errorf("tallene ble %+v", s.Tall)
+	}
+}
+
+func TestSnoRegnskap(t *testing.T) {
+	na := time.Date(2026, 12, 20, 12, 0, 0, 0, time.Local)
+	dager := []StromDag{
+		{D: "2026-04-01", Wh: 5000, Sek: 3600, WhV: 5000, SekV: 3600}, // forrige vinter
+		{D: "2026-12-01", Wh: 1200, Sek: 86400},                       // 50 W
+		{D: "2026-12-02", Wh: 1600, Sek: 86400, WhV: 800, SekV: 28800},
+	}
+	r := snoRegnskap(dager, "NO1", 45, na)
+	// Uten varme: 2000 Wh på 40 timer = 50 W. Med varme: 800 Wh på 8 timer, altså 400 Wh ekstra.
+	if r.Timer != 8 || r.Dager != 1 || math.Abs(r.Kwh-0.4) > 1e-9 || math.Abs(r.KrN-0.4*0.95) > 1e-9 || r.KrS != 0 || len(r.Mnd) != 1 {
+		t.Errorf("regnskapet ble %+v", r)
+	}
+}
+
+func TestVarDetBareMeg(t *testing.T) {
+	na := int64(1_780_000_000)
+	l := nyttLager(t.TempDir())
+	l.brudd = []Brudd{{S: na - 1000, D: 120, K: "ute"}}
+	svar := &Andre{Brudd: 3, Av: 5, Hvor: "i fylket ditt"}
+	if l.andreVedBrudd(svar, na-800) != nil {
+		t.Error("svarte før de andre rakk å sende")
+	}
+	if l.andreVedBrudd(&Andre{Brudd: 1, Av: 2, Hvor: "i fylket ditt"}, na) != nil || l.andreVedBrudd(&Andre{Brudd: 1, Av: 5, Hvor: "<b>"}, na) != nil {
+		t.Error("godtok et svar som ikke kan stemme")
+	}
+	if b := l.andreVedBrudd(svar, na); b == nil || b.Andre.Brudd != 3 {
+		t.Fatal("bruddet fikk ikke svar")
+	}
+	if l.andreVedBrudd(svar, na) != nil {
+		t.Error("samme brudd fikk svar to ganger")
+	}
+	if bb := l.alleBrudd(0); bb[0].Andre == nil {
+		t.Error("svaret ble ikke tatt vare på")
 	}
 }

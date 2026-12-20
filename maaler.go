@@ -94,6 +94,8 @@ type Brudd struct {
 	D  int    `json:"d"`            // varighet i sekunder
 	K  string `json:"k,omitempty"`  // årsak: hindring, nett, antenne (fra antennen), lokal (hjemmenettet), ute (etter ruteren)
 	KD string `json:"kd,omitempty"` // antennens egen kode, f.eks. OBSTRUCTED
+	// Andre: hvor mange andre vakter som hadde brudd i samme time (se nytt078.go)
+	Andre *Andre `json:"andre,omitempty"`
 	// Fra merknadene (merknad.go), aldri skrevet til brudd.jsonl:
 	Logg bool   `json:"logg,omitempty"` // årsaken kommer fra antennens bruddlogg
 	Egen string `json:"egen,omitempty"` // brukerens valg
