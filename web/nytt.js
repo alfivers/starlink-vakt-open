@@ -236,7 +236,7 @@
     Object.keys(FANER).forEach(function (f) {
       var her = alle.filter(function (k) { return k.getAttribute('data-side') === f; });
       var plasser = her.map(function (k) { var p = document.createComment(''); forelder.insertBefore(p, k); return p; });
-      her.sort(function (a, b) { var x = rekke.indexOf(a.id), y = rekke.indexOf(b.id); return (x < 0 ? 999 : x) - (y < 0 ? 999 : y); });
+      her.sort(function (a, b) { var x = rekke.indexOf(a.id), y = rekke.indexOf(b.id); if (a.id === 'loggkort' || b.id === 'loggkort') return a.id === 'loggkort' ? 1 : -1; return (x < 0 ? (a.id === 'statkort' ? -1 : 999) : x) - (y < 0 ? (b.id === 'statkort' ? -1 : 999) : y); });
       her.forEach(function (k, i) { forelder.replaceChild(k, plasser[i]); });
     });
   }

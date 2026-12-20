@@ -452,3 +452,17 @@ button,.knapp{font-weight:500}
 @media(max-width:520px){.naarute{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .helt-ping .mal .snitt{display:block;margin-top:4px;font-size:12px;opacity:.75;white-space:nowrap}
 @media(max-width:520px){.helt-ping .mal .snitt{white-space:normal}}
+.statnav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 12px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.statt{margin:18px 0 6px;font-size:14px}
+.statliste{margin:0;padding-left:18px}.statliste li{margin:4px 0}
+.statto{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr));gap:0 16px}
+.statsvg{display:block;width:100%;height:auto;touch-action:pan-y}
+.statsvg text{fill:var(--mute);font-size:11px}
+.statsvg .rutenett{stroke:var(--line);stroke-width:1}.statsvg .sikte{stroke:var(--mute);stroke-width:1}
+.statsvg .s1{fill:var(--acc);stroke:var(--acc)}.statsvg .s2{fill:var(--up);stroke:var(--up)}.statsvg .sbad{fill:var(--bad)}
+.statsvg rect.s1,.statsvg rect.s2{stroke:none}
+.statsvg .strek{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.statsvg .baand{fill:var(--acc);opacity:.18}
+.statles{margin:4px 0 0;min-height:1.4em}
+.naaflis .endr.god{color:var(--ok);opacity:1}.naaflis .endr.daarlig{color:var(--bad);opacity:1}
+.stattabell{max-height:320px;overflow:auto}.stattabell table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}.stattabell th,.stattabell td{padding:4px 6px;text-align:right;border-bottom:1px solid var(--line)}.stattabell th:first-child,.stattabell td:first-child{text-align:left}
+@media(max-width:520px){#stat-per{display:flex;width:100%}#stat-per button{flex:1;padding-left:2px;padding-right:2px;white-space:nowrap;font-size:13px}#statkort .korthode{flex-wrap:wrap}.statnav{flex-wrap:nowrap;font-size:13px}.statnav button{white-space:nowrap;padding-left:8px;padding-right:8px}.statnav span{text-align:center}}

@@ -78,6 +78,7 @@ func (a *App) startWeb(ctx context.Context) error {
 	mux.HandleFunc("/api/jorda/start", a.endring(a.apiJordaStart))
 	mux.HandleFunc("/api/kobletest", a.endring(a.apiKobletest))
 	mux.HandleFunc("/api/serie", a.apiSerie)
+	mux.HandleFunc("/api/historikk", a.apiHistorikk)
 	mux.HandleFunc("/api/eksport.csv", a.apiEksport)
 	mux.HandleFunc("/api/apne", a.endring(a.apiApne))
 	mux.HandleFunc("/api/adresse", a.godtaTilgang(a.apiAdresse))
@@ -825,6 +826,7 @@ func (a *App) apiSlett(w http.ResponseWriter, r *http.Request, b []byte) {
 		}
 	}
 	a.lager.slettAlt()
+	glemHistorikk()
 	mittVaer.sett(nil)
 	varslene.toem()
 	stromen.toem()

@@ -12,6 +12,7 @@
 <script src="nytt.js" defer></script>
 <script src="saker.js" defer></script>
 <script src="nytt076.js" defer></script>
+<script src="historikk.js" defer></script>
 </head>
 <body>
 <header class="topp">
@@ -22,7 +23,7 @@
   <a href="#f-status" class="paa" data-fane="oversikt"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span data-kort="Nå">Nå</span></a>
   <a href="#sakerkort" data-fane="saker"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM9 12l2 2 4-4M9 18h6"/></svg><span data-kort="Saker">Saker</span><em id="sak-antall" hidden></em></a>
   <a href="#lokalkort" data-fane="nettet"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9a15 15 0 0 1 20 0M5 13a10 10 0 0 1 14 0M8.5 16.5a5 5 0 0 1 7 0M12 20h.01"/></svg><span data-kort="Nettet">Nettet mitt</span></a>
-  <a href="#loggkort" data-fane="historikk"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V4M4 20h16M7 15l4-5 3 3 5-7"/></svg><span data-kort="Historikk">Historikk</span></a>
+  <a href="#statkort" data-fane="historikk"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V4M4 20h16M7 15l4-5 3 3 5-7"/></svg><span data-kort="Historikk">Historikk</span></a>
   <a href="#verktoyflis" data-fane="verktoy"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 7a4 4 0 0 0 5 5l-9 9-4-4 9-9zM14 7l3-3"/></svg><span data-kort="Verktøy">Verktøy</span></a>
   <a href="#innstillinger" data-fane="innstillinger"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4"/></svg><span data-kort="Oppsett">Innstillinger</span></a>
   <button type="button" class="side-sok" id="b-sok">Søk <kbd>Ctrl K</kbd></button>
@@ -422,12 +423,24 @@
     </details>
   </div>
 
-  <div class="kort" id="loggkort" data-side="historikk">
-    <div class="korthode"><h2>Alt som har skjedd</h2>
-      <div class="valg" id="loggfilter" role="group" aria-label="Vis"><button type="button" data-g="" class="paa">Alt</button><button type="button" data-g="brudd">Brudd</button><button type="button" data-g="antenne">Antenne</button><button type="button" data-g="nett">Nett</button><button type="button" data-g="kvalitet">Kvalitet</button><button type="button" data-g="program">Program</button></div></div>
-    <ul class="logg" id="loggliste" tabindex="0"></ul>
-    <div class="knapper"><button type="button" id="logg-mer" hidden>Vis flere</button><a class="knapp" href="/api/hendelser?csv=1" download>Last ned loggen</a><button type="button" id="logg-tom">Tøm loggen</button></div>
-    <p class="forklar liten">Brudd, antennen, varme, hjemmenettet, navnetjener, IP-adresse, fartstester og programmet, samlet på ett sted. Loggen ligger bare på maskinen din, i inntil 90 dager.</p>
+  <div class="kort" id="statkort" data-side="historikk">
+    <div class="korthode"><h2>Statistikk over tid</h2>
+      <div class="valg" id="stat-per" role="group" aria-label="Periode"><button type="button" data-p="1t">1 time</button><button type="button" data-p="24t" class="paa">Døgn</button><button type="button" data-p="7d">Uke</button><button type="button" data-p="30d">Måned</button><button type="button" data-p="6m">6 mnd</button><button type="button" data-p="1aa">År</button></div></div>
+    <div class="statnav"><button type="button" id="stat-bak" aria-label="Forrige periode">‹ Forrige</button><span id="stat-naar">Henter …</span><button type="button" id="stat-frem" aria-label="Neste periode" disabled>Neste ›</button></div>
+    <div class="naarute" id="stat-fliser"></div>
+    <h3 class="statt">Dette forteller tallene</h3>
+    <ul class="statliste" id="stat-innsikt"></ul>
+    <div id="stg-ping"></div>
+    <div id="stg-ute"></div>
+    <div class="statto"><div id="stg-jitter"></div><div id="stg-tap"></div></div>
+    <div id="stg-fart"></div>
+    <div class="statto"><div id="stg-timer"></div><div id="stg-uke"></div></div>
+    <div id="stg-ford"></div>
+    <div id="stat-faktadel"><h3 class="statt">Visste du?</h3><ul class="statliste" id="stat-fakta"></ul></div>
+    <details class="hjelp"><summary id="stat-tabnavn">Tabell</summary>
+      <div class="stattabell"><table><thead><tr><th>Tid</th><th>Ping ms</th><th>Jitter ms</th><th>Tap %</th><th>Nede</th><th>Timer målt</th></tr></thead><tbody id="stat-tab"></tbody></table></div>
+    </details>
+    <p class="forklar liten" id="stat-siden"></p>
   </div>
 
   <div class="kort" id="varselkort" data-side="historikk">
@@ -564,6 +577,14 @@
     <div class="kort"><div class="korthode"><h2>Brudd siste 30 dager</h2><div class="valg" id="bruddsort" role="group" aria-label="Sorter"><button type="button" data-s="tid" class="paa">Nyeste</button><button type="button" data-s="lengde">Lengste</button></div></div><p class="tall" id="v-brudd-sum">–</p><div class="tabell"><table><thead><tr><th>Når</th><th>Varighet</th><th>Årsak</th><th>Vær da</th></tr></thead><tbody id="t-brudd"></tbody></table></div>
       <div class="detalj" id="brudd-detalj" hidden></div>
       <p class="forklar forklaring">Et brudd er minst 3 sekunder uten svar fra både Cloudflare og Google. Årsaken kommer fra antennen når den vet det selv. Ellers ser programmet på ruteren: svarte den, lå feilen utenfor huset. Svarte den ikke, lå feilen i hjemmenettet.</p></div>
+  </div>
+
+  <div class="kort" id="loggkort" data-side="historikk">
+    <div class="korthode"><h2>Alt som har skjedd</h2>
+      <div class="valg" id="loggfilter" role="group" aria-label="Vis"><button type="button" data-g="" class="paa">Alt</button><button type="button" data-g="brudd">Brudd</button><button type="button" data-g="antenne">Antenne</button><button type="button" data-g="nett">Nett</button><button type="button" data-g="kvalitet">Kvalitet</button><button type="button" data-g="program">Program</button></div></div>
+    <ul class="logg" id="loggliste" tabindex="0"></ul>
+    <div class="knapper"><button type="button" id="logg-mer" hidden>Vis flere</button><a class="knapp" href="/api/hendelser?csv=1" download>Last ned loggen</a><button type="button" id="logg-tom">Tøm loggen</button></div>
+    <p class="forklar liten">Brudd, antennen, varme, hjemmenettet, navnetjener, IP-adresse, fartstester og programmet, samlet på ett sted. Loggen ligger bare på maskinen din, i inntil 90 dager.</p>
   </div>
 
   <div class="kort" id="samkort" data-side="oversikt"><h2>Sammenlignet med andre</h2><p id="sam-dom" hidden></p>

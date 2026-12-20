@@ -1,5 +1,9 @@
 Starlink-vakt: hva som er nytt, nyeste øverst.
 
+## 0.7.7 (ikke sluppet)
+- Historikk: ny «Statistikk over tid» med siste time, døgn, uke, måned, 6 måneder og år. Du kan bla bakover, se grafer, døgnrytme og ukedager, og sammenligne med perioden før.
+- Historikk: «Alt som har skjedd» ligger nå nederst.
+
 ## Åpen kildekode
 - All kode i programmet ligger åpent på GitHub (alfivers/starlink-vakt-open, MIT-lisens). Alle kan lese den, melde feil og foreslå endringer.
 - Programmet bruker bare standardbiblioteket i Go, ingen kode fra andre.
