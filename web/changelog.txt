@@ -19,6 +19,7 @@ Starlink-vakt: hva som er nytt, nyeste øverst.
 - Varsel om brudd og storm kommer fram selv om det har vært mange andre varsler den siste timen.
 - Fartstest: stopper når testserveren sier nei og bruker det som alt er målt hvis det er nok, prøver ellers én gang til etter et kvarter, og en sjelden feil som kunne stoppe programmet, er rettet.
 - Lettere å kjøre på en Raspberry Pi: oversikten regner mindre, og gamle målinger ryddes hver dag.
+- Nerdemodus viste feil ventetid for sendeluka med den nyeste programvaren i antennen. Rettet etter prøve mot en ekte antenne.
 
 ## 0.7.7 (20. desember 2026)
 - Fartstest tre ganger i døgnet: kl. 04:00, 08:15 og 20:30. Hadde du «én gang i døgnet», er du flyttet hit. Det bruker ca. 18 GB i måneden mot 6 før. Vil du ha én, velger du det under Innstillinger.

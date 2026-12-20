@@ -49,7 +49,10 @@ func tolkEkstra(s *DishStatus, nr, wt int, v uint64, d []byte) {
 	en := func(x float32) float32 { return float32(math.Round(float64(x)*10) / 10) }
 	switch nr {
 	case 1002:
-		s.Luke = en(pbFloat(wt, v, 0, 3600))
+		// Nyere programvare (sett i 2026.12.09) gir et klokkeslett her i stedet for sekunder. Da finnes det ikke noe å vise.
+		if x := pbFloat(wt, v, 0, math.MaxFloat32); x <= 3600 {
+			s.Luke = en(x)
+		}
 	case 1011:
 		if !s.Retning {
 			s.Asimut = en(pbFloat(wt, v, -360, 360))
