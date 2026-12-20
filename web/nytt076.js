@@ -152,7 +152,7 @@
       if (d.signal > 0) flis('Signal', Math.round(d.signal) + ' %', d.signal_lavt ? 'Lavt over tid' : 'Antennens eget mål', d.signal_lavt ? 'daarlig' : '');
       flis('Trafikk', tall(d.ned || 0) + ' / ' + tall(d.opp || 0), 'Mbit/s ned / opp akkurat nå');
       if (d.pop_ping > 0) flis('Til Starlink-punktet', Math.round(d.pop_ping) + ' ms', 'Antennens egen ping' + (d.pop_tap > 0 ? ' · ' + tall(d.pop_tap) + ' % tap' : ''));
-      if (d.retning) flis('Peker mot', kompass(d.asimut), Math.round(d.asimut) + '° · ' + Math.round(d.hoyde) + '° over horisonten' + (d.helning ? ' · helning ' + Math.round(d.helning) + '°' : ''));
+      if (d.retning) flis('Peker mot', kompass(d.asimut), Math.round((d.asimut + 360) % 360) + '° · ' + Math.round(d.hoyde) + '° over horisonten' + (d.helning ? ' · helning ' + Math.round(d.helning) + '°' : ''));
       if (d.gps_sat > 0) flis('GPS', d.gps_sat + ' satellitter', d.gps_ok ? 'Posisjonen er funnet' : 'Ikke funnet ennå');
       if (d.kabel > 0) flis('Kabel', d.kabel >= 1000 ? tall(d.kabel / 1000, 0) + ' Gbit/s' : d.kabel + ' Mbit/s', 'Antennen til ruteren', d.kabel < 1000 ? 'middels' : '');
       var varm = varsler.some(function (v) { return /thermal/.test(v); });
