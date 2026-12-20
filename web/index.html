@@ -11,6 +11,7 @@
 <script src="mer.js" defer></script>
 <script src="nytt.js" defer></script>
 <script src="saker.js" defer></script>
+<script src="nytt076.js" defer></script>
 </head>
 <body>
 <header class="topp">
@@ -51,6 +52,14 @@
 
 <main>
 <section id="laster" class="kort smal"><p id="laster-tekst">Starter Starlink-vakt … Skjer det ingenting etter noen sekunder, lukker du vinduet og starter programmet på nytt fra Start-menyen.</p></section>
+<div class="kort smal" id="kodekort" hidden>
+  <h2>Sett opp fra denne maskinen</h2>
+  <p>Skriv koden som står i terminalen der programmet kjører.</p>
+  <label class="blokk">Kode (seks siffer) <input id="i-kode" inputmode="numeric" maxlength="6" autocomplete="off"></label>
+  <div class="knapper"><button type="button" class="pri" id="b-kode">Fortsett</button></div>
+  <p class="feil" id="kode-feil" role="alert"></p>
+</div>
+
 <section id="velkommen" class="kort smal veiviser" hidden>
   <div class="vv-topp">
     <span class="vv-teller" id="vv-teller">Steg 1 av 4</span>
@@ -140,23 +149,25 @@
     <p id="nv-nytt"></p>
     <p class="liten">Oppdateringen er signert av starlink.iversenonline.no og sjekkes før den installeres. Programmet starter på nytt, og målingene dine beholdes.</p>
     <div class="knapper"><button class="pri" id="b-installer">Oppdater nå</button><button id="b-ikke-naa">Ikke nå</button></div>
+    <p class="liten" id="nv-last" hidden>Oppdateringen gikk ikke. <a href="https://starlink.iversenonline.no/vakt.html" target="_blank" rel="noopener">Last ned på nytt</a> og åpne fila. Målingene dine beholdes.</p>
   </div>
 
   <div class="helt" id="f-status" data-side="oversikt">
     <div class="helt-hoved">
-      <span class="etikett"><i class="puls"></i>Linja nå</span>
+      <span class="etikett"><i class="puls"></i><span id="v-linja-sted">Linja nå</span></span>
       <b class="dom" id="v-status">Starter</b>
       <p class="dom-tekst" id="v-status-u">Første måling kommer straks.</p>
       <p class="liten" id="v-sist"></p>
     </div>
     <div class="helt-ping">
-      <div class="mal"><span>1.1.1.1 <small>Cloudflare</small></span><b id="v-a">–</b></div>
-      <div class="mal"><span>8.8.8.8 <small>Google</small></span><b id="v-b">–</b></div>
-      <div class="mal"><span>vg.no <small>VG, Norge</small></span><b id="v-v">–</b></div>
+      <div class="mal"><span>1.1.1.1 <small>Cloudflare</small></span><b id="v-a">–</b><small class="snitt" id="s-a" hidden></small></div>
+      <div class="mal"><span>8.8.8.8 <small>Google</small></span><b id="v-b">–</b><small class="snitt" id="s-b" hidden></small></div>
+      <div class="mal"><span>vg.no <small>VG, Norge</small></span><b id="v-v">–</b><small class="snitt" id="s-v" hidden></small></div>
     </div>
     <div class="helt-vaer">
       <span class="vaerikon" id="v-vaer-ikon" aria-hidden="true"></span>
-      <div><b id="v-vaer">–</b><small id="v-vaer-u">Været kommer etter første sending</small><small id="v-vaer-sted" hidden>Gjelder midten av kommunen. <a href="#i-adr">Velg sted</a></small></div>
+      <div><b id="v-vaer">–</b><small id="v-vaer-u">Været kommer etter første sending</small><small id="v-vaer-mer" hidden></small><small id="v-vaer-sted" hidden></small>
+        <button type="button" class="lenkeknapp" id="b-adr" hidden>Legg inn adressen din</button></div>
     </div>
     <div class="handlinger" id="handlinger">
     <button type="button" class="stor pri" id="b-sjekk">Sjekk nå</button>
@@ -171,6 +182,46 @@
     <button type="button" id="b-raad" hidden>Vis hvordan</button>
   </div>
 
+  <div class="kort vaernaa" id="vaernaakort" data-side="oversikt" hidden>
+    <h2 id="vaernaa-tittel">Akkurat nå</h2>
+    <div id="vaernaa-boks"></div>
+    <p class="liten" id="vaernaa-kilde"></p>
+  </div>
+
+  <div class="kort" id="adrkort" data-side="oversikt" hidden>
+    <h2>Hvor står antennen?</h2>
+    <label class="blokk">Adresse <input id="i-minadr" autocomplete="street-address" maxlength="120" placeholder="Gate og nummer, gjerne poststed"></label>
+    <div class="knapper"><button type="button" class="pri" id="b-minadr-sok">Søk</button><button type="button" id="b-minadr-fjern" hidden>Fjern adressen</button><button type="button" id="b-minadr-lukk">Lukk</button></div>
+    <ul class="adrtreff" id="minadr-treff"></ul>
+    <p class="feil" id="minadr-feil" role="alert"></p>
+    <p class="liten">Adressen og den nøyaktige posisjonen blir på denne maskinen. Søket går til Kartverket, og været hentes rett fra Meteorologisk institutt, som får posisjonen for å kunne svare. Vi får bare postnummeret og en rute på noen kilometer.</p>
+    <div id="timevaer" class="timevaer" hidden></div>
+  </div>
+
+  <div class="kort" id="flyttkort" hidden>
+    <h2>Har du flyttet?</h2>
+    <p>Antennen har nylig startet. Er du et nytt sted, bør du velge det, så været gjelder der du er.</p>
+    <div class="knapper"><button type="button" class="pri" id="b-flytt-ja">Velg nytt sted</button><button type="button" id="b-flytt-nei">Samme sted</button></div>
+  </div>
+
+  <div class="kort" id="priskort" data-side="oversikt" hidden>
+    <h2>Nytt om priser</h2>
+    <p id="pris-tekst"></p>
+    <p class="liten"><a href="https://starlink.iversenonline.no/bestill.html" target="_blank" rel="noopener">Les mer på nettsiden</a></p>
+    <div class="knapper"><button type="button" id="b-pris">Skjønner</button></div>
+  </div>
+
+  <div class="kort" id="vinterkort" data-side="oversikt" hidden>
+    <h2>Vintersjekk</h2>
+    <ul>
+      <li>Sitter festet godt, også i sterk vind?</li>
+      <li>Er kabelen hel, og ligger den der snøskuffa ikke når den?</li>
+      <li>Står snøsmeltingen på automatisk i Starlink-appen?</li>
+      <li>Har du sjekket for nye hindringer etter at trær er felt eller har vokst?</li>
+    </ul>
+    <div class="knapper"><button type="button" id="b-vinter">Sjekket for i vinter</button></div>
+  </div>
+
   <div class="kort" id="sakstatus" data-side="oversikt">
     <div class="korthode"><h2>Åpne saker</h2><button type="button" id="b-alle-saker">Alle saker</button></div>
     <ul class="sakkort" id="sak-kort"></ul>
@@ -179,7 +230,7 @@
 
   <div class="kort" id="radarkort" data-side="oversikt">
     <h2>Uværsradar</h2>
-    <p class="liten">Brudd og vær fylke for fylke den siste timen, fra dem som deler målinger. Dette viser hva som skjer nå, ikke et varsel.</p>
+    <p class="liten">Brudd og vær den siste timen: dine egne tall, Norge samlet og fylkene vi har nok målinger fra. Dette viser hva som skjer nå, ikke et varsel.</p>
     <ul class="radarrader" id="radar-rader"></ul>
     <p class="liten" id="radar-tom">Kommer etter første sending.</p>
   </div>
@@ -254,7 +305,7 @@
       <p><b>Hindring:</b> hvor stor del av tiden noe står i veien mellom antennen og satellittene, for eksempel trær, pipe eller snø. Under 0,5 % merkes knapt. Over 2 % gir korte brudd i samtaler og spill. Grensene er programmets egne tommelfingerregler.</p>
       <p><b>Årsak til brudd:</b> antennen vet ofte selv hvorfor linja falt ut. Da står det i bruddlista lenger ned.</p>
       <p><b>Signal og kabel:</b> signalet er antennens eget mål på hvor godt den hører satellittene. Kabelen til ruteren skal stå på 1 Gbit/s. Står den på 100 Mbit/s, er det kabelen eller pluggene som bremser.</p>
-      <p><b>Antennens egen bruddlogg:</b> antennen fører sin egen liste over brudd. Programmet setter den ved siden av sin egen. Ser bare programmet et brudd, hadde antennen kontakt med Starlink, og feilen lå i hjemmenettet eller lenger ute på internett. Antennen teller også utfall på under 3 sekunder, som programmet ikke regner som brudd.</p>
+      <p><b>Antennens egen bruddlogg:</b> antennen fører sin egen liste over brudd. Programmet setter den ved siden av sin egen. Ser bare programmet et brudd, hadde antennen kontakt med Starlink, og feilen lå i hjemmenettet eller lenger ute på internett. Antennen teller også hakk på under 3 sekunder, som programmet ikke regner som brudd.</p>
       <p><b>Strømforbruk:</b> hva antennen trekker, i snitt de siste minuttene. Det stiger når den smelter snø.</p>
       <p><b>Bare lesing:</b> programmet spør antennen om status, historikk og hindringskart. Det kan ikke starte den på nytt, parkere den eller endre innstillinger. Posisjon og serienummer leses ikke, og ingenting av dette sendes fra maskinen din.</p>
       <p class="nerd-bare">Nerd: antennen leses med get_status (hvert 10. sekund), get_history og dish_get_obstruction_map (hvert 5. minutt) over gRPC på 192.168.100.1:9200. Alle tre er bare lesing. Ruteren er maskinens standard gateway hvis du ikke har skrevet en annen. Har du egen ruter uten rute til 192.168.100.1, finner ikke programmet antennen. Serienummeret til antennen leses ikke.</p>
@@ -360,6 +411,8 @@
     <div class="lokal" id="strom"></div>
     <p id="strom-tekst"></p>
     <p class="liten" id="strom-liten"></p>
+    <label class="blokk">Dvale om natten <select id="i-dvale"><option value="4">4 timer</option><option value="6" selected>6 timer</option><option value="8">8 timer</option></select></label>
+    <p class="liten" id="dvale-tekst" hidden></p>
     <details class="hjelp"><summary>Hvordan regnes dette ut?</summary>
       <p><b>Forbruket</b> leses fra antennen hvert 5. minutt. Anslaget for måneden er snittet så langt, ganget opp til hele måneden. Ruter og annet utstyr som ikke får strøm fra antennen, er ikke med.</p>
       <p><b>Spotpris</b> er timeprisen i prisområdet ditt, slik antennen faktisk brukte strømmen, pluss 25 % mva. (ikke i Nord-Norge) og nettleie. Strømstøtten er trukket fra: staten dekker 90 % av timeprisen over 77 øre per kWh uten mva. (gjelder hjemmet ditt, ikke hytta, og ikke sammen med Norgespris). Påslag fra strømselskapet er ikke med, så regningen din kan bli litt annerledes.</p>
@@ -392,7 +445,7 @@
     <p class="liten" id="hakk-tekst"></p>
     <details class="hjelp"><summary>Hva betyr dette?</summary>
       <p><b>Ping</b> er hvor lang tid en liten pakke bruker fram og tilbake, målt i millisekunder (ms). Lavere er bedre. Under 40 ms er veldig bra for Starlink, 40–80 ms er greit, og over 100 ms merkes i spill og videosamtaler.</p>
-      <p><b>Hakk</b> er korte utfall på én eller to pinger som ikke blir til brudd. <b>Sene svar</b> kom fram, men for sent til å være til nytte, og telles ikke som pakketap. Svarer ingen av målene, spør vi et tredje (9.9.9.9) før det regnes som brudd, og etter en tapt ping pinger vi tettere i fem minutter. Er maskinen selv uten nett, telles det ikke som brudd på linja.</p>
+      <p><b>Hakk</b> er korte hakk på én eller to pinger som ikke blir til brudd. <b>Sene svar</b> kom fram, men for sent til å være til nytte, og telles ikke som pakketap. Svarer ingen av målene, spør vi et tredje (9.9.9.9) før det regnes som brudd, og etter en tapt ping pinger vi tettere i fem minutter. Er maskinen selv uten nett, telles det ikke som brudd på linja.</p>
       <p>Vi pinger tre steder: Cloudflare (1.1.1.1) og Google (8.8.8.8) annenhver gang, og vg.no for å se veien til en norsk tjeneste. Du velger selv hvor ofte under Innstillinger (standard er hvert 5. sekund per mål). Pingene sendes aldri samtidig, og uteblir et svar, måles det hvert sekund til linja er tilbake. Med sjelden ping kan helt korte brudd mellom to pinger gå ubemerket. Det lyse båndet viser de verste 5 % av pingene, altså toppene du kan merke. Røde felt er brudd. Hold pekeren over grafen, eller trykk på den, så ser du tidspunktet og tallene akkurat der: ping, jitter, tap, ruteren og været.</p>
       <p class="nerd-bare">Nerd: median per minutt (1 t og 24 t), per kvarter (7 d) og per time (30 d). vg.no pinges med samme innebygde ping (TCP mot port 443 hvis den ikke svarer), 330 ms etter de andre. Ruteren pinges 660 ms etter. Minutter med fartstest er merket og tas ikke med i det som deles.</p>
     </details>
@@ -600,6 +653,8 @@
         <label class="kryss"><input type="checkbox" id="i-lan"> <span>Vis oversikten for andre på hjemmenettet (bare lesing). Krever omstart.</span></label>
         <div class="knapper"><button type="button" id="b-oppdater">Se etter oppdatering</button><button type="button" id="b-avslutt">Avslutt programmet</button></div>
         <p class="liten" id="v-oppd"></p>
+        <p class="liten" id="oppd-last" hidden><a href="https://starlink.iversenonline.no/vakt.html" target="_blank" rel="noopener">Last ned den nyeste versjonen her</a>. Målingene dine beholdes.</p>
+        <label class="kryss"><input type="checkbox" id="i-bobil"> <span>Jeg flytter på antennen (bobil, båt eller hytte). Spør om stedet når antennen har vært uten strøm.</span></label>
       </div>
     </details>
 

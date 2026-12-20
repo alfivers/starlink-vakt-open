@@ -75,6 +75,8 @@ type App struct {
 	status       Status
 	sammen       json.RawMessage // sammenligning fra serveren (ferdig regnet ut der)
 	sistDiagnose string          // diagnosen brukeren sist fikk se, i tilfelle den legges ved en feilmelding
+	prisNytt     *PrisNytt
+	varsletVer   int // versjonen Mac-brukeren sist fikk varsel om
 	fartNa       chan struct{}
 	sendNa       chan struct{} // ber om sending med en gang
 	oppdNa       chan bool
@@ -92,6 +94,7 @@ type Status struct {
 	SendFeil   string `json:"send_feil,omitempty"`
 	FartKjorer bool   `json:"fart_kjorer"`
 	OppdTekst  string `json:"oppd_tekst,omitempty"`
+	OppdFeil   bool   `json:"oppd_feil,omitempty"`
 	NyVersjon  string `json:"ny_versjon,omitempty"`
 	NyNr       int    `json:"ny_nr,omitempty"`
 	Nytt       string `json:"nytt,omitempty"` // hva som er nytt i versjonen som venter på godkjenning
@@ -228,6 +231,8 @@ func (a *App) kjor(ctx context.Context) {
 	go a.vakthold(ctx)
 	go a.nettLokke(ctx)
 	go a.stromLokke(ctx)
+	go a.prisLokke(ctx)
+	go a.vaerLokke(ctx)
 	go a.hjemmeLokke(ctx)
 	go func() { defer wg.Done(); a.fartLokke(ctx) }()
 	go func() { defer wg.Done(); a.sendLokke(ctx) }()

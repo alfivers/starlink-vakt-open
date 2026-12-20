@@ -8,7 +8,7 @@
   function husk(n, v) { try { localStorage.setItem('vakt-' + n, JSON.stringify(v)); } catch (e) {} }
   function til(id) { history.replaceState(null, '', '#' + id); window.dispatchEvent(new HashChangeEvent('hashchange')); }
   function tid(t) { var d = new Date(t * 1000); return d.toLocaleDateString('nb-NO', { day: 'numeric', month: 'short' }) + ' ' + d.toLocaleTimeString('nb-NO', { hour: '2-digit', minute: '2-digit' }); }
-  var s = null;
+  var s = null, sideVer = '';
 
   // ---------- Saker ----------
   var STATUS = { aapen: ['Pågår', 'bad'], folges: ['Følges opp', 'warn'], lost: ['Løst', 'ok'] };
@@ -20,8 +20,15 @@
     [['Oppdaget', true], ['Årsak funnet', !!k.aarsak], ['Ett tiltak', true], ['Løst', k.status === 'lost']].forEach(function (x) { steg.appendChild(el('li', x[1] ? 'gjort' : '', x[0])); });
     li.appendChild(steg);
     li.appendChild(el('small', '', 'Fra ' + tid(k.fra) + (k.til ? ' til ' + tid(k.til) : ', pågår ennå') + (k.antall > 1 ? ' · ' + k.antall + ' ganger' : '') + (k.gaar_igjen ? ' · går igjen denne uka' : '')));
-    li.appendChild(el('p', '', 'Årsak: ' + (k.aarsak || 'ikke funnet')));
+    var sikker = k.sikkerhet === 'maalt' ? ' (målt)' : k.sikkerhet === 'antatt' ? ' (antatt)' : '';
+    li.appendChild(el('p', '', 'Årsak: ' + (k.aarsak || 'ikke funnet') + sikker));
     li.appendChild(el('p', '', 'Tiltak: ' + k.tiltak));
+    if (k.lukket) li.appendChild(el('small', '', k.lukket));
+    if (Date.now() / 1000 - k.fra < 30 * 86400) {
+      var b = el('button', '', 'Se i grafen'); b.type = 'button';
+      b.addEventListener('click', function () { document.dispatchEvent(new CustomEvent('vakt-graf', { detail: k.fra })); });
+      li.appendChild(b);
+    }
     return li;
   }
   function visSaker(d) {
@@ -70,15 +77,28 @@
 
   // ---------- Uværsradar ----------
   var VAER = { regn: 'regn', sno: 'snø', vind: 'sterk vind', tort: 'opphold' };
+  var serie = null;
   function visRadar() {
+    if (!s) return;
     var r = s.sammen && s.sammen.radar, l = (r && r.fylker) || [], ul = $('radar-rader'); ul.textContent = '';
+    function rad(navn, tekst, klasse) { var li = el('li', klasse || ''); li.appendChild(el('b', '', navn)); li.appendChild(el('span', '', tekst)); ul.appendChild(li); }
+    // Dine egne tall og Norge samlet vises uansett hvor mange som bruker programmet.
+    if (serie) {
+      var na = Date.now() / 1000, egne = (serie.brudd || []).filter(function (b) { return b.k !== 'lokal' && b.s > na - 3600; }).length;
+      var x = s.mitt && s.mitt.timer && s.mitt.timer[0];
+      if (!x) { var v = serie.vaer || [], siste = v[v.length - 1]; if (siste && siste.t > na - 7200) x = siste; }
+      var sym = (x && x.sym) || '', vaer = !x ? '' : /snow|sleet/.test(sym) ? 'snø' : /rain/.test(sym) ? 'regn' : x.vind >= 10.8 ? 'sterk vind' : 'opphold';
+      rad('Deg', (egne ? egne + ' brudd' : 'ingen brudd') + (vaer ? ' · ' + vaer : ''), egne ? 'uvaer' : '');
+    }
+    var norge = s.sammen && s.sammen.norge;
+    if (norge && norge.n) rad('Hele Norge', norge.n + ' deler målinger' + (norge.ping > 0 ? ' · typisk ping ' + Math.round(norge.ping) + ' ms' : ''));
     l.slice().sort(function (a, b) { return b.brudd / b.av - a.brudd / a.av; }).forEach(function (f) {
       var uvaer = f.vaer && f.vaer !== 'tort' && f.brudd * 3 >= f.av, li = el('li', uvaer ? 'uvaer' : '');
       li.appendChild(el('b', '', f.navn)); li.appendChild(el('span', '', f.brudd + ' av ' + f.av + ' har hatt brudd' + (VAER[f.vaer] ? ' · ' + VAER[f.vaer] : '')));
       ul.appendChild(li);
     });
     $('radar-tom').hidden = !!l.length;
-    $('radar-tom').textContent = s.deler === false ? 'Radaren krever at du deler målinger.' : 'Et fylke vises når minst tre der har sendt målinger den siste timen.';
+    $('radar-tom').textContent = s.deler === false ? 'Slå på deling for å se hvordan det går hos andre.' : 'Et fylke får egen linje når minst tre der har sendt den siste timen, så ingen kan lese naboens linje.';
   }
 
   // ---------- Sammenlignet per abonnement og antenne ----------
@@ -103,13 +123,16 @@
     var pre = $('tb-diag-tekst');
     if (!$('tb-diag').checked) { pre.hidden = true; pre.textContent = ''; return; }
     pre.hidden = false; pre.textContent = 'Lager diagnosen …';
-    fetch('/api/diagnose', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) { pre.textContent = d.tekst; })
+    fetch('/api/diagnose?side=' + encodeURIComponent(sideVer), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) { pre.textContent = d.tekst; })
       .catch(function () { $('tb-diag').checked = false; pre.textContent = 'Fikk ikke laget diagnosen.'; });
   }
   $('tb-diag').addEventListener('change', visDiagnose);
 
+  document.addEventListener('vakt-serie', function (e) { serie = e.detail; visRadar(); });
+
   document.addEventListener('vakt-status', function (e) {
     s = e.detail.s;
+    if (!sideVer) sideVer = s.versjon || '';
     visRaad(); visRadar(); visTyper();
     if (s.godtatt && Date.now() - sisteSaker > 20000) hentSaker();
   });

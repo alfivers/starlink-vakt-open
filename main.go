@@ -43,6 +43,8 @@ func main() {
 	ingenNettleser := flag.Bool("ikke-aapne", false, "ikke åpne nettleseren ved oppstart")
 	mappe := flag.String("mappe", "", "mappe for data (standard: mappen «data» ved siden av programmet)")
 	visVersjon := flag.Bool("versjon", false, "vis versjon og avslutt")
+	visKode := flag.Bool("kode", false, "lag en kode for oppsett fra en annen maskin på hjemmenettet, og avslutt")
+	autostart := flag.Bool("autostart", false, "start av seg selv etter omstart, og avslutt")
 	selvtest := flag.Bool("selvtest", false, "sjekk at programfila er hel, skriv versjonsnummeret og avslutt (brukes ved oppdatering)")
 	snarvei := flag.Bool("snarvei", false, "lag snarvei i Start-menyen og avslutt (Windows, brukes ved installasjon)")
 	avinst := flag.Bool("avinstaller", false, "fjern programmet fra maskinen (Windows)")
@@ -59,7 +61,7 @@ func main() {
 		}
 	}
 	// Startet fra for eksempel Nedlastinger: legg programmet på fast plass og fortsett derfra.
-	if !*flyttbar && !*visVersjon && *mappe == "" && overlatTilInstallert(os.Args[1:]) {
+	if !*flyttbar && !*visVersjon && !*visKode && !*autostart && *mappe == "" && overlatTilInstallert(os.Args[1:]) {
 		return
 	}
 	if *visVersjon {
@@ -80,6 +82,25 @@ func main() {
 	}
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		fatal("Klarte ikke å lage datamappen %s: %v", dir, err)
+	}
+	if *autostart {
+		if err := settAutostart(true); err != nil {
+			fmt.Println("Autostart:", err)
+			os.Exit(1)
+		}
+		fmt.Println("Programmet starter nå av seg selv etter omstart.")
+		return
+	}
+	if *visKode {
+		kode, err := nyOppsettKode(dir)
+		if err != nil {
+			fmt.Println("Klarte ikke å lage koden:", err)
+			os.Exit(1)
+		}
+		navn, _ := os.Hostname()
+		fmt.Printf("Kode for oppsett: %s (gjelder i 30 minutter)\n", kode)
+		fmt.Printf("Start programmet på nytt (systemctl --user restart starlink-vakt), og åpne http://%s.local:%d på PC-en eller mobilen.\n", navn, standardPort)
+		return
 	}
 	begrensLogg(filepath.Join(dir, "vakt.log"))
 	lf, err := os.OpenFile(filepath.Join(dir, "vakt.log"), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)

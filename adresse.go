@@ -7,10 +7,13 @@ import (
 	"net/url"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 )
 
 // Adressesøk i Kartverkets åpne register, det samme som nettsiden bruker. Søket går rett fra maskinen til
-// Kartverket. Adressen lagres ikke og sendes ikke til oss: bare ruta på noen km rundt den blir med videre.
+// Kartverket. Adressen og den nøyaktige posisjonen blir på maskinen og sendes ikke til oss: bare ruta på noen km
+// rundt den blir med videre.
 const adresseSok = "https://ws.geonorge.no/adresser/v1/sok?treffPerSide=5&fuzzy=true&sok="
 
 type adresseTreff struct {
@@ -18,6 +21,11 @@ type adresseTreff struct {
 	Postnr string  `json:"postnr"`
 	Lat    float64 `json:"lat"`
 	Lon    float64 `json:"lon"`
+	// Til bruk på denne maskinen: nøyaktig sted, gate og kommune.
+	Gate    string  `json:"gate"`
+	Kommune string  `json:"kommune"`
+	NLat    float64 `json:"nlat"`
+	NLon    float64 `json:"nlon"`
 }
 
 // lesAdresser gjør svaret fra Kartverket om til treff med avrundet sted. Treff utenfor Norge hoppes over.
@@ -27,6 +35,7 @@ func lesAdresser(r io.Reader) []adresseTreff {
 			Tekst    string `json:"adressetekst"`
 			Postnr   string `json:"postnummer"`
 			Poststed string `json:"poststed"`
+			Kommune  string `json:"kommunenavn"`
 			Punkt    struct {
 				Lat float64 `json:"lat"`
 				Lon float64 `json:"lon"`
@@ -42,9 +51,27 @@ func lesAdresser(r io.Reader) []adresseTreff {
 		if lat == 0 || !rePostnr.MatchString(x.Postnr) {
 			continue
 		}
-		ut = append(ut, adresseTreff{Navn: x.Tekst + ", " + x.Postnr + " " + x.Poststed, Postnr: x.Postnr, Lat: lat, Lon: lon})
+		ut = append(ut, adresseTreff{Navn: x.Tekst + ", " + x.Postnr + " " + x.Poststed, Postnr: x.Postnr, Lat: lat, Lon: lon,
+			Gate: x.Tekst, Kommune: stedsnavn(x.Kommune), NLat: x.Punkt.Lat, NLon: x.Punkt.Lon})
 	}
 	return ut
+}
+
+// stedsnavn: Kartverket skriver kommunenavnet med store bokstaver.
+func stedsnavn(s string) string {
+	ord := strings.Fields(strings.ToLower(s))
+	for i, o := range ord {
+		if o != "og" && o != "i" {
+			deler := strings.Split(o, "-")
+			for j, d := range deler {
+				if r, n := utf8.DecodeRuneInString(d); n > 0 {
+					deler[j] = string(unicode.ToUpper(r)) + d[n:]
+				}
+			}
+			ord[i] = strings.Join(deler, "-")
+		}
+	}
+	return strings.Join(ord, " ")
 }
 
 func (a *App) apiAdresse(w http.ResponseWriter, r *http.Request, b []byte) {

@@ -29,6 +29,8 @@ type Sak struct {
 	Tiltak    string `json:"tiltak"`
 	Status    string `json:"status"` // aapen, folges, lost
 	GaarIgjen bool   `json:"gaar_igjen,omitempty"`
+	Sikkerhet string `json:"sikkerhet,omitempty"` // maalt, antatt (tom når årsaken ikke er funnet)
+	Lukket    string `json:"lukket,omitempty"`    // hvorfor saken regnes som løst
 }
 
 // sakStart sier om hendelsen åpner en sak, og i så fall hva slags og med hvilken årsak.
@@ -82,6 +84,17 @@ func sakTiltak(slag, aarsak string) string {
 	return "Ett kort brudd trenger du ikke gjøre noe med. Går det igjen, meld fra under «Saker»."
 }
 
+// sakSikkerhet skiller det som er målt (tallene selv, eller det antennen oppgir) fra det programmet slutter seg til.
+func sakSikkerhet(slag, aarsak string) string {
+	switch {
+	case aarsak == "":
+		return ""
+	case slag == "kvalitet" || slag == "antenne":
+		return "maalt"
+	}
+	return "antatt"
+}
+
 // byggSaker går gjennom loggen i tidsrekkefølge. Nyeste sak kommer først i svaret.
 func byggSaker(logg []Hendelse, na int64) []Sak {
 	l := append([]Hendelse(nil), logg...)
@@ -115,6 +128,7 @@ func byggSaker(logg []Hendelse, na int64) []Sak {
 	for i := range saker {
 		s := &saker[i]
 		s.Tiltak = sakTiltak(s.Slag, s.Aarsak)
+		s.Sikkerhet = sakSikkerhet(s.Slag, s.Aarsak)
 		s.GaarIgjen = s.Fra >= na-sakUke && ganger[s.Slag] >= sakGaarIgjen
 		switch {
 		case s.Til == 0:
@@ -123,6 +137,7 @@ func byggSaker(logg []Hendelse, na int64) []Sak {
 			s.Status = "folges"
 		default:
 			s.Status = "lost"
+			s.Lukket = "Lukket av seg selv: den har ikke kommet tilbake på et døgn."
 		}
 	}
 	for i, j := 0, len(saker)-1; i < j; i, j = i+1, j-1 {

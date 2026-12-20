@@ -14,6 +14,10 @@ Programmet finnes for Windows, macOS (Apple-brikke og Intel) og Linux/Raspberry 
 5. Ser etter nye versjoner hver time og installerer bare filer som er signert med nøkkelen i `pubkey.go` (Ed25519) og har riktig kontrollsum.
 6. Viser oversikten lokalt, på `127.0.0.1`.
 
+Legger du inn adressen din (valgfritt), søkes den opp hos Kartverket, og været hentes rett fra Meteorologisk institutt. Adressen og den nøyaktige posisjonen blir på maskinen din. Programmet henter også prisfilen `priser.json` fra nettstedet én gang i døgnet.
+
+Raspberry Pi uten skjerm: `pi.sh` installerer programmet, slår på autostart og viser en engangskode. Koden gjelder i 30 minutter, og så lenge den virker, kan maskiner på hjemmenettet åpne oppsettet.
+
 Ingen eksterne Go-biblioteker, bare standardbiblioteket. Programmet leser bare fra antennen og ruteren og sender aldri kommandoer. Det tar aldri imot kommandoer fra nettstedet. Det trenger ikke administrator.
 
 ## Slå av deling, slette og avinstallere

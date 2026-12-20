@@ -116,6 +116,7 @@ func (a *App) oppdaterLokke(ctx context.Context) {
 		case sjekk && !manuell && m.Nr == feiletNr && time.Since(feiletTid) < 12*time.Hour:
 			// Samme versjon feilet nylig (for eksempel stoppet av antivirus). Fila hentes ikke på nytt hver time.
 			a.settOppd("Ny versjon "+m.Versjon+" lot seg ikke installere automatisk. Programmet prøver igjen senere. Du kan også trykke «Oppdater nå».", m)
+			a.oppdFeilet()
 		case sjekk && iUtrulling(id, m.Andel):
 			log.Println("Ny versjon finnes:", m.Versjon, "– installeres automatisk.")
 			a.settOppd("Ny versjon "+m.Versjon+" installeres automatisk …", m)
@@ -124,6 +125,13 @@ func (a *App) oppdaterLokke(ctx context.Context) {
 			}
 		default:
 			a.settOppd("Ny versjon "+m.Versjon+" er klar. Les hva som er nytt, og trykk «Oppdater nå» hvis du vil oppdatere.", m)
+			a.mu.Lock()
+			ny := a.varsletVer != m.Nr
+			a.varsletVer = m.Nr
+			a.mu.Unlock()
+			if ny {
+				sierFraNyVersjon(m.Versjon)
+			}
 			log.Println("Ny versjon finnes:", m.Versjon)
 		}
 	}
@@ -147,6 +155,7 @@ func (a *App) installerGodkjent(ctx context.Context, godkjentNr int, auto bool) 
 	if err := installer(ctx, m); err != nil {
 		log.Println("Oppdatering:", err)
 		a.settOppd("Oppdateringen feilet: "+err.Error()+". Versjonen du har, kjører videre.", m)
+		a.oppdFeilet()
 		return false
 	}
 	if auto {
@@ -164,6 +173,7 @@ func (a *App) settOppd(t string, m *manifest) {
 	a.mu.Lock()
 	a.status.OppdTekst = t
 	a.status.NyVersjon, a.status.NyNr, a.status.Nytt = "", 0, ""
+	a.status.OppdFeil = false
 	if m != nil {
 		a.status.NyVersjon, a.status.NyNr = m.Versjon, m.Nr
 		a.status.Nytt = m.Nytt
@@ -171,6 +181,13 @@ func (a *App) settOppd(t string, m *manifest) {
 			a.status.Nytt = a.status.Nytt[:800]
 		}
 	}
+	a.mu.Unlock()
+}
+
+// oppdFeilet merker at installeringen ikke gikk, så oversikten kan vise hvordan man laster ned for hånd.
+func (a *App) oppdFeilet() {
+	a.mu.Lock()
+	a.status.OppdFeil = true
 	a.mu.Unlock()
 }
 

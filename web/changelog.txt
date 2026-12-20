@@ -32,6 +32,22 @@ Starlink-vakt: hva som er nytt, nyeste øverst.
 - Ikke installer på en jobb-PC uten lov fra arbeidsgiveren.
 - Programmet leveres som det er, uten garanti.
 
+## 0.7.6 (20. desember 2026)
+- Legg inn adressen din og få været for akkurat det stedet, time for time. Adressen blir på maskinen din.
+- Ryddigere skrift.
+- Pingflisene viser siste måling stort, med snitt siste time og døgn under.
+- Uværsradaren viser dine egne tall og Norge samlet, også når få deler fra fylket ditt.
+- «Akkurat nå»: øyeblikksbilde av antennen, linja og været, med snøsmelting, strøm, sikt, trafikk og mer.
+- Mac: varsel når en ny versjon er klar.
+- Går en oppdatering galt, får du beskjed og lenke til nedlasting.
+- Raspberry Pi og maskiner uten skjerm: sett opp fra PC-en eller mobilen med en engangskode.
+- Saker: årsaken er merket «målt» eller «antatt», løste saker sier hvorfor de er lukket, og du kan gå rett til grafen.
+- Diagnosen tar med hvilken nettleser du har som standard, og om vinduet viser en gammel versjon.
+- Ny valgfri bobilmodus: spør om stedet når antennen har vært uten strøm.
+- Anslag på hva dvale om natten kan spare.
+- Vintersjekk, og beskjed når vi legger ut nytt om priser.
+- Rettet: et vindu som sto åpent under en oppdatering, beholdt den gamle koden. Nå lastes det på nytt av seg selv.
+
 ## 0.7.5 (20. desember 2026)
 - Søk opp adressen din (Kartverket) og få været for stedet der du bor, ikke midten av kommunen.
 - Ny meny med seks valg: Nå, Saker, Nettet mitt, Historikk, Verktøy og Innstillinger.

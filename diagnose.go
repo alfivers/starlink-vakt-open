@@ -215,6 +215,13 @@ func aarsakNorsk(k string) string {
 
 func (a *App) apiDiagnose(w http.ResponseWriter, r *http.Request) {
 	tekst := a.diagnoseTekst()
+	if n := standardNettleser(); n != "" {
+		tekst += "Standard nettleser: " + n + "\n"
+	}
+	// Vinduet oppgir hvilken versjon koden i det er fra. Bare et gyldig versjonsnummer tas med.
+	if s := r.URL.Query().Get("side"); versjonForm.MatchString(s) && s != versjon {
+		tekst += "Vinduet viser kode fra versjon " + s + "\n"
+	}
 	a.mu.Lock()
 	a.sistDiagnose = tekst
 	a.mu.Unlock()

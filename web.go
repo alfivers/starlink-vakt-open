@@ -81,10 +81,14 @@ func (a *App) startWeb(ctx context.Context) error {
 	mux.HandleFunc("/api/eksport.csv", a.apiEksport)
 	mux.HandleFunc("/api/apne", a.endring(a.apiApne))
 	mux.HandleFunc("/api/adresse", a.endring(a.apiAdresse))
+	mittVaer.last(a.dir)
+	mux.HandleFunc("/api/min-adresse", a.endring(a.apiMinAdresse))
 	mux.HandleFunc("/api/saker", a.apiSaker)
-	mux.HandleFunc("/api/godta", a.endring(a.apiGodta))
+	mux.HandleFunc("/api/godta", a.godtaTilgang(a.apiGodta))
 	mux.HandleFunc("/api/innstillinger", a.endring(a.apiInnstillinger))
 	mux.HandleFunc("/api/diagnose", a.apiDiagnose)
+	oppsett.fil = filepath.Join(a.dir, "oppsettkode.txt")
+	mux.HandleFunc("/api/oppsettkode", a.apiOppsettKode)
 	mux.HandleFunc("/api/sendt", a.apiSendt)
 	mux.HandleFunc("/api/stille", a.endring(func(w http.ResponseWriter, r *http.Request, b []byte) { // «ikke forstyrr»: 0 = av, -1 = ut dagen
 		var in struct {
@@ -183,7 +187,7 @@ func (a *App) startWeb(ctx context.Context) error {
 	lan := a.cfg.LAN
 	a.mu.Unlock()
 	vert := "127.0.0.1"
-	if lan {
+	if lan || a.oppsettAktiv() {
 		vert = "0.0.0.0"
 	}
 	var ln net.Listener
@@ -238,6 +242,7 @@ func (a *App) vakt(next http.Handler) http.Handler {
 		a.mu.Lock()
 		lan := a.cfg.LAN
 		a.mu.Unlock()
+		lan = lan || a.oppsettAktiv() // mens koden gjelder, slipper hjemmenettet inn til oppsettet
 		lokal := host == "127.0.0.1" || host == "localhost"
 		// Fra hjemmenettet godtas bare en IP-adresse eller maskinens eget navn (stopper DNS-rebinding fra fremmede nettsider).
 		lanVert := net.ParseIP(host) != nil
@@ -290,6 +295,41 @@ func (a *App) endring(f func(http.ResponseWriter, *http.Request, []byte)) http.H
 		}
 		f(w, r, b)
 	}
+}
+
+// godtaTilgang: fra maskinen selv som vanlig, eller fra hjemmenettet med nøkkelen oppsettkoden ga.
+func (a *App) godtaTilgang(f func(http.ResponseWriter, *http.Request, []byte)) http.HandlerFunc {
+	vanlig := a.endring(f)
+	return func(w http.ResponseWriter, r *http.Request) {
+		if fraMaskinen(r) {
+			vanlig(w, r)
+			return
+		}
+		if r.Method != http.MethodPost || !fraHjemmenett(r) || !egenOrigin(r) || a.godtatt() || !oppsett.gyldig(r.Header.Get("X-Vakt")) {
+			http.Error(w, "", http.StatusForbidden)
+			return
+		}
+		b, err := io.ReadAll(io.LimitReader(r.Body, 4096))
+		if err != nil {
+			http.Error(w, "", http.StatusBadRequest)
+			return
+		}
+		f(w, r, b)
+		if a.godtatt() {
+			// Satt opp fra en annen maskin: da skal oversikten også kunne ses derfra (bare lesing).
+			a.mu.Lock()
+			a.cfg.LAN = true
+			a.mu.Unlock()
+			a.lagre()
+			oppsett.ferdig()
+		}
+	}
+}
+
+func (a *App) hentPrisNytt() *PrisNytt {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.prisNytt
 }
 
 func svarJSON(w http.ResponseWriter, v any) {
@@ -363,15 +403,17 @@ func (a *App) apiStatus(w http.ResponseWriter, r *http.Request) {
 		"lan": cfg.LAN, "status": st, "naa": naa, "lokal_paa": !cfg.LokalAv,
 		"oppetid":    map[string]any{"d1": oppetid(86400), "d7": oppetid(7 * 86400), "d30": oppetid(30 * 86400)},
 		"siste_fart": a.lager.sisteFart(), "fart7": snitt7, "egen7": egen7, "sammen": sam, "kan_endre": fraMaskinen(r),
-		"autostart": harAutostart(), "id": cfg.ID, "punkt": pkt, "ko_timer": a.iKo(t),
+		"autostart": harAutostart(), "pris_nytt": a.hentPrisNytt(), "trenger_kode": !fraMaskinen(r) && a.oppsettAktiv(), "id": cfg.ID, "punkt": pkt, "ko_timer": a.iKo(t),
 		"ruter": cfg.Ruter, "tilkobling": cfg.Tilkobling, "fart_tak": cfg.FartTak, "brukt_mb": bruktMB(a.lager.alleFart(maanedStart(time.Now()))), "kobletest": a.kobleStatus(), "lokal": a.lokalMedSml(), "sted": sted, "ping_hver": cfg.PingHver,
 		"dns": dnsSist.status(), "varsler": varslene.status(), "strom": a.stromStatus(cfg), "strom_sone": cfg.StromSone, "strom_nett": cfg.StromNett,
 		"varsel": map[string]bool{"paa": !cfg.VarselAv, "kval": !cfg.VarselKvalAv, "ant": !cfg.VarselAntAv, "morgen": !cfg.VarselMorgenAv},
 	}
+	ut["ping_snitt"] = map[string]any{"time": pingSnitt(a.lager.minutter(t - 3600)), "dogn": pingSnitt(a.lager.minutter(t - 86400))}
 	ut["dom"] = a.dom(t)
 	ut["uker"] = a.ukene(t)
 	if fraMaskinen(r) {
 		ut["sha256"] = egenSum()
+		ut["mitt"] = mittVaer.status(time.Now()) // adressen og været der: aldri til andre på hjemmenettet
 	}
 	if tt, tx := a.hjemmeVurdering(t); tt != "" {
 		ut["hjem"] = map[string]string{"tittel": tt, "tekst": tx}
@@ -669,6 +711,10 @@ func (a *App) bruk(b []byte) (bool, string) {
 	}
 	a.mu.Unlock()
 	a.lagre()
+	// Velges et annet sted på kartet, gjelder ikke den gamle adressen lenger.
+	if in.Sted != nil {
+		mittVaer.glemHvisFlyttet(lat, lon)
+	}
 	if skruddPaa {
 		a.startKoNaa() // det som ble målt mens delingen var av, sendes ikke
 		a.bestillSending()
@@ -770,6 +816,7 @@ func (a *App) apiSlett(w http.ResponseWriter, r *http.Request, b []byte) {
 		}
 	}
 	a.lager.slettAlt()
+	mittVaer.sett(nil)
 	varslene.toem()
 	stromen.toem()
 	hendelser.toem()
