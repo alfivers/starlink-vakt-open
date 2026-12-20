@@ -16,6 +16,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"sync/atomic"
 	"time"
 )
@@ -516,7 +517,7 @@ func (a *App) send(ctx context.Context) error {
 		case "sjekk-utilgjengelig", "opptatt", "feil":
 			return errIngenKontakt
 		case "":
-			return avvistFeil{"serveren svarte ikke riktig (" + res.Status + ")"}
+			return avvistFeil{"serveren svarte ikke riktig (" + res.Status + ", " + svarType(res) + ")"}
 		default:
 			return avvistFeil{"serveren avviste sendingen: " + svar.Why}
 		}
@@ -571,6 +572,14 @@ func (a *App) send(ctx context.Context) error {
 	return nil
 }
 
+// svarType sier hva slags svar som kom. En nettside i stedet for data betyr som regel en sperreside på veien.
+func svarType(res *http.Response) string {
+	if strings.HasPrefix(res.Header.Get("Content-Type"), "text/html") {
+		return "fikk en nettside i stedet for svar"
+	}
+	return "uventet svar"
+}
+
 // slettHosOss ber serveren slette alt som er lagret fra denne enheten.
 func (a *App) slettHosOss(ctx context.Context) error {
 	a.mu.Lock()
@@ -589,7 +598,7 @@ func (a *App) slettHosOss(ctx context.Context) error {
 	}
 	json.NewDecoder(io.LimitReader(res.Body, 4096)).Decode(&svar)
 	if !svar.OK {
-		return errors.New("serveren bekreftet ikke slettingen")
+		return errors.New("serveren bekreftet ikke slettingen (" + res.Status + ", " + svarType(res) + ")")
 	}
 	return nil
 }

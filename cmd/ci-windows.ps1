@@ -51,7 +51,7 @@ if ($status) {
   $s2.token = '(skjult)'; $s2.id = '(skjult)'
   $s2 | ConvertTo-Json -Depth 6 | Out-String
   Sjekk 'godtatt' ($s2.godtatt)
-  Sjekk 'ingen sendefeil' (-not $s2.send_feil) "[$($s2.send_feil)]"
+  Sjekk 'ingen sendefeil' (-not $s2.status.send_feil) "[$($s2.status.send_feil)]"
   Sjekk 'vurdering finnes' ([bool]$s2.dom.tekst) "[$($s2.dom.tekst)]"
   Sjekk 'deling står på' ($s2.deler -eq $true)
   "      dns: $($s2.dom.dns_ms) ms, tls: $($s2.dom.tls_ms) ms, ipv6: $($s2.dom.ipv6), hakk: $($s2.dom.hakk), sene: $($s2.dom.sene)"

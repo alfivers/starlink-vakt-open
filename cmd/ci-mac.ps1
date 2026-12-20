@@ -74,9 +74,11 @@ if ($status) {
   $s2.token = '(skjult)'; $s2.id = '(skjult)'
   $s2 | ConvertTo-Json -Depth 6 | Out-String
   Sjekk 'godtatt' ($s2.godtatt)
-  Sjekk 'ingen sendefeil' (-not $s2.send_feil) "[$($s2.send_feil)]"
+  Sjekk 'ingen sendefeil' (-not $s2.status.send_feil) "[$($s2.status.send_feil)]"
   Sjekk 'sendt til oss' ($s2.status.sist_sendt -gt 0)
-  Sjekk 'fartstest kjørt' ($null -ne $s2.siste_fart)
+  # Testserveren sier av og til nei (429) til GitHubs delte adresser. Da er testen riktig når programmet melder det og ikke lagrer noe tall.
+  $avvist = (Test-Path (Join-Path $data 'vakt.log')) -and [bool](Select-String -Path (Join-Path $data 'vakt.log') -Pattern 'testserveren svarte med feil 429' -Quiet)
+  if ($avvist) { Sjekk 'fartstest avvist av testserveren, ikke noe tall lagret' ($null -eq $s2.siste_fart) } else { Sjekk 'fartstest kjørt' ($null -ne $s2.siste_fart) }
   "      ping-metode: $($s2.status.ping_metode)  ping nå: $($s2.naa.A) / $($s2.naa.B) / $($s2.naa.V)"
   Sjekk 'måler ping' ($s2.naa.A -gt 0 -or $s2.naa.B -gt 0)
 

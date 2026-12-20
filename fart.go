@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/binary"
+	"fmt"
 	"io"
 	"log"
 	"math"
@@ -237,7 +238,11 @@ func overfor(ctx context.Context, ned bool) (mbit float64, totalt int64, lastPin
 	<-ferdig
 	lastPing = float32(math.Round(median(pinger)*10) / 10)
 	if e := feil.Load(); e != nil && !nokMaalt(*e, sek) {
-		return 0, biter.Load(), 0, *e
+		retning := "opplasting"
+		if ned {
+			retning = "nedlasting"
+		}
+		return 0, biter.Load(), 0, fmt.Errorf("%w etter %.1f s %s", *e, time.Since(t0).Seconds(), retning)
 	}
 	if etterStart.Load() == 0 || sek <= 0 {
 		if e := feil.Load(); e != nil {
