@@ -32,7 +32,7 @@ Starlink-vakt: hva som er nytt, nyeste øverst.
 - Ikke installer på en jobb-PC uten lov fra arbeidsgiveren.
 - Programmet leveres som det er, uten garanti.
 
-## 0.7.5 (ikke sluppet ennå)
+## 0.7.5 (20. desember 2026)
 - Søk opp adressen din (Kartverket) og få været for stedet der du bor, ikke midten av kommunen.
 - Ny meny med seks valg: Nå, Saker, Nettet mitt, Historikk, Verktøy og Innstillinger.
 - Saker: programmet lager en sak når noe skjer, finner årsaken når det kan og foreslår ett tiltak.
@@ -46,6 +46,7 @@ Starlink-vakt: hva som er nytt, nyeste øverst.
 - Rettet: «Dobbel ruting» kunne varsles uten grunn, også i bypass. Starlinks, leverandørens og VPN-ens egne adresser telles ikke lenger som rutere hjemme hos deg.
 - Rettet: punktet ute hos Starlink ble rødt når det bare lot være å svare på ping. Nå er det grått så lenge internett virker.
 - Rettet: lenker åpnes i din vanlige nettleser, ikke i programvinduet.
+- Meldt av brukere: feil varsel om dobbel ruting, og lenker som åpnet i Edge. Takk!
 - Rettet: «Hjemmenettet er svakt» varsles bare når pingene også går tapt ut mot internett.
 - Riktigere tekster: en topp i pingen kalles bare satellittbytte når den kommer på riktig sekund, skadevarefilteret vises som «Ukjent» når vi ikke kan måle det, og vi gjetter ikke Wi-Fi-båndet på Wi-Fi 6 når det er uklart.
 
