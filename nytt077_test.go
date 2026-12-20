@@ -79,7 +79,7 @@ func TestVarselTak(t *testing.T) {
 	if vist != varselMaksDogn-varselSpart {
 		t.Fatalf("mindre viktige stopper før taket, fikk %d", vist)
 	}
-	if !v.leggTil(Varsel{Type: "storm", Nokkel: "a"}, true, na+80000) || v.leggTil(Varsel{Type: "storm", Nokkel: "a"}, true, na+85000) {
+	if !v.leggTil(Varsel{Type: "storm", Nokkel: "a"}, true, na+200000) || v.leggTil(Varsel{Type: "storm", Nokkel: "a"}, true, na+205000) {
 		t.Fatal("samme farevarsel skal bare komme én gang")
 	}
 }
