@@ -4,6 +4,10 @@ Lite program som måler internettlinja di hele døgnet og viser det i en oversik
 
 Nedlasting og veiledning: <https://starlink.iversenonline.no/vakt.html>
 
+Utviklet og vedlikeholdt av Alf Håvard Iversen ([@alfivers](https://github.com/alfivers)).
+
+*English: Starlink-vakt is an open source (MIT) internet connection monitor, developed and maintained by Alf Håvard Iversen ([@alfivers](https://github.com/alfivers)).*
+
 Programmet finnes for Windows, macOS (Apple-brikke og Intel) og Linux/Raspberry Pi. Det er uavhengig av Starlink/SpaceX og har ingen tilknytning til dem.
 
 ## Hva det gjør (og bare det)
