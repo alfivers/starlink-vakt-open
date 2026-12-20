@@ -450,7 +450,8 @@
     var mer = $('ant-mer'), inn = $('ant-mer-inn'); if (!mer) return;
     inn.textContent = '';
     if (d.retning) {
-      var skjev = d.onsket_hoyde > 0 && (Math.abs(d.onsket_hoyde - d.hoyde) > 5 || Math.abs(((d.onsket_asimut - d.asimut + 540) % 360) - 180) > 10);
+      var r = Math.PI / 180, skjev = d.onsket_hoyde > 0 && // ekte vinkel på himmelen, som i nytt079.js
+        Math.sin(d.hoyde * r) * Math.sin(d.onsket_hoyde * r) + Math.cos(d.hoyde * r) * Math.cos(d.onsket_hoyde * r) * Math.cos((d.asimut - d.onsket_asimut) * r) <= Math.cos(5 * r);
       lokalRad(inn, 'Antennen peker mot', kompass(d.asimut), komma(d.hoyde, 0) + '° over horisonten' + (nerd ? ' · retning ' + komma(d.asimut, 0) + '°' + (d.helning ? ' · helning ' + komma(d.helning, 0) + '°' : '') : '') + (skjev ? ' · den vil helst peke mot ' + kompass(d.onsket_asimut) + ', ' + komma(d.onsket_hoyde, 0) + '° opp' : ''), skjev ? 'middels' : '');
     }
     if (d.gps_sat > 0 || d.gps_ok) lokalRad(inn, 'GPS', d.gps_sat ? d.gps_sat + ' satellitter' : 'I orden', d.gps_ok ? 'Antennen vet hvor den står. Programmet leser ikke posisjonen' : 'Antennen har ikke funnet posisjonen sin ennå', d.gps_ok ? '' : 'middels');

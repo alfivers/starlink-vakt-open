@@ -77,7 +77,15 @@ type Innsikt struct {
 	Kabel []KabelDag    `json:"kabel"`
 	Sw    []Programvare `json:"sw"`
 	Storm []Storm       `json:"storm"`
+	Gps   []GpsTime     `json:"gps"`           // se nytt079.go
+	Retn  []Programvare `json:"retn"`          // hver gang antennen er justert: Sw er avviket fra det ideelle
+	Pek   *Pek          `json:"pek,omitempty"` // retningen antennen sto i sist
 	sist  int           // forrige fart på kabelen
+
+	nyPek      *Pek // ny retning som ikke har stått lenge nok ennå
+	nyPekFra   int64
+	monstre    MonsterSvar
+	monsterTid int64
 }
 
 var innsikt = &Innsikt{}
@@ -105,6 +113,7 @@ func (x *Innsikt) toem() {
 	x.mu.Lock()
 	defer x.mu.Unlock()
 	x.Kabel, x.Sw, x.Storm, x.sist = nil, nil, nil, 0
+	x.Gps, x.Retn, x.Pek, x.nyPek, x.monstre, x.monsterTid = nil, nil, nil, nil, MonsterSvar{}, 0
 	if x.fil != "" {
 		os.Remove(x.fil)
 	}
@@ -561,6 +570,8 @@ func (a *App) innsiktLokke(ctx context.Context) {
 		if d := a.lokal.status().Dish; d != nil && t.Unix()-d.Tid < 180 {
 			innsikt.kabelMaalt(d.Kabel, t)
 			innsikt.swMaalt(d.Sw, t.Unix(), hendelser.alle)
+			innsikt.gpsMaalt(d.GpsSat, d.GpsOk, t.Unix())
+			innsikt.pekMaalt(d, t.Unix())
 		}
 		if runde++; runde%30 == 0 {
 			a.innsiktRegn(t.Unix())
@@ -585,12 +596,19 @@ func (a *App) innsiktRegn(na int64) {
 	innsikt.mu.Lock()
 	defer innsikt.mu.Unlock()
 	trenger := false
-	for _, p := range innsikt.Sw {
+	for _, p := range slices.Concat(innsikt.Sw, innsikt.Retn) {
 		trenger = trenger || (!p.Ferdig && p.Fra > 0)
 	}
 	endret := false
-	if trenger {
-		endret = swRegn(innsikt.Sw, a.lager.minutter(0), a.lager.alleBrudd(0), na)
+	if gammel := na-innsikt.monsterTid >= 1800; trenger || gammel {
+		mm, bb := a.lager.minutter(0), a.lager.alleBrudd(0)
+		if trenger {
+			s, r := swRegn(innsikt.Sw, mm, bb, na), retnRegn(innsikt.Retn, mm, bb, na)
+			endret = s || r
+		}
+		if gammel {
+			innsikt.monstre, innsikt.monsterTid = finnMonstre(mm, bb, a.lager.alleFart(0), a.lager.alleVaer(0), time.Local), na
+		}
 	}
 	if stormRegn(innsikt.Storm, a.lager, na) {
 		endret = true
@@ -644,6 +662,9 @@ func (a *App) innsiktNaa(t time.Time) map[string]any {
 		"sno":      sno,
 		"kabel":    map[string]any{"dager": slices.Clone(kabel), "nivaa": nivaa, "dom": dom, "naa": innsikt.sist},
 		"sw":       slices.Clone(innsikt.Sw),
+		"retn":     slices.Clone(innsikt.Retn),
+		"gps":      gpsSvar(innsikt.Gps, t),
+		"monstre":  innsikt.monstre,
 		"storm":    slices.Clone(innsikt.Storm),
 		"storm_av": cfg.VarselAv || cfg.VarselVaerAv,
 	}

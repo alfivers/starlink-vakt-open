@@ -1,5 +1,12 @@
 Starlink-vakt: hva som er nytt, nyeste øverst.
 
+## 0.7.9 (20. desember 2026)
+- Nytt: GPS-satellitter på hovedsiden. Se hvor mange antennen bruker akkurat nå, og hvordan tallet har vært det siste døgnet og de siste 30 dagene. Dette er GPS, ikke Starlink-satellitter.
+- Nytt: Antennens retning på hovedsiden. Du ser hvor mange grader som er igjen til ideelt, selv om Starlink-appen sier at alt er bra, og hvilken vei du kan dreie og vippe.
+- Nytt: Har justeringen hjulpet? Flytter du på antennen, sammenligner programmet uka før med uka etter.
+- Nytt: Mønstre. Programmet sier fra hvis bruddene kommer til faste tider eller i snø, kraftig regn eller vind, og om ping og fart er dårligere om kvelden.
+- Avviket i retning regnes nå som den ekte vinkelen på himmelen. Før kunne en antenne som peker nesten rett opp, få beskjed om å dreies uten grunn.
+
 ## 0.7.8 (20. desember 2026)
 - Nytt: Var det bare deg? Etter et brudd på minst ett minutt ser du om andre i fylket også hadde brudd i samme time. Står du uten nett, kan du sjekke fra mobilen.
 - Nytt: Snøregnskap. Hva smeltingen på antennen har kostet i vinter, måned for måned, og om varmen ser ut til å hjelpe.

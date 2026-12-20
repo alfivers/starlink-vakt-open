@@ -67,13 +67,7 @@
     $('justerkort').classList.toggle('uten', !(d && d.retning));
     $('helsekort').classList.toggle('uten', !d);
     if (!d) return;
-    if (d.retning) {
-      var da = d.onsket_hoyde > 0 ? ((d.onsket_asimut - d.asimut + 540) % 360) - 180 : 0, dh = d.onsket_hoyde > 0 ? d.onsket_hoyde - d.hoyde : 0;
-      $('just-asimut').textContent = Math.round((d.asimut + 360) % 360) + '°';
-      $('just-asimut-u').textContent = !(d.onsket_hoyde > 0) ? '' : Math.abs(da) < 5 ? 'God nok' : 'Drei ' + Math.round(Math.abs(da)) + '° ' + (da > 0 ? 'med' : 'mot') + ' klokka, sett ovenfra';
-      $('just-hoyde').textContent = Math.round(d.hoyde) + '°';
-      $('just-hoyde-u').textContent = !(d.onsket_hoyde > 0) ? '' : Math.abs(dh) < 5 ? 'God nok' : 'Vipp ' + Math.round(Math.abs(dh)) + '° ' + (dh > 0 ? 'opp' : 'ned');
-      $('just-dom').textContent = Math.abs(da) < 5 && Math.abs(dh) < 5 ? 'Antennen peker slik den vil.' : 'Antennen vil helst peke litt annerledes.';
+    if (d.retning) { // retningen og rådet står i nytt079.js
       $('just-hindr').textContent = tall(d.hindring, 2) + ' %';
       $('just-hindr-u').textContent = d.hindret_naa ? 'Noe står i veien nå' : 'Fritt akkurat nå';
     }

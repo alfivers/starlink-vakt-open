@@ -66,6 +66,7 @@
     sist = Date.now();
     fetch('/api/innsikt', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) {
       visSno(d.sno); visKabel(d.kabel || {}); visSw(d.sw || []); visStorm(d.storm || [], d.storm_av);
+      document.dispatchEvent(new CustomEvent('vakt-innsikt', { detail: d }));
     }).catch(function () {});
   }
   document.addEventListener('vakt-status', function (e) {

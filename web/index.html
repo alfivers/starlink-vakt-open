@@ -13,6 +13,7 @@
 <script src="saker.js" defer></script>
 <script src="nytt076.js" defer></script>
 <script src="nytt078.js" defer></script>
+<script src="nytt079.js" defer></script>
 <script src="historikk.js" defer></script>
 </head>
 <body>
@@ -239,6 +240,8 @@
 
   <div class="fliser" id="flisene" data-side="oversikt">
     <div class="flis" id="f-trafikk" hidden><span class="etikett">Forbruk nå</span><b id="v-trafikk">–</b><small>Mbit/s ned / opp, fra antennen</small></div>
+    <div class="flis" id="f-gps" hidden><span class="etikett">GPS-satellitter nå</span><b id="v-gps">–</b><small id="v-gps-u"></small><a href="#gpskort">Se utviklingen</a></div>
+    <div class="flis" id="f-retn" hidden><span class="etikett">Antennens retning</span><b id="v-retn">–</b><small id="v-retn-u"></small><a href="#justerkort">Se mer om retningen</a></div>
     <div class="flis"><span class="etikett">Oppetid siste døgn</span><b id="v-o1">–</b><small id="v-o7"></small></div>
     <div class="flis"><span class="etikett">Stabilitet, 7 dager</span><b id="v-stab">–</b><small id="v-stab-u"></small></div>
     <div class="flis"><span class="etikett">Siste fartstest</span><b id="v-fart">–</b><small id="v-fart-u"></small></div>
@@ -274,6 +277,18 @@
     <div class="tl-akse" id="tl-akse" aria-hidden="true"></div>
     <p class="liten" id="tl-tekst">Grønt er i orden, gult er pakketap eller hakk, rødt er brudd, grått er uten måling. Trykk på et felt for å se hva som skjedde.</p>
     <div class="detalj" id="tl-detalj" hidden></div>
+  </div>
+
+  <div class="kort" id="monsterkort" data-side="oversikt" hidden>
+    <h2>Mønstre i linja di</h2>
+    <p id="monster-dom"></p>
+    <ul class="typerader" id="monster-rader"></ul>
+    <h3 id="monster-graf-t">Når på døgnet linja faller ut</h3>
+    <div class="samtimer" id="monster-graf" role="img"></div>
+    <p class="liten" id="monster-liten"></p>
+    <details class="hjelp"><summary>Hvordan finner programmet mønstre?</summary>
+      <p>Det ser på brudd, ping, fart og vær de siste 30 dagene og leter etter noe som gjentar seg. Det tar hensyn til når maskinen har vært på, og viser bare det som neppe er tilfeldig. Et mønster er likevel ikke et bevis på årsaken.</p>
+    </details>
   </div>
 
   <div class="kort" id="oppetidkort" data-side="oversikt">
@@ -399,7 +414,24 @@
     <h2>Juster antennen</h2>
     <p id="just-dom" class="tall">Venter på retningen fra antennen.</p>
     <div class="tre"><div><span class="etikett">Kompassretning</span><b id="just-asimut">–</b><small id="just-asimut-u"></small></div><div><span class="etikett">Høyde over horisonten</span><b id="just-hoyde">–</b><small id="just-hoyde-u"></small></div><div><span class="etikett">Hindring</span><b id="just-hindr">–</b><small id="just-hindr-u"></small></div></div>
-    <p class="liten forklar">Antennen sier hvor den peker og hvor den helst vil peke. Tallene oppdateres hvert 10. sekund. Antenner med motor retter seg selv; da trenger du ikke gjøre noe.</p>
+    <p id="just-raad"></p>
+    <div id="just-logg-boks" hidden><h3>Har justeringen hjulpet?</h3><ul class="typerader" id="just-logg"></ul></div>
+    <p class="liten forklar">Antennen sier hvor den peker og hvor den helst vil peke. Tallene oppdateres hvert 10. sekund, så du ser dem endre seg mens du justerer. Antenner med motor retter seg selv; da trenger du ikke gjøre noe.</p>
+    <details class="hjelp"><summary>Er det verdt å finjustere?</summary>
+      <p>Starlink-appen sier fra først når avviket er stort nok. Her ser du det som er igjen. Antennen styrer strålen selv, så de siste gradene gir ofte liten forskjell. Fri sikt betyr mer: flytt aldri antennen til et sted med mer i veien for å få bedre retning.</p>
+      <p>Avviket er den ekte vinkelen på himmelen. Peker antennen nesten rett opp, betyr kompassretningen lite. Justerer du mer enn tre grader, sammenligner programmet uka før med uka etter.</p>
+    </details>
+  </div>
+
+  <div class="kort" id="gpskort" data-side="nettet" hidden>
+    <div class="korthode"><h2>GPS-satellitter</h2><div class="valg" id="gpsvalg" role="group" aria-label="Tidsrom"><button type="button" data-v="timer" class="paa" aria-pressed="true">Døgn</button><button type="button" data-v="dager" aria-pressed="false">30 dager</button></div></div>
+    <div class="tre"><div><span class="etikett">Nå</span><b id="gps-naa">–</b><small id="gps-naa-u"></small></div><div><span class="etikett">Snitt siste døgn</span><b id="gps-snitt">–</b></div><div><span class="etikett">Lavest og høyest</span><b id="gps-ytter">–</b><small>Siste døgn</small></div></div>
+    <div class="samtimer" id="gps-graf" role="img"></div>
+    <p class="liten" id="gps-liten"></p>
+    <details class="hjelp"><summary>Hva betyr dette?</summary>
+      <p>Dette er satellittene antennen bruker til posisjon og klokke, ikke Starlink-satellittene som gir deg nett. Flere gir ikke høyere fart. Holder tallet seg jevnt, er alt bra. Faller det mye og blir der, kan noe dekke antennen, eller GPS-signalene i området kan være forstyrret.</p>
+      <p>Programmet leser bare antallet, aldri posisjonen.</p>
+    </details>
   </div>
 
   <div class="kort" id="helsekort" data-side="nettet">
