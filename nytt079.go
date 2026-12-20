@@ -2,7 +2,8 @@ package main
 
 // 0.7.9: GPS-satellitter over tid, hvor langt antennen peker fra det ideelle, og mønstre i linja.
 //
-// Alt regnes ut og lagres på maskinen. Ingenting her sendes.
+// Alt regnes ut og lagres på maskinen. Har brukeren sagt ja, sendes tre tall per time til den felles
+// statistikken: snittet av GPS-satellitter, avviket i grader og andelen snøsmelting. Se antenneTall.
 
 import (
 	"fmt"
@@ -22,6 +23,8 @@ type GpsTime struct {
 	Maks int   `json:"maks"`
 	Sum  int   `json:"sum"`
 	N    int   `json:"n"`
+
+	Avvik *float64 `json:"avvik,omitempty"` // grader fra den ideelle retningen, sist målt i timen
 }
 
 const gpsTimer = 90 * 24
@@ -43,6 +46,29 @@ func (x *Innsikt) gpsMaalt(sat int, ok bool, na int64) {
 	g.Min, g.Maks, g.Sum, g.N = min(g.Min, sat), max(g.Maks, sat), g.Sum+sat, g.N+1
 	if g.N%10 == 1 {
 		x.lagre()
+	}
+}
+
+// Svarene på om GPS-antall, avvik i retning og snøsmelting kan deles (Config.DelMer). 0 er ikke spurt ennå.
+const (
+	delMerJa  = 1
+	delMerNei = 2
+)
+
+// antenneTall legger til tallene brukeren har sagt ja til å dele. Retningen og posisjonen følger aldri med.
+func (x *Innsikt) antenneTall(t *Time) {
+	t.VM = t.varme
+	x.mu.Lock()
+	defer x.mu.Unlock()
+	i := sort.Search(len(x.Gps), func(i int) bool { return x.Gps[i].T >= t.T })
+	if i == len(x.Gps) || x.Gps[i].T != t.T || x.Gps[i].N < 10 {
+		return // for få minutter til å si noe om timen
+	}
+	g := float32(en(float64(x.Gps[i].Sum) / float64(x.Gps[i].N)))
+	t.G = &g
+	if v := x.Gps[i].Avvik; v != nil {
+		f := float32(en(*v))
+		t.GV = &f
 	}
 }
 
@@ -115,11 +141,15 @@ func (x *Innsikt) pekMaalt(d *DishStatus, na int64) {
 		return
 	}
 	p, avvik := Pek{A: float64(d.Asimut), H: float64(d.Hoyde)}, ""
-	if d.OnsketHoyde > 0 {
-		avvik = fmt.Sprintf("%.0f° fra ideelt", vinkel(p, Pek{A: float64(d.OnsketAsimut), H: float64(d.OnsketHoyde)}))
-	}
 	x.mu.Lock()
 	defer x.mu.Unlock()
+	if d.OnsketHoyde > 0 {
+		v := vinkel(p, Pek{A: float64(d.OnsketAsimut), H: float64(d.OnsketHoyde)})
+		avvik = fmt.Sprintf("%.0f° fra ideelt", v)
+		if n := len(x.Gps); n > 0 && x.Gps[n-1].T == na-na%3600 {
+			x.Gps[n-1].Avvik = &v
+		}
+	}
 	if x.Pek == nil {
 		x.Pek, x.Retn = &p, []Programvare{{Sw: avvik}}
 		x.lagre()

@@ -20,6 +20,7 @@ import (
 type Config struct {
 	Godtatt        string  `json:"godtatt,omitempty"`  // tidspunkt brukeren godtok vilkårene
 	IkkeDel        bool    `json:"ikke_del,omitempty"` // brukeren har valgt «bare lokalt»: ingenting sendes til starlink.iversenonline.no
+	DelMer         int     `json:"del_mer,omitempty"`  // del GPS-antall, avvik i retning og snøsmelting: 0 = ikke spurt, 1 = ja, 2 = nei
 	VilkarNr       int     `json:"vilkar_nr,omitempty"`
 	ID             string  `json:"id"`
 	Nokkel         string  `json:"nokkel"`

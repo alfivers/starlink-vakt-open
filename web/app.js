@@ -689,6 +689,9 @@
       else { pille.textContent = st.sist_sendt ? 'Delt kl. ' + tid(st.sist_sendt) : 'Måler'; pille.className = 'pille ok'; }
       $('b-fart').disabled = !!st.fart_kjorer || !s.kan_endre;
       settTekst('v-oppd', st.oppd_tekst || '');
+      $('delmerkort').hidden = !(s.del_mer === 0 && s.kan_endre && s.deler !== false && (s.nett || 'sl') === 'sl');
+      if (document.activeElement !== $('i-delmer')) $('i-delmer').checked = s.del_mer === 1;
+      $('i-delmer').disabled = s.deler === false || !s.kan_endre;
       var nv = $('nyversjon');
       if (st.ny_nr && s.kan_endre && st.ny_nr !== skjultNr) {
         nv.hidden = false; venterNr = st.ny_nr;
@@ -1185,6 +1188,16 @@
       $('i-feil').textContent = r.omstart ? 'Lagret. Start programmet på nytt for å endre visningen på hjemmenettet.' : 'Lagret.';
     }).catch(function (e) { $('i-feil').textContent = e.message; });
   });
+  function delMer(ja, feil) {
+    return post('/api/innstillinger', { del_mer: ja }).then(function (r) {
+      if (!r.ok) throw new Error(r.why);
+      if (status) status.del_mer = ja ? 1 : 2;
+      $('i-delmer').checked = ja; $('delmerkort').hidden = true;
+    }).catch(function (e) { $('i-delmer').checked = !!status && status.del_mer === 1; $(feil).textContent = e.message; });
+  }
+  $('b-delmer-ja').addEventListener('click', function () { delMer(true, 'delmer-feil'); });
+  $('b-delmer-nei').addEventListener('click', function () { delMer(false, 'delmer-feil'); });
+  $('i-delmer').addEventListener('change', function () { delMer(this.checked, 'i-feil'); });
   $('i-autostart').addEventListener('change', function () {
     var paa = this.checked, boks = this;
     post('/api/autostart', { paa: paa }).then(function (r) { if (!r.ok) { boks.checked = !paa; $('i-feil').textContent = r.why; } });

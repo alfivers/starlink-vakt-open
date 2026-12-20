@@ -23,7 +23,8 @@ import (
 
 // Hver time sendes et sammendrag av de ferdige timene til starlink.iversenonline.no. Det er bare tall:
 // postnummer, abonnement, antenne, programversjon, operativsystem, ping-metode, når du godtok vilkårene, og målingene.
-// Ingen navn, adresse eller annet. Er nettet nede, ligger målingene i kø her og sendes når nettet er tilbake (inntil sju døgn).
+// Har brukeren sagt ja til det, følger også antall GPS-satellitter, hvor mange grader antennen peker feil, og hvor mye av timen
+// den smeltet snø. Aldri retningen eller posisjonen. Ingen navn, adresse eller annet. Er nettet nede, ligger målingene i kø her og sendes når nettet er tilbake (inntil sju døgn).
 // Svaret fra serveren brukes bare til kvittering, sammenligning, vær og kartpunkt. Det kan aldri starte noe i programmet.
 const (
 	mottak    = nettsted + "/vakt.php"
@@ -104,6 +105,12 @@ type Time struct {
 	H  *float32 `json:"h,omitempty"`  // antennen: andel av tiden sikten er hindret, prosent
 	PP float32  `json:"pp,omitempty"` // antennen: egen ping til Starlink-punktet
 	PD float32  `json:"pd,omitempty"` // antennen: tapte pinger til Starlink-punktet, prosent
+	// Bare når brukeren har sagt ja til å dele dem (Config.DelMer, se antenneTall)
+	G  *float32 `json:"g,omitempty"`  // antennen: snitt av antall GPS-satellitter
+	GV *float32 `json:"gv,omitempty"` // antennen: grader fra den ideelle retningen (bare avviket, aldri retningen)
+	VM *float32 `json:"vm,omitempty"` // antennen: andel av timen med snøsmelting, prosent
+
+	varme *float32 // regnet ut av timer, sendes ikke før antenneTall flytter det til VM
 	// Sekunder med brudd fordelt på årsak (summen kan være lavere enn O når årsaken er ukjent)
 	OH int `json:"oh,omitempty"` // hindring
 	ON int `json:"on,omitempty"` // Starlink-nettet
@@ -191,7 +198,7 @@ func timer(min []Minutt) []Time {
 		}
 		var a, b, x, vv, rr, pp []float64
 		var j, l, rl, hh, pd float64
-		var o, rn, dn int
+		var o, rn, dn, vs int
 		for _, m := range cur {
 			if m.RN {
 				rn++
@@ -204,6 +211,9 @@ func timer(min []Minutt) []Time {
 				dn++
 				hh += float64(m.H)
 				pd += float64(m.PD)
+				if m.VS {
+					vs++
+				}
 				if m.PP > 0 {
 					pp = append(pp, float64(m.PP))
 				}
@@ -232,7 +242,8 @@ func timer(min []Minutt) []Time {
 		}
 		if dn >= 10 {
 			h := float32(math.Round(hh/float64(dn)*100) / 100)
-			t.H, t.PP, t.PD = &h, r(median(pp)), r(pd/float64(dn))
+			v := r(100 * float64(vs) / float64(dn))
+			t.H, t.PP, t.PD, t.varme = &h, r(median(pp)), r(pd/float64(dn)), &v
 		}
 		ut = append(ut, t)
 		cur = cur[:0]
@@ -386,9 +397,15 @@ func (a *App) send(ctx context.Context) error {
 	}
 	var tt []Time
 	brudd := a.lager.alleBrudd(fra - 86400)
+	a.mu.Lock()
+	mer := a.cfg.DelMer == delMerJa
+	a.mu.Unlock()
 	for _, t := range timer(a.lager.minutter(fra)) {
 		if t.T < naa && t.T > s.Time {
 			t.OH, t.ON, t.OA, t.OL, t.OU = aarsakSekunder(brudd, t.T)
+			if mer {
+				innsikt.antenneTall(&t)
+			}
 			tt = append(tt, t)
 		}
 	}

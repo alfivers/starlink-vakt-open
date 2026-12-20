@@ -5,6 +5,7 @@ Starlink-vakt: hva som er nytt, nyeste øverst.
 - Nytt: Antennens retning på hovedsiden. Du ser hvor mange grader som er igjen til ideelt, selv om Starlink-appen sier at alt er bra, og hvilken vei du kan dreie og vippe.
 - Nytt: Har justeringen hjulpet? Flytter du på antennen, sammenligner programmet uka før med uka etter.
 - Nytt: Mønstre. Programmet sier fra hvis bruddene kommer til faste tider eller i snø, kraftig regn eller vind, og om ping og fart er dårligere om kvelden.
+- Nytt: Statistikk for Nord-, Midt- og Sør-Norge på nettsiden: GPS-satellitter, retning og snøsmelting. Programmet spør før det deler disse tallene. Posisjonen og retningen til antennen sendes aldri.
 - Avviket i retning regnes nå som den ekte vinkelen på himmelen. Før kunne en antenne som peker nesten rett opp, få beskjed om å dreies uten grunn.
 
 ## 0.7.8 (20. desember 2026)

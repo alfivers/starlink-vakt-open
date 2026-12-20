@@ -374,7 +374,7 @@ func (a *App) apiStatus(w http.ResponseWriter, r *http.Request) {
 	}
 	ut := map[string]any{
 		"versjon": versjon, "os": osNavn(), "godtatt": cfg.Godtatt != "" && cfg.VilkarNr >= vilkarNr,
-		"postnr": cfg.Postnr, "nett": cfg.Nett, "plan": cfg.Plan, "kit": cfg.Kit, "fart_hver": cfg.FartHver, "auto_oppdater": cfg.AutoOppdater, "deler": !cfg.IkkeDel, "pause": maalPause.Load(),
+		"postnr": cfg.Postnr, "nett": cfg.Nett, "plan": cfg.Plan, "kit": cfg.Kit, "fart_hver": cfg.FartHver, "auto_oppdater": cfg.AutoOppdater, "deler": !cfg.IkkeDel, "del_mer": cfg.DelMer, "pause": maalPause.Load(),
 		"lan": cfg.LAN, "status": st, "naa": naa, "lokal_paa": !cfg.LokalAv,
 		"oppetid":    sn.oppetid,
 		"siste_fart": a.lager.sisteFart(), "fart7": sn.fart7, "egen7": sn.egen7, "sammen": sam, "kan_endre": fraMaskinen(r),
@@ -568,6 +568,7 @@ type innst struct {
 	StromNett    *int       `json:"strom_nett"`    // nettleie i øre/kWh
 	Sted         *[]float64 `json:"sted"`          // [lat, lon] fra kartet, eller tom liste for å fjerne
 	Deler        *bool      `json:"deler"`         // send anonyme sammendrag til starlink.iversenonline.no (av = bare lokalt)
+	DelMer       *bool      `json:"del_mer"`       // ta med GPS-antall, avvik i retning og snøsmelting i det som deles
 }
 
 func (a *App) bruk(b []byte) (bool, string) {
@@ -701,6 +702,12 @@ func (a *App) bruk(b []byte) (bool, string) {
 	if in.Deler != nil {
 		a.cfg.IkkeDel = !*in.Deler
 	}
+	if in.DelMer != nil {
+		a.cfg.DelMer = delMerNei
+		if *in.DelMer {
+			a.cfg.DelMer = delMerJa
+		}
+	}
 	a.mu.Unlock()
 	a.lagre()
 	// Velges et annet sted på kartet, gjelder ikke den gamle adressen lenger.
@@ -752,6 +759,9 @@ func (a *App) apiGodta(w http.ResponseWriter, r *http.Request, b []byte) {
 	}
 	a.mu.Lock()
 	a.cfg.IkkeDel = !in.Deling
+	if in.Deling {
+		a.cfg.DelMer = delMerJa // teksten i veiviseren nevner GPS-antall, avvik og snøsmelting
+	}
 	a.cfg.Godtatt = time.Now().Format(time.RFC3339)
 	a.cfg.VilkarNr = vilkarNr
 	a.mu.Unlock()

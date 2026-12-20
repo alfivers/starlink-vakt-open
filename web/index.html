@@ -95,7 +95,7 @@
     <p>Det er hele poenget med programmet: målingene fra alle blir til felles statistikk. Én gang i timen sendes et sammendrag av timen. Imellom, hvert kvarter og oftere rett etter start, sendes de samme tallene for timen så langt, så du raskt ser at det virker.</p>
     <details class="hjelp"><summary>Se nøyaktig hva som sendes og ikke sendes</summary>
     <ul>
-      <li><b>Sendes:</b> postnummer, hva slags nett du har, abonnement og antenne (på Starlink, hvis du oppgir dem), ping (mot 1.1.1.1, 8.8.8.8 og vg.no), jitter, pakketap, brudd og fartstester per time, svartiden til ruteren din (bare tallet), det Starlink-antennen selv melder (hindring, antennens egen ping og årsaken til brudd), hvor ofte du pinger, stedet du eventuelt velger på kartet (en rute på ca. 3 x 5 km), programversjon, operativsystem, ping-metode, når du godtok dette, og en tilfeldig enhets-ID som programmet lager.</li>
+      <li><b>Sendes:</b> postnummer, hva slags nett du har, abonnement og antenne (på Starlink, hvis du oppgir dem), ping (mot 1.1.1.1, 8.8.8.8 og vg.no), jitter, pakketap, brudd og fartstester per time, svartiden til ruteren din (bare tallet), det Starlink-antennen selv melder (hindring, antennens egen ping, årsaken til brudd, antall GPS-satellitter, hvor mange grader den peker feil og hvor mye den smelter snø), hvor ofte du pinger, stedet du eventuelt velger på kartet (en rute på ca. 3 x 5 km), programversjon, operativsystem, ping-metode, når du godtok dette, og en tilfeldig enhets-ID som programmet lager.</li>
       <li><b>Sendes ikke:</b> navn, e-post, adresse, filer eller annet fra maskinen din. Heller ikke adressen til ruteren, serienummeret til antennen eller nøyaktig posisjon. IP-adressen brukes bare i øyeblikket til å se om du er på Starlink og hvilket Starlink-punkt linja går gjennom, og lagres ikke i databasen (bare en grov kode på fire tegn som er lik for titusenvis av adresser, mot juks i statistikken).</li>
       <li><b>Legges til hos oss:</b> været der du er (fra Meteorologisk institutt) og romvær (fra NOAA). Det hentes av serveren vår, ikke av programmet.</li>
       <li><b>Brukes til:</b> statistikken på starlink.iversenonline.no. Starlink og andre nett føres hver for seg, og holdes adskilt fra hastighetstesten på nettsiden. Tall per kommune vises først når minst tre enheter har målt der. Aldri salg eller deling med andre.</li>
@@ -153,6 +153,13 @@
     <p class="liten">Oppdateringen er signert av starlink.iversenonline.no og sjekkes før den installeres. Programmet starter på nytt, og målingene dine beholdes.</p>
     <div class="knapper"><button class="pri" id="b-installer">Oppdater nå</button><button id="b-ikke-naa">Ikke nå</button></div>
     <p class="liten" id="nv-last" hidden>Oppdateringen gikk ikke. <a href="https://starlink.iversenonline.no/vakt.html" target="_blank" rel="noopener">Last ned på nytt</a> og åpne fila. Målingene dine beholdes.</p>
+  </div>
+
+  <div class="kort" id="delmerkort" data-side="oversikt" hidden>
+    <h2>Vil du dele tre tall til?</h2>
+    <p>Vi lager statistikk for Nord-, Midt- og Sør-Norge: hvor mange GPS-satellitter antennene ser, hvor mange grader de peker feil, og hvor mye de smelter snø. Det er bare tallene. Posisjonen og retningen til antennen din sendes aldri.</p>
+    <div class="knapper"><button class="pri" type="button" id="b-delmer-ja">Ja, del dem</button><button type="button" id="b-delmer-nei">Nei takk</button></div>
+    <p class="liten" id="delmer-feil" role="status">Du kan ombestemme deg under Innstillinger, Deling og personvern.</p>
   </div>
 
   <div class="helt" id="f-status" data-side="oversikt">
@@ -430,7 +437,7 @@
     <p class="liten" id="gps-liten"></p>
     <details class="hjelp"><summary>Hva betyr dette?</summary>
       <p>Dette er satellittene antennen bruker til posisjon og klokke, ikke Starlink-satellittene som gir deg nett. Flere gir ikke høyere fart. Holder tallet seg jevnt, er alt bra. Faller det mye og blir der, kan noe dekke antennen, eller GPS-signalene i området kan være forstyrret.</p>
-      <p>Programmet leser bare antallet, aldri posisjonen.</p>
+      <p>Programmet leser bare antallet, aldri posisjonen. Sier du ja til å dele tallet, kan du sammenligne med resten av landet på <a href="https://starlink.iversenonline.no/statistikk.html#landsdel" target="_blank" rel="noopener">statistikksiden</a>.</p>
     </details>
   </div>
 
@@ -724,6 +731,7 @@
       <summary><span class="g-navn">Deling og personvern</span><span class="g-naa" id="is-deling"></span></summary>
       <div class="g-inn">
         <label class="kryss"><input type="checkbox" id="i-deler"> <span>Send anonyme sammendrag til starlink.iversenonline.no (anbefalt). Uten kryss brukes programmet bare lokalt og ingenting sendes. Slår du på deling senere, sendes bare målinger fra da av.</span></label>
+        <label class="kryss"><input type="checkbox" id="i-delmer"> <span>Ta med antall GPS-satellitter, hvor mange grader antennen peker feil og hvor mye den smelter snø. Lagres med en gang.</span></label>
         <div class="knapper"><button type="button" id="i-sendt">Se hva som ble sendt sist</button><span class="liten">Viser siste sending, akkurat slik den gikk ut.</span></div>
         <pre class="sendt" id="sendt-tekst" hidden tabindex="0"></pre>
         <p class="liten">Enhets-ID: <code id="i-id">–</code>. Oppgi den hvis du vil be oss slette dataene dine på e-post (post@iversenonline.no) og ikke har programmet lenger.</p>

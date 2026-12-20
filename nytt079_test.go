@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"math"
 	"strings"
 	"testing"
@@ -30,7 +31,11 @@ func TestRetning(t *testing.T) {
 	}
 	x := &Innsikt{}
 	d := &DishStatus{Retning: true, Asimut: 350, Hoyde: 60, OnsketAsimut: 0, OnsketHoyde: 60}
+	x.Gps = []GpsTime{{T: 0, Sum: 300, N: 10}}
 	x.pekMaalt(d, 1000)
+	if x.Gps[0].Avvik == nil {
+		t.Error("avviket ble ikke lagret i timen")
+	}
 	d.Asimut = 351 // slingring
 	x.pekMaalt(d, 1060)
 	d.Asimut = 0
@@ -121,5 +126,34 @@ func TestMonstreVaerOgKveld(t *testing.T) {
 		if !harMonster(s, vent) {
 			t.Errorf("mangler «%s»: %+v", vent, s.Liste)
 		}
+	}
+}
+
+// GPS-antall, avvik og snøsmelting sendes bare når brukeren har sagt ja, og aldri sammen med retningen.
+func TestAntenneTall(t *testing.T) {
+	var mm []Minutt
+	for i := int64(0); i < 60; i++ {
+		mm = append(mm, Minutt{T: 7200 + i*60, N: 12, A: 30, DN: true, VS: i < 15})
+	}
+	tt := timer(mm)
+	if len(tt) != 1 {
+		t.Fatalf("fikk %d timer", len(tt))
+	}
+	b, _ := json.Marshal(tt[0])
+	for _, f := range []string{`"g":`, `"gv":`, `"vm":`, "varme"} {
+		if strings.Contains(string(b), f) {
+			t.Errorf("%s følger med uten at brukeren har sagt ja: %s", f, b)
+		}
+	}
+	avvik := 4.26
+	x := &Innsikt{Gps: []GpsTime{{T: 3600, Sum: 90, N: 9}, {T: 7200, Sum: 630, N: 20, Avvik: &avvik}}}
+	x.antenneTall(&tt[0])
+	if u := tt[0]; u.G == nil || *u.G != 31.5 || u.GV == nil || *u.GV != 4.3 || u.VM == nil || *u.VM != 25 {
+		b, _ := json.Marshal(u)
+		t.Errorf("feil tall: %s", b)
+	}
+	kort := Time{T: 3600}
+	if x.antenneTall(&kort); kort.G != nil || kort.GV != nil {
+		t.Error("ni minutter er for lite til å sende")
 	}
 }
