@@ -7,6 +7,7 @@ import (
 	"io"
 	"log"
 	"math"
+	"net"
 	"net/http"
 	"strconv"
 	"strings"
@@ -25,6 +26,8 @@ const (
 	nedBiter   = 25_000_000 // per forespørsel; en ny startes når en blir ferdig, innenfor tiden
 	oppBiter   = 4_000_000
 	minAvstand = time.Hour // aldri oftere enn én gang i timen
+
+	pingUnderLast = 250 * time.Millisecond
 )
 
 // sisteColo er datasenteret Cloudflare svarte fra (siste tre bokstaver i Cf-Ray-hodet).
@@ -110,11 +113,11 @@ func maalFart(ctx context.Context, m *Maaler) (Fart, error) {
 	if n.A > 0 {
 		f.Ping = n.A
 	}
-	ned, nb, pn, err := overfor(ctx, m, true)
+	ned, nb, pn, err := overfor(ctx, true)
 	if err != nil {
 		return f, err
 	}
-	opp, ob, po, err := overfor(ctx, m, false)
+	opp, ob, po, err := overfor(ctx, false)
 	if err != nil {
 		return f, err
 	}
@@ -129,8 +132,8 @@ func maalFart(ctx context.Context, m *Maaler) (Fart, error) {
 
 // overfor kjører fire strømmer samtidig i fast tid og regner ut Mbit/s fra det som kom fram
 // etter det første sekundet (oppstarten teller ikke med).
-// Den returnerer også typisk ping mens overføringen pågikk (fra pingene måleren sender hvert sekund).
-func overfor(ctx context.Context, m *Maaler, ned bool) (mbit float64, totalt int64, lastPing float32, err error) {
+// Den returnerer også typisk ping mens overføringen pågikk.
+func overfor(ctx context.Context, ned bool) (mbit float64, totalt int64, lastPing float32, err error) {
 	varighet := oppTid
 	if ned {
 		varighet = nedTid
@@ -144,23 +147,22 @@ func overfor(ctx context.Context, m *Maaler, ned bool) (mbit float64, totalt int
 	var wg sync.WaitGroup
 	var pinger []float64
 	ferdig := make(chan struct{})
+	// Egne, tette pinger mens linja er full. Målerens pinger hvert femte sekund ga bare et par tall å gå på.
 	go func() {
-		t := time.NewTicker(time.Second)
+		defer close(ferdig)
+		p, _ := nyPinger()
+		t := time.NewTicker(pingUnderLast)
 		defer t.Stop()
-		sist := int64(0)
-		for {
+		for i := 0; ; i++ {
 			select {
 			case <-c.Done():
-				close(ferdig)
 				return
 			case <-t.C:
-				if n := m.naa(); n.Tid != sist && time.Now().After(oppvarmet) {
-					sist = n.Tid
-					for _, v := range []float32{n.A, n.B} {
-						if v > 0 {
-							pinger = append(pinger, float64(v))
-						}
-					}
+				if time.Now().Before(oppvarmet) {
+					continue
+				}
+				if d, e := p.ping(net.IPv4(1, 1, 1, 1), uint16(40000+i), time.Second); e == nil {
+					pinger = append(pinger, float64(d.Microseconds())/1000)
 				}
 			}
 		}

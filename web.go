@@ -48,6 +48,8 @@ func (a *App) startWeb(ctx context.Context) error {
 			w.Header().Set("Content-Type", "image/svg+xml")
 		case ".txt":
 			w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		case ".jpg":
+			w.Header().Set("Content-Type", "image/jpeg")
 		case ".png":
 			w.Header().Set("Content-Type", "image/png")
 		case ".ico":
@@ -77,6 +79,9 @@ func (a *App) startWeb(ctx context.Context) error {
 	mux.HandleFunc("/api/kobletest", a.endring(a.apiKobletest))
 	mux.HandleFunc("/api/serie", a.apiSerie)
 	mux.HandleFunc("/api/eksport.csv", a.apiEksport)
+	mux.HandleFunc("/api/apne", a.endring(a.apiApne))
+	mux.HandleFunc("/api/adresse", a.endring(a.apiAdresse))
+	mux.HandleFunc("/api/saker", a.apiSaker)
 	mux.HandleFunc("/api/godta", a.endring(a.apiGodta))
 	mux.HandleFunc("/api/innstillinger", a.endring(a.apiInnstillinger))
 	mux.HandleFunc("/api/diagnose", a.apiDiagnose)
@@ -812,8 +817,9 @@ func (a *App) iKo(t int64) int {
 // Bare teksten, e-postadressen hvis brukeren oppgir den, programversjon og operativsystem.
 func (a *App) apiTilbakemelding(w http.ResponseWriter, r *http.Request, b []byte) {
 	var inn struct {
-		Melding string `json:"melding"`
-		Epost   string `json:"epost"`
+		Melding  string `json:"melding"`
+		Epost    string `json:"epost"`
+		Diagnose bool   `json:"diagnose"` // legg ved diagnosen brukeren nettopp har sett
 	}
 	if json.Unmarshal(b, &inn) != nil || len([]rune(strings.TrimSpace(inn.Melding))) < 5 {
 		svarJSON(w, map[string]any{"ok": false, "why": "Skriv litt mer før du sender."})
@@ -824,9 +830,13 @@ func (a *App) apiTilbakemelding(w http.ResponseWriter, r *http.Request, b []byte
 		return
 	}
 	a.mu.Lock()
-	id, nokkel := a.cfg.ID, a.cfg.Nokkel
+	id, nokkel, diagnose := a.cfg.ID, a.cfg.Nokkel, a.sistDiagnose
 	a.mu.Unlock()
-	body, _ := json.Marshal(map[string]any{"v": 1, "id": id, "nokkel": nokkel, "melding": inn.Melding, "epost": strings.TrimSpace(inn.Epost), "ver": versjon, "os": osNavn()})
+	melding := map[string]any{"v": 1, "id": id, "nokkel": nokkel, "melding": inn.Melding, "epost": strings.TrimSpace(inn.Epost), "ver": versjon, "os": osNavn()}
+	if inn.Diagnose && diagnose != "" {
+		melding["diagnose"] = diagnose
+	}
+	body, _ := json.Marshal(melding)
 	c, avbryt := context.WithTimeout(r.Context(), 20*time.Second)
 	defer avbryt()
 	req, _ := http.NewRequestWithContext(c, "POST", mottak, bytes.NewReader(body))

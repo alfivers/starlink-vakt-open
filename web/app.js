@@ -15,6 +15,14 @@
     return fetch(sti, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Vakt': token }, body: JSON.stringify(data || {}) })
       .then(function (r) { if (!r.ok) throw new Error('Avvist (' + r.status + ')'); return r.json(); });
   }
+  // I Edge-vinduet på Windows ville lenker åpnet i Edge. Be programmet åpne dem i standardnettleseren.
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[target="_blank"]');
+    if (!a || a.protocol !== 'https:' || !/Windows/.test(navigator.userAgent) || !/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) return;
+    e.preventDefault();
+    var reserve = function () { window.open(a.href, '_blank', 'noopener'); };
+    post('/api/apne', { url: a.href }).then(function (r) { if (!r.ok) reserve(); }).catch(reserve);
+  });
   function hent(sti) { return fetch(sti, { cache: 'no-store' }).then(function (r) { return r.json(); }); }
   function ms(v) { return v > 0 ? (v < 10 ? v.toFixed(1).replace('.', ',') : Math.round(v)) + ' ms' : '–'; }
   function mbit(v) { return v > 0 ? Math.round(v) + ' Mbit/s' : '–'; }
@@ -350,7 +358,9 @@
     var boks = $('dns'); boks.textContent = '';
     var cf = d.hvem === 'cloudflare', navn = { cloudflare: 'Cloudflare', google: 'Google', quad9: 'Quad9', annen: 'En annen enn Cloudflare' }[d.hvem] || 'Ukjent';
     lokalRad(boks, 'Navnetjener', cf ? (d.filter ? 'Cloudflare 1.1.1.2' : 'Cloudflare 1.1.1.1') : navn, d.ruter ? 'Maskinen spør ruteren (' + d.tjener + '), som sender videre' : d.tjener ? 'Satt på denne maskinen (' + d.tjener + ')' : '', cf ? 'godt' : '');
-    lokalRad(boks, 'Skadevarefilter', d.filter ? 'På' : 'Av', d.filter ? 'Kjente skadevare-sider sperres' : 'Kjente skadevare-sider sperres ikke', d.filter ? 'godt' : 'middels');
+    // Testen kjenner bare Cloudflares filter. Andre kan filtrere på sin egen måte, så der sier vi ikke «av».
+    var kjent = d.filter || cf || d.hvem === 'google';
+    lokalRad(boks, 'Skadevarefilter', d.filter ? 'På' : kjent ? 'Av' : 'Ukjent', d.filter ? 'Kjente skadevare-sider sperres' : kjent ? 'Kjente skadevare-sider sperres ikke' : 'Kan ikke måles for denne navnetjeneren', d.filter ? 'godt' : kjent ? 'middels' : '');
     if (d.ms > 0) lokalRad(boks, 'Svartid', ms(d.ms), d.cf_ms > 0 ? 'Cloudflare 1.1.1.2 direkte: ' + ms(d.cf_ms) : '', d.ms <= 40 ? 'godt' : d.ms <= 100 ? 'middels' : 'daarlig');
     if (d.v6) lokalRad(boks, 'IPv6', d.v6 === 'virker' ? 'Virker' : 'Svarer ikke', 'Oppslag over IPv6 mot Cloudflare');
     var raad, ferdig = cf && d.filter, tregere = d.ms > 0 && d.cf_ms > 0 && d.ms > d.cf_ms * 1.5 && d.ms - d.cf_ms > 15;
@@ -447,7 +457,32 @@
   // ---------- Sted på kart ----------
   var NETTSTED = 'https://starlink.iversenonline.no', valgtSted = null, stedEndret = false;
   function stedTekst(p) { return p ? 'Valgt rute: ' + komma(p[0], 2) + '° N, ' + komma(p[1], 2) + '° Ø' : 'Ikke valgt'; }
-  function visSted() { settTekst('g-sted', stedTekst(valgtSted)); settTekst('i-sted', stedTekst(valgtSted)); $('i-kart-fjern').hidden = !valgtSted; visInnstSammendrag(); }
+  function visSted() { settTekst('g-sted', stedTekst(valgtSted)); settTekst('i-sted', stedTekst(valgtSted)); $('i-kart-fjern').hidden = !valgtSted; $('v-vaer-sted').hidden = !!valgtSted; visInnstSammendrag(); }
+  // Adressesøk: samme register som nettsiden. Bare den avrundede ruta og postnummeret tas vare på.
+  function sokAdresse(p) {
+    var liste = $(p + '-adr-treff');
+    function melding(t) { liste.textContent = ''; var li = document.createElement('li'); li.textContent = t; liste.appendChild(li); liste.hidden = false; }
+    melding('Søker …');
+    post('/api/adresse', { sok: $(p + '-adr').value }).then(function (r) {
+      if (!r.ok) return melding(r.why || 'Søket virket ikke.');
+      if (!r.treff.length) return melding('Fant ingen adresse. Prøv med gate, nummer og poststed, eller bruk kartet.');
+      liste.textContent = '';
+      r.treff.forEach(function (x) {
+        var li = document.createElement('li'), b = document.createElement('button');
+        b.type = 'button'; b.textContent = x.navn;
+        b.addEventListener('click', function () {
+          valgtSted = [x.lat, x.lon]; stedEndret = true;
+          var nr = $(p + '-postnr'); if (!nr.value.trim()) nr.value = x.postnr;
+          liste.hidden = true; $(p + '-adr').value = ''; visSted();
+        });
+        li.appendChild(b); liste.appendChild(li);
+      });
+    }).catch(function () { melding('Søket virket ikke. Prøv igjen.'); });
+  }
+  ['g', 'i'].forEach(function (p) {
+    $(p + '-adr-sok').addEventListener('click', function () { sokAdresse(p); });
+    $(p + '-adr').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); sokAdresse(p); } });
+  });
   function aapneKart(boksId) {
     var k = $(boksId); if (!k.hidden) { k.hidden = true; k.textContent = ''; return; }
     var f = document.createElement('iframe');
@@ -908,7 +943,7 @@
     var tekst = $('tb-tekst').value.trim(), st = $('tb-status');
     if (tekst.length < 5) { st.textContent = 'Skriv litt mer før du sender.'; $('tb-tekst').focus(); return; }
     $('tb-send').disabled = true; st.textContent = 'Sender …';
-    post('/api/tilbakemelding', { melding: tekst, epost: $('tb-epost').value.trim() })
+    post('/api/tilbakemelding', { melding: tekst, epost: $('tb-epost').value.trim(), diagnose: $('tb-diag').checked && !$('tb-diag-tekst').hidden })
       .then(function (r) { $('tb-send').disabled = false; if (!r.ok) { st.textContent = r.why || 'Det gikk ikke. Prøv igjen senere.'; return; } $('tb-tekst').value = ''; st.textContent = 'Takk! Meldingen er sendt.'; })
       .catch(function () { $('tb-send').disabled = false; st.textContent = 'Det gikk ikke. Prøv igjen senere, eller skriv til post@iversenonline.no.'; });
   });
@@ -939,15 +974,18 @@
     else steg('Denne maskinen', 'Kabel', 'ikke trådløst');
     var forsteDod = null, rutere = 0, deco = false;
     ledd.forEach(function (x) {
-      if (privatAdr(x.adr)) rutere++; // bare rutere hjemme hos deg, ikke antennen eller Starlinks eget nett
+      // Første ruter, og vanlige hjemmeadresser bak den. 10.x og 172.x lenger ute er ofte leverandørens eget nett eller en VPN.
+      if (privatAdr(x.adr) && (!rutere || /^192\.168\./.test(x.adr))) rutere++;
       if (x.merke === 'TP-Link Deco') deco = true;
-      var rom = /^Starlinks nett/.test(x.navn), under = x.adr + (x.merke ? ' · ser ut som ' + x.merke : '') + (x.n >= 5 && (nerd || x.tap >= 1) ? ' · tap ' + komma(x.tap, x.tap && x.tap < 10 ? 1 : 0) + ' %' : '') + (x.n >= 5 && (nerd || x.jitter >= 15) ? ' · jitter ' + komma(x.jitter) + ' ms' : '');
+      var rom = /^Starlinks nett/.test(x.navn), under = x.adr + (x.merke ? ' · ser ut som ' + x.merke : '') + (x.n >= 5 && (nerd || x.tap >= 1) ? ' · tap ' + komma(x.tap, x.tap && x.tap < 10 ? 1 : 0) + ' %' : '') + (x.n >= 5 && x.tap < 100 && (nerd || x.jitter >= 15) ? ' · jitter ' + komma(x.jitter) + ' ms' : '');
       if (!x.tid) steg(x.navn, 'Måler …', under);
       else if (x.ms > 0) steg(x.navn, ms(x.ms), under, x.ms <= (rom ? 60 : 10) ? 'godt' : x.ms <= (rom ? 100 : 30) ? 'middels' : 'daarlig');
+      else if (rom && !n.Brudd) steg(x.navn, 'Svarer ikke', under + ' · vanlig hos Starlink, ikke en feil'); // utenfor huset, og nettet virker: ingen feil hos deg
       else { steg(x.navn, 'Svarer ikke', under, 'daarlig'); if (!forsteDod) forsteDod = x; }
     });
     var ut = n.A > 0 ? n.A : n.B;
     steg('Internett', n.Brudd ? 'Brudd' : ut > 0 ? ms(ut) : '–', n.Brudd ? 'ingen svar utenfra' : 'ping til 1.1.1.1', n.Brudd ? 'daarlig' : ut > 0 ? 'godt' : '');
+    window.vaktDobbel = rutere >= 2; // til «Ukens ene råd»
     var dom = $('vei-dom');
     dom.textContent = n.Brudd ? 'Brudd akkurat nå' : forsteDod ? forsteDod.navn + ' svarer ikke på ping' : rutere >= 2 ? 'Nettet virker, men oppsettet bør rettes' : 'Alt svarer som det skal';
     dom.className = 'rute-dom ' + (n.Brudd ? 'daarlig' : forsteDod || rutere >= 2 ? 'middels' : 'godt');
@@ -957,7 +995,7 @@
     if (w && w.baand === '2,4 GHz') tips('Maskinen bruker 2,4 GHz. 5 GHz er raskere og roligere på kort avstand.');
     if (rutere >= 2) {
       tips(annetNett(s) ? 'To rutere står etter hverandre og ruter begge to. Det gir trøbbel for spill, samtaler og fjerntilgang. Sett boksen fra leverandøren i bromodus, så bare din egen ruter styrer nettet. Sett så Cloudflare DNS på din egen ruter.'
-        : 'To rutere står etter hverandre og ruter begge to. Det gir trøbbel for spill, samtaler og fjerntilgang. Sett Starlink-ruteren i omkobling (bypass) i Starlink-appen, og sett Cloudflare DNS på din egen ruter.', 'fare', NETTSTED + '/dns.html#bypass', 'Slik gjør du det');
+        : 'To rutere står etter hverandre og ruter begge to. Det gir trøbbel for spill, samtaler og fjerntilgang. Sett Starlink-ruteren i omkobling (bypass) i Starlink-appen (da slås Wi-Fi-et i Starlink-ruteren av), og sett Cloudflare DNS på din egen ruter.', 'fare', NETTSTED + '/dns.html#bypass', 'Slik gjør du det');
     }
     if (deco) tips('Programmet logger seg ikke inn på Deco, og ber aldri om passordet. Signalet mellom Deco-enhetene ser du i Deco-appen.');
   }

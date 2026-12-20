@@ -204,8 +204,11 @@ func (m *monster) tekst() string {
 	if vanlig <= 0 {
 		return ""
 	}
+	if topp > vanlig*1.3 && topp-vanlig > 8 && toppSek >= 11 && toppSek <= 13 { // omleggingen skjer på sekund 12 av 15
+		return fmt.Sprintf("Pingen topper hvert 15. sekund (%.0f ms mot vanlig %.0f ms, sekund %d av 15). Det er trolig Starlinks omlegging av satellittene, og normalt.", topp, vanlig, toppSek)
+	}
 	if topp > vanlig*1.3 && topp-vanlig > 8 {
-		return fmt.Sprintf("Pingen topper hvert 15. sekund (%.0f ms mot vanlig %.0f ms, sekund %d av 15). Det er Starlinks satellittbytte og helt normalt.", topp, vanlig, toppSek)
+		return fmt.Sprintf("Pingen topper i sekund %d av 15 (%.0f ms mot vanlig %.0f ms), men ikke når Starlink legger om satellittene.", toppSek, topp, vanlig)
 	}
 	return fmt.Sprintf("Ingen tydelig topp ved satellittbyttene hvert 15. sekund (jevnt rundt %.0f ms).", vanlig)
 }

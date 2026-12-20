@@ -80,3 +80,7 @@ Fant du et sikkerhetsproblem? Se [SECURITY.md](SECURITY.md).
 MIT. Se [LICENSE](LICENSE).
 
 Hva som er nytt i hver versjon: [web/changelog.txt](web/changelog.txt).
+
+## Bilde
+
+`web/verden.jpg` er et fotografi tatt fra den internasjonale romstasjonen (NASA, iss066e116300). Det er ikke omfattet av MIT-lisensen, og bruken følger [NASAs retningslinjer](https://www.nasa.gov/nasa-brand-center/images-and-media/).

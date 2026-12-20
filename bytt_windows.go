@@ -62,5 +62,10 @@ func aapneNettleser(url string) {
 			}
 		}
 	}
+	aapneLenke(url)
+}
+
+// aapneLenke bruker den nettleseren brukeren selv har valgt som standard.
+func aapneLenke(url string) {
 	exec.Command("rundll32", "url.dll,FileProtocolHandler", url).Start()
 }

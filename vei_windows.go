@@ -121,7 +121,9 @@ func lesWifi() *Wifi {
 	if r, _, _ := wQueryInterf.Call(h, uintptr(unsafe.Pointer(&guid)), 8, 0, uintptr(unsafe.Pointer(&str)), uintptr(unsafe.Pointer(&kanal)), 0); r == 0 && kanal != nil {
 		if str >= 4 && *kanal > 0 && *kanal < 234 {
 			w.Kanal = int(*kanal)
-			if w.Kanal <= 14 {
+			if w.Kanal <= 14 && k.PhyType >= 10 {
+				w.Baand = "" // Wi-Fi 6 og nyere: lave kanalnumre brukes på både 2,4 og 6 GHz, så vi gjetter ikke
+			} else if w.Kanal <= 14 {
 				w.Baand = "2,4 GHz"
 			} else {
 				w.Baand = "5 GHz"

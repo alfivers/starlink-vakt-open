@@ -32,6 +32,23 @@ Starlink-vakt: hva som er nytt, nyeste øverst.
 - Ikke installer på en jobb-PC uten lov fra arbeidsgiveren.
 - Programmet leveres som det er, uten garanti.
 
+## 0.7.5 (ikke sluppet ennå)
+- Søk opp adressen din (Kartverket) og få været for stedet der du bor, ikke midten av kommunen.
+- Ny meny med seks valg: Nå, Saker, Nettet mitt, Historikk, Verktøy og Innstillinger.
+- Saker: programmet lager en sak når noe skjer, finner årsaken når det kan og foreslår ett tiltak.
+- Ukens ene råd: det som trolig hjelper mest hos deg akkurat nå.
+- Uværsradar og «Er det bare meg?»: brudd og vær fylke for fylke den siste timen (når nok i fylket deler).
+- Sammenlign med andre per abonnement og antenne.
+- Meld fra om feil med diagnosen lagt ved, etter at du har sett hva som sendes.
+- Ping under fartstest måles nå mye tettere, så tallet er til å stole på.
+- Wi-Fi-råd gis ikke lenger når trafikken går i kabelen.
+- Nytt utseende øverst: et ekte fotografi av Nord-Europa om natten, tatt fra den internasjonale romstasjonen (NASA), med status, ping og knapper oppå.
+- Rettet: «Dobbel ruting» kunne varsles uten grunn, også i bypass. Starlinks, leverandørens og VPN-ens egne adresser telles ikke lenger som rutere hjemme hos deg.
+- Rettet: punktet ute hos Starlink ble rødt når det bare lot være å svare på ping. Nå er det grått så lenge internett virker.
+- Rettet: lenker åpnes i din vanlige nettleser, ikke i programvinduet.
+- Rettet: «Hjemmenettet er svakt» varsles bare når pingene også går tapt ut mot internett.
+- Riktigere tekster: en topp i pingen kalles bare satellittbytte når den kommer på riktig sekund, skadevarefilteret vises som «Ukjent» når vi ikke kan måle det, og vi gjetter ikke Wi-Fi-båndet på Wi-Fi 6 når det er uklart.
+
 ## 0.7.4 (19. desember 2026)
 - Ser ut og føles som et program: fast meny på PC, knapper nederst på mobil, søk med Ctrl+K, egen Verktøy-side, og du velger selv hvilke kort du ser og i hvilken rekkefølge.
 - Store knapper: «Sjekk nå», «Test fart» og «Test spill». Knappene viser at de jobber, og sier fra når de er ferdige.

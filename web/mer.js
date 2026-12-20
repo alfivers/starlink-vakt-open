@@ -22,7 +22,7 @@
     });
     if (rull) window.scrollTo(0, 0);
     window.dispatchEvent(new Event('resize')); // grafene tegnes på nytt når de blir synlige
-    if (navn === 'logg') hentLogg();
+    if (navn === 'historikk') hentLogg();
   }
   // Lenker som «#k-brudd» (fra varsler og menyen) åpner fanen elementet ligger i.
   function gaaTil(hash, rull) {
@@ -96,7 +96,7 @@
     if (Date.now() - sikker > 5000) { sikker = Date.now(); k.textContent = 'Trykk en gang til for å tømme'; setTimeout(function () { k.textContent = 'Tøm loggen'; }, 5000); return; }
     post('/api/hendelser/tom').then(function () { sikker = 0; k.textContent = 'Tøm loggen'; logg = []; loggNokkel = ''; tegnLogg(); });
   });
-  setInterval(function () { if (fane === 'logg' && !document.hidden) hentLogg(); }, 10000);
+  setInterval(function () { if (fane === 'historikk' && !document.hidden) hentLogg(); }, 10000);
 
   // ---------- Navnetjener: sjekk nå ----------
   $('b-dns').addEventListener('click', function () {
@@ -226,7 +226,8 @@
   function visHakk() {
     var p = $('hakk-tekst'); if (!p || !serie) return;
     var k = 0, ks = 0; (serie.dogn || []).forEach(function (m) { k += m.k || 0; ks += m.ks || 0; });
-    p.textContent = k ? 'Siste døgn: ' + k + ' hakk. ' + ks + ' av dem begynte da Starlink bytter satellitt (fire ganger i minuttet) og er trolig helt normale.' : 'Ingen hakk siste døgn.';
+    // Rent tilfeldig treffer hvert femte hakk disse sekundene, så det sies bare når andelen er klart høyere.
+    p.textContent = !k ? 'Ingen hakk siste døgn.' : 'Siste døgn: ' + k + ' hakk.' + (k >= 10 && ks / k > 0.35 ? ' ' + ks + ' av dem begynte på sekundene der Starlink legger om satellittene, og er trolig normale.' : '');
   }
 
   // ---------- Når antennen ikke svarer: mulig grunn ----------
@@ -250,7 +251,7 @@
     vei.forEach(function (x) { if (x.navn === 'Starlink-antennen') ant = x; else if (!ruter && x.navn !== 'Starlinks nett (første punkt)') ruter = x; });
     var pop = st.pop ? (st.pop.navn || st.pop.kode) : '', f = s.siste_fart || {}, d = l.dish || {};
     var ledd = [['Maskinen', ''], [ruter ? ruter.navn : 'Ruteren', ruter && ruter.ms > 0 ? tall(ruter.ms) + ' ms' : ''], ['Antennen', ant && ant.ms > 0 ? tall(ant.ms) + ' ms' : ''],
-      ['Satellitt', 'ca. 550 km opp'], ['Bakkestasjon', ''], ['Starlink-punkt' + (pop ? ': ' + pop : ''), d.pop_ping > 0 ? Math.round(d.pop_ping) + ' ms' : ''], ['Internett', f.colo ? 'Cloudflare ' + f.colo : '']];
+      ['Satellitt', 'ca. 500 km opp'], ['Bakkestasjon', ''], ['Starlink-punkt' + (pop ? ': ' + pop : ''), d.pop_ping > 0 ? Math.round(d.pop_ping) + ' ms' : ''], ['Internett', f.colo ? 'Cloudflare ' + f.colo : '']];
     var b = $('rute'); b.textContent = '';
     ledd.forEach(function (x) { var k = el('div', 'rledd'); k.appendChild(el('b', '', x[0])); if (x[1]) k.appendChild(el('small', '', x[1])); b.appendChild(k); });
     var sted = s.sted && s.sted.length === 2 ? s.sted : s.punkt ? [s.punkt.lat, s.punkt.lon] : null, til = POP[String(pop).toLowerCase()];
@@ -420,8 +421,8 @@
 
   // ---------- Veiledning første gang ----------
   var VEIL = [
-    ['Velkommen til Starlink-vakt', 'Programmet måler linja di hele tiden. Øverst på Oversikt står det om den er god akkurat nå. La det gå et døgn før du dømmer.'],
-    ['Når noe er galt', 'Se «Hvor ligger feilen?» på Oversikt, og «Logg og brudd» for når det skjedde. Under «Nettet mitt» ser du ruteren, antennen og om kabel eller Wi-Fi er best.'],
+    ['Velkommen til Starlink-vakt', 'Programmet måler linja di hele tiden. Øverst på «Nå» står det om den er god akkurat nå. La det gå et døgn før du dømmer.'],
+    ['Når noe er galt', 'Under «Saker» står det hva som har skjedd og hva du kan gjøre. Under «Historikk» ser du når. Under «Nettet mitt» ser du ruteren, antennen og om kabel eller Wi-Fi er best.'],
     ['Varsler og strøm', 'Programmet sier fra ved klokka når noe er unormalt. Under Innstillinger velger du hva det skal varsle om, og hvor mye data fartstestene får bruke.'],
     ['Ditt og vårt', 'Målingene ligger på maskinen din. Deler du, sendes anonyme sammendrag, og du kan se nøyaktig hva under Innstillinger. «Change log» øverst forteller hva som er nytt.']
   ];
@@ -456,7 +457,7 @@
     visVideo(); visSamDom(); visRute(); visAntenneGrunn(); visOmraade(); visKoble(); visFysikk(); $('b-puls').disabled = !s.kan_endre || !!(sisteP && sisteP.kjorer);
     if (forste) { hentPuls(); hentJorda(); visSno(); }
     if (!veilSjekket && !s.fraLager && s.godtatt) { veilSjekket = true; forsteVeil(); }
-    if (forste && fane === 'logg') hentLogg();
+    if (forste && fane === 'historikk') hentLogg();
   });
   document.addEventListener('vakt-serie', function (e) { serie = e.detail; tegnDager(); tegnTimer(); visHakk(); visVideo(); visSamDom(); });
 })();

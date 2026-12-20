@@ -1,0 +1,148 @@
+package main
+
+import (
+	"net/http"
+	"sort"
+	"strings"
+	"time"
+)
+
+// Saker: hendelsesloggen satt sammen til noe man kan følge opp. En sak oppdages, får en årsak og ett tiltak,
+// og blir løst når den ikke har kommet tilbake på et døgn. Ingenting lagres eller sendes; alt regnes ut fra loggen.
+
+const (
+	sakSlaaSammen = 30 * 60       // samme slag igjen innen en halvtime er samme sak
+	sakFolges     = 24 * 3600     // så lenge følges en sak opp før den regnes som løst
+	sakUke        = 7 * 24 * 3600 // «går igjen» telles over en uke
+	sakGaarIgjen  = 3             // antall ganger på en uke
+	sakMaks       = 30
+)
+
+type Sak struct {
+	Nr        string `json:"nr"`
+	Slag      string `json:"slag"` // brudd, kvalitet, antenne, nett
+	Tittel    string `json:"tittel"`
+	Fra       int64  `json:"fra"`
+	Til       int64  `json:"til"` // 0 = pågår
+	Antall    int    `json:"antall"`
+	Aarsak    string `json:"aarsak,omitempty"`
+	Tiltak    string `json:"tiltak"`
+	Status    string `json:"status"` // aapen, folges, lost
+	GaarIgjen bool   `json:"gaar_igjen,omitempty"`
+}
+
+// sakStart sier om hendelsen åpner en sak, og i så fall hva slags og med hvilken årsak.
+func sakStart(h Hendelse) (slag, tittel, aarsak string) {
+	switch {
+	case h.Gruppe == "brudd" && h.Tittel == "Linja falt ut":
+		if _, rest, ok := strings.Cut(h.Tekst, "Ser ut til å være "); ok {
+			aarsak = strings.TrimSuffix(rest, ".")
+		}
+		return "brudd", "Brudd på linja", aarsak
+	case h.Gruppe == "kvalitet" && h.Alvor:
+		return "kvalitet", h.Tittel, h.Tittel
+	case h.Gruppe == "antenne" && h.Tittel == "Fikk ikke kontakt med antennen":
+		return "antenne", h.Tittel, ""
+	case h.Gruppe == "antenne" && h.Tittel == "Antennen er ikke på nett":
+		return "antenne", h.Tittel, strings.TrimSuffix(strings.TrimPrefix(h.Tekst, "Antennen oppgir: "), ".")
+	case h.Gruppe == "nett" && h.Tittel == "Maskinen mistet nettet":
+		return "nett", h.Tittel, "Wi-Fi eller kabel i denne maskinen"
+	}
+	return "", "", ""
+}
+
+func sakSlutt(h Hendelse) string {
+	switch h.Tittel {
+	case "Linja er tilbake":
+		return "brudd"
+	case "Linja er normal igjen":
+		return "kvalitet"
+	case "Kontakt med antennen igjen", "Antennen er på nett igjen":
+		return "antenne"
+	case "Maskinen har nett igjen":
+		return "nett"
+	}
+	return ""
+}
+
+func sakTiltak(slag, aarsak string) string {
+	a := strings.ToLower(aarsak)
+	switch {
+	case strings.Contains(a, "hindr") || strings.Contains(a, "sikt"):
+		return "Se hindringskartet under «Nettet mitt», og flytt antennen dit den har fri sikt."
+	case strings.Contains(a, "ruter") || strings.Contains(a, "hjemme"):
+		return "Sjekk kabelen og strømmen til ruteren."
+	case slag == "antenne":
+		return "Sjekk at kabelen til antennen sitter godt og at den får strøm."
+	case slag == "nett":
+		return "Sjekk Wi-Fi-et eller nettverkskabelen i denne maskinen."
+	case slag == "kvalitet":
+		return "Åpne «Nettet mitt» mens det pågår, så ser du hvilket ledd som er tregt."
+	}
+	return "Ett kort brudd trenger du ikke gjøre noe med. Går det igjen, meld fra under «Saker»."
+}
+
+// byggSaker går gjennom loggen i tidsrekkefølge. Nyeste sak kommer først i svaret.
+func byggSaker(logg []Hendelse, na int64) []Sak {
+	l := append([]Hendelse(nil), logg...)
+	sort.SliceStable(l, func(i, j int) bool { return l[i].T < l[j].T })
+	var saker []Sak
+	siste := map[string]int{}  // slag -> plass i saker
+	ganger := map[string]int{} // slag -> antall ganger den siste uka
+	for _, h := range l {
+		if slag, tittel, aarsak := sakStart(h); slag != "" {
+			if h.T >= na-sakUke {
+				ganger[slag]++
+			}
+			if i, ok := siste[slag]; ok && (saker[i].Til == 0 || h.T-saker[i].Til <= sakSlaaSammen) {
+				saker[i].Antall++
+				saker[i].Til = 0
+				if aarsak != "" {
+					saker[i].Aarsak = aarsak
+				}
+				continue
+			}
+			siste[slag] = len(saker)
+			saker = append(saker, Sak{Nr: "SAK-" + time.Unix(h.T, 0).Format("0102-1504"), Slag: slag, Tittel: tittel, Fra: h.T, Antall: 1, Aarsak: aarsak})
+			continue
+		}
+		if slag := sakSlutt(h); slag != "" {
+			if i, ok := siste[slag]; ok && saker[i].Til == 0 {
+				saker[i].Til = h.T
+			}
+		}
+	}
+	for i := range saker {
+		s := &saker[i]
+		s.Tiltak = sakTiltak(s.Slag, s.Aarsak)
+		s.GaarIgjen = s.Fra >= na-sakUke && ganger[s.Slag] >= sakGaarIgjen
+		switch {
+		case s.Til == 0:
+			s.Status = "aapen"
+		case na-s.Til < sakFolges:
+			s.Status = "folges"
+		default:
+			s.Status = "lost"
+		}
+	}
+	for i, j := 0, len(saker)-1; i < j; i, j = i+1, j-1 {
+		saker[i], saker[j] = saker[j], saker[i]
+	}
+	if len(saker) > sakMaks {
+		saker = saker[:sakMaks]
+	}
+	return saker
+}
+
+// apiSaker vises bare på maskinen selv, som loggen den bygger på.
+func (a *App) apiSaker(w http.ResponseWriter, r *http.Request) {
+	if !fraMaskinen(r) {
+		http.Error(w, "", http.StatusForbidden)
+		return
+	}
+	ut := byggSaker(hendelser.alle(), time.Now().Unix())
+	if ut == nil {
+		ut = []Sak{}
+	}
+	svarJSON(w, map[string]any{"saker": ut})
+}

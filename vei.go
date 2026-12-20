@@ -119,6 +119,10 @@ func merkeFor(ip net.IP) string {
 	return ""
 }
 
+// starlinkIntern: private adresser Starlink bruker i sitt eget nett (172.16.250–253 i sporinger fra 122 Starlink-sonder
+// hos RIPE Atlas, desember 2026). De dukker opp når leddet før (100.64.0.1) ikke svarer, og er ikke rutere hjemme.
+func starlinkIntern(v4 net.IP) bool { return v4[0] == 172 && v4[1] == 16 && v4[2] >= 248 }
+
 // byggVei setter opp leddene. spor er adressene sporingen fant (kan være tom), gw er ruteren maskinen bruker.
 // Starlink-ruteren og antennen legges til som kandidater. De vises først når de har svart.
 func byggVei(gw net.IP, spor []net.IP, starlink bool) []Ledd {
@@ -135,7 +139,7 @@ func byggVei(gw net.IP, spor []net.IP, starlink bool) []Ledd {
 		ips = append(ips, gw)
 	}
 	for _, ip := range spor {
-		if v4 := ip.To4(); v4 != nil && v4.IsPrivate() && !har(v4) && len(ips) < 4 {
+		if v4 := ip.To4(); v4 != nil && v4.IsPrivate() && !starlinkIntern(v4) && !har(v4) && len(ips) < 4 {
 			ips = append(ips, v4)
 		}
 	}
@@ -206,6 +210,9 @@ func (l *Lokal) veiLokke(ctx context.Context, p pinger, valgt func() (string, bo
 		if sporNr > 0 { // ett ledd per sekund
 			ip, ferdig := sporLedd(sporNr)
 			if ip != nil {
+				if sporNr == 1 { // første ledd er ruteren selv, også når den svarer med en annen av adressene sine
+					ip = gw
+				}
 				spor = append(spor, ip)
 			}
 			sporNr++

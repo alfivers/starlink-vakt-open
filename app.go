@@ -67,21 +67,22 @@ type App struct {
 	token   string // tilfeldig for hver kjøring: må følge med alle endringer fra oversikten
 	avslutt context.CancelFunc
 
-	mu          sync.Mutex
-	cfg         Config
-	maal        *Maaler
-	lokal       *Lokal
-	lager       *Lager
-	status      Status
-	sammen      json.RawMessage // sammenligning fra serveren (ferdig regnet ut der)
-	fartNa      chan struct{}
-	sendNa      chan struct{} // ber om sending med en gang
-	oppdNa      chan bool
-	hintetNr    int           // siste versjonsnummer serveren har hintet om (bare brukt av sendeløkka)
-	installerNa chan int      // versjonsnummeret brukeren har godkjent
-	fartEndret  chan struct{} // brukeren har endret hvor ofte farten skal testes
-	punkt       *Punkt        // et punkt i kommunen (fra serveren), for satellittkartet
-	slettet     bool          // alt er slettet: ikke lagre innstillingene på nytt ved avslutning
+	mu           sync.Mutex
+	cfg          Config
+	maal         *Maaler
+	lokal        *Lokal
+	lager        *Lager
+	status       Status
+	sammen       json.RawMessage // sammenligning fra serveren (ferdig regnet ut der)
+	sistDiagnose string          // diagnosen brukeren sist fikk se, i tilfelle den legges ved en feilmelding
+	fartNa       chan struct{}
+	sendNa       chan struct{} // ber om sending med en gang
+	oppdNa       chan bool
+	hintetNr     int           // siste versjonsnummer serveren har hintet om (bare brukt av sendeløkka)
+	installerNa  chan int      // versjonsnummeret brukeren har godkjent
+	fartEndret   chan struct{} // brukeren har endret hvor ofte farten skal testes
+	punkt        *Punkt        // et punkt i kommunen (fra serveren), for satellittkartet
+	slettet      bool          // alt er slettet: ikke lagre innstillingene på nytt ved avslutning
 }
 
 // Status vises i oversikten.

@@ -201,7 +201,7 @@
       jobber(k, false); var ul = $('kanal-rader'); ul.textContent = '';
       if (!d.ok) { $('kanal-dom').textContent = d.why; return; }
       var egen = d.kanaler.filter(function (c) { return c.kanal === d.egen; })[0];
-      $('kanal-dom').textContent = egen ? 'Du bruker kanal ' + d.egen + ', som deles av ' + egen.antall + (egen.antall === 1 ? ' tilgangspunkt.' : ' tilgangspunkter.') + (egen.sterke > 2 ? ' Det er trangt: prøv en annen kanal i ruteren.' : ' Det er greit.') : 'Så mange nett bruker hver kanal rundt deg.';
+      $('kanal-dom').textContent = egen ? 'Du bruker kanal ' + d.egen + ', som deles av ' + egen.antall + (egen.antall === 1 ? ' tilgangspunkt.' : ' tilgangspunkter.') + (egen.sterke > 2 ? ' Det kan være trangt. Noen av dem kan være dine egne. Hakker det, prøv en annen kanal i ruteren.' : ' Det er greit.') : 'Så mange nett bruker hver kanal rundt deg.';
       d.kanaler.forEach(function (c) { rad(ul, 'Kanal ' + c.kanal + (c.kanal === d.egen ? ' (din)' : ''), c.antall + (c.antall === 1 ? ' nett' : ' nett'), c.sterke + ' med sterkt signal'); });
     }).catch(function () { jobber(k, false); $('kanal-dom').textContent = 'Fikk ikke sjekket.'; });
   });
@@ -219,18 +219,18 @@
     var ul = $('spill-rader'); ul.textContent = '';
     t.forEach(function (x) { rad(ul, x[0], x[1] ? Math.round(x[1]) + ' ms' : 'fikk ikke svar'); });
     rad(ul, 'Jitter', tall(r.jitter) + ' ms', 'under 15 ms er bra'); rad(ul, 'Tap', tall(r.tap) + ' %');
-    rad(ul, 'NAT', r.nat === 'aapen' ? 'Åpen nok' : r.nat === 'streng' ? 'Streng' : 'Ukjent', r.nat === 'streng' ? 'Vanlig på Starlink. Noen spill og talechat kan slite.' : '');
+    rad(ul, 'NAT', r.nat === 'aapen' ? 'Trolig grei' : r.nat === 'streng' ? 'Streng' : 'Ukjent', r.nat === 'streng' ? 'Noen spill og talechat kan slite.' : '');
     if (spillVenter) { spillVenter = false; toast('Spilltesten er ferdig'); }
   }
   function hentSpill() { les('/api/spill').then(visSpill).catch(function () {}); }
   $('b-spill').addEventListener('click', function () { spillVenter = true; jobber(this, true); send('/api/spill/start').then(function () { setTimeout(hentSpill, 500); }).catch(function () { jobber($('b-spill'), false); toast('Fikk ikke startet'); }); });
 
   // ---------- Kort på skjermen: velg og flytt ----------
-  var FASTE = ['nyversjon', 'domkort', 'innstillinger', 'omkort', 'tilbakemelding'];
+  var FASTE = ['nyversjon', 'domkort', 'sakerkort', 'innstillinger', 'omkort', 'tilbakemelding'];
   function kortListe() { return Array.prototype.filter.call(document.querySelectorAll('#oversikt > [data-side][id]'), function (k) { return FASTE.indexOf(k.id) < 0 && k.getAttribute('data-side') !== 'innstillinger'; }); }
-  function kortNavn(k) { var h = k.querySelector('h2'); return h ? h.textContent : ({ handlinger: 'Hurtigknapper', 'f-status': 'Linja nå', flisene: 'Nøkkeltall', verktoyflis: 'Verktøyknapper', ukegrafer: 'Ping gjennom uka' })[k.id] || k.id; }
+  function kortNavn(k) { var h = k.querySelector('h2'); return h ? h.textContent : ({ handlinger: 'Hurtigknapper', 'f-status': 'Linja nå', flisene: 'Nøkkeltall', sakstatus: 'Åpne saker', verktoyflis: 'Verktøyknapper', ukegrafer: 'Ping gjennom uka' })[k.id] || k.id; }
   var standard = kortListe().map(function (k) { return k.id; });
-  var FANER = { oversikt: 'Oversikt', nettet: 'Nettet mitt', antenne: 'Antennen', verktoy: 'Verktøy', grafer: 'Grafer og fart', logg: 'Logg og brudd', hjelp: 'Hjelp' };
+  var FANER = { oversikt: 'Nå', saker: 'Saker', nettet: 'Nettet mitt', historikk: 'Historikk', verktoy: 'Verktøy' };
   function ordne(rekke) {
     var forelder = $('oversikt'), alle = kortListe();
     Object.keys(FANER).forEach(function (f) {

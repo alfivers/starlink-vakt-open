@@ -627,7 +627,11 @@ func (l *Lokal) status() LokalStatus {
 		}
 		s.Vei[0].Tap, s.Vei[0].Jit, s.Vei[0].N = leddTall(h)
 	}
-	if v := medTilkobling(l.tilkobling, l.wifi); v != nil {
+	lest := l.wifi
+	if l.tilkobling == "" && lest != nil && gaarPaaKabel() {
+		lest = nil // trafikken går i kabelen, så Wi-Fi-signalet er uten betydning
+	}
+	if v := medTilkobling(l.tilkobling, lest); v != nil {
 		w := *v
 		s.Wifi = &w
 	}

@@ -64,6 +64,8 @@ func startPaaNytt() {
 	}()
 }
 
+func aapneLenke(url string) { aapneNettleser(url) }
+
 func aapneNettleser(url string) {
 	if runtime.GOOS == "darwin" {
 		exec.Command("open", url).Start()

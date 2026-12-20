@@ -345,7 +345,7 @@ dialog#sok-boks{margin-top:10vh}
 .side-sok{margin-top:10px;justify-content:space-between;min-height:38px;font-size:14px;color:var(--mute)}
 kbd{font:12px ui-monospace,Consolas,monospace;border:1px solid var(--line);border-radius:5px;padding:1px 6px}
 @media (max-width:900px){
- .side{position:fixed;top:auto;bottom:0;left:0;right:0;width:auto;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:0;padding:4px 4px calc(4px + env(safe-area-inset-bottom));overflow:visible;border:0;border-top:1px solid var(--line);background:var(--panel);z-index:8}
+ .side{position:fixed;top:auto;bottom:0;left:0;right:0;width:auto;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;padding:4px 4px calc(4px + env(safe-area-inset-bottom));overflow:visible;border:0;border-top:1px solid var(--line);background:var(--panel);z-index:8}
  .side[hidden]{display:none}
  .side a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;padding:6px 2px;min-height:52px;white-space:nowrap;border:0;border-radius:10px;background:transparent;color:var(--fg2)}
  .side a.paa{background:var(--panel2);color:var(--acc)}
@@ -384,3 +384,47 @@ kbd{font:12px ui-monospace,Consolas,monospace;border:1px solid var(--line);borde
 .ledd.godt>b{color:var(--ok)}.ledd.middels>b{color:var(--warn)}.ledd.daarlig>b{color:var(--bad)}
 #lokal{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
 .pingdeler{margin:0 0 16px}
+
+/* Toppfeltet ligger på et fotografi (NASA, iss066e116300). Det er mørkt uansett fargetema, så teksten er alltid lys. */
+.helt,.helt.ok,.helt.middels,.helt.bad{--fg:#eef1f6;--fg2:#d4dcf0;--mute:#b9c3da;--ok:#4ade80;--warn:#ffb74d;--bad:#ff6b68;--line:#ffffff2b;--panel:#10141dcc;--panel2:#1b2740cc;--glass:#070b18a6;color:var(--fg);color-scheme:dark;
+  grid-template-columns:minmax(0,1fr) auto;align-content:center;align-items:start;gap:18px;min-height:400px;padding:28px;position:relative;
+  background:linear-gradient(90deg,#04070ee0 0%,#04070e80 45%,#04070e14 100%),#04070e url("verden.jpg") center/cover no-repeat}
+.helt.middels{background:linear-gradient(90deg,#241a04e6 0%,#04070e80 50%,#04070e14 100%),#04070e url("verden.jpg") center/cover no-repeat}
+.helt.bad{background:linear-gradient(90deg,#2a0707eb 0%,#2a070780 55%,#04070e26 100%),#04070e url("verden.jpg") center/cover no-repeat}
+.helt.ok .dom{color:var(--fg)}
+.helt-hoved{grid-column:1;grid-row:1}
+.helt-vaer{grid-column:2;grid-row:1}
+.helt-ping{grid-column:1/-1;grid-row:2;flex-direction:row;flex-wrap:wrap}
+.helt-ping .mal{flex-direction:column;align-items:flex-start;gap:0;min-width:130px}
+.helt .handlinger{grid-column:1/-1;grid-row:3;display:flex;flex-wrap:wrap;margin:0}
+.helt .handlinger button{min-height:44px;padding:8px 18px;font-size:16px}
+.helt .handlinger button:not(.pri){background:var(--panel);color:var(--fg);border-color:var(--line)}
+.foto-kred{position:absolute;right:12px;bottom:8px;font-size:11px;color:var(--mute)}
+@media (max-width:720px){.helt,.helt.ok,.helt.middels,.helt.bad{grid-template-columns:minmax(0,1fr);min-height:0;padding:18px 18px 26px}.helt-vaer{grid-column:1;grid-row:4}.helt-ping .mal{min-width:0;flex:1}}
+@media (max-width:520px){.helt .handlinger{gap:8px}.helt .handlinger button{flex:1}.helt .handlinger .pri{flex-basis:100%}}
+
+/* Saker, ukens råd og uværsradar */
+.side a em{margin-left:auto;font-style:normal;font-size:12px;color:var(--warn)}
+.raadkort{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.raadkort>div{flex:1;min-width:220px}.raadkort p{margin:0}
+.sakkort,.saker,.radarrader,.typerader{list-style:none;margin:0;padding:0}
+.sakkort li,.radarrader li,.typerader li{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)}
+.radarrader li span,.typerader li span{color:var(--fg2)}
+.radarrader li.uvaer b{color:var(--warn)}
+.typerader li small{flex-basis:100%;color:var(--mute)}
+.sak{border-top:1px solid var(--line);padding:14px 0}
+.sak p{margin:4px 0 0}.sak small{color:var(--mute)}
+.sak-hode{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.sak-steg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;list-style:none;margin:10px 0 8px;padding:0;font-size:12px;color:var(--mute)}
+.sak-steg li{border-top:3px solid var(--line);padding-top:4px}
+.sak-steg li.gjort{border-color:var(--acc);color:var(--fg)}
+.diagtekst{max-height:240px;overflow:auto;white-space:pre-wrap;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:12px}
+@media (max-width:860px){.side a{position:relative}.side a em{position:absolute;top:4px;right:10px}}
+
+/* Adressesøk */
+.adr { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; }
+.adr label { flex: 1 1 240px; display: grid; gap: 4px; }
+.adr-treff { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 6px; }
+.adr-treff button { width: 100%; text-align: left; }
+#v-vaer-sted { display: block; }
+#v-vaer-sted[hidden] { display: none; }

@@ -36,9 +36,9 @@ func (a *App) hjemmeVurdering(t int64) (tittel, tekst string) {
 	lok := a.lokalMedSml()
 	svakt := lok.Wifi != nil && lok.Wifi.Signal > 0 && lok.Wifi.Signal < 40
 	switch {
-	case rt >= 2 && it < 1:
+	case rt >= 2 && it >= 1 && it >= rt/2: // går pingene tapt hjemme, merkes det også ute. Tap bare mot ruteren er ruteren som nedprioriterer ping
 		return "Hjemmenettet ser ut til å være det svake leddet",
-			fmt.Sprintf("Ruteren tapte %.1f %% av pingene den siste timen, mens internett tapte %.1f %%. Det peker på WiFi, kabel eller ruter hjemme, ikke på antennen eller Starlink.", rt, it)
+			fmt.Sprintf("Ruteren tapte %.1f %% av pingene den siste timen, og mot internett tapte den %.1f %%. Det peker på WiFi, kabel eller ruter hjemme, ikke på antennen eller Starlink.", rt, it)
 	case med > 20 && it < 1:
 		return "Hjemmenettet svarer tregt",
 			fmt.Sprintf("Ruteren svarer i snitt på %.0f ms den siste timen (vanlig er under 5 ms på kabel og under 15 ms på WiFi). Prøv kabel, eller flytt deg nærmere ruteren.", med)
@@ -74,7 +74,7 @@ func (a *App) vurdering(t int64) string {
 	if brudd == 0 && ind/float64(n) < 1 {
 		return "Ingen brudd og lite pakketap den siste timen. Linja ser frisk ut."
 	}
-	if rn > 0 && rl/float64(rn) >= 2 {
+	if rn > 0 && rl/float64(rn) >= 2 && ind/float64(n) >= 1 {
 		return "Mest sannsynlig hjemme: ruteren taper pinger (WiFi, kabel eller ruter)."
 	}
 	if dn > 0 && hind/float64(dn) >= 3 {
@@ -214,7 +214,11 @@ func aarsakNorsk(k string) string {
 }
 
 func (a *App) apiDiagnose(w http.ResponseWriter, r *http.Request) {
-	svarJSON(w, map[string]any{"ok": true, "tekst": a.diagnoseTekst()})
+	tekst := a.diagnoseTekst()
+	a.mu.Lock()
+	a.sistDiagnose = tekst
+	a.mu.Unlock()
+	svarJSON(w, map[string]any{"ok": true, "tekst": tekst})
 }
 
 // varselNorsk forklarer varslene antennen selv melder, med et råd. Varsler som ikke står her, vises ikke.
@@ -314,7 +318,7 @@ func (a *App) dom(t int64) map[string]any {
 		lb += float64(m.LB)
 		n++
 	}
-	ut := map[string]any{"tekst": a.vurdering(t), "hakk": hakk, "sene": sene, "monster": monster15.tekst(), "langvarig": a.langvarig(t), "uten_nett": a.maal.utenNett.Load()}
+	ut := map[string]any{"tekst": a.vurdering(t), "hakk": hakk, "sene": sene, "monster": a.monster(), "langvarig": a.langvarig(t), "uten_nett": a.maal.utenNett.Load()}
 	if n > 0 {
 		ut["tap_a"], ut["tap_b"] = la/float64(n), lb/float64(n)
 	}
@@ -330,4 +334,15 @@ func (a *App) dom(t int64) map[string]any {
 		ut[k] = v
 	}
 	return ut
+}
+
+// monster gir teksten om 15-sekundersmønsteret. Det gjelder bare Starlink.
+func (a *App) monster() string {
+	a.mu.Lock()
+	nett := a.cfg.Nett
+	a.mu.Unlock()
+	if nett != "" && nett != "sl" {
+		return ""
+	}
+	return monster15.tekst()
 }
