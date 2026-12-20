@@ -13,6 +13,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"flag"
 	"fmt"
 	"io"
@@ -88,10 +89,15 @@ func main() {
 			fmt.Println("Autostart:", err)
 			os.Exit(1)
 		}
-		fmt.Println("Programmet starter nå av seg selv etter omstart.")
+		fmt.Println("Autostart er slått på.")
 		return
 	}
 	if *visKode {
+		var c Config
+		if b, err := os.ReadFile(filepath.Join(dir, "innstillinger.json")); err == nil && json.Unmarshal(b, &c) == nil && c.Godtatt != "" && c.VilkarNr >= vilkarNr {
+			fmt.Println("Programmet er allerede satt opp. Ingen kode trengs.")
+			return
+		}
 		kode, err := nyOppsettKode(dir)
 		if err != nil {
 			fmt.Println("Klarte ikke å lage koden:", err)

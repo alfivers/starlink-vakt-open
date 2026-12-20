@@ -27,7 +27,13 @@ func TestOppsettKode(t *testing.T) {
 	if _, ok := o.prov(kode); ok || o.gyldig(nokkel) {
 		t.Fatal("etter fem feil skal koden og nøkkelen være døde")
 	}
-	o.feil = 0
+	ny, _ := nyOppsettKode(dir)
+	for ny == kode {
+		ny, _ = nyOppsettKode(dir)
+	}
+	if _, ok := o.prov(ny); !ok {
+		t.Fatal("en ny kode skal virke etter at den forrige ble sperret")
+	}
 	gammel := time.Now().Add(-kodeVarighet - time.Minute)
 	if err := os.Chtimes(o.fil, gammel, gammel); err != nil {
 		t.Fatal(err)

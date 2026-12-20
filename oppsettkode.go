@@ -31,6 +31,7 @@ type oppsettKode struct {
 	mu     sync.Mutex
 	fil    string
 	feil   int
+	kode   string // koden feil og nøkkel hører til. Ny kode nullstiller begge
 	nokkel string // gis til nettleseren som har skrevet riktig kode
 }
 
@@ -48,7 +49,7 @@ func nyOppsettKode(dir string) (string, error) {
 	return kode, os.WriteFile(fil, []byte(kode), 0o600)
 }
 
-// les gir koden som gjelder nå, eller tom streng.
+// les gir koden som gjelder nå, eller tom streng. Kalles med låsen holdt.
 func (o *oppsettKode) les() string {
 	st, err := os.Stat(o.fil)
 	if o.fil == "" || err != nil || time.Since(st.ModTime()) > kodeVarighet {
@@ -58,13 +59,17 @@ func (o *oppsettKode) les() string {
 	if err != nil || len(b) > 16 {
 		return ""
 	}
-	return strings.TrimSpace(string(b))
+	k := strings.TrimSpace(string(b))
+	if k != o.kode {
+		o.kode, o.feil, o.nokkel = k, 0, ""
+	}
+	return k
 }
 
 func (o *oppsettKode) aktiv() bool {
 	o.mu.Lock()
 	defer o.mu.Unlock()
-	return o.feil < kodeForsok && o.les() != ""
+	return o.les() != "" && o.feil < kodeForsok
 }
 
 // prov sjekker koden og gir en nøkkel som gjelder til oppsettet er ferdig.

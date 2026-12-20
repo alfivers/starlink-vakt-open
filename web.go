@@ -80,7 +80,7 @@ func (a *App) startWeb(ctx context.Context) error {
 	mux.HandleFunc("/api/serie", a.apiSerie)
 	mux.HandleFunc("/api/eksport.csv", a.apiEksport)
 	mux.HandleFunc("/api/apne", a.endring(a.apiApne))
-	mux.HandleFunc("/api/adresse", a.endring(a.apiAdresse))
+	mux.HandleFunc("/api/adresse", a.godtaTilgang(a.apiAdresse))
 	mittVaer.last(a.dir)
 	mux.HandleFunc("/api/min-adresse", a.endring(a.apiMinAdresse))
 	mux.HandleFunc("/api/saker", a.apiSaker)
@@ -242,7 +242,16 @@ func (a *App) vakt(next http.Handler) http.Handler {
 		a.mu.Lock()
 		lan := a.cfg.LAN
 		a.mu.Unlock()
-		lan = lan || a.oppsettAktiv() // mens koden gjelder, slipper hjemmenettet inn til oppsettet
+		bareOppsett := !lan && a.oppsettAktiv() // mens koden gjelder, slipper hjemmenettet inn til oppsettet, og ikke mer
+		lan = lan || bareOppsett
+		if bareOppsett && !fraMaskinen(r) && strings.HasPrefix(r.URL.Path, "/api/") {
+			switch r.URL.Path {
+			case "/api/status", "/api/oppsettkode", "/api/godta", "/api/adresse":
+			default:
+				http.Error(w, "", http.StatusForbidden)
+				return
+			}
+		}
 		lokal := host == "127.0.0.1" || host == "localhost"
 		// Fra hjemmenettet godtas bare en IP-adresse eller maskinens eget navn (stopper DNS-rebinding fra fremmede nettsider).
 		lanVert := net.ParseIP(host) != nil
