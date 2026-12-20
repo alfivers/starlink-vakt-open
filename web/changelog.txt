@@ -124,7 +124,7 @@ Starlink-vakt: hva som er nytt, nyeste øverst.
 - Kort veiledning første gang, og «Delt kl.» øverst viser hva som ble sendt.
 
 ## 0.7.2 (19. desember 2026)
-- Tilkoblingen (kabel eller Wi-Fi) kan velges selv under Innstillinger, for eksempel når programmet kjører i en container. Takk til Stian for forslaget og koden.
+- Tilkoblingen (kabel eller Wi-Fi) kan velges selv under Innstillinger, for eksempel når programmet kjører i en container. Takk til bidragsyteren på GitHub for forslaget og koden.
 
 ## 0.7.1 (19. desember 2026)
 - Ny «Sammenlignet med andre»: velg fylket, samme abonnement eller Norge, og se om du gjør det bedre eller svakere på ping, ping under last, pakketap, fart og oppetid.
