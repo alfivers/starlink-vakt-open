@@ -51,7 +51,10 @@ if ($status) {
   $s2.token = '(skjult)'; $s2.id = '(skjult)'
   $s2 | ConvertTo-Json -Depth 6 | Out-String
   Sjekk 'godtatt' ($s2.godtatt)
-  Sjekk 'ingen sendefeil' (-not $s2.status.send_feil) "[$($s2.status.send_feil)]"
+  # Webhotellet viser av og til en sperreside til GitHubs adresser. Da kan ikke sending og sletting prøves herfra.
+  $sperret = "$($s2.status.send_feil)" -like '*fikk en nettside i stedet for svar*'
+  if ($sperret) { "::warning::Sending og sletting er IKKE prøvd: webhotellet viste en sperreside til testmaskinen." }
+  else { Sjekk 'ingen sendefeil' (-not $s2.status.send_feil) "[$($s2.status.send_feil)]" }
   Sjekk 'vurdering finnes' ([bool]$s2.dom.tekst) "[$($s2.dom.tekst)]"
   Sjekk 'deling står på' ($s2.deler -eq $true)
   "      dns: $($s2.dom.dns_ms) ms, tls: $($s2.dom.tls_ms) ms, ipv6: $($s2.dom.ipv6), hakk: $($s2.dom.hakk), sene: $($s2.dom.sene)"
@@ -79,9 +82,12 @@ if ($status) {
   Get-ChildItem $inst -Recurse -Filter 'vakt.log' | ForEach-Object { Get-Content $_.FullName -Tail 60 }
 
   $sl = Invoke-RestMethod 'http://127.0.0.1:8790/api/slett' -Method Post -Headers $h -ContentType 'application/json' -Body '{}'
-  Sjekk 'slettet hos oss' ($sl.ok) "$($sl.why)"
-  Start-Sleep 4
-  Sjekk 'programmet avsluttet' (@(Get-Process starlink-vakt* -ErrorAction SilentlyContinue).Count -eq 0)
+  if ($sperret) { Sjekk 'sier fra når slettingen ikke ble bekreftet' (-not $sl.ok -and $sl.why) "$($sl.why)" }
+  else {
+    Sjekk 'slettet hos oss' ($sl.ok) "$($sl.why)"
+    Start-Sleep 4
+    Sjekk 'programmet avsluttet' (@(Get-Process starlink-vakt* -ErrorAction SilentlyContinue).Count -eq 0)
+  }
 }
 Get-Process starlink-vakt* -ErrorAction SilentlyContinue | Stop-Process -Force
 if ($feil.Count) { "`n$($feil.Count) FEIL: $($feil -join '; ')"; exit 1 } else { "`nAlt gikk." }
