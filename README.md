@@ -14,7 +14,7 @@ Programmet finnes for Windows, macOS (Apple-brikke og Intel) og Linux/Raspberry 
 5. Ser etter nye versjoner hver time og installerer bare filer som er signert med nøkkelen i `pubkey.go` (Ed25519) og har riktig kontrollsum.
 6. Viser oversikten lokalt, på `127.0.0.1`.
 
-Legger du inn adressen din (valgfritt), søkes den opp hos Kartverket, og været hentes rett fra Meteorologisk institutt. Adressen og den nøyaktige posisjonen blir på maskinen din. Programmet henter også prisfilen `priser.json` fra nettstedet én gang i døgnet.
+Legger du inn adressen din (valgfritt), søkes den opp hos Kartverket, og været hentes rett fra Meteorologisk institutt. Adressen og den nøyaktige posisjonen blir på maskinen din. Er værvarsler slått på, spør programmet Meteorologisk institutt om farevarsler for stedet ditt (omtrentlig hvis du ikke har lagt inn adressen). Programmet henter også prisfilen `priser.json` fra nettstedet én gang i døgnet.
 
 Raspberry Pi uten skjerm: `pi.sh` installerer programmet, slår på autostart og viser en engangskode. Koden gjelder i 30 minutter, og så lenge den virker, kan maskiner på hjemmenettet åpne oppsettet.
 
@@ -25,7 +25,7 @@ Ingen eksterne Go-biblioteker, bare standardbiblioteket. Programmet leser bare f
 - **Slett det som er sendt:** «Slett alt og avslutt» i Innstillinger sletter målingene dine hos oss og på maskinen.
 - **Avinstaller på Windows:** Innstillinger > Apper > Starlink-vakt > Avinstaller, eller kjør `starlink-vakt.exe -avinstaller`.
 - **Avinstaller på Mac:** kjør `Starlink-vakt.app/Contents/MacOS/starlink-vakt -avinstaller`, og slett appen.
-- **Linux og Raspberry Pi:** stopp programmet og slett fila og datamappen.
+- **Linux og Raspberry Pi:** kjør `starlink-vakt -avinstaller` (eller `sudo apt remove starlink-vakt` for pakken).
 
 Personvern og hva som sendes er beskrevet på <https://starlink.iversenonline.no/vakt.html>.
 

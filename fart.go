@@ -45,6 +45,9 @@ func (a *App) fartLokke(ctx context.Context) {
 		case <-a.fartEndret:
 			continue // regn ut ventetiden på nytt med det nye valget
 		case <-time.After(vent):
+			if maalPause.Load() {
+				continue // alle målinger er satt på pause
+			}
 			a.mu.Lock()
 			av, tak := a.cfg.FartHver == 0, a.cfg.FartTak
 			a.mu.Unlock()
@@ -92,6 +95,9 @@ func (a *App) nesteFart() time.Duration {
 	h := sha256.Sum256([]byte("fart|" + id))
 	spredning := time.Duration(binary.BigEndian.Uint32(h[:4])%3600) * time.Second
 	naa := time.Now()
+	if hver == fartTre {
+		return time.Until(nesteTreGanger(naa, spredning))
+	}
 	if hver == 24 {
 		natt := time.Date(naa.Year(), naa.Month(), naa.Day(), 2, 0, 0, 0, naa.Location()).Add(spredning * 3)
 		for !natt.After(naa) {

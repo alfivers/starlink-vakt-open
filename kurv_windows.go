@@ -361,7 +361,7 @@ func (k *kurv) oppdater() {
 	if nyNr != 0 && nyNr != k.varsletNr {
 		k.varsletNr = nyNr
 		k.sisteKort = "innstillinger"
-		k.varsle("Ny versjon tilgjengelig", "Starlink-vakt "+nyVer+" er klar. Klikk her for å oppdatere nå.", false)
+		k.varsle("En ny utgave er klar", "Starlink-vakt "+nyVer+" er klar. Trykk her når det passer.", false)
 	}
 	farge, linjer := 0, []string{"Starlink-vakt"}
 	if !a.godtatt() {

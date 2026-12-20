@@ -401,6 +401,9 @@ func (l *Lokal) hentHistorikk(ctx context.Context, web bool) {
 	}
 	h.Brudd = append([]DishBrudd(nil), h.Brudd[fra:]...)
 	h.Fra = max(h.Fra, na-histBehold)
+	if l.vedBrudd != nil {
+		l.vedBrudd(h.Brudd) // årsakene følger med til programmets egne brudd
+	}
 	if himmel != nil {
 		l.himmel = himmel
 	}

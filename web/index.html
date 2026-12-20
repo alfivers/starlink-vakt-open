@@ -17,7 +17,7 @@
 <body>
 <header class="topp">
   <a class="merke" href="https://starlink.iversenonline.no/" target="_blank" rel="noopener"><img src="icon.svg" alt="" width="32" height="32"><span><b>Starlink-vakt</b><small>fra starlink.iversenonline.no</small></span></a>
-  <span class="topp-h"><button type="button" class="nerdknapp" id="b-nytt" aria-haspopup="dialog">Change log</button><select class="tema" id="b-tema" aria-label="Fargetema" title="Fargetema"><option value="system">System</option><option value="lys">Lys</option><option value="mork">Mørk</option></select><button class="nerdknapp" id="b-nerd" aria-pressed="false" title="Vis flere tekniske detaljer">Nerdemodus</button><span class="pille" id="statuspille">Starter …</span></span>
+  <span class="topp-h"><button type="button" class="nerdknapp" id="b-nytt" aria-haspopup="dialog">Change log</button><select class="tema" id="b-tema" aria-label="Fargetema" title="Fargetema"><option value="system">System</option><option value="lys">Lys</option><option value="mork">Mørk</option></select><button class="nerdknapp" id="b-nerd" aria-pressed="false" title="Vis flere tekniske detaljer">Nerdemodus</button><button type="button" class="nerdknapp" id="b-pause" hidden>Pause alle målinger</button><span class="pille" id="statuspille">Starter …</span></span>
 </header>
 <nav class="side" id="sidemeny" aria-label="Meny" hidden>
   <a href="#f-status" class="paa" data-fane="oversikt"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span data-kort="Nå">Nå</span></a>
@@ -123,7 +123,7 @@
     <label class="kryss"><input type="checkbox" id="g-auto" checked> Oppdater automatisk (anbefalt). Programmet bytter bare ut sin egen programfil og starter på nytt i løpet av noen sekunder. Bare versjoner signert av starlink.iversenonline.no blir installert.</label>
     <details class="hjelp" id="vv-maaling"><summary>Endre hvordan programmet måler (valgfritt)</summary>
     <div class="skjema">
-      <label>Fartstest <select id="g-fart"><option value="0">Av (ingen fartstester)</option><option value="24" selected>Én gang i døgnet, om natten (ca. 6 GB i måneden)</option><option value="6">Hver 6. time (ca. 24 GB i måneden)</option><option value="3">Hver 3. time (ca. 48 GB i måneden)</option><option value="1">Hver time (ca. 144 GB i måneden)</option></select></label>
+      <label>Fartstest <select id="g-fart"><option value="0">Av (ingen fartstester)</option><option value="8" selected>Tre ganger i døgnet, kl. 04:00, 08:15 og 20:30 (ca. 18 GB i måneden)</option><option value="24">Én gang i døgnet, om natten (ca. 6 GB i måneden)</option><option value="6">Hver 6. time (ca. 24 GB i måneden)</option><option value="3">Hver 3. time (ca. 48 GB i måneden)</option><option value="1">Hver time (ca. 144 GB i måneden)</option></select></label>
       <label>Ping hvert mål hvert <select id="g-ping"><option value="2">2. sekund</option><option value="5" selected>5. sekund (anbefalt)</option><option value="10">10. sekund</option><option value="30">30. sekund</option><option value="60">minutt</option></select></label>
     </div>
     <p class="liten">De anbefalte valgene er satt for deg. Har du Roaming, mobilt bredbånd eller en datagrense, bør du velge sjelden fartstest eller av. Alt kan endres under Innstillinger senere.</p>
@@ -638,7 +638,7 @@
         <div class="skjema">
           <label>Ping hvert mål hvert <select id="i-ping"><option value="2">2. sekund</option><option value="5">5. sekund (standard)</option><option value="10">10. sekund</option><option value="30">30. sekund</option><option value="60">minutt</option></select></label>
           <label>Tak for fartstestene <select id="i-fart-tak"><option value="0">Ikke noe tak</option><option value="5">5 GB i måneden</option><option value="10">10 GB i måneden</option><option value="20">20 GB i måneden</option><option value="50">50 GB i måneden</option><option value="100">100 GB i måneden</option></select></label>
-          <label>Fartstest <select id="i-fart"><option value="0">Av</option><option value="24">Én gang i døgnet (natt)</option><option value="6">Hver 6. time</option><option value="3">Hver 3. time</option><option value="1">Hver time</option></select></label>
+          <label>Fartstest <select id="i-fart"><option value="0">Av</option><option value="8">Tre ganger i døgnet (04:00, 08:15, 20:30)</option><option value="24">Én gang i døgnet (natt)</option><option value="6">Hver 6. time</option><option value="3">Hver 3. time</option><option value="1">Hver time</option></select></label>
         </div>
         <p class="liten" id="i-data"></p>
         <label class="kryss"><input type="checkbox" id="i-lokal"> <span>Mål hjemmenettet: ping ruteren og les status fra Starlink-antennen (bare lesing).</span></label>
@@ -648,7 +648,7 @@
         </div>
         <p class="liten">Starlink-ruteren har vanligvis 192.168.1.1. Har du egen ruter, kan du skrive adressen dens her. La feltet stå tomt, så finner programmet den selv. Bare adresser på hjemmenettet godtas, og adressen sendes aldri videre.</p>
         <p class="liten">Kjører programmet i en virtuell maskin eller container, ser det ikke det trådløse kortet og viser «Kabel». Velg da tilkoblingen selv.</p>
-        <div class="knapper"><button type="button" id="i-pause">Sett målingene på pause</button><span class="liten">Pausen oppheves når programmet starter på nytt.</span></div>
+        <div class="knapper"><button type="button" id="i-pause">Sett målingene på pause</button><span class="liten">Stopper både ping og fartstester. Pausen oppheves når programmet starter på nytt.</span></div>
       </div>
     </details>
 
@@ -695,10 +695,11 @@
     <details class="gruppe" id="ig-varsler">
       <summary><span class="g-navn">Varsler</span><span class="g-naa" id="is-varsler"></span></summary>
       <div class="g-inn">
-        <label class="kryss"><input type="checkbox" id="i-varsel"> <span>Vis varsler ved klokka (anbefalt). Høyst 6 i timen. Brudd på minst 30 sekunder varsles alltid når dette er på.</span></label>
+        <label class="kryss"><input type="checkbox" id="i-varsel"> <span>Vis varsler ved klokka (anbefalt). Høyst 20 i døgnet. Brudd på minst 30 sekunder varsles alltid når dette er på.</span></label>
         <label class="kryss"><input type="checkbox" id="i-varsel-kval"> <span>Pakketap, høy ping og høy jitter. Måles mot det som er normalt på linja di, og gir høyst ett varsel hver halvtime.</span></label>
         <label class="kryss"><input type="checkbox" id="i-varsel-ant"> <span>Meldinger fra antennen: ny programvare er klar, Starlink har begrenset farten, eller kabelen går sakte. Høyst én gang i døgnet hver.</span></label>
         <label class="kryss"><input type="checkbox" id="i-varsel-morgen"> <span>Oppsummering om morgenen, bare hvis noe skjedde i natt.</span></label>
+        <label class="kryss"><input type="checkbox" id="i-varsel-vaer"> <span>Vær: farevarsler om vind, snø og lyn fra Meteorologisk institutt, mye snø på vei og kraftig solstorm. For farevarslene spør programmet instituttet om stedet ditt, omtrentlig hvis du ikke har lagt inn adressen.</span></label>
         <p class="liten">Varslene lages på maskinen din og sendes ingen steder.</p>
       </div>
     </details>
@@ -758,6 +759,7 @@
     </div>
     <dl class="fakta" id="om-fakta"></dl>
     <p class="liten">Koden er åpen (MIT-lisens): <a href="https://github.com/alfivers/starlink-vakt-open" target="_blank" rel="noopener">github.com/alfivers/starlink-vakt-open</a>. Kontrollsummen over er regnet ut av programfila som kjører nå. Den skal være lik den som står i <a href="https://starlink.iversenonline.no/vakt/SHA256SUMS.txt" target="_blank" rel="noopener">lista over utgitte filer</a>.</p>
+    <p class="liten">Programmet er skrevet i Go. <a href="lisens-go.txt" target="_blank" rel="noopener">Lisensen for Go</a>.</p>
   </div>
 
   <div class="kort" id="tilbakemelding" data-side="innstillinger">

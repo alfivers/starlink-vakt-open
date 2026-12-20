@@ -79,6 +79,7 @@ func (a *App) startWeb(ctx context.Context) error {
 	mux.HandleFunc("/api/kobletest", a.endring(a.apiKobletest))
 	mux.HandleFunc("/api/serie", a.apiSerie)
 	mux.HandleFunc("/api/historikk", a.apiHistorikk)
+	mux.HandleFunc("/api/brudd-merknad", a.endring(a.apiMerknad))
 	mux.HandleFunc("/api/eksport.csv", a.apiEksport)
 	mux.HandleFunc("/api/apne", a.endring(a.apiApne))
 	mux.HandleFunc("/api/adresse", a.godtaTilgang(a.apiAdresse))
@@ -416,7 +417,7 @@ func (a *App) apiStatus(w http.ResponseWriter, r *http.Request) {
 		"autostart": harAutostart(), "pris_nytt": a.hentPrisNytt(), "trenger_kode": !fraMaskinen(r) && a.oppsettAktiv(), "id": cfg.ID, "punkt": pkt, "ko_timer": a.iKo(t),
 		"ruter": cfg.Ruter, "tilkobling": cfg.Tilkobling, "fart_tak": cfg.FartTak, "brukt_mb": bruktMB(a.lager.alleFart(maanedStart(time.Now()))), "kobletest": a.kobleStatus(), "lokal": a.lokalMedSml(), "sted": sted, "ping_hver": cfg.PingHver,
 		"dns": dnsSist.status(), "varsler": varslene.status(), "strom": a.stromStatus(cfg), "strom_sone": cfg.StromSone, "strom_nett": cfg.StromNett,
-		"varsel": map[string]bool{"paa": !cfg.VarselAv, "kval": !cfg.VarselKvalAv, "ant": !cfg.VarselAntAv, "morgen": !cfg.VarselMorgenAv},
+		"varsel": map[string]bool{"paa": !cfg.VarselAv, "kval": !cfg.VarselKvalAv, "ant": !cfg.VarselAntAv, "morgen": !cfg.VarselMorgenAv, "vaer": !cfg.VarselVaerAv},
 	}
 	ut["ping_snitt"] = map[string]any{"time": pingSnitt(a.lager.minutter(t - 3600)), "dogn": pingSnitt(a.lager.minutter(t - 86400))}
 	ut["dom"] = a.dom(t)
@@ -594,6 +595,7 @@ type innst struct {
 	VarselKval   *bool      `json:"varsel_kval"`   // pakketap, høy ping og høy jitter
 	VarselAnt    *bool      `json:"varsel_ant"`    // det antennen melder
 	VarselMorgen *bool      `json:"varsel_morgen"` // oppsummering om morgenen
+	VarselVaer   *bool      `json:"varsel_vaer"`   // storm, snø og solstorm
 	StromSone    *string    `json:"strom_sone"`    // prisområde for strøm, tom = gjett
 	StromNett    *int       `json:"strom_nett"`    // nettleie i øre/kWh
 	Sted         *[]float64 `json:"sted"`          // [lat, lon] fra kartet, eller tom liste for å fjerne
@@ -703,6 +705,9 @@ func (a *App) bruk(b []byte) (bool, string) {
 	}
 	if in.VarselMorgen != nil {
 		a.cfg.VarselMorgenAv = !*in.VarselMorgen
+	}
+	if in.VarselVaer != nil {
+		a.cfg.VarselVaerAv = !*in.VarselVaer
 	}
 	if in.StromSone != nil {
 		a.cfg.StromSone = *in.StromSone
@@ -834,7 +839,7 @@ func (a *App) apiSlett(w http.ResponseWriter, r *http.Request, b []byte) {
 	os.Remove(filepath.Join(a.dir, "nettid.json"))
 	settAutostart(false)
 	a.mu.Lock()
-	a.cfg = Config{ID: tilfeldigHex(16), Nokkel: tilfeldigHex(32), FartHver: 24, AutoOppdater: true}
+	a.cfg = Config{ID: tilfeldigHex(16), Nokkel: tilfeldigHex(32), FartHver: fartTre, Fart3: true, AutoOppdater: true}
 	a.slettet = true
 	a.mu.Unlock()
 	os.Remove(filepath.Join(a.dir, "innstillinger.json"))

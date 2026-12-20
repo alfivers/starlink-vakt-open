@@ -466,3 +466,9 @@ button,.knapp{font-weight:500}
 .naaflis .endr.god{color:var(--ok);opacity:1}.naaflis .endr.daarlig{color:var(--bad);opacity:1}
 .stattabell{max-height:320px;overflow:auto}.stattabell table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}.stattabell th,.stattabell td{padding:4px 6px;text-align:right;border-bottom:1px solid var(--line)}.stattabell th:first-child,.stattabell td:first-child{text-align:left}
 @media(max-width:520px){#stat-per{display:flex;width:100%}#stat-per button{flex:1;padding-left:2px;padding-right:2px;white-space:nowrap;font-size:13px}#statkort .korthode{flex-wrap:wrap}.statnav{flex-wrap:nowrap;font-size:13px}.statnav button{white-space:nowrap;padding-left:8px;padding-right:8px}.statnav span{text-align:center}}
+
+/* Egen merknad på et brudd */
+.merknad { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
+.merknad select, .merknad input, .merknad button { font: inherit; min-height: 44px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); }
+.merknad input { flex: 1 1 220px; min-width: 0; }
+.merknad button { cursor: pointer; }

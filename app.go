@@ -29,7 +29,8 @@ type Config struct {
 	Nett           string  `json:"nett,omitempty"`             // sl (Starlink), fiber, mobil, kabel eller annet. Velges i veiviseren
 	Plan           string  `json:"plan,omitempty"`             // 100, 200, max, roam, lite
 	Kit            string  `json:"kit,omitempty"`              // Standard, Mini, Performance
-	FartHver       int     `json:"fart_hver"`                  // timer mellom fartstester: 0 = av, 1, 3, 6 eller 24 (om natten)
+	FartHver       int     `json:"fart_hver"`                  // timer mellom fartstester: 0 = av, 1, 3, 6 eller 24 (om natten). 8 = tre faste tider
+	Fart3          bool    `json:"fart3,omitempty"`            // flyttet fra én til tre tester i døgnet (0.7.7), gjøres bare én gang
 	AutoOppdater   bool    `json:"auto_oppdater"`              // installer signerte versjoner automatisk. Brukeren velger ved oppstart, standard på
 	HarSendt       bool    `json:"har_sendt,omitempty"`        // noe er sendt til starlink.iversenonline.no fra denne installasjonen
 	LAN            bool    `json:"lan,omitempty"`              // vis oversikten for andre på hjemmenettet (bare lesing)
@@ -44,6 +45,7 @@ type Config struct {
 	VarselKvalAv   bool    `json:"varsel_kval_av,omitempty"`   // ikke varsle om pakketap, høy ping og høy jitter
 	VarselAntAv    bool    `json:"varsel_ant_av,omitempty"`    // ikke varsle om det antennen melder
 	VarselMorgenAv bool    `json:"varsel_morgen_av,omitempty"` // ingen oppsummering om morgenen
+	VarselVaerAv   bool    `json:"varsel_vaer_av,omitempty"`   // ingen varsler om storm, snø og solstorm
 	StromSone      string  `json:"strom_sone,omitempty"`       // prisområde for strøm, NO1 til NO5. Tom = gjett ut fra postnummeret
 	StromNett      *int    `json:"strom_nett,omitempty"`       // nettleie i øre/kWh. Ikke satt = 45
 	LokalAv        bool    `json:"lokal_av,omitempty"`         // ikke mål hjemmenettet (ruter og antenne)
@@ -57,7 +59,7 @@ var (
 	reSym    = regexp.MustCompile(`^[a-z_]{1,40}$`) // værsymbolene fra Meteorologisk institutt
 	planer   = map[string]bool{"100": true, "200": true, "max": true, "roam": true, "lite": true, "": true}
 	kits     = map[string]bool{"Standard": true, "Mini": true, "Performance": true, "": true}
-	fartValg = map[int]bool{0: true, 1: true, 3: true, 6: true, 24: true}
+	fartValg = map[int]bool{0: true, 1: true, 3: true, 6: true, 8: true, 24: true}
 	nettValg = map[string]bool{"sl": true, "fiber": true, "mobil": true, "kabel": true, "annet": true}
 )
 
@@ -113,7 +115,7 @@ func tilfeldigHex(n int) string {
 
 func nyApp(dir string) (*App, error) {
 	a := &App{dir: dir, port: standardPort, token: tilfeldigHex(16), fartNa: make(chan struct{}, 1), sendNa: make(chan struct{}, 1), oppdNa: make(chan bool, 1), installerNa: make(chan int, 1), fartEndret: make(chan struct{}, 1)}
-	a.cfg = Config{FartHver: 24, AutoOppdater: true}
+	a.cfg = Config{FartHver: fartTre, AutoOppdater: true}
 	if b, err := os.ReadFile(filepath.Join(dir, "innstillinger.json")); err == nil {
 		if err := json.Unmarshal(b, &a.cfg); err != nil {
 			return nil, errors.New("innstillinger.json er ødelagt. Slett filen for å starte på nytt")
@@ -124,12 +126,19 @@ func nyApp(dir string) (*App, error) {
 		a.cfg.Nokkel = tilfeldigHex(32)
 	}
 	if !fartValg[a.cfg.FartHver] {
-		a.cfg.FartHver = 24
+		a.cfg.FartHver = fartTre
+	}
+	// 0.7.7: én test om natten ble til tre i døgnet. Den som vil ha én, velger det på nytt, og da blir det stående.
+	if !a.cfg.Fart3 {
+		if a.cfg.FartHver == 24 {
+			a.cfg.FartHver = fartTre
+		}
+		a.cfg.Fart3 = true
 	}
 	a.lager = nyttLager(dir)
 	manifestFil = filepath.Join(dir, "manifest-sett.txt")
 	a.maal = nyMaaler(a.lager)
-	a.lokal = &Lokal{}
+	a.lokal = &Lokal{vedBrudd: a.lager.merkFraAntennen}
 	if !pingValg[a.cfg.PingHver] {
 		a.cfg.PingHver = standardPingHver
 	}
@@ -233,6 +242,7 @@ func (a *App) kjor(ctx context.Context) {
 	go a.stromLokke(ctx)
 	go a.prisLokke(ctx)
 	go a.vaerLokke(ctx)
+	go a.vaerVarselLokke(ctx)
 	go a.hjemmeLokke(ctx)
 	go func() { defer wg.Done(); a.fartLokke(ctx) }()
 	go func() { defer wg.Done(); a.sendLokke(ctx) }()

@@ -1,6 +1,6 @@
-//go:build !darwin
+//go:build windows
 
 package main
 
-// Windows varsler fra ikonet ved klokka (kurv_windows.go). Linux har ikke noe varsel.
+// Windows varsler fra ikonet ved klokka (kurv_windows.go), med Windows sin vanlige varsellyd.
 func sierFraNyVersjon(string) {}

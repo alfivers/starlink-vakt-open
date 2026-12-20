@@ -4,7 +4,7 @@ package main
 //
 // Reglene er laget for at det bare skal plinge når noe er unormalt. Korte hakk og litt ujevn ping er vanlig
 // på Starlink, fordi antennen bytter satellitt hele tiden. Slikt står i loggen og grafene, uten pling.
-//   - Høyst 6 varsler i timen til sammen.
+//   - Høyst 6 varsler i timen og 20 i døgnet til sammen. De siste seks i døgnet er spart til brudd og storm.
 //   - Brudd: varsles først når det har vart i 30 sekunder, høyst ett hvert kvarter. «Tilbake» etter minst ett minutt.
 //   - Pakketap, høy ping og høy jitter: måles over ti minutter. Ett varsel per periode med uro (ikke noe nytt før
 //     linja har vært normal i en halvtime), og høyst 4 i døgnet. Ping og jitter måles mot det som er normalt på
@@ -30,6 +30,8 @@ import (
 
 const (
 	varselMaksTime = 6   // varsler som vises per time
+	varselMaksDogn = 20  // og i døgnet
+	varselSpart    = 6   // av dem er så mange spart til brudd og storm
 	kvalMaksDogn   = 4   // varsler om pakketap, ping og jitter per døgn
 	bruddVarselSek = 30  // kortere brudd står bare i loggen
 	varselLoggMaks = 100 // linjer som huskes i loggen
@@ -44,7 +46,8 @@ type Varsel struct {
 	Tekst  string `json:"tekst"`
 	Alvor  bool   `json:"alvor,omitempty"`
 	Kort   string `json:"kort,omitempty"`
-	Vist   bool   `json:"vist,omitempty"` // spratt opp ved klokka (ellers bare loggført)
+	Vist   bool   `json:"vist,omitempty"`   // spratt opp ved klokka (ellers bare loggført)
+	Nokkel string `json:"nokkel,omitempty"` // samme nøkkel varsles bare én gang (farevarsler)
 }
 
 type Varsler struct {
@@ -88,6 +91,10 @@ func varselRo(typ string) (gruppe string, ro int64) {
 		return "kvalitet", 60 * 60
 	case "morgen":
 		return "morgen", 20 * 3600
+	case "storm", "storm_naa":
+		return typ, 0 // nøkkelen hindrer gjentak
+	case "sno":
+		return typ, 20 * 3600
 	case "ny_ip", "ny_punkt":
 		return typ, 3600
 	case "varme_paa", "varme_av":
@@ -127,14 +134,24 @@ func (v *Varsler) toem() {
 func (v *Varsler) leggTil(x Varsel, paa bool, na int64) bool {
 	v.mu.Lock()
 	defer v.mu.Unlock()
+	if x.Nokkel != "" {
+		for _, g := range v.logg {
+			if g.Nokkel == x.Nokkel {
+				return false
+			}
+		}
+	}
 	gruppe, ro := varselRo(x.Type)
 	if s := v.sist[gruppe]; s != 0 && na-s < ro {
 		return false
 	}
 	v.sist[gruppe] = na
 	x.T = na
-	vist, kval := 0, 0
+	vist, kval, dogn := 0, 0, 0
 	for _, g := range v.logg {
+		if g.Vist && g.T > na-86400 {
+			dogn++
+		}
 		if g.Vist && g.T > na-3600 {
 			vist++
 		}
@@ -142,7 +159,11 @@ func (v *Varsler) leggTil(x Varsel, paa bool, na int64) bool {
 			kval++
 		}
 	}
-	x.Vist = paa && na >= v.stilleTil && vist < varselMaksTime && (gruppe != "kvalitet" || kval < kvalMaksDogn)
+	tak := varselMaksDogn
+	if gruppe != "brudd" && gruppe != "tilbake" && gruppe != "storm" && gruppe != "storm_naa" {
+		tak -= varselSpart
+	}
+	x.Vist = paa && na >= v.stilleTil && dogn < tak && vist < varselMaksTime && (gruppe != "kvalitet" || kval < kvalMaksDogn)
 	v.logg = append(v.logg, x)
 	if len(v.logg) > varselLoggMaks {
 		v.logg = append([]Varsel(nil), v.logg[len(v.logg)-varselLoggMaks:]...)
@@ -230,6 +251,8 @@ func (a *App) meld(x Varsel) bool {
 	paa := !c.VarselAv
 	switch gruppe, _ := varselRo(x.Type); gruppe {
 	case "brudd", "tilbake":
+	case "storm", "storm_naa", "sno", "sol":
+		paa = paa && !c.VarselVaerAv
 	case "kvalitet":
 		paa = paa && !c.VarselKvalAv
 	case "morgen":
@@ -378,19 +401,19 @@ func (a *App) varselLokke(ctx context.Context) {
 			}
 			if n.Brudd && !varsletBrudd && na-n.BruddFra >= bruddVarselSek {
 				varsletBrudd = true
-				tekst := "Ingen svar fra nettet siden kl. " + time.Unix(n.BruddFra, 0).Format("15:04:05") + "."
+				tekst := "Ingen svar siden kl. " + time.Unix(n.BruddFra, 0).Format("15:04") + ". Jeg passer på og sier fra når du er på nett igjen."
 				if t := varselAarsak[n.Aarsak]; t != "" {
-					tekst += " Ser ut til å være " + t + "."
+					tekst += " Det ser ut til å være " + t + "."
 				}
-				a.meld(Varsel{Type: "brudd", Tittel: "Linja falt ut", Tekst: tekst, Alvor: true, Kort: "k-brudd"})
+				a.meld(Varsel{Type: "brudd", Tittel: "Nettet falt ut", Tekst: tekst, Alvor: true, Kort: "k-brudd"})
 			} else if !n.Brudd && varBrudd {
 				if bb := a.lager.alleBrudd(bruddFra - 5); len(bb) > 0 {
 					if b := bb[len(bb)-1]; b.D >= 60 { // korte brudd får ikke et eget «tilbake»
-						tekst := "Borte i " + varselVarighet(b.D) + "."
+						tekst := "Det var borte i " + varselVarighet(b.D) + "."
 						if t := varselAarsak[b.K]; t != "" {
 							tekst += " Årsak: " + t + "."
 						}
-						a.meld(Varsel{Type: "tilbake", Tittel: "Linja er tilbake", Tekst: tekst, Kort: "k-brudd"})
+						a.meld(Varsel{Type: "tilbake", Tittel: "Du er på nett igjen", Tekst: tekst, Kort: "k-brudd"})
 					}
 				}
 			}
@@ -453,7 +476,7 @@ func (a *App) varselLokke(ctx context.Context) {
 				}
 			}
 			if tekst := nattTekst(natt, brudd); tekst != "" {
-				a.meld(Varsel{Type: "morgen", Tittel: "Natta som var", Tekst: tekst, Kort: "k-brudd"})
+				a.meld(Varsel{Type: "morgen", Tittel: "God morgen. Slik gikk natta", Tekst: tekst, Kort: "k-brudd"})
 			}
 		}
 	}

@@ -1,8 +1,18 @@
 Starlink-vakt: hva som er nytt, nyeste øverst.
 
-## 0.7.7 (ikke sluppet)
+## 0.7.7 (20. desember 2026)
+- Fartstest tre ganger i døgnet: kl. 04:00, 08:15 og 20:30. Hadde du «én gang i døgnet», er du flyttet hit. Det bruker ca. 18 GB i måneden mot 6 før. Vil du ha én, velger du det under Innstillinger.
+- Ny knapp øverst: «Pause alle målinger» stopper både ping og fartstester, og «Start alle målinger» setter i gang igjen.
+- Varsel om farevarsler fra Meteorologisk institutt (vind, snø, lyn), både i forkant og når det blåser.
+- Varsel kvelden før mye snø, og ved kraftig solstorm.
+- Varslene har fått mer personlig tekst. Høyst 20 i døgnet.
+- Mac: varslene har lyd. Linux med skrivebord: varsler virker nå.
+- Linux og Raspberry Pi: ny .deb-pakke, og avinstallering med «starlink-vakt -avinstaller».
+- Lisensen for Go ligger med i programmet.
 - Historikk: ny «Statistikk over tid» med siste time, døgn, uke, måned, 6 måneder og år. Du kan bla bakover, se grafer, døgnrytme og ukedager, og sammenligne med perioden før.
 - Historikk: «Alt som har skjedd» ligger nå nederst.
+- Brudd: årsaken hentes også fra antennens egen bruddlogg i ettertid, så færre står som ukjente. Meldt av brukere.
+- Brudd: trykk på et brudd og legg til din egen merknad, for eksempel «Jeg trakk ut». Merknaden blir på din maskin.
 
 ## Åpen kildekode
 - All kode i programmet ligger åpent på GitHub (alfivers/starlink-vakt-open, MIT-lisens). Alle kan lese den, melde feil og foreslå endringer.

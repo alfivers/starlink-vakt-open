@@ -24,6 +24,7 @@ type Lager struct {
 	brudd []Brudd
 	fart  []Fart
 	vaer  map[int64]Vaer // været i kommunen per time (fra serveren)
+	merk  map[int64]Merknad
 }
 
 const (
@@ -74,6 +75,7 @@ func nyttLager(dir string) *Lager {
 			l.vaer[x.T] = x
 		}
 	})
+	l.lesMerknader()
 	l.rydd()
 	return l
 }
@@ -183,7 +185,7 @@ func (l *Lager) alleBrudd(fra int64) []Brudd {
 	var ut []Brudd
 	for _, b := range l.brudd {
 		if b.S >= fra {
-			ut = append(ut, b)
+			ut = append(ut, l.medMerknad(b))
 		}
 	}
 	return ut
@@ -227,6 +229,7 @@ func (l *Lager) rydd() {
 func (l *Lager) slettAlt() {
 	l.mu.Lock()
 	l.min, l.brudd, l.fart, l.vaer = nil, nil, nil, map[int64]Vaer{}
+	l.merk = map[int64]Merknad{}
 	l.mu.Unlock()
 	os.RemoveAll(filepath.Join(l.dir, "maal"))
 	os.Remove(filepath.Join(l.dir, "brudd.jsonl"))
@@ -234,5 +237,6 @@ func (l *Lager) slettAlt() {
 	os.Remove(filepath.Join(l.dir, "sendt.json"))
 	os.Remove(filepath.Join(l.dir, "vaer.jsonl"))
 	os.Remove(filepath.Join(l.dir, "kobletest.json"))
+	os.Remove(l.merknadFil())
 	toemHjemme()
 }

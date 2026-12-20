@@ -94,6 +94,10 @@ type Brudd struct {
 	D  int    `json:"d"`            // varighet i sekunder
 	K  string `json:"k,omitempty"`  // årsak: hindring, nett, antenne (fra antennen), lokal (hjemmenettet), ute (etter ruteren)
 	KD string `json:"kd,omitempty"` // antennens egen kode, f.eks. OBSTRUCTED
+	// Fra merknadene (merknad.go), aldri skrevet til brudd.jsonl:
+	Logg bool   `json:"logg,omitempty"` // årsaken kommer fra antennens bruddlogg
+	Egen string `json:"egen,omitempty"` // brukerens valg
+	Merk string `json:"merk,omitempty"` // brukerens egne ord
 }
 
 type Maaler struct {
@@ -179,6 +183,9 @@ func (m *Maaler) kjor(ctx context.Context) {
 			tick = neste()
 			t := time.Now()
 			if maalPause.Load() {
+				m.mu.Lock()
+				m.rad, m.bruddFra = 0, 0
+				m.mu.Unlock()
 				sistSek = t.Unix()
 				continue
 			}

@@ -387,6 +387,7 @@ type LokalStatus struct {
 }
 
 type Lokal struct {
+	vedBrudd   func([]DishBrudd) // får antennens bruddlogg hver gang den er lest
 	mu         sync.Mutex
 	ruter      net.IP
 	ruterKilde string

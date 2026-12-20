@@ -48,7 +48,7 @@ func main() {
 	autostart := flag.Bool("autostart", false, "start av seg selv etter omstart, og avslutt")
 	selvtest := flag.Bool("selvtest", false, "sjekk at programfila er hel, skriv versjonsnummeret og avslutt (brukes ved oppdatering)")
 	snarvei := flag.Bool("snarvei", false, "lag snarvei i Start-menyen og avslutt (Windows, brukes ved installasjon)")
-	avinst := flag.Bool("avinstaller", false, "fjern programmet fra maskinen (Windows)")
+	avinst := flag.Bool("avinstaller", false, "fjern programmet fra maskinen")
 	flyttbar := flag.Bool("flyttbar", false, "ikke installer: kjør fra mappen fila ligger i (Windows)")
 	flag.Parse()
 	if *selvtest {
