@@ -271,3 +271,9 @@ func TestVarDetBareMeg(t *testing.T) {
 		t.Error("svaret ble ikke tatt vare på")
 	}
 }
+
+func TestFartNokMaalt(t *testing.T) {
+	if nokMaalt(avvist(429), 1) || !nokMaalt(avvist(429), 5) || !nokMaalt(os.ErrClosed, 1) {
+		t.Error("feil vurdering av en test som ble stoppet")
+	}
+}

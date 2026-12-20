@@ -25,7 +25,8 @@ const (
 	oppTid     = 8 * time.Second
 	nedBiter   = 25_000_000 // per forespørsel; en ny startes når en blir ferdig, innenfor tiden
 	oppBiter   = 4_000_000
-	minAvstand = time.Hour // aldri oftere enn én gang i timen
+	minAvstand = time.Hour       // aldri oftere enn én gang i timen
+	fartMinst  = 3 * time.Second // så lenge må det være målt etter oppvarmingen når testserveren stopper testen
 
 	pingUnderLast = 250 * time.Millisecond
 )
@@ -161,6 +162,15 @@ type avvist int
 
 func (k avvist) Error() string { return "testserveren svarte med feil " + strconv.Itoa(int(k)) }
 
+// nokMaalt sier om tallene kan brukes etter en feil. Raske linjer kan få nei fra testserveren midt i testen, fordi
+// den teller mengden. Da er det som alt er målt, riktig så lenge det varte en stund.
+func nokMaalt(e error, sek float64) bool {
+	if _, nei := e.(avvist); nei {
+		return sek >= fartMinst.Seconds()
+	}
+	return true
+}
+
 // overfor kjører fire strømmer samtidig i fast tid og regner ut Mbit/s fra det som kom fram
 // etter det første sekundet (oppstarten teller ikke med).
 // Den returnerer også typisk ping mens overføringen pågikk.
@@ -222,14 +232,13 @@ func overfor(ctx context.Context, ned bool) (mbit float64, totalt int64, lastPin
 		}()
 	}
 	wg.Wait()
+	sek := time.Since(oppvarmet).Seconds() // før vi venter på den siste pingen, ellers blir farten for lav
+	stopp()
 	<-ferdig
 	lastPing = float32(math.Round(median(pinger)*10) / 10)
-	if e := feil.Load(); e != nil {
-		if _, nei := (*e).(avvist); nei {
-			return 0, biter.Load(), 0, *e
-		}
+	if e := feil.Load(); e != nil && !nokMaalt(*e, sek) {
+		return 0, biter.Load(), 0, *e
 	}
-	sek := time.Since(oppvarmet).Seconds()
 	if etterStart.Load() == 0 || sek <= 0 {
 		if e := feil.Load(); e != nil {
 			return 0, biter.Load(), 0, *e

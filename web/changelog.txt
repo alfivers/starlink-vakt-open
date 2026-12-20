@@ -17,7 +17,7 @@ Starlink-vakt: hva som er nytt, nyeste øverst.
 - Vurderingen av hvor feilen ligger, bruker årsaken som ble funnet mens bruddet pågikk.
 - «Statistikk over tid» teller også brudd i hjemmenettet, slik oppetiden alltid har gjort.
 - Varsel om brudd og storm kommer fram selv om det har vært mange andre varsler den siste timen.
-- Fartstest: stopper når testserveren sier nei, prøver én gang til etter et kvarter, og en sjelden feil som kunne stoppe programmet, er rettet.
+- Fartstest: stopper når testserveren sier nei og bruker det som alt er målt hvis det er nok, prøver ellers én gang til etter et kvarter, og en sjelden feil som kunne stoppe programmet, er rettet.
 - Lettere å kjøre på en Raspberry Pi: oversikten regner mindre, og gamle målinger ryddes hver dag.
 
 ## 0.7.7 (20. desember 2026)
