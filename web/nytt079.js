@@ -62,10 +62,10 @@
   }
   function visGps(d) {
     var har = !!(d && d.gps_sat > 0), s = gps.dogn;
-    $('f-gps').hidden = !har; $('gpskort').hidden = !har && !s;
-    $('gps-naa').textContent = $('v-gps').textContent = har ? d.gps_sat : '–';
+    $('gpskort').hidden = !har && !s; // bare under Nettet mitt: GPS er ikke Starlink-satellittene, så tallet hører ikke hjemme på hovedsiden
+    $('gps-naa').textContent = har ? d.gps_sat : '–';
     $('gps-naa-u').textContent = har ? (d.gps_ok ? 'Posisjonen er funnet' : 'Posisjonen er ikke funnet ennå') : 'Ikke lest nå';
-    $('v-gps-u').textContent = s ? 'Snitt siste døgn: ' + tall(s.snitt, 0) : 'Til posisjon og klokke';
+
     $('gps-snitt').textContent = s ? tall(s.snitt, 0) : '–'; $('gps-ytter').textContent = s ? s.min + '–' + s.maks : '–';
   }
   var knapper = Array.prototype.slice.call($('gpsvalg').children);

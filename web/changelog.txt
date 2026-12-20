@@ -1,5 +1,8 @@
 Starlink-vakt: hva som er nytt, nyeste øverst.
 
+## 0.7.10 (20. desember 2026)
+- GPS-satellittene er flyttet fra hovedsiden til Nettet mitt. De er ikke Starlink-satellittene som gir deg nett, og hører ikke hjemme blant tallene for linja.
+
 ## 0.7.9 (20. desember 2026)
 - Nytt: GPS-satellitter på hovedsiden. Se hvor mange antennen bruker akkurat nå, og hvordan tallet har vært det siste døgnet og de siste 30 dagene. Dette er GPS, ikke Starlink-satellitter.
 - Nytt: Antennens retning på hovedsiden. Du ser hvor mange grader som er igjen til ideelt, selv om Starlink-appen sier at alt er bra, og hvilken vei du kan dreie og vippe.
