@@ -88,7 +88,7 @@
   function tomt(L, tekst) { L.g.fillStyle = farge.tekst; L.g.textAlign = 'center'; L.g.font = '14px system-ui,sans-serif'; L.g.fillText(tekst, L.w / 2, L.h / 2); }
   function spenn() { var t1 = Date.now() / 1000; return [t1 - { '1t': 3600, '24t': 86400, '7d': 7 * 86400, '30d': 30 * 86400 }[periode], t1]; }
 
-  var lag = { a: true, b: true, v: true, x: true }; // hva som vises i pinggrafen
+  var lag = { a: true, b: true, v: true, x: true, t: true, n: true }; // hva som vises i pinggrafen
   Array.prototype.forEach.call(document.querySelectorAll('#ping-lag .lag'), function (k) {
     k.addEventListener('click', function () {
       var n = k.getAttribute('data-lag'); lag[n] = !lag[n]; k.setAttribute('aria-pressed', lag[n] ? 'true' : 'false'); if (serie) tegnPing();
@@ -101,6 +101,8 @@
     var ymaks = pentMaks(Math.max(60, xs.length ? xs[Math.floor(xs.length * 0.98)] : 60) * 1.1);
     var A = akser(L, s[0], s[1], ymaks, 'ms'), g = L.g;
     grafHusk('c-ping', A, s[0], s[1], minuttLinjer);
+    var tilLag = { g: g, A: A, s: s, farge: farge, p: p, serie: serie, bw: Math.max(1, A.w / ((s[1] - s[0]) / steglengde())), topper: lag.t, normalt: lag.n };
+    if (window.vaktLag) window.vaktLag.bak(tilLag);
     (serie.brudd || []).forEach(function (b) { g.fillStyle = farge.brudd; var x0 = A.x(b.s), x1 = Math.max(A.x(b.s + b.d), x0 + 2); g.fillRect(x0, A.o, x1 - x0, A.h); });
     if (merke > s[0] && merke < s[1]) { // tidspunktet til saken brukeren kom fra
       g.strokeStyle = farge.fg; g.lineWidth = 1; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(A.x(merke), A.o); g.lineTo(A.x(merke), A.o + A.h); g.stroke(); g.setLineDash([]);
@@ -115,6 +117,7 @@
     if (lag.v) linje(g, A, p, 'v', farge.v, 1.2);
     if (lag.b) linje(g, A, p, 'b', farge.b, 1.3);
     if (lag.a) linje(g, A, p, 'a', farge.a, 1.8);
+    if (window.vaktLag) window.vaktLag.foran(tilLag);
   }
   function tegnJitter() {
     var L = lerret($('c-jitter')), p = serie.punkter || [];
@@ -576,6 +579,7 @@
   function hentSerie() {
     return hent('/api/serie?p=' + periode).then(function (s) { serie = s; visSerie(); husk('serie', s); });
   }
+  document.addEventListener('vakt-hent-serie', function () { hentSerie().catch(function () {}); }); // et merke er satt eller slettet
   function settTekst(id, t) { var e = $(id); if (e) e.textContent = t; }
   function visSerie() { tegnAlt(); visBrudd(); visVaerFlis(); visUke(); document.dispatchEvent(new CustomEvent('vakt-serie', { detail: serie })); }
   // Siste tall huskes i nettleseren, så oversikten har noe å vise med en gang den åpnes. Nøkkelen lagres aldri.
@@ -718,6 +722,7 @@
         $('i-postnr').value = s.postnr || ''; $('i-plan').value = s.plan || ''; $('i-kit').value = s.kit || '';
         $('i-fart').value = String(s.fart_hver); $('i-auto').checked = s.auto_oppdater; $('i-deler').checked = s.deler !== false; $('i-lan').checked = s.lan; $('i-autostart').checked = s.autostart;
         $('i-ping').value = String(s.ping_hver || 5); $('i-ruter').value = s.ruter || ''; $('i-tilkobling').value = s.tilkobling || ''; $('i-fart-tak').value = String(s.fart_tak || 0); $('i-lokal').checked = s.lokal_paa != null ? !!s.lokal_paa : !!(s.lokal && s.lokal.paa);
+        $('i-behold').value = String(s.behold || 400); beholdNaa = s.behold || 400; $('i-fart-smart').checked = s.fart_smart !== false; $('i-batteri').checked = !s.batteri || s.batteri.paa !== false;
         valgtSted = s.sted && s.sted.length === 2 ? s.sted : null; stedEndret = false; visSted();
         $('i-strom-sone').value = s.strom_sone || ''; $('i-strom-nett').value = s.strom_nett == null ? 45 : s.strom_nett;
         var vs = s.varsel || {}; $('i-varsel').checked = vs.paa !== false; $('i-varsel-kval').checked = vs.kval !== false; $('i-varsel-ant').checked = vs.ant !== false; $('i-varsel-morgen').checked = vs.morgen !== false; $('i-varsel-vaer').checked = vs.vaer !== false;
@@ -778,6 +783,7 @@
     if (m.k || m.s) ut.push((m.k ? m.k + ' hakk' : '') + (m.k && m.s ? ' · ' : '') + (m.s ? m.s + ' sene svar' : ''));
     if (m.rn && m.r > 0) ut.push('Ruteren: ' + ms(m.r) + (m.rl > 0 ? ' · tap ' + komma(m.rl, 1) + ' %' : ''));
     if (m.h > 0) ut.push('Sikten var hindret ' + komma(m.h, 1) + ' % av tiden');
+    if (window.vaktLag) ut = ut.concat(window.vaktLag.linjer(serie, m, steg));
     var v = vaerLinje(vaerVed(m.t)); if (v) ut.push(v);
     return ut;
   }
@@ -1174,9 +1180,13 @@
   $('g-kart').addEventListener('click', function () { aapneKart('g-kartboks'); });
   $('i-kart').addEventListener('click', function () { aapneKart('i-kartboks'); });
   $('i-kart-fjern').addEventListener('click', function () { valgtSted = null; stedEndret = true; visSted(); });
+  var beholdNaa = 400;
   $('b-lagre').addEventListener('click', function () {
     $('i-feil').textContent = '';
+    var behold = parseInt($('i-behold').value, 10);
+    if (behold < beholdNaa && !confirm('Målinger som er eldre enn du har valgt, blir slettet for godt. Vil du fortsette?')) return;
     var data = { deler: $('i-deler').checked, postnr: $('i-postnr').value.trim(), plan: $('i-plan').value, kit: $('i-kit').value, fart_hver: parseInt($('i-fart').value, 10), auto_oppdater: $('i-auto').checked, lan: $('i-lan').checked, ping_hver: parseInt($('i-ping').value, 10), ruter: $('i-ruter').value.trim(), tilkobling: $('i-tilkobling').value, fart_tak: parseInt($('i-fart-tak').value, 10), lokal: $('i-lokal').checked, varsel: $('i-varsel').checked, varsel_kval: $('i-varsel-kval').checked, varsel_ant: $('i-varsel-ant').checked, varsel_morgen: $('i-varsel-morgen').checked, varsel_vaer: $('i-varsel-vaer').checked, strom_sone: $('i-strom-sone').value, strom_nett: Math.max(0, Math.min(300, parseInt($('i-strom-nett').value, 10) || 0)) };
+    data.behold = behold; data.fart_smart = $('i-fart-smart').checked; data.batteri = $('i-batteri').checked;
     if (stedEndret) data.sted = valgtSted || [];
     post('/api/innstillinger', data).then(function (r) {
       if (!r.ok) {
@@ -1185,6 +1195,7 @@
         if (g) $(g).open = true;
         return;
       }
+      beholdNaa = behold;
       $('i-feil').textContent = r.omstart ? 'Lagret. Start programmet på nytt for å endre visningen på hjemmenettet.' : 'Lagret.';
     }).catch(function (e) { $('i-feil').textContent = e.message; });
   });

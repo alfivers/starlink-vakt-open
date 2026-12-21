@@ -9,6 +9,7 @@ type snittTall struct {
 	fart7   map[string]float64
 	egen7   map[string]float64
 	ping    map[string]any
+	veier   *ToVeier
 }
 
 func (l *Lager) snittene(t int64) *snittTall {
@@ -53,12 +54,17 @@ func regnSnitt(mm []Minutt, ff []Fart, t int64) *snittTall {
 	if len(ff) > 0 {
 		var ned, opp, last []float64
 		for _, f := range ff {
+			if f.AL {
+				continue
+			}
 			ned, opp = append(ned, float64(f.Ned)), append(opp, float64(f.Opp))
 			if f.PNed > 0 {
 				last = append(last, float64(f.PNed))
 			}
 		}
-		s.fart7 = map[string]float64{"ned": median(ned), "opp": median(opp), "plast": median(last), "n": float64(len(ff))}
+		if len(ned) > 0 {
+			s.fart7 = map[string]float64{"ned": median(ned), "opp": median(opp), "plast": median(last), "n": float64(len(ned))}
+		}
 	}
 	if d := fra(7 * 86400); len(d) > 0 {
 		var p []float64
@@ -72,6 +78,7 @@ func regnSnitt(mm []Minutt, ff []Fart, t int64) *snittTall {
 		}
 		s.egen7 = map[string]float64{"ping": median(p), "tap": tap / float64(len(d)), "jitter": jit / float64(len(d))}
 	}
+	s.veier = toVeier(fra(7 * 86400))
 	s.ping = map[string]any{"time": pingSnitt(fra(3600)), "dogn": pingSnitt(fra(86400))}
 	return s
 }

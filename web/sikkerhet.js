@@ -19,9 +19,10 @@
   function rader(s) {
     var st = s.status || {}, ut = [];
     ut.push(['Kodesignatur'].concat(signatur(s)));
-    ut.push(['Oppdateringer', s.auto_oppdater ? 'Automatisk' : 'Du velger selv', s.auto_oppdater ? 'ok' : '', 'Bare versjoner signert med vår nøkkel blir installert. Nøkkelen ligger ikke på serveren.' + (st.oppd_tekst ? ' ' + st.oppd_tekst : '')]);
+    ut.push(['Oppdateringer', s.auto_oppdater ? 'Automatisk' : 'Du velger selv', s.auto_oppdater ? 'ok' : '', 'Bare versjoner signert med vår nøkkel blir installert. Nøkkelen ligger ikke på serveren.' + (s.signatur === 'gyldig' ? ' På Windows må fila også være kodesignert av samme utgiver som denne.' : '') + (st.oppd_tekst ? ' ' + st.oppd_tekst : '')]);
     ut.push(['Hvem kan se oversikten', s.lan ? 'Hjemmenettet' : 'Bare denne maskinen', s.lan ? 'warn' : 'ok', s.lan ? 'Andre hjemme kan se målingene, men ikke endre noe. De ser ikke enhetene dine, adresser eller det du har skrevet om bruddene.' : 'Ingen andre på nettet kan åpne den.']);
     ut.push(['Deling', s.deler === false ? 'Av' : 'På, uten navn', s.deler === false ? 'ok' : '', s.deler === false ? 'Ingen målinger sendes. Alt blir på maskinen din.' : 'Tall om linja, postnummer og en tilfeldig ID. ' + (st.sist_sendt ? 'Sist sendt ' + tid(st.sist_sendt) + '.' : 'Ingenting er sendt siden programmet startet.')]);
+    if (s.nokkel_laast != null) ut.push(['Enhetsnøkkelen', s.nokkel_laast ? 'Kryptert' : 'I programmappa', s.nokkel_laast ? 'ok' : '', s.nokkel_laast ? 'Ligger i systemets eget nøkkellager og virker bare for din brukerkonto på denne maskinen.' : /Linux/.test(navigator.userAgent) ? 'Ligger i en fil bare brukerkontoen din kan lese.' : 'Flyttes til systemets nøkkellager når programmet har gått en time.']);
     ut.push(['Antennen og ruteren', 'Bare lesing', 'ok', 'Programmet har ingen kommandoer som kan endre eller starte dem på nytt.']);
     return ut;
   }

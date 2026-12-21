@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/tls"
 	"fmt"
+	"math"
 	"net"
 	"sort"
 	"sync"
@@ -77,6 +78,8 @@ type ekstraTall struct {
 	sistDNS float32
 	sistTLS float32
 	ipv6    string // «virker», «har adresse, men får ikke kontakt» eller «nei»
+	begge   bool   // IPv4 og IPv6 er sammenlignet dette minuttet
+	v4, v6  float32
 }
 
 var ekstra ekstraTall
@@ -90,14 +93,33 @@ func (e *ekstraTall) minutt() (dns, tlsMs float32) {
 	return
 }
 
+func (e *ekstraTall) minuttVeier() (prov bool, v4, v6 float32) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	prov, v4, v6 = e.begge, e.v4, e.v6
+	e.begge, e.v4, e.v6 = false, 0, 0
+	return
+}
+
+// kobleTid måler tiden det tar å åpne en forbindelse. 0 = ikke noe svar.
+func kobleTid(ctx context.Context, slag, adr string) float32 {
+	t0 := time.Now()
+	k, err := (&net.Dialer{Timeout: 3 * time.Second}).DialContext(ctx, slag, adr)
+	if err != nil {
+		return 0
+	}
+	k.Close()
+	return float32(math.Max(time.Since(t0).Seconds()*1000, 0.1))
+}
+
 func (e *ekstraTall) status() map[string]any {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	return map[string]any{"dns_ms": e.sistDNS, "tls_ms": e.sistTLS, "ipv6": e.ipv6}
 }
 
-// ekstraLokke måler navneoppslag to ganger i minuttet, kryptert tilkobling til vg.no hvert femte minutt og IPv6 én
-// gang i timen. Målingene går 170 ms etter hele sekundet, aldri samtidig med pingene. Ingenting måles før brukeren
+// ekstraLokke måler navneoppslag to ganger i minuttet, kryptert tilkobling til vg.no hvert femte minutt, og
+// sammenligner IPv4 med IPv6 én gang i minuttet når maskinen har begge. Målingene går 170 ms etter hele sekundet, aldri samtidig med pingene. Ingenting måles før brukeren
 // har godtatt vilkårene, når målingene står på pause eller når maskinen er uten nett.
 func ekstraLokke(ctx context.Context, klar func() bool) {
 	opp := &net.Resolver{PreferGo: true} // spør navnetjeneren direkte, uten mellomlageret i systemet
@@ -135,18 +157,23 @@ func ekstraLokke(ctx context.Context, klar func() bool) {
 				ekstra.mu.Unlock()
 			}
 		}
-		if runde%120 == 1 { // én gang i timen
-			v6 := "nei"
-			if harIPv6() {
-				v6 = "har adresse, men får ikke kontakt"
-				k, err := (&net.Dialer{Timeout: 4 * time.Second}).DialContext(ctx, "tcp6", "[2606:4700:4700::1111]:443")
-				if err == nil {
-					k.Close()
-					v6 = "virker"
+		if runde%2 == 1 { // én gang i minuttet: samme tjeneste over begge, og de bytter på å gå først
+			v6, prov := "nei", harIPv6()
+			var a, b float32
+			if prov {
+				if runde%4 == 1 {
+					a = kobleTid(ctx, "tcp4", "1.1.1.1:443")
+				}
+				b = kobleTid(ctx, "tcp6", "[2606:4700:4700::1111]:443")
+				if runde%4 != 1 {
+					a = kobleTid(ctx, "tcp4", "1.1.1.1:443")
+				}
+				if v6 = "virker"; b == 0 {
+					v6 = "har adresse, men får ikke kontakt"
 				}
 			}
 			ekstra.mu.Lock()
-			ekstra.ipv6 = v6
+			ekstra.ipv6, ekstra.begge, ekstra.v4, ekstra.v6 = v6, prov, a, b
 			ekstra.mu.Unlock()
 		}
 	}

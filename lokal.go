@@ -370,6 +370,8 @@ type dishProeve struct {
 	pping  float32
 	ptap   float32
 	andel  float32
+	ned    float32 // trafikk for hele huset, Mbit/s
+	opp    float32
 }
 
 // LokalStatus vises i oversikten. Ingenting av dette sendes som det er.
@@ -588,7 +590,7 @@ func (l *Lokal) dishLokke(ctx context.Context, valgt func() (string, bool), temp
 		}
 		l.mu.Lock()
 		l.dish, l.dishFeil = &s, ""
-		l.dp = append(l.dp, dishProeve{t: s.Tid, aarsak: s.Aarsak, hindr: s.HindretNaa, pping: s.PopPing, ptap: s.PopTap, andel: s.Hindring})
+		l.dp = append(l.dp, dishProeve{t: s.Tid, aarsak: s.Aarsak, hindr: s.HindretNaa, pping: s.PopPing, ptap: s.PopTap, andel: s.Hindring, ned: s.Ned, opp: s.Opp})
 		if len(l.dp) > lokalBehold {
 			l.dp = append([]dishProeve(nil), l.dp[len(l.dp)-lokalBehold/2:]...)
 		}

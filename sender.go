@@ -137,6 +137,8 @@ type rapport struct {
 	Nett     string    `json:"nett"`           // nettypen brukeren har valgt. Serveren avgjør selv om det er Starlink
 	Sted     []float64 `json:"sted,omitempty"` // valgfritt: stedet fra kartet, avrundet til en rute på ca. 3 x 5 km
 	Naa      *naaTall  `json:"naa,omitempty"`  // linja akkurat nå, så en ny bruker synes hos oss med en gang
+	AutoOppd bool      `json:"ao"`             // automatisk oppdatering er slått på
+	OppdFeil bool      `json:"of,omitempty"`   // siste forsøk på å installere en ny versjon feilet (ja eller nei, aldri feilteksten)
 	Timer    []Time    `json:"timer"`
 	Fart     []Fart    `json:"fart"`
 }
@@ -391,6 +393,10 @@ func (a *App) lesSendt() sendtStatus {
 }
 
 func (a *App) send(ctx context.Context) error {
+	if err := a.aapneNokkelen(); err != nil {
+		return errors.New("nøkkellageret på maskinen svarer ikke. Målingene ligger i kø")
+	}
+	pingHver := a.maal.hver() // før låsen: den spør innstillingene selv
 	s := a.lesSendt()
 	naa := time.Now().Truncate(time.Hour).Unix()
 	fra := s.Time + 3600
@@ -418,7 +424,7 @@ func (a *App) send(ctx context.Context) error {
 	}
 	var ff []Fart
 	for _, f := range a.lager.alleFart(s.Fart + 1) {
-		if f.T > naa-koDager*24*3600 {
+		if f.T > naa-koDager*24*3600 && !f.AL {
 			ff = append(ff, f)
 		}
 	}
@@ -429,7 +435,8 @@ func (a *App) send(ctx context.Context) error {
 	a.mu.Lock()
 	r := rapport{V: 1, ID: a.cfg.ID, Nokkel: a.cfg.Nokkel, Postnr: a.cfg.Postnr, Plan: a.cfg.Plan, Kit: a.cfg.Kit,
 		Ver: versjon, OS: osNavn(), Metode: a.maal.hentMetode(), Samtykke: a.cfg.Godtatt, Vilkar: a.cfg.VilkarNr, Timer: tt, Fart: ff}
-	r.PingHver = a.cfg.PingHver
+	r.PingHver = pingHver
+	r.AutoOppd, r.OppdFeil = a.cfg.AutoOppdater, a.status.OppdFeil
 	r.Nett = a.cfg.Nett
 	if r.Nett == "" {
 		r.Nett = "sl"
@@ -615,6 +622,9 @@ func svarType(res *http.Response) string {
 
 // slettHosOss ber serveren slette alt som er lagret fra denne enheten.
 func (a *App) slettHosOss(ctx context.Context) error {
+	if err := a.aapneNokkelen(); err != nil {
+		return errors.New("nøkkellageret på maskinen svarer ikke")
+	}
 	a.mu.Lock()
 	body, _ := json.Marshal(map[string]any{"v": 1, "slett": 1, "id": a.cfg.ID, "nokkel": a.cfg.Nokkel})
 	a.mu.Unlock()

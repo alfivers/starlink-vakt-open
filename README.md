@@ -11,7 +11,7 @@ Utviklet og vedlikeholdt av Alf Håvard Iversen ([@alfivers](https://github.com/
 Programmet finnes for Windows, macOS (Apple-brikke og Intel) og Linux/Raspberry Pi. Det er uavhengig av Starlink/SpaceX og har ingen tilknytning til dem.
 
 ## Hva det gjør (og bare det)
-1. Pinger `1.1.1.1`, `8.8.8.8`, `vg.no` og ruteren din, aldri samtidig, så ofte du velger (2, 5, 10, 30 eller 60 sekunder, standard 5). ICMP når systemet tillater det, ellers TCP. Svarer ikke målene, spørres `9.9.9.9` før det regnes som brudd. To ganger i minuttet måles et navneoppslag, hvert femte minutt en kryptert tilkobling til `vg.no`, og én gang i timen om IPv6 virker (mot `2606:4700:4700::1111`). På Starlink pinges også første punkt i Starlinks nett (`100.64.0.1`).
+1. Pinger `1.1.1.1`, `8.8.8.8`, `vg.no` og ruteren din, aldri samtidig, så ofte du velger (2, 5, 10, 30 eller 60 sekunder, standard 5). ICMP når systemet tillater det, ellers TCP. Svarer ikke målene, spørres `9.9.9.9` før det regnes som brudd. To ganger i minuttet måles et navneoppslag, hvert femte minutt en kryptert tilkobling til `vg.no`, og har maskinen IPv6, sammenlignes tiden det tar å koble til Cloudflare over IPv4 og IPv6 (`1.1.1.1` og `2606:4700:4700::1111`) én gang i minuttet. På Starlink pinges også første punkt i Starlinks nett (`100.64.0.1`).
 2. Leser fra Starlink-antennen (`192.168.100.1`) hvis den finnes på nettet ditt: status hvert 10. sekund, og bruddlogg, strømforbruk og hindringskart hvert 5. minutt. Det er tre faste lesespørsmål (`get_status`, `get_history`, `dish_get_obstruction_map`). Koden inneholder ingen kommandoer til antennen, og en test (`TestSporsmalTilAntennenErBareLesing`) passer på det. Posisjon og serienummer leses ikke. Det som leses her, blir på maskinen, bortsett fra tallene nevnt i punkt 4.
 3. Tester farten mot Cloudflare (`speed.cloudflare.com`) så ofte du velger, høyst én gang i timen. Standard er én gang i døgnet.
 4. Sender anonyme sammendrag til `https://starlink.iversenonline.no` én gang i timen, og et øyeblikksbilde av timen så langt hvert kvarter (hvert minutt de tre første minuttene etter start): tall per time (ping, tap, brudd, fart), nettype, abonnement, postnummer og en tilfeldig enhets-ID. Fra antennen: hindring, egen ping og årsak til brudd, og hvis du sier ja til det, antall GPS-satellitter, avvik fra ideell retning i grader og andel av timen med snøsmelting. Ikke navn, e-post, adresse, IP-adresse, ruteradresse, nettnavn eller Wi-Fi-signal. Det som sendes, er definert i `sender.go`. Du velger dette i veiviseren, og kan slette alt fra programmet. Tar du bort krysset, brukes programmet bare lokalt og ingenting sendes.
@@ -46,10 +46,15 @@ Personvern og hva som sendes er beskrevet på <https://starlink.iversenonline.no
 | `hendelser.go` | loggen over alt som skjer, og varsel når varmen på antennen går på og av. Bare lokalt |
 | `mer.go` | oppetid per dag, hindring som øker, ny IP-adresse eller nytt Starlink-punkt (lagrer bare en kontrollsum av adressen) |
 | `minip.go` | den offentlige adressen din, IPv4 og IPv6. Spør `/cdn-cgi/trace` hos Cloudflare (`1.1.1.1` og `2606:4700:4700::1111`) én gang i timen og etter brudd. Bare i minnet, vises bare på maskinen selv, sendes aldri til oss |
+| `reserve.go` | ser om linja går ut et annet sted enn Starlink (4G/5G-reserve, mobildeling, VPN). Slår opp navnet på den offentlige adressen hos din egen navnetjener. Bare lokalt |
+| `merker.go` | merker du setter når du endrer noe, med før og etter. Sendes aldri |
+| `nokkel*.go` | enhetsnøkkelen i Windows (DPAPI) eller nøkkelringen på Mac |
+| `krasj.go` | krasjrapport uten personlige opplysninger. Sendes bare hvis du trykker på knappen |
+| `batteri*.go` | måler sjeldnere når maskinen går på batteri |
 | `spor.go`, `vei_darwin.go`, `vei_linux.go` | sporing ledd for ledd på Mac (`traceroute`) og Linux (UDP med kort levetid, uten root) |
 | `meny_mac.go` | ikon med meny i menylinja på Mac, tegnet med systemets `osascript` |
 | `fart.go` | fartstest |
-| `lager.go` | lokal lagring (JSON-linjer per dag, 400 dager) |
+| `lager.go` | lokal lagring (JSON-linjer per dag, 400 dager hvis du ikke velger noe annet) |
 | `sender.go` | timesammendrag, øyeblikksbilder og sendeløkka |
 | `oppdater.go`, `bytt_*.go` | signerte oppdateringer |
 | `web.go`, `web/` | oversikten (lokal webserver og side) |
@@ -81,6 +86,12 @@ Status skal være `Valid`. Signaturen viser hvem fila kommer fra, og at den ikke
 
 ## Kontroller at utgivelsen stemmer med koden
 Windows-fila bygges automatisk av denne kildekoden hos GitHub (arbeidsflyten «Utgivelse»), uten noe fra noens egen PC. Hver kjøring skriver ut kontrollsummen (SHA-256) til fila.
+
+Fra 0.8.1 lager GitHub også et signert bevis på hvor fila er bygget. Det gjelder den usignerte fila fra arbeidsflyten, ikke den du laster ned, for kodesignaturen legges på etterpå:
+
+```
+gh attestation verify starlink-vakt-windows-amd64.exe -R alfivers/starlink-vakt-open
+```
 
 Vil du kontrollere selv, lager du først versjonsinformasjonen og bygger med samme versjon og nummer som utgivelsen:
 

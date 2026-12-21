@@ -86,6 +86,11 @@ type Minutt struct {
 	Q3 float32 `json:"q3,omitempty"` // 75-persentil
 	KS int     `json:"ks,omitempty"` // av hakkene: så mange begynte da Starlink bytter satellitt
 	VS bool    `json:"vs,omitempty"` // antennen varmet (snøsmelting) dette minuttet
+	Mx float32 `json:"mx,omitempty"` // den tregeste pingen (0.8.1), så toppene ikke forsvinner i snittet
+	AL bool    `json:"al,omitempty"` // linja gikk en annen vei enn Starlink, se reserve.go
+	IN bool    `json:"in,omitempty"` // IPv4 og IPv6 ble sammenlignet dette minuttet
+	I4 float32 `json:"i4,omitempty"` // tilkobling over IPv4, ms (0 = ikke noe svar)
+	I6 float32 `json:"i6,omitempty"` // tilkobling over IPv6, ms (0 = ikke noe svar)
 }
 
 // Brudd er en sammenhengende periode uten svar fra noen av adressene.
@@ -118,6 +123,7 @@ type Maaler struct {
 	tapSist  int64 // og den siste
 	radMin   int   // tapte på rad ved slutten av forrige minutt (brudd over minuttskiftet)
 
+	reserve   func() bool  // går linja en annen vei enn Starlink nå?
 	intervall func() int   // sekunder mellom pingene, valgt av brukeren (nil = standard)
 	tredjeOk  atomic.Int64 // når det tredje målet sist svarte (unix-nanosekunder)
 	uroTil    atomic.Int64 // etter en tapt ping pinges det tettere til dette tidspunktet (unix-nanosekunder)
@@ -418,6 +424,10 @@ func (m *Maaler) lagreMinutt(start time.Time, buf []pingSvar, vbuf []float64) {
 	mn.F = m.fartSett.Swap(m.fart.Load())
 	mn.R, mn.RL, mn.H, mn.PP, mn.PD, mn.RN, mn.DN = m.lokal.minuttTall(start.Unix())
 	mn.D, mn.TL = ekstra.minutt()
+	mn.IN, mn.I4, mn.I6 = ekstra.minuttVeier()
+	if m.reserve != nil {
+		mn.AL = m.reserve()
+	}
 	mn.VS = m.lokal.varmer()
 	m.lager.leggTilMinutt(mn)
 }
@@ -498,6 +508,7 @@ func sammendrag(buf []pingSvar, rad int, forrigeInn *[2]float64) (Minutt, int) {
 	mn := Minutt{N: len(buf), L: float32(100 * vTapt / vSum), O: o, K: hakk, S: sene, KS: bytte}
 	if len(alle) > 0 {
 		mn.Mi, mn.Q1, mn.Q3 = float32(persentil(alle, 0)), float32(persentil(alle, 25)), float32(persentil(alle, 75))
+		mn.Mx = float32(persentil(alle, 100))
 	}
 	if nMaal[0] > 0 {
 		mn.LA = float32(100 * float64(tMaal[0]) / float64(nMaal[0]))

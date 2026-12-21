@@ -38,9 +38,18 @@ var sisteColo atomic.Value
 var fartKlient = &http.Client{Timeout: 30 * time.Second}
 
 func (a *App) fartLokke(ctx context.Context) {
-	nyttForsok := false // en planlagt test som feilet, prøves én gang til etter et kvarter
+	nyttForsok := false   // en planlagt test som feilet, prøves én gang til etter et kvarter
+	var ventTil time.Time // en planlagt test venter på ledig linje, høyst til dette tidspunktet
+	hoppet := false       // forrige planlagte test ble hoppet over fordi linja var i bruk
+	ferdigVentet := func() {
+		ventTil = time.Time{}
+		a.settFartVenter("")
+	}
 	for {
 		vent := a.nesteFart()
+		if !ventTil.IsZero() {
+			vent = min(vent, fartVentHver)
+		}
 		igjen := nyttForsok
 		if igjen {
 			vent = min(vent, 15*time.Minute)
@@ -52,9 +61,11 @@ func (a *App) fartLokke(ctx context.Context) {
 			return
 		case <-a.fartNa:
 		case <-a.fartEndret:
+			ferdigVentet()
 			continue // regn ut ventetiden på nytt med det nye valget
 		case <-time.After(vent):
 			if maalPause.Load() {
+				ferdigVentet()
 				continue // alle målinger er satt på pause
 			}
 			planlagt = true
@@ -62,13 +73,31 @@ func (a *App) fartLokke(ctx context.Context) {
 			av, tak := a.cfg.FartHver == 0, a.cfg.FartTak
 			a.mu.Unlock()
 			if av {
+				ferdigVentet()
 				continue
 			}
 			if overTak(tak, a.lager.alleFart(maanedStart(time.Now()))) {
 				log.Println("Fartstest hoppet over: datataket for måneden er nådd")
+				ferdigVentet()
 				continue
 			}
+			grunn, trafikk := a.fartGrunn(time.Now().Unix())
+			if grunn != "" && !(trafikk && hoppet) { // aldri to på rad: ellers ville et kamera som alltid sender, stoppet alle testene
+				if ventTil.IsZero() {
+					ventTil = time.Now().Add(fartVentMaks)
+				}
+				if time.Now().Before(ventTil) {
+					a.settFartVenter(grunn)
+					continue
+				}
+				log.Println("Fartstest hoppet over:", grunn)
+				hoppet = hoppet || trafikk
+				ferdigVentet()
+				continue
+			}
+			hoppet = false
 		}
+		ferdigVentet()
 		if s := a.lager.sisteFart(); s != nil && time.Since(time.Unix(s.T, 0)) < minAvstand {
 			continue
 		}
@@ -87,6 +116,7 @@ func (a *App) fartLokke(ctx context.Context) {
 			nyttForsok = planlagt && !igjen
 			continue
 		}
+		f.AL = a.annenLinje()
 		a.lager.leggTilFart(f)
 		a.bestillSending() // resultatet sendes med en gang
 		log.Printf("Fartstest: %.0f ned, %.0f opp, %.0f ms", f.Ned, f.Opp, f.Ping)

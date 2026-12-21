@@ -9,6 +9,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -17,7 +18,7 @@ import (
 //	data/maal/AAAA-MM-DD.jsonl   ett minutt per linje
 //	data/brudd.jsonl, data/fart.jsonl
 //
-// De siste 31 dagene ligger også i minnet. Filer eldre enn 400 dager slettes.
+// De siste 31 dagene ligger også i minnet. Dagfiler eldre enn 400 dager, eller det brukeren har valgt, slettes.
 type Lager struct {
 	dir   string
 	mu    sync.RWMutex
@@ -26,6 +27,9 @@ type Lager struct {
 	fart  []Fart
 	vaer  map[int64]Vaer // været i kommunen per time (fra serveren)
 	merk  map[int64]Merknad
+
+	behold  atomic.Int32 // dager dagfilene beholdes, se settBehold
+	filLaas sync.Mutex   // fila og lista med brudd og fartstester endres samtidig
 
 	snittMu sync.Mutex // snittene øverst i oversikten, se snittene.go
 	snitt   *snittTall
@@ -47,6 +51,7 @@ type Fart struct {
 	PNed float32 `json:"pned,omitempty"` // ping mens nedlastingen pågikk (under last, «bufferbloat»)
 	POpp float32 `json:"popp,omitempty"` // ping mens opplastingen pågikk
 	Colo string  `json:"colo,omitempty"` // Cloudflare-datasenteret testen gikk mot (f.eks. OSL)
+	AL   bool    `json:"al,omitempty"`   // testen gikk en annen vei enn Starlink. Sendes ikke
 }
 
 func nyttLager(dir string) *Lager {
@@ -93,7 +98,6 @@ func nyttLager(dir string) *Lager {
 		skrivTrygt(filepath.Join(dir, "vaer.jsonl"), ny.Bytes())
 	}
 	l.lesMerknader()
-	l.rydd()
 	return l
 }
 
@@ -182,6 +186,8 @@ func (l *Lager) leggTilMinutt(m Minutt) {
 }
 
 func (l *Lager) leggTilBrudd(b Brudd) {
+	l.filLaas.Lock()
+	defer l.filLaas.Unlock()
 	leggTilLinje(filepath.Join(l.dir, "brudd.jsonl"), b)
 	l.mu.Lock()
 	l.brudd = append(l.brudd, b)
@@ -189,6 +195,8 @@ func (l *Lager) leggTilBrudd(b Brudd) {
 }
 
 func (l *Lager) leggTilFart(f Fart) {
+	l.filLaas.Lock()
+	defer l.filLaas.Unlock()
 	leggTilLinje(filepath.Join(l.dir, "fart.jsonl"), f)
 	l.mu.Lock()
 	l.fart = append(l.fart, f)
@@ -221,8 +229,11 @@ func (l *Lager) alleVaer(fra int64) []Vaer {
 	return ut
 }
 
-// minutter returnerer en kopi av minuttene fra og med tidspunktet.
-func (l *Lager) minutter(fra int64) []Minutt {
+// minutter returnerer en kopi av minuttene fra og med tidspunktet, uten dem som gikk over en reservelinje.
+func (l *Lager) minutter(fra int64) []Minutt { return utenReserve(l.alleMinutter(fra)) }
+
+// alleMinutter tar også med minuttene over en reservelinje. Bare til grafen og eksporten.
+func (l *Lager) alleMinutter(fra int64) []Minutt {
 	l.mu.RLock()
 	defer l.mu.RUnlock()
 	i := sort.Search(len(l.min), func(i int) bool { return l.min[i].T >= fra })
@@ -263,7 +274,7 @@ func (l *Lager) sisteFart() *Fart {
 	return &f
 }
 
-// rydd sletter dagfiler eldre enn 400 dager. Rører bare filer med riktig navn i egen mappe.
+// rydd sletter dagfiler som er eldre enn brukeren har valgt. Rører bare filer med riktig navn i egen mappe.
 func (l *Lager) rydd() {
 	l.mu.Lock()
 	gammelt := time.Now().AddDate(0, 0, -minnetDager).Unix()
@@ -273,7 +284,11 @@ func (l *Lager) rydd() {
 		}
 	}
 	l.mu.Unlock()
-	grense := time.Now().AddDate(0, 0, -beholdDager).Format("2006-01-02")
+	d := l.beholdNaa()
+	if d < beholdDager { // bare den som har valgt kortere tid, mister gamle brudd og fartstester
+		l.ryddLister(time.Now().AddDate(0, 0, -d).Unix())
+	}
+	grense := time.Now().AddDate(0, 0, -d).Format("2006-01-02")
 	ents, _ := os.ReadDir(filepath.Join(l.dir, "maal"))
 	for _, e := range ents {
 		n := e.Name()
@@ -296,5 +311,6 @@ func (l *Lager) slettAlt() {
 	os.Remove(filepath.Join(l.dir, "vaer.jsonl"))
 	os.Remove(filepath.Join(l.dir, "kobletest.json"))
 	os.Remove(l.merknadFil())
+	merkene.toem()
 	toemHjemme()
 }

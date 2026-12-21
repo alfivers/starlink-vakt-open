@@ -81,6 +81,9 @@ func (a *App) startWeb(ctx context.Context) error {
 	mux.HandleFunc("/api/serie", a.apiSerie)
 	mux.HandleFunc("/api/historikk", a.apiHistorikk)
 	mux.HandleFunc("/api/brudd-merknad", a.endring(a.apiMerknad))
+	mux.HandleFunc("/api/merke", a.endring(a.apiMerke))
+	mux.HandleFunc("/api/krasj", bareMaskinen(a.apiKrasj))
+	mux.HandleFunc("/api/krasj/svar", a.endring(a.apiKrasjSvar))
 	mux.HandleFunc("/api/eksport.csv", a.apiEksport)
 	mux.HandleFunc("/api/apne", a.endring(a.apiApne))
 	mux.HandleFunc("/api/adresse", a.godtaTilgang(a.apiAdresse))
@@ -418,12 +421,15 @@ func (a *App) apiStatus(w http.ResponseWriter, r *http.Request) {
 		"dns": dnsSist.status(), "varsler": varslene.status(), "strom": a.stromStatus(cfg), "strom_sone": cfg.StromSone, "strom_nett": cfg.StromNett,
 		"varsel": map[string]bool{"paa": !cfg.VarselAv, "kval": !cfg.VarselKvalAv, "ant": !cfg.VarselAntAv, "morgen": !cfg.VarselMorgenAv, "vaer": !cfg.VarselVaerAv},
 	}
-	ut["ping_snitt"] = sn.ping
+	ut["ping_snitt"], ut["veier"], ut["reserve"] = sn.ping, sn.veier, reserveStatus()
+	ut["behold"], ut["fart_smart"] = a.lager.beholdNaa(), !cfg.FartSmartAv
+	ut["batteri"] = map[string]bool{"paa": !cfg.BatteriAv, "sparer": batteriSpar.Load()}
 	ut["dom"] = a.dom(t)
 	ut["uker"] = a.ukene(t)
 	if fraMaskinen(r) {
 		ut["sha256"] = egenSum()
 		ut["signatur"] = egenSignatur()
+		ut["nokkel_laast"], ut["krasj"] = cfg.NokkelK != "", lesKrasj(a.dir) != ""
 		ut["min_ip"] = lesMinIP()
 		ut["mitt"] = mittVaer.status(time.Now()) // adressen og været der: aldri til andre på hjemmenettet
 	}
@@ -461,15 +467,14 @@ func (a *App) apiSerie(w http.ResponseWriter, r *http.Request) {
 		p, sek = "24t", 86400
 	}
 	t := time.Now().Unix()
-	mm := a.lager.minutter(t - sek)
 	var punkter []Minutt
 	switch p {
 	case "1t", "24t":
-		punkter = mm
+		punkter = a.lager.alleMinutter(t - sek)
 	case "7d":
-		punkter = samle(mm, 900)
+		punkter = samle(a.lager.minutter(t-sek), 900)
 	default:
-		punkter = samle(mm, 3600)
+		punkter = samle(a.lager.minutter(t-sek), 3600)
 	}
 	// Varmekart (ukedag x time) og fordeling over de siste 28 dagene, uansett periode.
 	mm28 := a.lager.minutter(t - 28*86400)
@@ -493,10 +498,13 @@ func (a *App) apiSerie(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	bruddP, brudd30 := a.lager.alleBrudd(t-sek), a.lager.alleBrudd(t-30*86400)
-	if !fraMaskinen(r) {
+	merker, selv := []Merke{}, []Merke{}
+	if fraMaskinen(r) {
+		merker, selv = append(merker, merkene.alle(a.lager, t)...), autoMerker(hendelser.alle(), t-30*86400)
+	} else {
 		bruddP, brudd30 = utenMerknad(bruddP), utenMerknad(brudd30)
 	}
-	svarJSON(w, map[string]any{"p": p, "punkter": punkter, "brudd": bruddP, "alle_brudd": brudd30,
+	svarJSON(w, map[string]any{"p": p, "merker": merker, "auto_merker": selv, "normalt": normalomraade(mm28), "punkter": punkter, "brudd": bruddP, "alle_brudd": brudd30,
 		"fart": a.lager.alleFart(t - 90*86400), "varme": vk, "fordeling": fordeling, "vaer": a.lager.alleVaer(t - 48*3600), "varsel": hentVarsel(t), "vaer30": a.lager.alleVaer(t - 30*86400), "timer48": timer(a.lager.minutter(t - 48*3600)),
 		"dogn": samle(a.lager.minutter(t-86400-900), 900), "timer": dogntimer(mm28), "dager": dager(a.lager.minutter(t-90*86400), a.lager.alleBrudd(t-90*86400))}) // det siste døgnet i kvarter, til tidslinja, uansett valgt periode
 }
@@ -514,8 +522,10 @@ func samle(mm []Minutt, lengde int64) []Minutt {
 		var mi, q1, q3 []float64
 		var ks int
 		var varmet bool
+		var mx float32
 		var o, n, hakk, sene, rn int
 		for _, m := range cur {
+			mx = max(mx, m.Mx, m.X)
 			hakk += m.K
 			sene += m.S
 			ks += m.KS
@@ -554,7 +564,7 @@ func samle(mm []Minutt, lengde int64) []Minutt {
 		k := float64(len(cur))
 		ny := Minutt{T: cur[0].T - cur[0].T%lengde, A: float32(median(a)), B: float32(median(b)), X: float32(persentil(x, 95)),
 			J: float32(j / k), L: float32(l / k), O: o, N: n, V: float32(median(vv)), K: hakk, S: sene,
-			KS: ks, VS: varmet, Mi: float32(persentil(mi, 0)), Q1: float32(median(q1)), Q3: float32(median(q3))}
+			KS: ks, VS: varmet, Mx: mx, Mi: float32(persentil(mi, 0)), Q1: float32(median(q1)), Q3: float32(median(q3))}
 		if rn > 0 { // ruteren ble målt: ta med tapet også, så et kvarter der den ikke svarte, ikke ser friskt ut
 			ny.R, ny.RL, ny.RN = float32(median(rr)), float32(rl/float64(rn)), true
 		}
@@ -577,9 +587,9 @@ func samle(mm []Minutt, lengde int64) []Minutt {
 func (a *App) apiEksport(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
 	w.Header().Set("Content-Disposition", `attachment; filename="starlink-vakt.csv"`)
-	fmt.Fprintln(w, csvBOM+"tid;ping_1111_ms;ping_8888_ms;p95_ms;jitter_ms;tap_prosent;brudd_sek;pinger;ping_vg_ms;fartstest;ruter_ms;ruter_tap_prosent;hindring_prosent;antenne_ping_ms;antenne_tap_prosent;hakk;sene_svar;tap_1111_prosent;tap_8888_prosent;dns_ms;tls_vg_ms")
-	for _, m := range a.lager.minutter(0) {
-		linje := fmt.Sprintf("%s;%.1f;%.1f;%.1f;%.1f;%.1f;%d;%d;%.1f;%t;%.1f;%.1f;%.2f;%.1f;%.1f;%d;%d;%.1f;%.1f;%.0f;%.0f\n", time.Unix(m.T, 0).Format("2006-01-02 15:04"), m.A, m.B, m.X, m.J, m.L, m.O, m.N, m.V, m.F, m.R, m.RL, m.H, m.PP, m.PD, m.K, m.S, m.LA, m.LB, m.D, m.TL)
+	fmt.Fprintln(w, csvBOM+"tid;ping_1111_ms;ping_8888_ms;p95_ms;jitter_ms;tap_prosent;brudd_sek;pinger;ping_vg_ms;fartstest;ruter_ms;ruter_tap_prosent;hindring_prosent;antenne_ping_ms;antenne_tap_prosent;hakk;sene_svar;tap_1111_prosent;tap_8888_prosent;dns_ms;tls_vg_ms;verste_ms;ipv4_ms;ipv6_ms;annen_linje")
+	for _, m := range a.lager.alleMinutter(0) {
+		linje := fmt.Sprintf("%s;%.1f;%.1f;%.1f;%.1f;%.1f;%d;%d;%.1f;%t;%.1f;%.1f;%.2f;%.1f;%.1f;%d;%d;%.1f;%.1f;%.0f;%.0f;%.1f;%.1f;%.1f;%t\n", time.Unix(m.T, 0).Format("2006-01-02 15:04"), m.A, m.B, m.X, m.J, m.L, m.O, m.N, m.V, m.F, m.R, m.RL, m.H, m.PP, m.PD, m.K, m.S, m.LA, m.LB, m.D, m.TL, m.Mx, m.I4, m.I6, m.AL)
 		io.WriteString(w, strings.ReplaceAll(linje, ".", ",")) // norsk Excel leser 12.5 som en dato
 	}
 }
@@ -610,6 +620,9 @@ type innst struct {
 	Sted         *[]float64 `json:"sted"`          // [lat, lon] fra kartet, eller tom liste for å fjerne
 	Deler        *bool      `json:"deler"`         // send anonyme sammendrag til starlink.iversenonline.no (av = bare lokalt)
 	DelMer       *bool      `json:"del_mer"`       // ta med GPS-antall, avvik i retning og snøsmelting i det som deles
+	Behold       *int       `json:"behold"`        // dager målingene lagres
+	FartSmart    *bool      `json:"fart_smart"`    // vent med planlagte fartstester når linja er i bruk
+	Batteri      *bool      `json:"batteri"`       // mål sjeldnere på batteri
 }
 
 func (a *App) bruk(b []byte) (bool, string) {
@@ -659,6 +672,9 @@ func (a *App) bruk(b []byte) (bool, string) {
 	}
 	if in.Tilkobling != nil && !tilkoblingValg[*in.Tilkobling] {
 		return false, "ugyldig tilkobling"
+	}
+	if in.Behold != nil && !beholdValg[*in.Behold] {
+		return false, "ugyldig lagringstid"
 	}
 	var lat, lon float64
 	if in.Sted != nil && len(*in.Sted) != 0 {
@@ -749,8 +765,24 @@ func (a *App) bruk(b []byte) (bool, string) {
 			a.cfg.DelMer = delMerJa
 		}
 	}
+	if in.FartSmart != nil {
+		a.cfg.FartSmartAv = !*in.FartSmart
+	}
+	if in.Batteri != nil {
+		if a.cfg.BatteriAv = !*in.Batteri; a.cfg.BatteriAv {
+			batteriSpar.Store(false)
+		}
+	}
+	if in.Behold != nil {
+		a.cfg.Behold = *in.Behold
+	}
 	a.mu.Unlock()
 	a.lagre()
+	if in.Behold != nil && *in.Behold != a.lager.beholdNaa() {
+		a.lager.settBehold(*in.Behold)
+		a.lager.rydd()
+		glemHistorikk()
+	}
 	// Velges et annet sted på kartet, gjelder ikke den gamle adressen lenger.
 	if in.Sted != nil {
 		mittVaer.glemHvisFlyttet(lat, lon)
@@ -873,6 +905,12 @@ func (a *App) apiSlett(w http.ResponseWriter, r *http.Request, b []byte) {
 	hendelser.toem()
 	settAutostart(false)
 	a.mu.Lock()
+	gammelID, iLager := a.cfg.ID, a.cfg.NokkelK != ""
+	a.mu.Unlock()
+	if iLager {
+		glemNokkel(gammelID)
+	}
+	a.mu.Lock()
 	a.cfg = Config{ID: tilfeldigHex(16), Nokkel: tilfeldigHex(32), FartHver: fartTre, Fart3: true, AutoOppdater: true}
 	a.slettet = true
 	a.mu.Unlock()
@@ -924,23 +962,37 @@ func (a *App) apiTilbakemelding(w http.ResponseWriter, r *http.Request, b []byte
 		svarJSON(w, map[string]any{"ok": false, "why": "Meldingen er for lang (høyst 1500 tegn)."})
 		return
 	}
+	var vedlegg string
+	if inn.Diagnose {
+		a.mu.Lock()
+		vedlegg = a.sistDiagnose
+		a.mu.Unlock()
+	}
+	ok, why := a.sendMelding(r.Context(), inn.Melding, strings.TrimSpace(inn.Epost), vedlegg)
+	svarJSON(w, map[string]any{"ok": ok, "why": why})
+}
+
+// sendMelding sender en tekst brukeren har valgt å sende, med eller uten vedlegg. Gikk det ikke, følger en forklaring.
+func (a *App) sendMelding(ctx context.Context, tekst, epost, vedlegg string) (bool, string) {
+	if a.aapneNokkelen() != nil {
+		return false, "Nøkkellageret på maskinen svarer ikke. Prøv igjen senere."
+	}
 	a.mu.Lock()
-	id, nokkel, diagnose := a.cfg.ID, a.cfg.Nokkel, a.sistDiagnose
+	id, nokkel := a.cfg.ID, a.cfg.Nokkel
 	a.mu.Unlock()
-	melding := map[string]any{"v": 1, "id": id, "nokkel": nokkel, "melding": inn.Melding, "epost": strings.TrimSpace(inn.Epost), "ver": versjon, "os": osNavn()}
-	if inn.Diagnose && diagnose != "" {
-		melding["diagnose"] = diagnose
+	melding := map[string]any{"v": 1, "id": id, "nokkel": nokkel, "melding": tekst, "epost": epost, "ver": versjon, "os": osNavn()}
+	if vedlegg != "" {
+		melding["diagnose"] = vedlegg
 	}
 	body, _ := json.Marshal(melding)
-	c, avbryt := context.WithTimeout(r.Context(), 20*time.Second)
+	c, avbryt := context.WithTimeout(ctx, 20*time.Second)
 	defer avbryt()
 	req, _ := http.NewRequestWithContext(c, "POST", mottak, bytes.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("User-Agent", "starlink-vakt/"+versjon)
 	res, err := sendKlient.Do(req)
 	if err != nil {
-		svarJSON(w, map[string]any{"ok": false, "why": "Fikk ikke kontakt med starlink.iversenonline.no. Prøv igjen senere."})
-		return
+		return false, "Fikk ikke kontakt med starlink.iversenonline.no. Prøv igjen senere."
 	}
 	defer res.Body.Close()
 	var svar struct {
@@ -953,10 +1005,9 @@ func (a *App) apiTilbakemelding(w http.ResponseWriter, r *http.Request, b []byte
 		if svar.Why == "for-mange" {
 			hvorfor = "Du har sendt flere meldinger på kort tid. Prøv igjen om en time."
 		}
-		svarJSON(w, map[string]any{"ok": false, "why": hvorfor})
-		return
+		return false, hvorfor
 	}
-	svarJSON(w, map[string]any{"ok": true})
+	return true, ""
 }
 
 // lokalMedSml er statusen for hjemmenettet, med antennens bruddlogg satt opp mot programmets egen.

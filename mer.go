@@ -95,6 +95,7 @@ func hindringOker(mm []Minutt, na int64) string {
 type nettID struct {
 	IP  string `json:"ip,omitempty"`
 	Pop string `json:"pop,omitempty"`
+	SL  bool   `json:"sl,omitempty"` // linja har gått ut via Starlink fra denne maskinen
 }
 
 func ipSum(ip string) string {
@@ -152,20 +153,34 @@ func (a *App) nettLokke(ctx context.Context) {
 		case <-time.After(15 * time.Second):
 		}
 		na := time.Now().Unix()
-		if !a.godtatt() || maalPause.Load() || !harNett() || !skalSpoerreIP(na, sist, fant, a.lager.alleBrudd(na-7200)) {
+		if !a.godtatt() || maalPause.Load() || !harNett() {
+			continue
+		}
+		reserve, _ := reserven.naa()
+		oftere := na-sist >= 300 && reserve || na-sist >= 60 && !reserve && a.mistenkerReserve(na)
+		if !oftere && !skalSpoerreIP(na, sist, fant, a.lager.alleBrudd(na-7200)) {
 			continue
 		}
 		adr := spoerMinIP(ctx)
 		settMinIP(adr)
-		ip := adr.V4
-		sist, fant = time.Now().Unix(), ip != "" || adr.V6 != ""
+		ip, forr := adr.V4, f
+		if a.paaStarlink() {
+			hva := linjaNaa(ctx, ip, f.SL, a.antenneNede(na))
+			f.SL = f.SL || hva == "sl"
+			a.vurderReserve(hva, time.Now().Unix())
+			if hva == "annen" {
+				ip = "" // reservelinja er meldt alt: ikke si fra om ny adresse også
+			}
+		} else {
+			reserven.sett("sl", na)
+		}
+		sist, fant = time.Now().Unix(), adr.V4 != "" || adr.V6 != ""
 		var pop, navn string
 		a.mu.Lock()
 		if a.status.Pop != nil {
 			pop, navn = a.status.Pop.Kode, a.status.Pop.Navn
 		}
 		a.mu.Unlock()
-		forr := f
 		for _, v := range byttet(&f, ip, pop, navn) {
 			hendelser.legg(Hendelse{T: time.Now().Unix(), Gruppe: "nett", Tittel: v.Tittel, Tekst: v.Tekst})
 			a.meld(v)

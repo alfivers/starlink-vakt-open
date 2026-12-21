@@ -75,6 +75,9 @@ func (a *App) vurdering(t int64) string {
 			dn++
 		}
 	}
+	if paa, _ := reserven.naa(); paa {
+		return "Trafikken går ikke ut via Starlink nå. Det kan være reservelinja i ruteren, mobildeling eller VPN."
+	}
 	if n < 10 {
 		return "For lite data ennå til å si noe (trenger minst ti minutter)."
 	}

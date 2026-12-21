@@ -94,6 +94,8 @@ func varselRo(typ string) (gruppe string, ro int64) {
 		return "morgen", 20 * 3600
 	case "storm", "storm_naa":
 		return typ, 0 // nøkkelen hindrer gjentak
+	case "reserve":
+		return typ, 0 // både når linja går en annen vei, og når den er tilbake
 	case "sno":
 		return typ, 20 * 3600
 	case "kabel_veksler":

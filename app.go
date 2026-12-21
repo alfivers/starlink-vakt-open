@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"math"
@@ -23,7 +24,8 @@ type Config struct {
 	DelMer         int     `json:"del_mer,omitempty"`  // del GPS-antall, avvik i retning og snøsmelting: 0 = ikke spurt, 1 = ja, 2 = nei
 	VilkarNr       int     `json:"vilkar_nr,omitempty"`
 	ID             string  `json:"id"`
-	Nokkel         string  `json:"nokkel"`
+	Nokkel         string  `json:"nokkel"`             // tom i fila når nøkkelen ligger i nøkkellageret, se nokkel.go
+	NokkelK        string  `json:"nokkel_k,omitempty"` // den krypterte nøkkelen (Windows) eller «nokkelring» (Mac)
 	Postnr         string  `json:"postnr,omitempty"`
 	Nett           string  `json:"nett,omitempty"`             // sl (Starlink), fiber, mobil, kabel eller annet. Velges i veiviseren
 	Plan           string  `json:"plan,omitempty"`             // 100, 200, max, roam, lite
@@ -51,6 +53,9 @@ type Config struct {
 	Lat            float64 `json:"lat,omitempty"`              // sted brukeren har valgt på kartet, avrundet til en rute på noen km. 0 = ikke valgt
 	Lon            float64 `json:"lon,omitempty"`
 	Port           int     `json:"port,omitempty"`
+	Behold         int     `json:"behold,omitempty"`        // dager målingene lagres. 0 = standard (400)
+	FartSmartAv    bool    `json:"fart_smart_av,omitempty"` // test farten selv om noen bruker linja mye
+	BatteriAv      bool    `json:"batteri_av,omitempty"`    // mål like ofte på batteri
 }
 
 var (
@@ -86,6 +91,7 @@ type App struct {
 	fartEndret   chan struct{} // brukeren har endret hvor ofte farten skal testes
 	punkt        *Punkt        // et punkt i kommunen (fra serveren), for satellittkartet
 	slettet      bool          // alt er slettet: ikke lagre innstillingene på nytt ved avslutning
+	startLogg    []Hendelse    // det som skjedde før loggen var lest inn
 }
 
 // Status vises i oversikten.
@@ -94,6 +100,7 @@ type Status struct {
 	SistSendt  int64  `json:"sist_sendt,omitempty"` // unix
 	SendFeil   string `json:"send_feil,omitempty"`
 	FartKjorer bool   `json:"fart_kjorer"`
+	FartVenter string `json:"fart_venter,omitempty"` // hvorfor en planlagt fartstest venter
 	OppdTekst  string `json:"oppd_tekst,omitempty"`
 	OppdFeil   bool   `json:"oppd_feil,omitempty"`
 	NyVersjon  string `json:"ny_versjon,omitempty"`
@@ -118,7 +125,17 @@ func nyApp(dir string) (*App, error) {
 	if c, ok := lesInnstillinger(dir); ok {
 		a.cfg = c
 	}
-	if len(a.cfg.ID) != 32 || len(a.cfg.Nokkel) != 64 {
+	if len(a.cfg.ID) == 32 && a.cfg.NokkelK != "" {
+		err := a.aapneNokkelen()
+		if errors.Is(err, errNokkelBorte) {
+			log.Println("Nøkkelen kunne ikke åpnes på denne maskinen. Enheten får en ny ID.")
+			a.cfg.ID, a.cfg.NokkelK = "", ""
+			a.startLogg = append(a.startLogg, Hendelse{T: time.Now().Unix(), Gruppe: "program", Tittel: "Programmet fikk en ny enhets-ID", Tekst: "Nøkkelen hører til en annen maskin eller brukerkonto og kunne ikke åpnes. Målingene her er beholdt. Det som er delt fra før, ligger under den gamle ID-en."})
+		} else if err != nil {
+			log.Println("Nøkkellageret svarte ikke. Ingenting sendes før det gjør det:", err)
+		}
+	}
+	if len(a.cfg.ID) != 32 || a.cfg.NokkelK == "" && len(a.cfg.Nokkel) != 64 {
 		a.cfg.ID = tilfeldigHex(16)
 		a.cfg.Nokkel = tilfeldigHex(32)
 	}
@@ -133,6 +150,9 @@ func nyApp(dir string) (*App, error) {
 		a.cfg.Fart3 = true
 	}
 	a.lager = nyttLager(dir)
+	a.lager.settBehold(a.cfg.Behold)
+	a.lager.rydd()
+	merkene.last(merkeFil(dir))
 	manifestFil = filepath.Join(dir, "manifest-sett.txt")
 	a.maal = nyMaaler(a.lager)
 	a.lokal = &Lokal{vedBrudd: a.lager.merkFraAntennen}
@@ -150,8 +170,12 @@ func nyApp(dir string) (*App, error) {
 	a.maal.intervall = func() int {
 		a.mu.Lock()
 		defer a.mu.Unlock()
+		if batteriSpar.Load() {
+			return max(a.cfg.PingHver, batteriPing)
+		}
 		return a.cfg.PingHver
 	}
+	a.maal.reserve = a.annenLinje
 	a.maal.lokal = a.lokal
 	a.cfg.Lat, a.cfg.Lon = rundSted(a.cfg.Lat, a.cfg.Lon)
 	if a.cfg.Ruter != "" && ruterAdresse(a.cfg.Ruter) == nil {
@@ -175,7 +199,11 @@ func (a *App) lagre() {
 		a.mu.Unlock()
 		return
 	}
-	b, _ := json.MarshalIndent(a.cfg, "", "  ")
+	c := a.cfg
+	if c.NokkelK != "" {
+		c.Nokkel = "" // ligger i nøkkellageret, aldri i klartekst på disken
+	}
+	b, _ := json.MarshalIndent(c, "", "  ")
 	a.mu.Unlock()
 	p := filepath.Join(a.dir, "innstillinger.json")
 	if err := skrivTrygt(p, b); err != nil {
@@ -248,6 +276,14 @@ func (a *App) kjor(ctx context.Context) {
 	go a.vaerVarselLokke(ctx)
 	go a.hjemmeLokke(ctx)
 	go a.innsiktLokke(ctx)
+	go a.batteriLokke(ctx)
+	go func() { // etter en time, når den forrige programfila også er ryddet bort (se oppdaterLokke)
+		select {
+		case <-ctx.Done():
+		case <-time.After(time.Hour + time.Minute):
+			a.skjulNokkelen()
+		}
+	}()
 	go func() { defer wg.Done(); a.fartLokke(ctx) }()
 	go func() { defer wg.Done(); a.sendLokke(ctx) }()
 	go func() { defer wg.Done(); a.oppdaterLokke(ctx) }()

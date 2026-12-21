@@ -30,6 +30,7 @@ import (
 //  2. manifestet må gjelde dette programmet og ikke være utløpt (hindrer at et gammelt manifest spilles av)
 //  3. versjonsnummeret må være høyere enn det som kjører (ingen nedgradering)
 //  4. fila må komme fra vår adresse, være under 40 MB og ha riktig SHA-256 fra manifestet
+//  5. på Windows må fila også være kodesignert av samme utgiver som versjonen som kjører
 //
 // Feiler én sjekk, beholdes versjonen som kjører.
 const (
@@ -110,7 +111,8 @@ func (a *App) oppdaterLokke(ctx context.Context) {
 		case m.Pause:
 			a.settOppd("Ny versjon "+m.Versjon+" er satt på pause av starlink.iversenonline.no.", nil)
 		case !manuell && !iUtrulling(id, m.Andel):
-			// trinnvis utrulling: ikke alle får beskjed samtidig
+			// trinnvis utrulling: en liten del får den først, så en feil ikke rammer alle
+			a.settOppd("Ny versjon "+m.Versjon+" rulles ut gradvis, og din maskin får den snart. Vil du ikke vente, trykk «Se etter oppdatering».", nil)
 		case sjekk && iUtrulling(id, m.Andel) && !a.godtatt():
 			vent = 10 * time.Minute // midt i veiviseren byttes ikke programmet ut: prøv igjen når brukeren er i gang
 		case sjekk && !manuell && m.Nr == feiletNr && time.Since(feiletTid) < 12*time.Hour:
@@ -347,6 +349,9 @@ func proevNyVersjon(ctx context.Context, exe string, b []byte, nr int) error {
 		return err
 	}
 	defer os.Remove(test)
+	if err := sjekkUtgiver(exe, test); err != nil { // før den nye fila får kjøre
+		return err
+	}
 	c, stopp := context.WithTimeout(ctx, 30*time.Second)
 	defer stopp()
 	ut, err := exec.CommandContext(c, test, "-selvtest").Output()

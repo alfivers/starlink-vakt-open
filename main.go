@@ -126,6 +126,7 @@ func main() {
 	if err != nil {
 		fatal("%v", err)
 	}
+	app.startKrasjvakt()
 	if *port > 0 {
 		app.port = *port
 	} else if app.cfg.Port > 0 {

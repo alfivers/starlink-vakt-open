@@ -192,7 +192,7 @@ func (l *Lager) dag(d, naa time.Time) *dagSamling {
 	x := &dagSamling{}
 	lesLinjer(navn, func(b []byte) {
 		var m Minutt
-		if json.Unmarshal(b, &m) == nil && m.T > 0 {
+		if json.Unmarshal(b, &m) == nil && m.T > 0 && !m.AL {
 			x.timer[time.Unix(m.T, 0).Hour()].leggTil(m)
 		}
 	})
@@ -249,7 +249,7 @@ func summer(s *samling, sekunder int64, brudd []Brudd, fart []Fart, fra, til, fo
 		u.Rolig = max(u.Rolig, til-sist)
 	}
 	for _, f := range fart {
-		if f.T < fra || f.T >= til {
+		if f.T < fra || f.T >= til || f.AL {
 			continue
 		}
 		u.Tester++
@@ -292,7 +292,7 @@ func (l *Lager) hverMinutt(naa time.Time, fra, til int64, f func(Minutt)) {
 	for d := midnatt(time.Unix(fra, 0)); d.Unix() < til; d = d.AddDate(0, 0, 1) {
 		lesLinjer(l.dagFil(d), func(b []byte) {
 			var m Minutt
-			if json.Unmarshal(b, &m) == nil {
+			if json.Unmarshal(b, &m) == nil && !m.AL {
 				bruk(m)
 			}
 		})

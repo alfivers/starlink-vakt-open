@@ -1,5 +1,29 @@
 Starlink-vakt: hva som er nytt, nyeste øverst.
 
+## 0.8.1 (under arbeid)
+- Nytt: Sett et merke når du bytter ruter, flytter antennen eller endrer noe annet. Programmet sammenligner uka før med uka etter.
+- Nytt i pinggrafen: et grønt felt viser hva som er vanlig for deg, og de verste toppene tegnes, så de ikke forsvinner i snittet.
+- Nytt: Reservelinje. Går trafikken over 4G/5G, mobildeling eller VPN, sier programmet fra og holder målingene utenfor tallene for Starlink.
+- Nytt: IPv4 mot IPv6. Se om den ene er tregere eller faller oftere ut. Ligger under Nettet mitt.
+- Planlagte fartstester venter når noen bruker nettet mye, for eksempel i en videosamtale. Kan slås av.
+- Batterimodus: på batteri måler programmet sjeldnere og venter med fartstester. Kan slås av.
+- Velg selv hvor lenge målingene lagres, fra én måned til tre år.
+- Nøkkelen programmet bruker når det sender målinger, ligger nå kryptert hos Windows eller i nøkkelringen på Mac.
+- På Windows kontrolleres nye versjoner to ganger: vår egen signatur, og at utgiveren er den samme som før.
+- Stopper programmet av en feil, kan du lese rapporten og velge om du vil sende den. Ingenting sendes av seg selv.
+- Nye versjoner kan rulles ut til noen få først, så en feil ikke rammer alle.
+- Sender med om automatisk oppdatering er på, og om siste oppdatering feilet. Da ser vi om noen blir hengende på en gammel versjon. Bare ja eller nei, og bare hvis du deler målinger.
+
+## For nerder: 0.8.1
+- Toppene: hvert punkt i grafen er en median, og den skjuler enkeltpinger. Nå lagres også den høyeste pingen per minutt. Når minutter slås sammen til kvarter og timer, beholdes maksverdien i stedet for snittet.
+- Vanlig for deg er 10- til 90-persentilen per klokkeslett de siste 28 dagene, uten minutter med brudd eller fartstest. Det må være minst 30 minutter per klokkeslett.
+- Reservelinja kjennes igjen på navnet til den offentlige adressen (omvendt DNS). Oppslaget går til din egen navnetjener. Sier antennen at den er uten nett mens pingene svarer, sjekkes det med en gang.
+- IPv4 og IPv6 måles med en TCP-tilkobling til samme tjeneste hos Cloudflare hvert minutt. De bytter på å gå først, så ingen får fordel av rekkefølgen.
+- Fartstesten ser på trafikken antennen melder de siste tre minuttene. Over 1,5 Mbit/s opp eller 15 Mbit/s ned gir ti minutters utsettelse, høyst to timer. Den hopper aldri over to tester på rad på grunn av trafikk.
+- Nøkkelen krypteres med DPAPI på Windows og ligger i nøkkelringen på Mac. Den leses tilbake og sammenlignes før klarteksten slettes. Linux har ikke noe felles nøkkellager, så der ligger den i en fil bare brukeren kan lese.
+- Krasjrapporten lages av Go selv. Vi beholder bare tråden som feilet, og fjerner minneadresser, IP-adresser, brukernavn og maskinnavn.
+- GitHub lager nå et signert bevis på at Windows-fila er bygget der, av den åpne koden (build provenance). Beviset gjelder fila før vi legger på kodesignaturen.
+
 ## 0.8.0 (21. desember 2026)
 - Nytt: Windows-fila er kodesignert. Windows viser hvem som har laget programmet, og signaturen blir ugyldig hvis noen endrer fila.
 - Nytt kort under Innstillinger: Sikkerhet og personvern. Se om programfila er signert, hvem som kan åpne oversikten, og når noe sist ble delt.
@@ -10,6 +34,18 @@ Starlink-vakt: hva som er nytt, nyeste øverst.
 - «Slett alt» fjerner nå alle filene programmet har laget om deg og linja di.
 - Starter du programmet når det allerede kjører, åpnes oversikten med en gang.
 - GPS-satellittene er tatt bort fra «Akkurat nå» på hovedsiden også. Du finner dem under Nettet mitt.
+
+## For nerder: 0.8.0
+- Omfang: 33 filer endret, 772 nye linjer og 89 fjernet. Programmet er nå på rundt 15 000 linjer Go, fortsatt bare med standardbiblioteket og ingen kode fra andre.
+- Signaturen er Authenticode med tidsstempel, så den gjelder også etter at sertifikatet går ut. Kortet under Innstillinger spør Windows selv, med WinVerifyTrust, og henter ingenting fra nettet for å svare.
+- Fila bygges hos GitHub fra den åpne koden og på nytt hos oss. Den usignerte SHA-256-summen er lik på begge. Authenticode-summen er lik før og etter signering, så alle kan sjekke at vi bare la på signaturen.
+- 91 automatiske tester mot 81 i forrige versjon. De kjører på Windows, Mac og Linux. På Linux går de også med race detector, som finner tråder som skriver til samme minne samtidig.
+- Ny søppeltest: 16 tolker (antennen, ruteren, været, strømprisen, traceroute og flere) får til sammen rundt 70 000 tilfeldige, avkuttede og ødelagte svar. Ingen får krasje eller bruke over to sekunder på ett svar. Tilfeldighetene har fast frø, så en feil kan gjenskapes.
+- Oppdateringen skrives helt ned på disken (fsync) før filene bytter navn. Feiler byttet, får den gamle fila navnet sitt tilbake.
+- Øyeblikksbildet sendes hvert 15. minutt i stedet for hvert 10. Det er 96 i døgnet mot 144. Hver enhet har sitt eget minutt, så serveren ikke får alle på en gang.
+- IPv4 og IPv6 slås opp hver for seg hos Cloudflare (1.1.1.1), én gang i timen og etter brudd. Adressene du ser, ligger bare i minnet.
+- Startes programmet to ganger, spør den nye kopien den gamle om et lite svar på /api/enkel i stedet for hele statusen. Derfor åpnes oversikten med en gang.
+- Starlink har byttet navn på adressene sine, fra pop.starlinkisp.net til isp.starlink.com. Serveren kjenner nå begge, så Starlink-punktet (Stockholm, Frankfurt og så videre) vises igjen.
 
 ## 0.7.10 (20. desember 2026)
 - GPS-satellittene er flyttet fra hovedsiden til Nettet mitt. De er ikke Starlink-satellittene som gir deg nett, og hører ikke hjemme blant tallene for linja.
@@ -70,7 +106,7 @@ Starlink-vakt: hva som er nytt, nyeste øverst.
 - Sårbarheter kan meldes privat på GitHub, i tillegg til e-post.
 - Oppdateringer må være signert med vår private nøkkel, ellers installeres de ikke. Kontrollsummen for hver fil er publisert.
 - Vi går gjennom koden for sikkerhetsfeil selv, med hjelp av KI. Ingen uavhengig tredjepart har revidert den.
-- Programfila er ennå ikke kodesignert, og vi kan ikke love at alle virusvern godtar den.
+- Windows-fila er kodesignert fra 0.8.0. Vi kan likevel ikke love at alle virusvern godtar den.
 
 ## Hva det betyr for deg
 - Ingen passord: programmet ber aldri om passord til ruteren, mesh-utstyret eller Starlink-kontoen din.
@@ -84,7 +120,7 @@ Starlink-vakt: hva som er nytt, nyeste øverst.
 ## Hva du bør vite om risikoen
 - Et program du kjører, har de samme rettighetene som deg på maskinen. Du må stole på oss og på den åpne koden.
 - Første nedlasting beskyttes ikke av oppdateringssignaturen. Last bare ned fra starlink.iversenonline.no, og sjekk gjerne kontrollsummen.
-- Vil du kontrollere at Windows-fila er bygget av den åpne koden: kjør «Utgivelse» under Actions i din egen kopi på GitHub med samme versjon og nummer, og sammenlign kontrollsummen.
+- Vil du kontrollere at Windows-fila er bygget av den åpne koden: kjør «Utgivelse» under Actions i din egen kopi på GitHub med samme versjon og nummer. Fra 0.8.0 endrer signaturen den vanlige kontrollsummen, så sammenlign Authenticode-summen slik README på GitHub viser.
 - Sier virusvernet at fila er skadelig, ikke slipp den gjennom. Slett den og skriv til oss.
 - Ikke installer på en jobb-PC uten lov fra arbeidsgiveren.
 - Programmet leveres som det er, uten garanti.

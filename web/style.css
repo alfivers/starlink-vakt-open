@@ -73,6 +73,10 @@ details.farlig summary{cursor:pointer;color:var(--bad)}
 .kart iframe{display:block;width:100%;height:380px;border:0;border-radius:10px;background:var(--kartbg)}
 code{font-family:ui-monospace,Consolas,monospace;font-size:.9em;word-break:break-all}
 .pk.v{background:var(--c-v)}
+.pk.t{background:var(--c-o);width:7px;height:7px;border-radius:50%}.pk.n{background:var(--c-ned);opacity:.4;height:10px}
+.reserve{margin:0 0 16px;padding:12px 16px;border:1px solid var(--warnk);border-radius:12px;background:var(--panel2);grid-column:1/-1}
+.typerader li small.merke-dom{color:var(--fg)}
+.liten-knapp{min-height:36px;padding:4px 12px;font-size:14px}
 /* Oversikten, versjon 2: «Linja nå» øverst, forklaringer og nerdemodus */
 .topp-h{display:flex;align-items:center;gap:10px}
 .nerdknapp{min-height:36px;padding:4px 12px;font-size:14px;border-radius:999px}

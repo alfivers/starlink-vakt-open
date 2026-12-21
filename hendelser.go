@@ -345,6 +345,9 @@ func (a *App) les() tilstand {
 // vakthold fører hendelsesloggen, og melder fra ved klokka når varmen på antennen går på eller av.
 func (a *App) vakthold(ctx context.Context) {
 	hendelser.last(filepath.Join(a.dir, "hendelser.json"))
+	for _, h := range a.startLogg {
+		hendelser.legg(h)
+	}
 	na := time.Now().Unix()
 	start := Hendelse{T: na, Gruppe: "program", Tittel: "Starlink-vakt startet", Tekst: "Versjon " + versjon + "."}
 	if mm := a.lager.minutter(na - 30*86400); len(mm) > 0 {

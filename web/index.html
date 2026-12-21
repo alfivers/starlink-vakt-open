@@ -14,6 +14,7 @@
 <script src="nytt076.js" defer></script>
 <script src="nytt078.js" defer></script>
 <script src="nytt079.js" defer></script>
+<script src="nytt081.js" defer></script>
 <script src="historikk.js" defer></script>
 <script src="sikkerhet.js" defer></script>
 <script src="minip.js" defer></script>
@@ -97,7 +98,7 @@
     <p>Det er hele poenget med programmet: målingene fra alle blir til felles statistikk. Én gang i timen sendes et sammendrag av timen. Imellom, hvert kvarter og oftere rett etter start, sendes de samme tallene for timen så langt, så du raskt ser at det virker.</p>
     <details class="hjelp"><summary>Se nøyaktig hva som sendes og ikke sendes</summary>
     <ul>
-      <li><b>Sendes:</b> postnummer, hva slags nett du har, abonnement og antenne (på Starlink, hvis du oppgir dem), ping (mot 1.1.1.1, 8.8.8.8 og vg.no), jitter, pakketap, brudd og fartstester per time, svartiden til ruteren din (bare tallet), det Starlink-antennen selv melder (hindring, antennens egen ping, årsaken til brudd, antall GPS-satellitter, hvor mange grader den peker feil og hvor mye den smelter snø), hvor ofte du pinger, stedet du eventuelt velger på kartet (en rute på ca. 3 x 5 km), programversjon, operativsystem, ping-metode, når du godtok dette, og en tilfeldig enhets-ID som programmet lager.</li>
+      <li><b>Sendes:</b> postnummer, hva slags nett du har, abonnement og antenne (på Starlink, hvis du oppgir dem), ping (mot 1.1.1.1, 8.8.8.8 og vg.no), jitter, pakketap, brudd og fartstester per time, svartiden til ruteren din (bare tallet), det Starlink-antennen selv melder (hindring, antennens egen ping, årsaken til brudd, antall GPS-satellitter, hvor mange grader den peker feil og hvor mye den smelter snø), hvor ofte du pinger, stedet du eventuelt velger på kartet (en rute på ca. 3 x 5 km), programversjon, om automatisk oppdatering er på og om siste oppdatering feilet, operativsystem, ping-metode, når du godtok dette, og en tilfeldig enhets-ID som programmet lager.</li>
       <li><b>Sendes ikke:</b> navn, e-post, adresse, filer eller annet fra maskinen din. Heller ikke adressen til ruteren, serienummeret til antennen eller nøyaktig posisjon. IP-adressen brukes bare i øyeblikket til å se om du er på Starlink og hvilket Starlink-punkt linja går gjennom, og lagres ikke i databasen (bare en grov kode på fire tegn som er lik for titusenvis av adresser, mot juks i statistikken).</li>
       <li><b>Legges til hos oss:</b> været der du er (fra Meteorologisk institutt) og romvær (fra NOAA). Det hentes av serveren vår, ikke av programmet.</li>
       <li><b>Brukes til:</b> statistikken på starlink.iversenonline.no. Starlink og andre nett føres hver for seg, og holdes adskilt fra hastighetstesten på nettsiden. Tall per kommune vises først når minst tre enheter har målt der. Aldri salg eller deling med andre.</li>
@@ -164,6 +165,17 @@
     <p class="liten" id="delmer-feil" role="status">Du kan ombestemme deg under Innstillinger, Deling og personvern.</p>
   </div>
 
+  <div class="kort" id="krasjkort" data-side="oversikt" hidden>
+    <h2>Programmet stoppet av en feil</h2>
+    <div id="krasj-innhold">
+      <p>Vil du sende rapporten til oss, så vi kan rette feilen? Den viser hvor i koden det stoppet, versjonen og systemet ditt. Brukernavn, maskinnavn og adresser er fjernet. Dette er hele teksten:</p>
+      <pre class="sendt" id="krasj-tekst" tabindex="0" aria-label="Krasjrapporten"></pre>
+      <div class="knapper"><button class="pri" type="button" id="b-krasj-send">Send rapporten</button><button type="button" id="b-krasj-slett">Slett den</button></div>
+    </div>
+    <p class="liten" id="krasj-feil" role="status"></p>
+  </div>
+
+  <p class="reserve" id="reservelinje" data-side="oversikt" role="status" hidden></p>
   <div class="helt" id="f-status" data-side="oversikt">
     <div class="helt-hoved">
       <span class="etikett"><i class="puls"></i><span id="v-linja-sted">Linja nå</span></span>
@@ -500,14 +512,30 @@
     <div class="korthode"><h2>Ping over tid</h2>
       <div class="valg" id="periode" role="group" aria-label="Periode"><button data-p="1t">1 t</button><button data-p="24t" class="paa">24 t</button><button data-p="7d">7 d</button><button data-p="30d">30 d</button></div></div>
     <canvas id="c-ping" height="260"></canvas>
-    <div class="forklaring" id="ping-lag"><button type="button" class="lag" data-lag="a" aria-pressed="true"><i class="pk a"></i>1.1.1.1</button><button type="button" class="lag" data-lag="b" aria-pressed="true"><i class="pk b"></i>8.8.8.8</button><button type="button" class="lag" data-lag="v" aria-pressed="true"><i class="pk v"></i>vg.no</button><button type="button" class="lag" data-lag="x" aria-pressed="true"><i class="pk x"></i>spredning</button> <i class="pk o"></i>brudd</div>
+    <div class="forklaring" id="ping-lag"><button type="button" class="lag" data-lag="a" aria-pressed="true"><i class="pk a"></i>1.1.1.1</button><button type="button" class="lag" data-lag="b" aria-pressed="true"><i class="pk b"></i>8.8.8.8</button><button type="button" class="lag" data-lag="v" aria-pressed="true"><i class="pk v"></i>vg.no</button><button type="button" class="lag" data-lag="x" aria-pressed="true"><i class="pk x"></i>spredning</button><button type="button" class="lag" data-lag="t" aria-pressed="true"><i class="pk t"></i>topper</button><button type="button" class="lag" data-lag="n" aria-pressed="true"><i class="pk n"></i>vanlig for deg</button> <i class="pk o"></i>brudd</div>
     <p class="liten" id="hakk-tekst"></p>
     <details class="hjelp"><summary>Hva betyr dette?</summary>
       <p><b>Ping</b> er hvor lang tid en liten pakke bruker fram og tilbake, målt i millisekunder (ms). Lavere er bedre. Under 40 ms er veldig bra for Starlink, 40–80 ms er greit, og over 100 ms merkes i spill og videosamtaler.</p>
       <p><b>Hakk</b> er korte hakk på én eller to pinger som ikke blir til brudd. <b>Sene svar</b> kom fram, men for sent til å være til nytte, og telles ikke som pakketap. Svarer ingen av målene, spør vi et tredje (9.9.9.9) før det regnes som brudd, og etter en tapt ping pinger vi tettere i fem minutter. Er maskinen selv uten nett, telles det ikke som brudd på linja.</p>
       <p>Vi pinger tre steder: Cloudflare (1.1.1.1) og Google (8.8.8.8) annenhver gang, og vg.no for å se veien til en norsk tjeneste. Du velger selv hvor ofte under Innstillinger (standard er hvert 5. sekund per mål). Pingene sendes aldri samtidig, og uteblir et svar, måles det hvert sekund til linja er tilbake. Med sjelden ping kan helt korte brudd mellom to pinger gå ubemerket. Det lyse båndet viser de verste 5 % av pingene, altså toppene du kan merke. Røde felt er brudd. Hold pekeren over grafen, eller trykk på den, så ser du tidspunktet og tallene akkurat der: ping, jitter, tap, ruteren og været.</p>
+      <p><b>Topper</b> er de tregeste enkeltpingene. En pil øverst betyr at pingen var høyere enn grafen viser. <b>Vanlig for deg</b> er det grønne feltet: åtte av ti målinger på samme klokkeslett de siste 28 dagene ligger der. Er strekene over feltet, er linja tregere enn den pleier.</p>
       <p class="nerd-bare">Nerd: median per minutt (1 t og 24 t), per kvarter (7 d) og per time (30 d). vg.no pinges med samme innebygde ping (TCP mot port 443 hvis den ikke svarer), 330 ms etter de andre. Ruteren pinges 660 ms etter. Minutter med fartstest er merket og tas ikke med i det som deles.</p>
     </details>
+  </div>
+
+  <div class="kort" id="merkekort" data-side="historikk" hidden>
+    <h2>Merk av når du endrer noe</h2>
+    <p class="liten">Har du byttet ruter, flyttet antennen eller lagt ny kabel? Sett et merke, så sammenligner programmet uka før med uka etter. Merket vises i pinggrafen, og blir på maskinen din.</p>
+    <form id="merke-skjema">
+      <div class="skjema">
+        <label>Hva endret du? <input id="merke-tekst" maxlength="60" autocomplete="off" placeholder="For eksempel: Byttet ruter" required></label>
+        <label>Når? <input id="merke-tid" type="datetime-local"></label>
+      </div>
+      <div class="knapper"><button type="submit" class="pri">Sett merke</button></div>
+    </form>
+    <p class="feil" id="merke-feil" role="alert"></p>
+    <ul class="typerader" id="merke-rader"></ul>
+    <p class="liten" id="merke-tom">Ingen merker ennå.</p>
   </div>
 
   <div class="kort" id="jitterkort" data-side="historikk">
@@ -639,11 +667,23 @@
     <div class="korthode"><h2>Fartstester</h2><button id="b-fart">Test nå</button></div>
     <canvas id="c-fart" height="200"></canvas>
     <p class="forklaring"><i class="pk ned"></i>nedlasting <i class="pk opp"></i>opplasting (Mbit/s). Testes mot Cloudflare, siste 90 dager.</p>
+    <p class="liten" id="fart-venter" role="status" hidden></p>
     <p class="liten" id="v-fart-detalj"></p>
     <details class="hjelp"><summary>Hva betyr dette?</summary>
       <p><b>Nedlasting</b> er hvor fort du henter ting, som film og nettsider. <b>Opplasting</b> er hvor fort du sender, som bilder og videosamtaler. Mbit/s er megabit per sekund. 25 Mbit/s holder til en 4K-film.</p>
       <p><b>Ping under last</b> viser hvor mye pingen stiger når linja er full. Stiger den mye (over 100 ms), heter det «bufferbloat», og da hakker samtaler når noen laster ned samtidig.</p>
       <p class="nerd-bare">Nerd: fire parallelle strømmer, 10 s ned og 8 s opp, første sekund regnes ikke med. Datasenteret er hentet fra Cf-Ray-hodet.</p>
+    </details>
+  </div>
+
+  <div class="kort" id="veierkort" data-side="nettet" hidden>
+    <h2>IPv4 mot IPv6</h2>
+    <p id="veier-dom"></p>
+    <ul class="typerader" id="veier-rader"></ul>
+    <p class="liten" id="veier-n"></p>
+    <details class="hjelp"><summary>Hva betyr dette?</summary>
+      <p>Internett har to sett med adresser, det gamle (IPv4) og det nye (IPv6). Maskinen velger selv, og bytter mellom dem. Er den ene treg eller ustabil, kan noen nettsider være trege mens andre er raske.</p>
+      <p class="nerd-bare">Nerd: tiden det tar å åpne en TCP-forbindelse til Cloudflare (1.1.1.1 og 2606:4700:4700::1111, port 443), én gang i minuttet. De bytter på å gå først. Medianen vises.</p>
     </details>
   </div>
 
@@ -722,6 +762,13 @@
           <label>Fartstest <select id="i-fart"><option value="0">Av</option><option value="8">Tre ganger i døgnet (04:00, 08:15, 20:30)</option><option value="24">Én gang i døgnet (natt)</option><option value="6">Hver 6. time</option><option value="3">Hver 3. time</option><option value="1">Hver time</option></select></label>
         </div>
         <p class="liten" id="i-data"></p>
+        <label class="kryss"><input type="checkbox" id="i-fart-smart" checked> <span>Vent med planlagte fartstester når noen bruker nettet mye, for eksempel i en videosamtale. Testen utsettes i opptil to timer.</span></label>
+        <label class="kryss"><input type="checkbox" id="i-batteri" checked> <span>Spar strøm på batteri: ping hvert 30. sekund, og vent med fartstester til maskinen lader.</span></label>
+        <p class="liten" id="i-batteri-naa"></p>
+        <div class="skjema">
+          <label>Ta vare på målingene i <select id="i-behold"><option value="31">1 måned</option><option value="90">3 måneder</option><option value="180">6 måneder</option><option value="400">13 måneder (standard)</option><option value="1100">3 år</option></select></label>
+        </div>
+        <p class="liten">Et døgn tar omtrent 0,3 MB. Velger du kortere tid enn før, slettes det som er eldre når du lagrer.</p>
         <label class="kryss"><input type="checkbox" id="i-lokal"> <span>Mål hjemmenettet: ping ruteren og les status fra Starlink-antennen (bare lesing).</span></label>
         <div class="skjema">
           <label>Ruterens adresse <input id="i-ruter" inputmode="decimal" maxlength="15" autocomplete="off" spellcheck="false" placeholder="Finnes automatisk"></label>

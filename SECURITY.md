@@ -14,7 +14,7 @@ Vi svarer så fort vi kan. Dette er et hobbyprosjekt, så det kan gå noen dager
 ## Slik er programmet bygget
 - Programmet lytter bare på `127.0.0.1` som standard, og krever en tilfeldig nøkkel for alt som endrer noe. Slår du på visning på hjemmenettet, eller bruker engangskoden for oppsett, lytter det også der. Da slipper bare private adresser inn. De kan se målingene, men ikke endre noe.
 - Det tar aldri imot kommandoer fra serveren. Serveren kan bare gi et hint om at en ny versjon finnes.
-- Oppdateringer installeres bare hvis versjonsfila er signert med nøkkelen i `pubkey.go` og filen har riktig kontrollsum. Programmet nekter å gå tilbake til en eldre versjon.
+- Oppdateringer installeres bare hvis versjonsfila er signert med nøkkelen i `pubkey.go` og filen har riktig kontrollsum. Programmet nekter å gå tilbake til en eldre versjon. Fra 0.8.1 må fila på Windows også være kodesignert av samme utgiver som versjonen som kjører.
 - Den hemmelige signeringsnøkkelen ligger ikke i dette arkivet.
 - Programmet leser bare fra antennen og ruteren og sender aldri kommandoer dit.
 - Når du selv ber om det, leter programmet på hjemmenettet (enheter, ruterens teller med UPnP, klientlista i Starlink-ruteren). Svarene blir på maskinen din. Spilltesten spør datasentre og STUN-tjenere, som da ser IP-adressen din.

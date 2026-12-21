@@ -348,6 +348,9 @@ func avinstaller() int {
 		}
 		time.Sleep(2 * time.Second)
 	}
+	if c, ok := lesInnstillinger(macDatamappe()); ok && c.NokkelK != "" {
+		glemNokkel(c.ID)
+	}
 	feil := 0
 	for _, m := range []string{macAppMappe(), filepath.Dir(macDatamappe())} {
 		if err := os.RemoveAll(m); err != nil {
