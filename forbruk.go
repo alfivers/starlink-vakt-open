@@ -61,7 +61,7 @@ type FartTall struct {
 	Timer    float32 `json:"timer"` // så mange timer er målt
 }
 
-func fartTall(navn string, tt []ForbrukTid) FartTall {
+func fartTall(navn string, tt []ForbrukTid) (FartTall, bool) {
 	ut := FartTall{Navn: navn}
 	var ned, opp float64
 	var s int
@@ -76,7 +76,7 @@ func fartTall(navn string, tt []ForbrukTid) FartTall {
 		ut.SnittNed, ut.SnittOpp = enDes(ned*8/1e6/float64(s)), enDes(opp*8/1e6/float64(s))
 		ut.Timer = enDes(float64(s) / 3600)
 	}
-	return ut
+	return ut, s > 0
 }
 
 // fart gir statistikken over farten: i dag, siste døgn, uke og måned. Perioder uten tall utelates. f.mu er låst.
@@ -93,7 +93,7 @@ func (f *Forbruk) fart(na time.Time) []FartTall {
 				tt = append(tt, t)
 			}
 		}
-		if x := fartTall(p.navn, tt); x.Timer > 0 {
+		if x, ok := fartTall(p.navn, tt); ok {
 			ut = append(ut, x)
 		}
 	}
@@ -140,7 +140,7 @@ func (f *Forbruk) idag(na time.Time) map[string]any {
 	}
 	mn, mo := f.maaned(na)
 	pn, po := levende.byteSiden(f.tid, na.Unix())
-	x := fartTall("", []ForbrukTid{d})
+	x, _ := fartTall("", []ForbrukTid{d})
 	return map[string]any{"ned": d.Ned + pn, "opp": d.Opp + po, "mnd_ned": mn + pn, "mnd_opp": mo + po,
 		"topp_ned": x.ToppNed, "topp_opp": x.ToppOpp, "snitt_ned": x.SnittNed, "snitt_opp": x.SnittOpp}
 }
