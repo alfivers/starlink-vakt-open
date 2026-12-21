@@ -119,6 +119,7 @@ func (a *App) oppdaterLokke(ctx context.Context) {
 			// Samme versjon feilet nylig (for eksempel stoppet av antivirus). Fila hentes ikke på nytt hver time.
 			a.settOppd("Ny versjon "+m.Versjon+" lot seg ikke installere automatisk. Programmet prøver igjen senere. Du kan også trykke «Oppdater nå».", m)
 			a.oppdFeilet()
+			a.paaminnOmOppdatering(m)
 		case sjekk && iUtrulling(id, m.Andel):
 			log.Println("Ny versjon finnes:", m.Versjon, "– installeres automatisk.")
 			a.settOppd("Ny versjon "+m.Versjon+" installeres automatisk …", m)
@@ -127,12 +128,8 @@ func (a *App) oppdaterLokke(ctx context.Context) {
 			}
 		default:
 			a.settOppd("Ny versjon "+m.Versjon+" er klar. Les hva som er nytt, og trykk «Oppdater nå» hvis du vil oppdatere.", m)
-			a.mu.Lock()
-			ny := a.varsletVer != m.Nr
-			a.varsletVer = m.Nr
-			a.mu.Unlock()
-			if ny {
-				sierFraNyVersjon(m.Versjon)
+			if !manuell { // den som nettopp trykket på knappen, ser det i oversikten
+				a.paaminnOmOppdatering(m)
 			}
 			log.Println("Ny versjon finnes:", m.Versjon)
 		}

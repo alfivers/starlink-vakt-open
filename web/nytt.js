@@ -241,7 +241,7 @@
     var forrige = '';
     kortListe().forEach(function (k) {
       var f = k.getAttribute('data-side'); if (f !== forrige) { forrige = f; ul.appendChild(el('li', 'fanenavn', FANER[f] || f)); }
-      var li = el('li'), l = el('label', 'kryss'), c = el('input'), opp = el('button', '', '▲'); c.type = 'checkbox'; c.checked = (v.skjult || []).indexOf(k.id) < 0; opp.type = 'button'; opp.setAttribute('aria-label', 'Flytt ' + kortNavn(k) + ' opp');
+      var li = el('li', k.classList.contains('sl-bare') ? 'sl-bare' : ''), l = el('label', 'kryss'), c = el('input'), opp = el('button', '', '▲'); c.type = 'checkbox'; c.checked = (v.skjult || []).indexOf(k.id) < 0; opp.type = 'button'; opp.setAttribute('aria-label', 'Flytt ' + kortNavn(k) + ' opp');
       c.addEventListener('change', function () { var sk = (husket('kort', {}).skjult || []).filter(function (x) { return x !== k.id; }); if (!c.checked) sk.push(k.id); lagreValg(sk, null); });
       opp.addEventListener('click', function () {
         var r = kortListe().map(function (x) { return x.id; }), samme = kortListe().filter(function (x) { return x.getAttribute('data-side') === f; }).map(function (x) { return x.id; }), i = samme.indexOf(k.id);
@@ -266,7 +266,7 @@
   var treff = [], valgt = 0;
   function alle() {
     var ut = [{ n: 'Sjekk nå', f: sjekk }, { n: 'Test fart', f: fart }, { n: 'Kopier diagnose', f: diagnose }];
-    hver('#oversikt > [data-side], #hjelpdel > [data-side]', function (k) { var h = k.querySelector('h2'); if (h && k.id && !k.hidden) ut.push({ n: h.textContent, f: function () { til(k.id); } }); });
+    hver('#oversikt > [data-side], #hjelpdel > [data-side]', function (k) { var h = k.querySelector('h2'); if (h && k.id && !k.hidden && !(k.classList.contains('sl-bare') && document.body.classList.contains('ikke-sl'))) ut.push({ n: h.textContent, f: function () { til(k.id); } }); });
     return ut;
   }
   function visSok() {

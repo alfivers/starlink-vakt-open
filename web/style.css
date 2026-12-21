@@ -483,3 +483,9 @@ button,.knapp{font-weight:500}
 .minip dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 10px;margin:4px 0 0;font-size:15px}
 .minip dt{color:var(--mute);font-size:13px;line-height:1.6}.minip dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;user-select:all}
 @media(max-width:520px){.helt-ping .minip{grid-column:1/-1;align-items:stretch;padding:8px 10px}}
+/* 0.8.2: bilde av uka, påminnelse om oppdatering og andre nett enn Starlink */
+#del-bilde{display:block;width:100%;max-width:640px;height:auto;border:1px solid var(--line);border-radius:12px;margin:12px 0}
+.oppd-klar{border-color:var(--acc)!important;color:var(--acc)!important;font-weight:600}
+.annet-bare{display:none}
+body.ikke-sl .sl-bare{display:none!important}
+body.ikke-sl .annet-bare{display:block}

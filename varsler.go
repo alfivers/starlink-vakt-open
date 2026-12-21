@@ -12,6 +12,7 @@ package main
 //     Gulvene bygger på 5 400 hastighetstester på Starlink: halvparten har jitter under 11 ms, 19 av 20 under 44 ms.
 //   - Antennen (ny programvare, fartsgrense, treg kabel): høyst én gang i døgnet hver.
 //   - Morgenoppsummering: én gang om morgenen, bare hvis noe skjedde i natt.
+//   - Ny versjon når automatisk oppdatering er av: med en gang, etter ett og to døgn, så hver tredje dag.
 //   - Ingenting de første tre minuttene etter start, når målingene står på pause, eller under «ikke forstyrr».
 //
 // Alt regnes ut på maskinen. Varslene sendes ingen steder.
@@ -96,7 +97,7 @@ func varselRo(typ string) (gruppe string, ro int64) {
 		return typ, 0 // nøkkelen hindrer gjentak
 	case "reserve":
 		return typ, 0 // både når linja går en annen vei, og når den er tilbake
-	case "sno":
+	case "sno", "oppdatering":
 		return typ, 20 * 3600
 	case "kabel_veksler":
 		return typ, 7 * 24 * 3600
@@ -259,7 +260,7 @@ func (a *App) meld(x Varsel) bool {
 	a.mu.Unlock()
 	paa := !c.VarselAv
 	switch gruppe, _ := varselRo(x.Type); gruppe {
-	case "brudd", "tilbake":
+	case "brudd", "tilbake", "oppdatering":
 	case "storm", "storm_naa", "sno", "sol":
 		paa = paa && !c.VarselVaerAv
 	case "kvalitet":

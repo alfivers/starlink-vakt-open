@@ -24,6 +24,9 @@ func TestBareKjenteNettstederApnes(t *testing.T) {
 	for adr, vil := range map[string]bool{
 		"https://starlink.iversenonline.no/dns.html#bypass": true,
 		"https://github.com/alfivers/starlink-vakt-open":    true,
+		"https://www.facebook.com/":                         true,
+		"https://www.facebook.com/noen":                     false,
+		"https://www.facebook.com/?u=https://eksempel.no":   false,
 		"http://starlink.iversenonline.no/":                 false,
 		"https://eksempel.no/":                              false,
 		"https://github.com@eksempel.no/":                   false,

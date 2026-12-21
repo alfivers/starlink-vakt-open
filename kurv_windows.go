@@ -171,7 +171,7 @@ type kurv struct {
 	oppetid    string
 	oppetidT   time.Time
 	sistAapnet time.Time
-	varsletNr  int
+
 	sisteKort  string // kortet i oversikten som siste varsel gjelder
 	feilLogget bool
 }
@@ -348,20 +348,12 @@ func (k *kurv) oppdater() {
 		}
 	}
 	a := k.a
-	// Ny versjon som venter på brukeren: si fra én gang per versjon. Klikk på varselet åpner oversikten.
-	a.mu.Lock()
-	nyNr, nyVer := a.status.NyNr, a.status.NyVersjon
-	a.mu.Unlock()
-	// Varsler fra varselLokke (brudd, pakketap, ping, antennen): ett om gangen. Klikk åpner riktig kort.
+	// Varsler fra varselLokke (brudd, pakketap, ping, antennen) og om nye versjoner: ett om gangen. Klikk åpner riktig kort.
 	if v, ok := varslene.neste(); ok {
 		k.sisteKort = v.Kort
 		k.varsle(v.Tittel, v.Tekst, v.Alvor)
 	}
-	if nyNr != 0 && nyNr != k.varsletNr {
-		k.varsletNr = nyNr
-		k.sisteKort = "innstillinger"
-		k.varsle("En ny utgave er klar", "Starlink-vakt "+nyVer+" er klar. Trykk her når det passer.", false)
-	}
+
 	farge, linjer := 0, []string{"Starlink-vakt"}
 	if !a.godtatt() {
 		linjer = append(linjer, "Venter på at du fullfører oppsettet")

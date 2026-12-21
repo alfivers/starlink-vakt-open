@@ -15,6 +15,7 @@
 <script src="nytt078.js" defer></script>
 <script src="nytt079.js" defer></script>
 <script src="nytt081.js" defer></script>
+<script src="nytt082.js" defer></script>
 <script src="historikk.js" defer></script>
 <script src="sikkerhet.js" defer></script>
 <script src="minip.js" defer></script>
@@ -22,7 +23,7 @@
 <body>
 <header class="topp">
   <a class="merke" href="https://starlink.iversenonline.no/" target="_blank" rel="noopener"><img src="icon.svg" alt="" width="32" height="32"><span><b>Starlink-vakt</b><small>fra starlink.iversenonline.no</small></span></a>
-  <span class="topp-h"><button type="button" class="nerdknapp" id="b-nytt" aria-haspopup="dialog">Change log</button><select class="tema" id="b-tema" aria-label="Fargetema" title="Fargetema"><option value="system">System</option><option value="lys">Lys</option><option value="mork">Mørk</option></select><button class="nerdknapp" id="b-nerd" aria-pressed="false" title="Vis flere tekniske detaljer">Nerdemodus</button><button type="button" class="nerdknapp" id="b-pause" hidden>Pause alle målinger</button><span class="pille" id="statuspille">Starter …</span></span>
+  <span class="topp-h"><button type="button" class="nerdknapp oppd-klar" id="b-oppd-klar" hidden>Oppdatering klar</button><button type="button" class="nerdknapp" id="b-nytt" aria-haspopup="dialog">Change log</button><select class="tema" id="b-tema" aria-label="Fargetema" title="Fargetema"><option value="system">System</option><option value="lys">Lys</option><option value="mork">Mørk</option></select><button class="nerdknapp" id="b-nerd" aria-pressed="false" title="Vis flere tekniske detaljer">Nerdemodus</button><button type="button" class="nerdknapp" id="b-pause" hidden>Pause alle målinger</button><span class="pille" id="statuspille">Starter …</span></span>
 </header>
 <nav class="side" id="sidemeny" aria-label="Meny" hidden>
   <a href="#f-status" class="paa" data-fane="oversikt"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span data-kort="Nå">Nå</span></a>
@@ -152,9 +153,11 @@
 <section id="oversikt" hidden>
   <div class="kort nyversjon" id="nyversjon" hidden><!-- vises på alle faner -->
     <h2 id="nv-tittel">Ny versjon</h2>
+    <p id="nv-hvorfor"></p>
     <p id="nv-nytt"></p>
     <p class="liten">Oppdateringen er signert av starlink.iversenonline.no og sjekkes før den installeres. Programmet starter på nytt, og målingene dine beholdes.</p>
-    <div class="knapper"><button class="pri" id="b-installer">Oppdater nå</button><button id="b-ikke-naa">Ikke nå</button></div>
+    <div class="knapper"><button class="pri" id="b-installer">Oppdater nå</button><button type="button" id="b-auto-paa" hidden>Slå på automatisk oppdatering</button><button id="b-ikke-naa">Minn meg på det i morgen</button></div>
+    <p class="liten" id="nv-svar" role="status"></p>
     <p class="liten" id="nv-last" hidden>Oppdateringen gikk ikke. <a href="https://starlink.iversenonline.no/vakt.html" target="_blank" rel="noopener">Last ned på nytt</a> og åpne fila. Målingene dine beholdes.</p>
   </div>
 
@@ -342,6 +345,8 @@
       </div>
     </details>
     <details class="hjelp"><summary>Hva betyr dette?</summary>
+      <p class="annet-bare">Internett går fra maskinen din til <b>ruteren</b>, videre til boksen fra leverandøren og ut på nettet. Programmet måler hvert ledd, så du ser hvor det stopper. Svarer ruteren raskt (noen få ms) mens nettet er borte, ligger feilen hos leverandøren eller i boksen deres. Svarer ruteren tregt eller ikke i det hele tatt, ligger den i Wi-Fi, kabel eller ruter. Ta med tidspunktene fra bruddlista når du ringer leverandøren.</p>
+      <div class="sl-bare">
       <p>Internett går fra maskinen din til <b>ruteren</b>, videre til <b>Starlink-antennen</b>, opp til en satellitt og ned til et <b>Starlink-punkt</b> på bakken. Programmet måler hvert ledd, så du ser hvor det stopper.</p>
       <p><b>Ruteren:</b> svarer den raskt (noen få ms), er hjemmenettet i orden. Svarer den tregt eller ikke i det hele tatt, ligger problemet i Wi-Fi, kabel eller ruter, ikke hos Starlink.</p>
       <p><b>Hindring:</b> hvor stor del av tiden noe står i veien mellom antennen og satellittene, for eksempel trær, pipe eller snø. Under 0,5 % merkes knapt. Over 2 % gir korte brudd i samtaler og spill. Grensene er programmets egne tommelfingerregler.</p>
@@ -351,6 +356,7 @@
       <p><b>Strømforbruk:</b> hva antennen trekker, i snitt de siste minuttene. Det stiger når den smelter snø.</p>
       <p><b>Bare lesing:</b> programmet spør antennen om status, historikk og hindringskart. Det kan ikke starte den på nytt, parkere den eller endre innstillinger. Posisjon og serienummer leses ikke. Hindringskartet blir på maskinen din. Deler du målingene, sendes bare tallene som står under «Se hva som ble sendt sist».</p>
       <p class="nerd-bare">Nerd: antennen leses med get_status (hvert 10. sekund), get_history og dish_get_obstruction_map (hvert 5. minutt) over gRPC på 192.168.100.1:9200. Alle tre er bare lesing. Ruteren er maskinens standard gateway hvis du ikke har skrevet en annen. Har du egen ruter uten rute til 192.168.100.1, finner ikke programmet antennen. Serienummeret til antennen leses ikke.</p>
+      </div>
     </details>
   </div>
 
@@ -422,7 +428,7 @@
     <p class="liten" id="rute-tekst">Trafikken går fra maskinen til antennen, opp til en satellitt, ned til en bakkestasjon og ut på internett ved Starlink-punktet. Hvilken satellitt og bakkestasjon som brukes, får ikke programmet vite.</p>
   </div>
 
-  <div class="kort" id="forbrukkort" data-side="nettet">
+  <div class="kort sl-bare" id="forbrukkort" data-side="nettet">
     <h2>Forbruk i huset</h2>
     <div class="tre"><div><span class="etikett">Akkurat nå, ned / opp</span><b id="fb-na">–</b></div><div><span class="etikett">I dag</span><b id="fb-idag">–</b></div><div><span class="etikett">Denne måneden</span><b id="fb-mnd">–</b></div></div>
     <canvas id="c-na" height="90" role="img" aria-label="Nedlasting og opplasting de siste minuttene"></canvas>
@@ -435,7 +441,7 @@
     <p class="liten forklar">Tallene kommer fra antennen, så alt som går gjennom den telles, uten innlogging. Timer der programmet ikke kjørte, mangler. Ikke sammenlign tallene på desimalen med Starlink-appen.</p>
   </div>
 
-  <div class="kort" id="justerkort" data-side="nettet">
+  <div class="kort sl-bare" id="justerkort" data-side="nettet">
     <h2>Juster antennen</h2>
     <p id="just-dom" class="tall">Venter på retningen fra antennen.</p>
     <div class="tre"><div><span class="etikett">Kompassretning</span><b id="just-asimut">–</b><small id="just-asimut-u"></small></div><div><span class="etikett">Høyde over horisonten</span><b id="just-hoyde">–</b><small id="just-hoyde-u"></small></div><div><span class="etikett">Hindring</span><b id="just-hindr">–</b><small id="just-hindr-u"></small></div></div>
@@ -448,7 +454,7 @@
     </details>
   </div>
 
-  <div class="kort" id="gpskort" data-side="nettet" hidden>
+  <div class="kort sl-bare" id="gpskort" data-side="nettet" hidden>
     <div class="korthode"><h2>GPS-satellitter</h2><div class="valg" id="gpsvalg" role="group" aria-label="Tidsrom"><button type="button" data-v="timer" class="paa" aria-pressed="true">Døgn</button><button type="button" data-v="dager" aria-pressed="false">30 dager</button></div></div>
     <div class="tre"><div><span class="etikett">Nå</span><b id="gps-naa">–</b><small id="gps-naa-u"></small></div><div><span class="etikett">Snitt siste døgn</span><b id="gps-snitt">–</b></div><div><span class="etikett">Lavest og høyest</span><b id="gps-ytter">–</b><small>Siste døgn</small></div></div>
     <div class="samtimer" id="gps-graf" role="img"></div>
@@ -459,13 +465,13 @@
     </details>
   </div>
 
-  <div class="kort" id="helsekort" data-side="nettet">
+  <div class="kort sl-bare" id="helsekort" data-side="nettet">
     <h2>Helsekort</h2>
     <p class="tall" id="helse-dom">Venter på antennen.</p>
     <ul class="sjekkliste" id="helse-liste"></ul>
   </div>
 
-  <div class="kort" id="stromkort" data-side="nettet" hidden>
+  <div class="kort sl-bare" id="stromkort" data-side="nettet" hidden>
     <h2>Strømkostnad for antennen</h2>
     <div class="lokal" id="strom"></div>
     <p id="strom-tekst"></p>
@@ -583,12 +589,12 @@
     <button type="button" data-handling="fart"><b>Test fart</b><small>Ned, opp og kø</small></button>
     <button type="button" data-til="spillkort"><b>Test spill</b><small>Ping, jitter og NAT</small></button>
     <button type="button" data-til="jordakort"><b>Jorda rundt</b><small>Tid til datasentre</small></button>
-    <button type="button" data-til="pulskort"><b>15 sekunder</b><small>Se rytmen i pingen</small></button>
+    <button type="button" class="sl-bare" data-til="pulskort"><b>15 sekunder</b><small>Se rytmen i pingen</small></button>
     <button type="button" data-til="koblekort"><b>Kabel eller Wi-Fi</b><small>Hva er best?</small></button>
     <button type="button" data-til="enhetkort"><b>Enheter</b><small>Hvem er på nettet?</small></button>
     <button type="button" data-til="dekningkort"><b>Dekningstur</b><small>Wi-Fi rom for rom</small></button>
     <button type="button" data-til="kanalkort"><b>Kanalsjekk</b><small>Bråker naboene?</small></button>
-    <button type="button" data-til="justerkort"><b>Juster antennen</b><small>Retning og høyde</small></button>
+    <button type="button" class="sl-bare" data-til="justerkort"><b>Juster antennen</b><small>Retning og høyde</small></button>
     <button type="button" data-handling="diagnose"><b>Diagnose</b><small>Kopier til support</small></button>
   </div>
 
@@ -599,7 +605,7 @@
     <ul class="koblerader" id="spill-rader"></ul>
   </div>
 
-  <div class="kort" id="pulskort" data-side="verktoy">
+  <div class="kort sl-bare" id="pulskort" data-side="verktoy">
     <div class="korthode"><h2>15-sekundersrytmen</h2><button type="button" id="b-puls">Mål et minutt</button></div>
     <p class="forklar liten">Starlink planlegger på nytt fire ganger i minuttet (12, 27, 42 og 57 sekunder over). Her pinges 1.1.1.1 fire ganger i sekundet i ett minutt, så du ser om pingen hopper i takt med det.</p>
     <canvas id="c-puls" height="180" role="img" aria-label="Ping fire ganger i sekundet i ett minutt, med streker ved hvert 15-sekundersskifte"></canvas>
@@ -687,7 +693,7 @@
     </details>
   </div>
 
-  <div class="kort" id="satkort" data-side="nettet">
+  <div class="kort sl-bare" id="satkort" data-side="nettet">
     <h2>Satellittene over deg</h2>
     <div class="kart" id="kart"><p class="liten" id="kart-tom">Kartet vises når programmet vet hvor du er: etter første sending, eller med en gang hvis du velger sted på kartet under Innstillinger.</p></div>
     <p id="sat-gjett" hidden></p>
@@ -720,8 +726,16 @@
     <h2>Uka di</h2>
     <div class="lokal" id="uke-tall"><p class="liten">Kommer når programmet har målt en stund.</p></div>
     <p id="uke-mot" hidden></p>
-    <div class="knapper"><button type="button" id="b-ukebilde">Lagre som bilde</button></div>
-    <p class="liten">De siste 7 dagene. Bildet lages her på maskinen og inneholder bare tallene over, ikke postnummer eller adresser. Del det hvor du vil.</p>
+    <div class="knapper"><button type="button" id="b-del-uka" aria-expanded="false" aria-controls="del-boks">Del uka di</button></div>
+    <div id="del-boks" hidden>
+      <div id="del-inn" hidden>
+        <canvas id="del-bilde" width="1200" height="630" role="img" aria-label="Bilde av uka di"></canvas>
+        <label class="kryss" id="del-kommune-rad"><input type="checkbox" id="del-kommune" checked><span>Vis kommunen min på bildet</span></label>
+        <div class="knapper"><button type="button" class="pri" id="b-del-kopier">Kopier bilde</button><button type="button" id="b-del-fb">Del på Facebook</button><button type="button" id="b-del-lagre">Lagre bilde</button></div>
+      </div>
+      <p class="liten" id="del-svar" role="status"></p>
+      <p class="liten">Bildet lages her på maskinen og sendes ingen steder før du deler det selv. Det viser aldri IP-adresse, postnummer, gate eller navnet på nettet ditt.</p>
+    </div>
   </div>
 
   <div class="kort verve" id="vervekort" data-side="oversikt" hidden>

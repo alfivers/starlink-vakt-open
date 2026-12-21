@@ -36,7 +36,3 @@ func linuxVarsler(ctx context.Context) {
 		}
 	}
 }
-
-func sierFraNyVersjon(versjon string) {
-	go linuxVarsel("En ny utgave er klar", "Starlink-vakt "+versjon+" er klar. Åpne oversikten når det passer.", false)
-}

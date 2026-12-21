@@ -12,7 +12,13 @@ var kjenteNettsteder = map[string]bool{
 	"starlink.iversenonline.no": true, "starlink.com": true, "github.com": true, "www.hvakosterstrommen.no": true,
 }
 
+// facebookAdr er den eneste adressen hos Facebook programmet kan åpne: forsiden, for den som vil dele bildet sitt selv.
+const facebookAdr = "https://www.facebook.com/"
+
 func trygtNettsted(adr string) (string, bool) {
+	if adr == facebookAdr {
+		return adr, true
+	}
 	u, err := url.Parse(adr)
 	if err != nil || u.Scheme != "https" || u.User != nil || !kjenteNettsteder[u.Host] {
 		return "", false

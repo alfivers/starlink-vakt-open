@@ -36,11 +36,6 @@ func macLyd(typ string) string {
 	return "Ping"
 }
 
-// På Windows sier ikonet ved klokka fra om ny versjon. På Mac kommer det som et vanlig varsel.
-func sierFraNyVersjon(versjon string) {
-	go macVarsel("Ny versjon tilgjengelig", "Starlink-vakt "+versjon+" er klar. Åpne oversikten og trykk «Oppdater nå».", "Ping")
-}
-
 func macVarsler(ctx context.Context, a *App) {
 	for {
 		select {

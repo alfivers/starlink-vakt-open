@@ -56,6 +56,8 @@ type Config struct {
 	Behold         int     `json:"behold,omitempty"`        // dager målingene lagres. 0 = standard (400)
 	FartSmartAv    bool    `json:"fart_smart_av,omitempty"` // test farten selv om noen bruker linja mye
 	BatteriAv      bool    `json:"batteri_av,omitempty"`    // mål like ofte på batteri
+
+	OppdVarsel OppdVarsel `json:"oppd_varsel,omitzero"` // påminnelser om ny versjon, se oppdvarsel.go
 }
 
 var (
@@ -82,7 +84,6 @@ type App struct {
 	sammen       json.RawMessage // sammenligning fra serveren (ferdig regnet ut der)
 	sistDiagnose string          // diagnosen brukeren sist fikk se, i tilfelle den legges ved en feilmelding
 	prisNytt     *PrisNytt
-	varsletVer   int // versjonen Mac-brukeren sist fikk varsel om
 	fartNa       chan struct{}
 	sendNa       chan struct{} // ber om sending med en gang
 	oppdNa       chan bool

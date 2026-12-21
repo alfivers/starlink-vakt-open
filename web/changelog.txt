@@ -1,5 +1,18 @@
 Starlink-vakt: hva som er nytt, nyeste øverst.
 
+## 0.8.2 (kommer)
+- Nytt: Del uka di. Et bilde med oppetid, ping, fart og pingen time for time, klart til Facebook eller hvor du vil. Abonnementet står på bildet, og kommunen hvis du vil ha den med.
+- Har du slått av automatisk oppdatering, minner programmet deg på nye versjoner flere ganger. Du kan slå på automatisk oppdatering rett fra påminnelsen.
+- Bedre for fiber, 4G/5G og andre nett: det som bare gjelder Starlink-antennen, vises ikke lenger, og rådene ved brudd passer til nettet ditt.
+
+## For nerder: 0.8.2
+- Bildet tegnes på et canvas i oversikten, 1200 x 630 punkter. Søylene er 168 timer, slått sammen fra halvtimene i historikken. Oransje er en time med ping over halvannen gang medianen din (og minst 20 ms over), rødt er en time med minst tre sekunder uten nett.
+- «Verste 5 %» er 95-persentilen: 95 av 100 minutter hadde lavere ping enn dette. Oppetiden rundes alltid ned, så det aldri står 100 % hvis linja har vært nede.
+- Facebook tar ikke imot bilder fra en knapp. Derfor kopieres bildet til utklippstavla og Facebook åpnes, og du limer inn og publiserer selv.
+- Kommunen finnes ut fra postnummeret du har skrevet, og kommer i svaret på din egen sending. Deler du ikke målinger, brukes kommunen fra adressen din hvis du har lagt den inn, ellers står den ikke der.
+- Påminnelsene kommer med en gang, etter ett og to døgn, og så hver tredje dag mellom klokka 9 og 21. De følger «ikke forstyrr» og taket på varsler.
+- Svarer en Starlink-antenne mens trafikken går over en reservelinje, blir antennekortene stående.
+
 ## 0.8.1 (21. desember 2026)
 - Nytt: Sett et merke når du bytter ruter, flytter antennen eller endrer noe annet. Programmet sammenligner uka før med uka etter.
 - Nytt i pinggrafen: et grønt felt viser hva som er vanlig for deg, og de verste toppene tegnes, så de ikke forsvinner i snittet.

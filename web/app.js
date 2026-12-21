@@ -291,7 +291,7 @@
     if (s.pause) { fl.className = 'helt' + skjult; settTekst('v-status', 'Satt på pause'); settTekst('v-status-u', 'Målingene står stille. Trykk «Start alle målinger» for å sette dem i gang igjen.'); return; }
     if (s.dom && s.dom.uten_nett) { fl.className = 'helt middels' + skjult; settTekst('v-status', 'Maskinen er uten nett'); settTekst('v-status-u', 'Denne maskinen har ingen nettverksforbindelse. Sjekk Wi-Fi eller kabel. Det regnes ikke som brudd på linja.'); return; }
     if (gammel) { fl.className = 'helt' + skjult; settTekst('v-status', 'Starter'); settTekst('v-status-u', 'Første måling kommer om noen sekunder.'); return; }
-    if (n.Brudd) { fl.className = 'helt bad' + skjult; settTekst('v-status', 'Brudd nå'); settTekst('v-status-u', 'Ingen svar fra nettet siden ' + tid(n.BruddFra) + '. ' + (bruddRaad[n.Aarsak] || 'Sjekk at antennen har strøm og fri sikt mot himmelen.') + (n.Aarsak === 'lokal' || annetNett(s) ? '' : ' Er det bare deg? Se fra mobilen: starlink.iversenonline.no/bare-meg.html')); return; }
+    if (n.Brudd) { fl.className = 'helt bad' + skjult; settTekst('v-status', 'Brudd nå'); settTekst('v-status-u', 'Ingen svar fra nettet siden ' + tid(n.BruddFra) + '. ' + (annetNett(s) && n.Aarsak !== 'lokal' ? 'Ligger feilen utenfor huset, er det leverandøren som må rette den. Sjekk at boksen deres har strøm, og start den på nytt hvis det varer.' : bruddRaad[n.Aarsak] || 'Sjekk at antennen har strøm og fri sikt mot himmelen.') + (n.Aarsak === 'lokal' || annetNett(s) ? '' : ' Er det bare deg? Se fra mobilen: starlink.iversenonline.no/bare-meg.html')); return; }
     var p = n.A > 0 ? n.A : n.B, k = karakterPing(p), s15 = siste(15), tap = s15 ? s15.tap : 0;
     if (!k) { fl.className = 'helt middels' + skjult; settTekst('v-status', 'Ujevn'); settTekst('v-status-u', 'Noen pinger kommer ikke fram akkurat nå.'); return; }
     var nivaa = k[0];
@@ -644,7 +644,7 @@
     $('i-data').textContent = (hver ? 'Fartstestene bruker ca. ' + (gb < 10 ? gb.toFixed(1) : Math.round(gb)) + ' GB i måneden (ca. ' + Math.round(per) + ' MB per test). ' : 'Ingen fartstester. ') +
       (status.brukt_mb > 0 ? 'Brukt denne måneden: ' + (status.brukt_mb / 1000).toFixed(1).replace('.', ',') + ' GB. ' : '') + 'Pingen bruker under ' + ({ 2: '0,3', 5: '0,15', 10: '0,1', 30: '0,05', 60: '0,05' }[parseInt($('i-ping').value, 10)] || '0,3') + ' GB i måneden.' + (hver && hver <= 3 ? ' Har du Roaming eller en datagrense, bør du velge sjeldnere.' : '');
   }
-  var forsteGang = true, venterNr = 0, skjultNr = 0, ruterForeslaatt = false, ruterhjelpSatt = false, sideVersjon = '', merke = 0;
+  var forsteGang = true, venterNr = 0, ruterForeslaatt = false, ruterhjelpSatt = false, sideVersjon = '', merke = 0;
   function oppdaterStatus() {
     return hent('/api/status').then(tegnStatus).catch(statusFeil);
   }
@@ -697,8 +697,8 @@
       if (document.activeElement !== $('i-delmer')) $('i-delmer').checked = s.del_mer === 1;
       $('i-delmer').disabled = s.deler === false || !s.kan_endre;
       var nv = $('nyversjon');
-      if (st.ny_nr && s.kan_endre && st.ny_nr !== skjultNr) {
-        nv.hidden = false; venterNr = st.ny_nr;
+      if (st.ny_nr && s.kan_endre) { // om kortet vises nå eller i morgen, avgjøres i nytt082.js
+        venterNr = st.ny_nr;
         settTekst('nv-tittel', 'Ny versjon tilgjengelig: ' + st.ny_versjon + ' (du har ' + s.versjon + ')');
         settTekst('nv-nytt', st.nytt || 'Ingen beskrivelse.');
       } else nv.hidden = true;
@@ -1069,30 +1069,7 @@
     ukeTall().forEach(function (r) { lokalRad(boks, r[0], r[1], r[2]); });
     visUkeMot();
   }
-  function ukeBilde() {
-    var c = document.createElement('canvas'), x = c.getContext('2d'), tall = ukeTall();
-    c.width = 1200; c.height = 630;
-    var g = x.createLinearGradient(0, 0, 1200, 630); g.addColorStop(0, '#0e1730'); g.addColorStop(1, '#070b18');
-    x.fillStyle = g; x.fillRect(0, 0, 1200, 630);
-    x.fillStyle = '#38bdf8'; x.font = '600 26px "Segoe UI", system-ui, sans-serif'; x.fillText('STARLINK-VAKT', 60, 80);
-    x.fillStyle = '#e8edf9'; x.font = '700 58px "Segoe UI", system-ui, sans-serif';
-    var nettNavn = { sl: 'Starlink-linja mi', fiber: 'Fiberlinja mi', mobil: 'Mobilnettet mitt', kabel: 'Linja mi', annet: 'Linja mi' }[(status.status || {}).nett || status.nett || 'sl'] || 'Linja mi';
-    x.fillText(nettNavn + ' siste 7 dager', 60, 160);
-    tall.forEach(function (r, i) {
-      var kol = i % 3, rad = Math.floor(i / 3), px = 60 + kol * 370, py = 230 + rad * 170;
-      x.fillStyle = '#14203f'; x.fillRect(px, py, 340, 140);
-      x.fillStyle = '#93a3c6'; x.font = '24px "Segoe UI", system-ui, sans-serif'; x.fillText(r[0], px + 22, py + 46);
-      x.fillStyle = '#e8edf9'; x.font = '700 40px "Segoe UI", system-ui, sans-serif'; x.fillText(r[1], px + 22, py + 104, 300);
-    });
-    x.fillStyle = '#93a3c6'; x.font = '24px "Segoe UI", system-ui, sans-serif';
-    x.fillText('Målt med Starlink-vakt fra starlink.iversenonline.no', 60, 596);
-    c.toBlob(function (b) {
-      if (!b) return;
-      var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'uka-mi-starlink-vakt.png';
-      document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
-    }, 'image/png');
-  }
-  $('b-ukebilde').addEventListener('click', ukeBilde);
+
   // ---------- Veiviseren ved første start: ett steg om gangen, Neste og Tilbake ----------
   var vvSteg = 1, VV_ANTALL = 4;
   function erSl() { return $('g-nett').value === 'sl'; }
@@ -1226,7 +1203,7 @@
       settTekst('nv-nytt', r.ok ? 'Installerer … Siden kobler seg til igjen når programmet har startet på nytt.' : r.why);
     }).catch(function (e) { k.disabled = false; settTekst('nv-nytt', e.message); });
   });
-  $('b-ikke-naa').addEventListener('click', function () { skjultNr = venterNr; $('nyversjon').hidden = true; });
+
   $('b-avslutt').addEventListener('click', function () { post('/api/avslutt').then(function () { document.body.textContent = 'Starlink-vakt er avsluttet.'; }); });
   $('b-slett').addEventListener('click', function () {
     var knapp = this; knapp.disabled = true;
