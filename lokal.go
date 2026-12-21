@@ -403,6 +403,7 @@ type Lokal struct {
 	vei        []Ledd
 	wifi       *Wifi
 	tilkobling string // kabel eller wifi hvis brukeren har valgt selv. Tom = finn selv
+	web        bool   // antennen svarer på den andre porten
 }
 
 // ruterAdresse godtar bare en privat IPv4-adresse (hjemmenett), så programmet aldri kan brukes til
@@ -513,6 +514,7 @@ func (l *Lokal) ruterLokke(ctx context.Context, p pinger, valgt func() (string, 
 		if err == nil {
 			pr.ms = float32(math.Max(d.Seconds()*1000, 0.01))
 		}
+		levende.legg(levRut, pr.t, pr.ms)
 		l.mu.Lock()
 		l.rp = append(l.rp, pr)
 		if len(l.rp) > lokalBehold {
@@ -588,8 +590,9 @@ func (l *Lokal) dishLokke(ctx context.Context, valgt func() (string, bool), temp
 		} else {
 			vent = time.Duration(max(hver, 10)) * time.Second
 		}
+		levende.fraStatus(s)
 		l.mu.Lock()
-		l.dish, l.dishFeil = &s, ""
+		l.dish, l.dishFeil, l.web = &s, "", web
 		l.dp = append(l.dp, dishProeve{t: s.Tid, aarsak: s.Aarsak, hindr: s.HindretNaa, pping: s.PopPing, ptap: s.PopTap, andel: s.Hindring, ned: s.Ned, opp: s.Opp})
 		if len(l.dp) > lokalBehold {
 			l.dp = append([]dishProeve(nil), l.dp[len(l.dp)-lokalBehold/2:]...)

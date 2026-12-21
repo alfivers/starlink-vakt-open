@@ -145,6 +145,13 @@ func (m *Maaler) velgMetode() string {
 	return metode
 }
 
+// pingeren gir metoden som er valgt, eller nil før målingene har startet.
+func (m *Maaler) pingeren() (pinger, string) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.p, m.metode
+}
+
 func (m *Maaler) hentMetode() string {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -323,6 +330,7 @@ func (m *Maaler) kjor(ctx context.Context) {
 			m.mu.Lock()
 			m.sistVG = v
 			m.mu.Unlock()
+			levende.legg(levV, time.Now().Unix(), v)
 			if v > 0 {
 				vbuf = append(vbuf, float64(v))
 			}
@@ -338,6 +346,7 @@ func (m *Maaler) kjor(ctx context.Context) {
 			}
 			m.registrer(&s)
 			monster15.legg(s.tid, s.ms)
+			levende.legg(levA+s.maal, s.tid.Unix(), s.ms)
 			if s.tid.Truncate(time.Minute).After(minuttStart) {
 				m.lagreMinutt(minuttStart, buf, vbuf)
 				buf, vbuf = buf[:0], vbuf[:0]

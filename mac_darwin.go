@@ -49,6 +49,10 @@ func xmlTekst(s string) string {
 
 // macOS tillater «ping uten root» med en ICMP-sokkel av typen DGRAM. Til forskjell fra Linux må programmet
 // regne ut sjekksummen selv, og svaret kommer med IP-hodet foran. Virker det ikke, brukes TCP-måling.
+const kanSkjules = false // på Mac ligger programmet i menylinja, og vinduet er en vanlig nettleser
+
+func skjulVindu() bool { return false }
+
 type macPinger struct{}
 
 func nyPinger() (pinger, string) {

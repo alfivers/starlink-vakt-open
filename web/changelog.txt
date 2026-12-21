@@ -1,5 +1,26 @@
 Starlink-vakt: hva som er nytt, nyeste øverst.
 
+## 0.8.3 (21. desember 2026)
+- Ny forside. Du ser hele veien fra PC-en til internett, med levende tall over hver ring. Trykk på en ring for graf og detaljer.
+- Trafikken gjennom antennen akkurat nå, ned og opp, har fått egne ruter. Tallene leses fra antennen og gjelder hele huset.
+- Ny statistikk over farten dere faktisk bruker: snitt og topp i dag, siste døgn, uke og måned, og når på døgnet det er travlest. Ligger under Nettet mitt.
+- Pingen til Cloudflare, Google og vg.no, jitter og pakketap oppdateres hvert sekund mens vinduet er åpent.
+- Stopper linja, viser forsiden hvor på veien det stopper.
+- «Akkurat nå» har fått ikoner, ringer og små grafer.
+- Har du fiber, 4G/5G eller annet nett, viser forsiden PC, ruter og internett.
+- «Antennen og hjemmenettet» viser veien ledd for ledd som en kjede med ikoner.
+- Windows: Ny knapp «Legg ved klokka». Vinduet lukkes, programmet måler videre, og et klikk på ikonet åpner det igjen. Under Innstillinger kan du velge at det samme skjer når du minimerer vinduet.
+- Programmet har nå bare mørkt utseende. Lyst utseende er fjernet.
+
+## For nerder: 0.8.3
+- Mens vinduet er åpent på maskinen din, måles det hvert sekund. Lukker du det, stopper den tette målingen etter seks sekunder. De ekstra målingene lagres ikke, teller ikke i statistikken og sendes aldri.
+- Antennen husker selv ping, tap, trafikk og strøm for hvert sekund det siste kvarteret. Derfor er grafene fulle med en gang du åpner programmet. Det leses med de samme lesespørsmålene som før.
+- Pingene spres over sekundet, så de ikke går samtidig. Jitter er snittet av hoppene mellom pinger på rad, og pakketap er andelen uten svar siste minutt.
+- Farten i statistikken er regnet fra antennens tall for hvert sekund. Topp er det høyeste enkeltsekundet. Tidligere målinger manglet sekundene, så statistikken starter med 0.8.3.
+- Trafikken på PC-en leses fra telleren i nettverkskortet.
+- Satellitten er den mest sannsynlige, beregnet fra åpne banedata. Antennen forteller ikke hvilken den bruker. Lysprikkene på veien er en illustrasjon.
+- På batteri måles det hvert femte sekund. Ber systemet om mindre bevegelse, står bildet stille.
+
 ## 0.8.2 (21. desember 2026)
 - Nytt: Del uka di. Et bilde med oppetid, ping, fart og pingen time for time, klart til Facebook eller hvor du vil. Abonnementet står på bildet, og kommunen hvis du vil ha den med.
 - Har du slått av automatisk oppdatering, minner programmet deg på nye versjoner flere ganger. Du kan slå på automatisk oppdatering rett fra påminnelsen.

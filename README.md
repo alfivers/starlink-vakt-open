@@ -46,6 +46,7 @@ Personvern og hva som sendes er beskrevet på <https://starlink.iversenonline.no
 | `hendelser.go` | loggen over alt som skjer, og varsel når varmen på antennen går på og av. Bare lokalt |
 | `mer.go` | oppetid per dag, hindring som øker, ny IP-adresse eller nytt Starlink-punkt (lagrer bare en kontrollsum av adressen) |
 | `minip.go` | den offentlige adressen din, IPv4 og IPv6. Spør `/cdn-cgi/trace` hos Cloudflare (`1.1.1.1` og `2606:4700:4700::1111`) én gang i timen og etter brudd. Bare i minnet, vises bare på maskinen selv, sendes aldri til oss |
+| `levende.go` | den levende forsiden: ett tall per sekund for det siste kvarteret. Måler tett bare mens vinduet er åpent på maskinen selv. Lagres ikke og sendes aldri |
 | `reserve.go` | ser om linja går ut et annet sted enn Starlink (4G/5G-reserve, mobildeling, VPN). Slår opp navnet på den offentlige adressen hos din egen navnetjener. Bare lokalt |
 | `merker.go` | merker du setter når du endrer noe, med før og etter. Sendes aldri |
 | `nokkel*.go` | enhetsnøkkelen i Windows (DPAPI) eller nøkkelringen på Mac |

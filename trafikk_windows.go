@@ -4,8 +4,20 @@ package main
 
 import (
 	"syscall"
+	"time"
 	"unsafe"
 )
+
+const pcHver = 900 * time.Millisecond
+
+// kortTeller leser hvor mange byte kortet har tatt imot og sendt.
+func kortTeller(indeks int, _ string) (inn, ut uint64, ok bool) {
+	rad := syscall.MibIfRow{Index: uint32(indeks)}
+	if syscall.GetIfEntry(&rad) != nil {
+		return 0, 0, false
+	}
+	return uint64(rad.InOctets), uint64(rad.OutOctets), true
+}
 
 // erKabelKort spør Windows om kortet er et kablet nettverkskort (type 6). Trådløse kort har type 71.
 func erKabelKort(indeks int, _ string) bool {

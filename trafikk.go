@@ -35,24 +35,31 @@ func gaarPaaKabel() bool {
 		return kabel.verdi
 	}
 	kabel.verdi, kabel.til = false, time.Now().Add(30*time.Second)
+	if k := utKortet(); k != nil {
+		kabel.verdi = !virtueltKort(k.Name) && erKabelKort(k.Index, k.Name)
+	}
+	return kabel.verdi
+}
+
+// utKortet er nettverkskortet trafikken mot internett går gjennom, eller nil.
+func utKortet() *net.Interface {
 	c, err := net.Dial("udp4", "1.1.1.1:53") // sender ingenting: bare spør maskinen hvilken vei trafikken går
 	if err != nil {
-		return false
+		return nil
 	}
 	defer c.Close()
 	egen := c.LocalAddr().(*net.UDPAddr).IP
 	kort, err := net.Interfaces()
 	if err != nil {
-		return false
+		return nil
 	}
-	for _, k := range kort {
-		adr, _ := k.Addrs()
+	for i := range kort {
+		adr, _ := kort[i].Addrs()
 		for _, a := range adr {
 			if n, ok := a.(*net.IPNet); ok && n.IP.Equal(egen) {
-				kabel.verdi = !virtueltKort(k.Name) && erKabelKort(k.Index, k.Name)
-				return kabel.verdi
+				return &kort[i]
 			}
 		}
 	}
-	return false
+	return nil
 }

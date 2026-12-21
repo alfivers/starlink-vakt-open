@@ -8,6 +8,7 @@ import (
 	"log"
 	"runtime"
 	"strings"
+	"sync/atomic"
 	"syscall"
 	"time"
 	"unicode/utf16"
@@ -48,6 +49,8 @@ var (
 	kCreateIconIndirect = kUser32.NewProc("CreateIconIndirect")
 	kDestroyIcon        = kUser32.NewProc("DestroyIcon")
 	kFindWindow         = kUser32.NewProc("FindWindowW")
+	kFindWindowEx       = kUser32.NewProc("FindWindowExW")
+	kIsIconic           = kUser32.NewProc("IsIconic")
 	kMessageBox         = kUser32.NewProc("MessageBoxW")
 	kShellNotifyIcon    = kShell32.NewProc("Shell_NotifyIconW")
 	kCreateBitmap       = kGdi32.NewProc("CreateBitmap")
@@ -98,6 +101,7 @@ const (
 	menyStille1
 	menyStilleDag
 	menyVerktoy
+	menyKlokke
 )
 
 type kPunkt struct{ X, Y int32 }
@@ -280,6 +284,7 @@ func kjorKurv(ctx context.Context, a *App, adr string) {
 	k.nyKurv = uint32(r)
 	k.leggTil()
 	kSetTimer.Call(k.vindu, 1, 2000, 0)
+	kSetTimer.Call(k.vindu, 2, 500, 0)
 
 	go func() { <-ctx.Done(); kPostMessage.Call(k.vindu, wmClose, 0, 0) }()
 	var m kMelding
@@ -418,7 +423,7 @@ func (k *kurv) meny() {
 		kAppendMenu.Call(h, mfTekst|flagg, id, uintptr(unsafe.Pointer(p)))
 	}
 	k.a.mu.Lock()
-	varsel := !k.a.cfg.VarselAv
+	varsel, klokke := !k.a.cfg.VarselAv, k.a.cfg.MinimerKlokke
 	k.a.mu.Unlock()
 	hake := func(paa bool) uintptr {
 		if paa {
@@ -439,6 +444,7 @@ func (k *kurv) meny() {
 	stille := varslene.stilleNaa() != 0
 	legg(menyStille1, "Ikke forstyrr i 1 time", hake(stille))
 	legg(menyStilleDag, "Ikke forstyrr resten av dagen", 0)
+	legg(menyKlokke, "Legg vinduet hit når det minimeres", hake(klokke))
 	legg(menyAutostart, "Start automatisk med Windows", hake(harAutostart()))
 	kAppendMenu.Call(h, mfSkille, 0, 0)
 	legg(menyAvslutt, "Avslutt (stopper målingen)", 0)
@@ -464,6 +470,11 @@ func (k *kurv) meny() {
 	case menyVarsel:
 		k.a.mu.Lock()
 		k.a.cfg.VarselAv = varsel
+		k.a.mu.Unlock()
+		k.a.lagre()
+	case menyKlokke:
+		k.a.mu.Lock()
+		k.a.cfg.MinimerKlokke = !klokke
 		k.a.mu.Unlock()
 		k.a.lagre()
 	case menyStille1:
@@ -509,7 +520,11 @@ func kurvMelding(vindu, melding, wparam, lparam uintptr) (svar uintptr) {
 			}
 			return 0
 		case wmTimer:
-			k.oppdater()
+			if wparam == 2 {
+				k.seMinimert()
+			} else {
+				k.oppdater()
+			}
 			return 0
 		case wmAvslutt:
 			k.fjern()
@@ -523,6 +538,7 @@ func kurvMelding(vindu, melding, wparam, lparam uintptr) (svar uintptr) {
 			return 0
 		case wmClose:
 			kKillTimer.Call(vindu, 1)
+			kKillTimer.Call(vindu, 2)
 			k.fjern()
 			kDestroyWindow.Call(vindu)
 			return 0
@@ -538,6 +554,67 @@ func kurvMelding(vindu, melding, wparam, lparam uintptr) (svar uintptr) {
 	}
 	r, _, _ := kDefWindowProc.Call(vindu, melding, wparam, lparam)
 	return r
+}
+
+// ---------- Vinduet ved klokka (0.8.3) ----------
+
+const kanSkjules = true
+
+// oversiktsVinduer finner programmets egne vinduer: Edge sitt appvindu med nøyaktig denne tittelen. En vanlig
+// nettleserfane har nettlesernavnet bak tittelen, og blir ikke rørt.
+func oversiktsVinduer() (ut []uintptr) {
+	klasse, _ := syscall.UTF16PtrFromString("Chrome_WidgetWin_1")
+	tittel, _ := syscall.UTF16PtrFromString("Starlink-vakt")
+	var h uintptr
+	for range 20 {
+		h, _, _ = kFindWindowEx.Call(0, h, uintptr(unsafe.Pointer(klasse)), uintptr(unsafe.Pointer(tittel)))
+		if h == 0 {
+			return ut
+		}
+		ut = append(ut, h)
+	}
+	return ut
+}
+
+var nettoppSkjult atomic.Bool
+
+// skjulVindu lukker vinduet. Programmet går videre ved klokka, og et klikk på ikonet åpner vinduet igjen.
+// Gir false når oversikten vises i en vanlig nettleserfane, som brukeren må lukke selv.
+func skjulVindu() bool {
+	v := oversiktsVinduer()
+	if len(v) == 0 || kurven == nil {
+		return false
+	}
+	nettoppSkjult.Store(true)
+	time.AfterFunc(250*time.Millisecond, func() { // svaret skal rekke fram først
+		for _, h := range v {
+			kPostMessage.Call(h, wmClose, 0, 0)
+		}
+	})
+	return true
+}
+
+// seMinimert flytter et minimert vindu fra oppgavelinja til ikonet, når brukeren har valgt det, og sier første gang
+// hvor programmet ble av.
+func (k *kurv) seMinimert() {
+	k.a.mu.Lock()
+	paa, vist := k.a.cfg.MinimerKlokke, k.a.cfg.SkjultVist
+	k.a.mu.Unlock()
+	if paa && k.lagtTil {
+		for _, h := range oversiktsVinduer() {
+			if r, _, _ := kIsIconic.Call(h); r != 0 {
+				kPostMessage.Call(h, wmClose, 0, 0)
+				nettoppSkjult.Store(true)
+			}
+		}
+	}
+	if nettoppSkjult.Swap(false) && !vist && k.lagtTil {
+		k.varsle("Starlink-vakt måler videre her", "Klikk på ikonet for å åpne. Ser du det ikke, trykk på pila ved klokka og dra ikonet ned på linja.", false)
+		k.a.mu.Lock()
+		k.a.cfg.SkjultVist = true
+		k.a.mu.Unlock()
+		k.a.lagre()
+	}
 }
 
 // finnesKjorende sier om en kopi av programmet har ikonet sitt oppe.

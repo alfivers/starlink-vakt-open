@@ -11,3 +11,7 @@ func sikreInstallasjon()                               {}
 func standardDatamappe(exe string) string              { return "" }
 func ventPaaKurv()                                     {}
 func visFeil(tekst string)                             {}
+
+const kanSkjules = false // bare Windows har vinduet og ikonet ved klokka
+
+func skjulVindu() bool { return false }

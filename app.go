@@ -53,9 +53,11 @@ type Config struct {
 	Lat            float64 `json:"lat,omitempty"`              // sted brukeren har valgt på kartet, avrundet til en rute på noen km. 0 = ikke valgt
 	Lon            float64 `json:"lon,omitempty"`
 	Port           int     `json:"port,omitempty"`
-	Behold         int     `json:"behold,omitempty"`        // dager målingene lagres. 0 = standard (400)
-	FartSmartAv    bool    `json:"fart_smart_av,omitempty"` // test farten selv om noen bruker linja mye
-	BatteriAv      bool    `json:"batteri_av,omitempty"`    // mål like ofte på batteri
+	Behold         int     `json:"behold,omitempty"`         // dager målingene lagres. 0 = standard (400)
+	FartSmartAv    bool    `json:"fart_smart_av,omitempty"`  // test farten selv om noen bruker linja mye
+	BatteriAv      bool    `json:"batteri_av,omitempty"`     // mål like ofte på batteri
+	MinimerKlokke  bool    `json:"minimer_klokke,omitempty"` // minimerer man vinduet, forsvinner det fra oppgavelinja (Windows)
+	SkjultVist     bool    `json:"skjult_vist,omitempty"`    // beskjeden om hvor programmet ble av, er vist
 
 	OppdVarsel OppdVarsel `json:"oppd_varsel,omitzero"` // påminnelser om ny versjon, se oppdvarsel.go
 }

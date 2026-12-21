@@ -122,6 +122,31 @@
   function slag(x) { var y = (x && x.sym) || ''; return /snow/.test(y) ? 'sno' : /sleet/.test(y) ? 'sludd' : /rain/.test(y) ? 'regn' : ''; }
   function sterkVind(x) { return !!x && (x.vind >= 10.8 || x.kast >= 17); }
   function klokke(t) { return new Date(t * 1000).toLocaleTimeString('nb-NO', { hour: '2-digit', minute: '2-digit' }); }
+  // Tegningene i rutene: ikon, ring for prosent, kompasspil og en liten graf av de siste fem minuttene
+  var IKON = {
+    pc: 'M5 5h14v10H5zM2 19h20', globus: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18', satellitt: 'M10 9.5l4.5 4.5-3 3L7 12.5zM13 7l4-4 4 4-4 4zM3 17l4-4 4 4-4 4zM16 20a5 5 0 0 0 4-4',
+    varsel: 'M6 17V11a6 6 0 0 1 12 0v6l2 1H4zM10 21h4', skjold: 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM9 12l2 2 4-4',
+    varme: 'M4 16h16M8 12c-2-2 2-4 0-7M13 12c-2-2 2-4 0-7M18 12c-2-2 2-4 0-7M4 20h16', sno: 'M12 3v18M4 7.5l16 9M20 7.5l-16 9M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5',
+    strom: 'M13 3L5 14h6l-1 7 8-11h-6z', sikt: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6', trafikk: 'M8 4v16M4 16l4 4 4-4M16 20V4M12 8l4-4 4 4',
+    parabol: 'M4 5c0 8 7 15 15 15zM11 13l6-6M17 3a4 4 0 0 1 4 4', kabel: 'M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4', temp: 'M10 14V5a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0zM12 9v8',
+    natt: 'M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10z', oppd: 'M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5', maaler: 'M4 18a9 9 0 1 1 16 0M12 15l4-6', klokke: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v5l3 2',
+    puls: 'M2 12h5l2-6 4 12 3-6h6', bolge: 'M2 12c2-7 4-7 6 0s4 7 6 0 4-7 8 0', tap: 'M3 12h5M16 12h5M10 8l4 8M14 8l-4 8', ruter: 'M4 13h16v6H4zM8 16h.1M8 9a6 6 0 0 1 8 0M5 6a10 10 0 0 1 14 0',
+    sted: 'M12 21s7-6 7-12a7 7 0 0 0-14 0c0 6 7 12 7 12zM12 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4', draape: 'M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z', vind: 'M3 9h11a3 3 0 1 0-3-3M3 14h15a3 3 0 1 1-3 3M3 19h7', sol: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19'
+  };
+  function svg(t, a) { var e = document.createElementNS('http://www.w3.org/2000/svg', t); Object.keys(a).forEach(function (k) { e.setAttribute(k, a[k]); }); return e; }
+  function merke(kl, boks) { return svg('svg', { 'class': 'nf-merke ' + kl, viewBox: boks || '0 0 24 24', 'aria-hidden': 'true' }); }
+  function ikon(n) { var e = merke('nf-ikon'); e.appendChild(svg('path', { d: IKON[n] || IKON.puls })); return e; }
+  function ring(v) { var e = merke('nf-ring'); e.appendChild(svg('circle', { cx: 12, cy: 12, r: 9.5 })); e.appendChild(svg('circle', { cx: 12, cy: 12, r: 9.5, 'class': 'fylt', pathLength: 100, 'stroke-dasharray': Math.max(0, Math.min(100, v)) + ' 100', transform: 'rotate(-90 12 12)' })); return e; }
+  function pil(gr) { var e = merke('nf-pil'); e.appendChild(svg('circle', { cx: 12, cy: 12, r: 9.5 })); e.appendChild(svg('path', { d: 'M12 4.5l3.5 13-3.5-2.5-3.5 2.5z', transform: 'rotate(' + Math.round(gr) + ' 12 12)' })); return e; }
+  window.vaktTegn = { ikon: ikon, ring: ring };
+  function minigraf(t) {
+    var e = svg('svg', { 'class': 'nf-graf', viewBox: '0 0 100 30', preserveAspectRatio: 'none', 'aria-hidden': 'true' }), les = window.vaktSerie || function () { return []; };
+    var a = les(t.graf, 300), b = t.graf2 ? les(t.graf2, 300) : [], hoy = Math.max.apply(null, a.concat(b, [1])), lav = t.graf2 || t.graf === 'jit' ? 0 : Math.min.apply(null, a.concat([hoy])) * 0.85;
+    function linje(v) { return v.map(function (y, i) { return (i / (v.length - 1) * 100).toFixed(1) + ' ' + (28 - (y - lav) / (hoy - lav || 1) * 25).toFixed(1); }).join('L'); }
+    if (a.length > 5) { e.appendChild(svg('path', { 'class': 'flate', d: 'M' + linje(a) + 'L100 30L0 30z' })); e.appendChild(svg('path', { d: 'M' + linje(a) })); }
+    if (b.length > 5) e.appendChild(svg('path', { 'class': 'opp', d: 'M' + linje(b) }));
+    return e;
+  }
   function visVaerNaa() {
     if (!s) return;
     var kort = $('vaernaakort');
@@ -138,7 +163,7 @@
     if (p && p.t < na - 300) p = null;
     var grupper = [], g;
     function gruppe(navn, merke) { g = { navn: navn, merke: merke, fliser: [] }; grupper.push(g); }
-    function flis(navn, verdi, under, nivaa) { if (verdi != null && verdi !== '') g.fliser.push({ navn: navn, verdi: verdi, under: under || '', nivaa: nivaa || '' }); }
+    function flis(navn, verdi, under, nivaa, tegn) { if (verdi != null && verdi !== '') g.fliser.push({ navn: navn, verdi: verdi, under: under || '', nivaa: nivaa || '', tegn: tegn || {} }); }
     function varighet(sek) { return sek >= 172800 ? Math.floor(sek / 86400) + ' døgn' : sek >= 3600 ? Math.floor(sek / 3600) + ' t' : Math.floor(sek / 60) + ' min'; }
     var RN = ['nord', 'nordøst', 'øst', 'sørøst', 'sør', 'sørvest', 'vest', 'nordvest'];
     function kompass(gr) { return RN[Math.round((((gr % 360) + 360) % 360) / 45) % 8]; }
@@ -146,40 +171,40 @@
     if (d) {
       gruppe('Antennen', 'målt');
       var innst = { auto: 'Innstilling: automatisk', paa: 'Innstilling: alltid på', av: 'Slått av i Starlink-appen' }[d.smelting] || '';
-      flis('Snøsmelting', varmer ? 'Varmer nå' : 'Av nå', innst, varmer ? 'middels' : d.smelting === 'av' ? 'daarlig' : '');
-      if (h.watt > 0) flis('Strøm', Math.round(h.watt) + ' W', 'Siste kvarter' + (h.watt_maks > h.watt ? ', topp ' + Math.round(h.watt_maks) + ' W' : '') + (st.watt_uten > 0 ? ' · uten varme ca. ' + Math.round(st.watt_uten) + ' W' : ''));
-      flis('Sikt', d.hindret_naa ? 'Noe i veien' : 'Fri nå', d.hindring != null ? 'Hindret ' + tall(d.hindring, 2) + ' % av tiden' : '', d.hindret_naa ? 'daarlig' : '');
-      if (d.signal > 0) flis('Signal', Math.round(d.signal) + ' %', d.signal_lavt ? 'Lavt over tid' : 'Antennens eget mål', d.signal_lavt ? 'daarlig' : '');
-      flis('Trafikk', tall(d.ned || 0) + ' / ' + tall(d.opp || 0), 'Mbit/s ned / opp akkurat nå');
-      if (d.pop_ping > 0) flis('Til Starlink-punktet', Math.round(d.pop_ping) + ' ms', 'Antennens egen ping' + (d.pop_tap > 0 ? ' · ' + tall(d.pop_tap) + ' % tap' : ''));
-      if (d.retning) flis('Peker mot', kompass(d.asimut), Math.round((d.asimut + 360) % 360) + '° · ' + Math.round(d.hoyde) + '° over horisonten' + (d.helning ? ' · helning ' + Math.round(d.helning) + '°' : ''));
-      if (d.kabel > 0) flis('Kabel', d.kabel >= 1000 ? tall(d.kabel / 1000, 0) + ' Gbit/s' : d.kabel + ' Mbit/s', 'Antennen til ruteren', d.kabel < 1000 ? 'middels' : '');
+      flis('Snøsmelting', varmer ? 'Varmer nå' : 'Av nå', innst, varmer ? 'middels' : d.smelting === 'av' ? 'daarlig' : '', { ikon: varmer ? 'varme' : 'sno' });
+      if (h.watt > 0) flis('Strøm', Math.round(h.watt) + ' W', 'Siste kvarter' + (h.watt_maks > h.watt ? ', topp ' + Math.round(h.watt_maks) + ' W' : '') + (st.watt_uten > 0 ? ' · uten varme ca. ' + Math.round(st.watt_uten) + ' W' : ''), '', { ikon: 'strom', graf: 'watt' });
+      flis('Sikt', d.hindret_naa ? 'Noe i veien' : 'Fri nå', d.hindring != null ? 'Hindret ' + tall(d.hindring, 2) + ' % av tiden' : '', d.hindret_naa ? 'daarlig' : '', { ikon: 'sikt' });
+      if (d.signal > 0) flis('Signal', Math.round(d.signal) + ' %', d.signal_lavt ? 'Lavt over tid' : 'Antennens eget mål', d.signal_lavt ? 'daarlig' : '', { ring: d.signal });
+      flis('Trafikk', tall(d.ned || 0) + ' / ' + tall(d.opp || 0), 'Mbit/s ned / opp akkurat nå', '', { ikon: 'trafikk', graf: 'ned', graf2: 'opp' });
+      if (d.pop_ping > 0) flis('Til Starlink-punktet', Math.round(d.pop_ping) + ' ms', 'Antennens egen ping' + (d.pop_tap > 0 ? ' · ' + tall(d.pop_tap) + ' % tap' : ''), '', { ikon: 'parabol', graf: 'pop' });
+      if (d.retning) flis('Peker mot', kompass(d.asimut), Math.round((d.asimut + 360) % 360) + '° · ' + Math.round(d.hoyde) + '° over horisonten' + (d.helning ? ' · helning ' + Math.round(d.helning) + '°' : ''), '', { pil: d.asimut });
+      if (d.kabel > 0) flis('Kabel', d.kabel >= 1000 ? tall(d.kabel / 1000, 0) + ' Gbit/s' : d.kabel + ' Mbit/s', 'Antennen til ruteren', d.kabel < 1000 ? 'middels' : '', { ikon: 'kabel' });
       var varm = varsler.some(function (v) { return /thermal/.test(v); });
-      flis('Temperatur i antennen', varm ? 'For varm' : 'Normal', '', varm ? 'daarlig' : '');
-      if (d.smelting) flis('Strømsparing om natta', d.stromspar ? 'På' : 'Av', 'Valgt i Starlink-appen');
-      flis('Oppdatering', d.oppd ? d.oppd : 'Ingen venter', d.oppd_omstart ? 'Omstart kl. ' + klokke(d.oppd_omstart) : '');
-      if (d.strup_ned || d.strup_opp) flis('Fartsgrense', 'Ja', d.strup_ned || d.strup_opp, 'middels');
-      if (d.oppe > 0) flis('Oppetid', varighet(d.oppe), d.sw ? 'Programvare ' + d.sw : '');
+      flis('Temperatur i antennen', varm ? 'For varm' : 'Normal', '', varm ? 'daarlig' : '', { ikon: 'temp' });
+      if (d.smelting) flis('Strømsparing om natta', d.stromspar ? 'På' : 'Av', 'Valgt i Starlink-appen', '', { ikon: 'natt' });
+      flis('Oppdatering', d.oppd ? d.oppd : 'Ingen venter', d.oppd_omstart ? 'Omstart kl. ' + klokke(d.oppd_omstart) : '', '', { ikon: 'oppd' });
+      if (d.strup_ned || d.strup_opp) flis('Fartsgrense', 'Ja', d.strup_ned || d.strup_opp, 'middels', { ikon: 'maaler' });
+      if (d.oppe > 0) flis('Oppetid', varighet(d.oppe), d.sw ? 'Programvare ' + d.sw : '', '', { ikon: 'klokke' });
     }
 
     gruppe('Linja', 'målt');
-    if (naa.A > 0) flis('Ping', Math.round(naa.A) + ' ms', 'Siste måling mot 1.1.1.1');
-    if (p) { flis('Jitter', tall(p.j || 0) + ' ms', 'Siste minutt'); flis('Pakketap', tall(p.l || 0) + ' %', 'Siste minutt', p.l >= 1 ? 'middels' : ''); if (p.rn && p.r > 0) flis('Ruteren', tall(p.r) + ' ms', 'Svartid hjemme'); }
+    if (naa.A > 0) flis('Ping', Math.round(naa.A) + ' ms', 'Siste måling mot 1.1.1.1', '', { ikon: 'puls', graf: 'a' });
+    if (p) { flis('Jitter', tall(p.j || 0) + ' ms', 'Siste minutt', '', { ikon: 'bolge', graf: 'jit' }); flis('Pakketap', tall(p.l || 0) + ' %', 'Siste minutt', p.l >= 1 ? 'middels' : '', { ikon: 'tap' }); if (p.rn && p.r > 0) flis('Ruteren', tall(p.r) + ' ms', 'Svartid hjemme', '', { ikon: 'ruter' }); }
     var pop = s.status && s.status.pop;
-    if (pop) flis('Ut på nettet i', pop.navn || pop.kode, '');
+    if (pop) flis('Ut på nettet i', pop.navn || pop.kode, '', '', { ikon: 'sted' });
 
     if (x) {
       gruppe(egen ? 'Været hos deg' : 'Været på stedet ditt', 'varsel');
-      if (x.temp != null) flis('Temperatur', tall(x.temp) + ' °C', '');
-      if (x.nedbor != null) flis('Nedbør', tall(x.nedbor) + ' mm', { sno: 'Snø', sludd: 'Sludd', regn: 'Regn', '': 'Neste time' }[slag(x)]);
-      if (x.vind != null) flis('Vind', tall(x.vind) + ' m/s', (x.retning != null ? 'Fra ' + kompass(x.retning) : '') + (x.kast != null ? ' · kast ' + tall(x.kast) + ' m/s' : ''), Math.max(x.vind, x.kast || 0) >= 27 ? 'daarlig' : sterkVind(x) ? 'middels' : '');
-      if (x.fukt != null) flis('Luftfuktighet', Math.round(x.fukt) + ' %', '');
+      if (x.temp != null) flis('Temperatur', tall(x.temp) + ' °C', '', '', { ikon: 'temp' });
+      if (x.nedbor != null) flis('Nedbør', tall(x.nedbor) + ' mm', { sno: 'Snø', sludd: 'Sludd', regn: 'Regn', '': 'Neste time' }[slag(x)], '', { ikon: slag(x) === 'sno' ? 'sno' : 'draape' });
+      if (x.vind != null) flis('Vind', tall(x.vind) + ' m/s', (x.retning != null ? 'Fra ' + kompass(x.retning) : '') + (x.kast != null ? ' · kast ' + tall(x.kast) + ' m/s' : ''), Math.max(x.vind, x.kast || 0) >= 27 ? 'daarlig' : sterkVind(x) ? 'middels' : '', { ikon: 'vind' });
+      if (x.fukt != null) flis('Luftfuktighet', Math.round(x.fukt) + ' %', '', '', { ring: x.fukt });
       var sv = serie && serie.vaer && serie.vaer[serie.vaer.length - 1];
-      if (sv && sv.kp != null) flis('Kp', tall(sv.kp), sv.kp >= 5 ? 'Geomagnetisk storm' : 'Romværet er rolig', sv.kp >= 5 ? 'middels' : '');
+      if (sv && sv.kp != null) flis('Kp', tall(sv.kp), sv.kp >= 5 ? 'Geomagnetisk storm' : 'Romværet er rolig', sv.kp >= 5 ? 'middels' : '', { ikon: 'sol' });
       var n = slag(x), snoSenere = n !== 'sno' && n !== 'sludd' && frem.filter(function (t) { return slag(t) === 'sno' || slag(t) === 'sludd'; })[0];
       var vindSenere = !sterkVind(x) && frem.filter(sterkVind)[0];
-      if (snoSenere) flis('Senere', slag(snoSenere) === 'sno' ? 'Snø' : 'Sludd', 'Fra ca. kl. ' + klokke(snoSenere.t));
-      if (vindSenere) flis('Senere', 'Mer vind', tall(vindSenere.vind) + ' m/s fra ca. kl. ' + klokke(vindSenere.t));
+      if (snoSenere) flis('Senere', slag(snoSenere) === 'sno' ? 'Snø' : 'Sludd', 'Fra ca. kl. ' + klokke(snoSenere.t), '', { ikon: 'sno' });
+      if (vindSenere) flis('Senere', 'Mer vind', tall(vindSenere.vind) + ' m/s fra ca. kl. ' + klokke(vindSenere.t), '', { ikon: 'vind' });
     }
 
     var tittel = 'Akkurat nå', nb = slag(x);
@@ -194,10 +219,12 @@
       if (!gr.fliser.length) return;
       var o = document.createElement('h3'), m = document.createElement('small'), rute = document.createElement('div');
       o.textContent = gr.navn + ' '; m.textContent = gr.merke; o.appendChild(m); rute.className = 'naarute';
+      gr.fliser.sort(function (q, w) { return (w.tegn.graf ? 1 : 0) - (q.tegn.graf ? 1 : 0); }); // de med graf først
       gr.fliser.forEach(function (f) {
         var c = document.createElement('div'), a = document.createElement('span'), b = document.createElement('b'), u = document.createElement('small');
-        c.className = 'naaflis ' + f.nivaa; a.textContent = f.navn; b.textContent = f.verdi; u.textContent = f.under;
-        c.appendChild(a); c.appendChild(b); c.appendChild(u); rute.appendChild(c);
+        c.className = 'naaflis ' + f.nivaa + (f.tegn.graf ? ' stor' : ''); a.textContent = f.navn; b.textContent = f.verdi; u.textContent = f.under;
+        var tegning = f.tegn.ring != null ? ring(f.tegn.ring) : f.tegn.pil != null ? pil(f.tegn.pil) : ikon(f.tegn.ikon);
+        c.appendChild(tegning); c.appendChild(a); c.appendChild(b); c.appendChild(u); if (f.tegn.graf) c.appendChild(minigraf(f.tegn)); rute.appendChild(c);
       });
       boks.appendChild(o); boks.appendChild(rute);
     });

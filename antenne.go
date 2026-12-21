@@ -369,6 +369,7 @@ func (l *Lokal) hentHistorikk(ctx context.Context, web bool) {
 	}
 	teller, ned, opp := tolkDishTrafikk(b)
 	forbruket.leggTil(na, teller, ned, opp)
+	levende.fraHistorikk(na, tolkDishSekunder(b))
 	watt, maks, nye, ok := tolkDishHist(b, na)
 	if !ok {
 		return

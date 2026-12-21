@@ -5,6 +5,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"math"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -14,7 +15,7 @@ import (
 
 const (
 	forbrukDager = 400
-	forbrukTimer = 72
+	forbrukTimer = 31 * 24 // en måned, til statistikken over farten
 )
 
 // ForbrukTid er trafikken i ett døgn (D) eller én time (T), i byte.
@@ -23,7 +24,22 @@ type ForbrukTid struct {
 	T   int64   `json:"t,omitempty"`
 	Ned float64 `json:"ned"`
 	Opp float64 `json:"opp"`
+	// Farten (0.8.3): det høyeste sekundet i Mbit/s, og hvor mange sekunder som er målt. S er 0 for tider fra før
+	// 0.8.3, og de er ikke med i statistikken over farten.
+	TN float32 `json:"tn,omitempty"`
+	TO float32 `json:"to,omitempty"`
+	S  int     `json:"s,omitempty"`
 }
+
+func (t *ForbrukTid) legg(ned, opp float64) {
+	if t.S > 0 || t.Ned+t.Opp == 0 {
+		t.S++
+		t.TN, t.TO = max(t.TN, enDes(ned*8/1e6)), max(t.TO, enDes(opp*8/1e6))
+	}
+	t.Ned, t.Opp = t.Ned+ned, t.Opp+opp
+}
+
+func enDes(x float64) float32 { return float32(math.Round(x*10) / 10) }
 
 type Forbruk struct {
 	mu      sync.Mutex
@@ -32,6 +48,101 @@ type Forbruk struct {
 	Dager   []ForbrukTid `json:"dager"`
 	Timer   []ForbrukTid `json:"timer"`
 	Varslet string       `json:"varslet,omitempty"` // måneden det er varslet om grensen
+	tid     int64        // når det sist ble talt opp
+}
+
+// FartTall er farten gjennom antennen i en periode, i Mbit/s.
+type FartTall struct {
+	Navn     string  `json:"navn"`
+	SnittNed float32 `json:"snitt_ned"`
+	SnittOpp float32 `json:"snitt_opp"`
+	ToppNed  float32 `json:"topp_ned"`
+	ToppOpp  float32 `json:"topp_opp"`
+	Timer    float32 `json:"timer"` // så mange timer er målt
+}
+
+func fartTall(navn string, tt []ForbrukTid) FartTall {
+	ut := FartTall{Navn: navn}
+	var ned, opp float64
+	var s int
+	for _, t := range tt {
+		if t.S == 0 {
+			continue
+		}
+		ned, opp, s = ned+t.Ned, opp+t.Opp, s+t.S
+		ut.ToppNed, ut.ToppOpp = max(ut.ToppNed, t.TN), max(ut.ToppOpp, t.TO)
+	}
+	if s > 0 {
+		ut.SnittNed, ut.SnittOpp = enDes(ned*8/1e6/float64(s)), enDes(opp*8/1e6/float64(s))
+		ut.Timer = enDes(float64(s) / 3600)
+	}
+	return ut
+}
+
+// fart gir statistikken over farten: i dag, siste døgn, uke og måned. Perioder uten tall utelates. f.mu er låst.
+func (f *Forbruk) fart(na time.Time) []FartTall {
+	midnatt := time.Date(na.Year(), na.Month(), na.Day(), 0, 0, 0, 0, na.Location()).Unix()
+	ut := []FartTall{}
+	for _, p := range []struct {
+		navn string
+		fra  int64
+	}{{"I dag", midnatt}, {"Siste 24 timer", na.Unix() - 86400}, {"Siste 7 dager", na.Unix() - 7*86400}, {"Siste 30 dager", na.Unix() - 30*86400}} {
+		var tt []ForbrukTid
+		for _, t := range f.Timer {
+			if t.T >= p.fra {
+				tt = append(tt, t)
+			}
+		}
+		if x := fartTall(p.navn, tt); x.Timer > 0 {
+			ut = append(ut, x)
+		}
+	}
+	return ut
+}
+
+// travlest er timen på døgnet med høyest snittfart ned, over minst tre dager. Gir -1 når det er målt for lite.
+func (f *Forbruk) travlest() (time0 int, snitt float32) {
+	var b, s [24]float64
+	dager := map[string]bool{}
+	for _, t := range f.Timer {
+		if t.S < 600 {
+			continue
+		}
+		x := time.Unix(t.T, 0)
+		dager[x.Format("2006-01-02")] = true
+		b[x.Hour()] += t.Ned
+		s[x.Hour()] += float64(t.S)
+	}
+	time0 = -1
+	if len(dager) < 3 {
+		return
+	}
+	for h := range b {
+		if s[h] > 0 {
+			if v := enDes(b[h] * 8 / 1e6 / s[h]); v > snitt {
+				time0, snitt = h, v
+			}
+		}
+	}
+	return
+}
+
+// idag er dagens tall til forsiden, talt helt fram til nå. Gir nil før antennen er lest.
+func (f *Forbruk) idag(na time.Time) map[string]any {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if len(f.Dager) == 0 || f.tid == 0 {
+		return nil
+	}
+	var d ForbrukTid
+	if x := f.Dager[len(f.Dager)-1]; x.D == na.Format("2006-01-02") {
+		d = x
+	}
+	mn, mo := f.maaned(na)
+	pn, po := levende.byteSiden(f.tid, na.Unix())
+	x := fartTall("", []ForbrukTid{d})
+	return map[string]any{"ned": d.Ned + pn, "opp": d.Opp + po, "mnd_ned": mn + pn, "mnd_opp": mo + po,
+		"topp_ned": x.ToppNed, "topp_opp": x.ToppOpp, "snitt_ned": x.SnittNed, "snitt_opp": x.SnittOpp}
 }
 
 var forbruket = &Forbruk{}
@@ -48,7 +159,7 @@ func (f *Forbruk) last(fil string) {
 func (f *Forbruk) toem() {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	f.Sist, f.Dager, f.Timer, f.Varslet = 0, nil, nil, ""
+	f.Sist, f.tid, f.Dager, f.Timer, f.Varslet = 0, 0, nil, nil, ""
 	if f.fil != "" {
 		os.Remove(f.fil)
 	}
@@ -92,7 +203,7 @@ func (f *Forbruk) leggTil(na int64, teller uint64, ned, opp []float32) {
 	if f.Sist > 0 && teller >= f.Sist { // lavere teller betyr at antennen har startet på nytt
 		nye = min(teller-f.Sist, n)
 	}
-	f.Sist = teller
+	f.Sist, f.tid = teller, na
 	trygg := func(x float32) float64 {
 		if x > 0 && x < 1e10 {
 			return float64(x) / 8
@@ -111,7 +222,8 @@ func (f *Forbruk) leggTil(na int64, teller uint64, ned, opp []float32) {
 			f.Timer = append(f.Timer, ForbrukTid{T: time0})
 		}
 		d, h := &f.Dager[len(f.Dager)-1], &f.Timer[len(f.Timer)-1]
-		d.Ned, d.Opp, h.Ned, h.Opp = d.Ned+nb, d.Opp+ob, h.Ned+nb, h.Opp+ob
+		d.legg(nb, ob)
+		h.legg(nb, ob)
 	}
 	if len(f.Dager) > forbrukDager {
 		f.Dager = append([]ForbrukTid(nil), f.Dager[len(f.Dager)-forbrukDager:]...)
@@ -167,7 +279,9 @@ func (a *App) apiForbruk(w http.ResponseWriter, _ *http.Request) {
 	forbruket.mu.Lock()
 	defer forbruket.mu.Unlock()
 	ned, opp := forbruket.maaned(time.Now())
+	travel, snitt := forbruket.travlest()
 	svarJSON(w, map[string]any{"grense": grense, "maaned_ned": ned, "maaned_opp": opp,
+		"fart": forbruket.fart(time.Now()), "travel_time": travel, "travel_snitt": snitt,
 		"dager": append([]ForbrukTid{}, forbruket.Dager[max(0, len(forbruket.Dager)-30):]...),
 		"timer": append([]ForbrukTid{}, forbruket.Timer[max(0, len(forbruket.Timer)-48):]...),
 		"mappe": filepath.Base(forbruket.fil) != "."})

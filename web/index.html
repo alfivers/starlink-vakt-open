@@ -6,7 +6,6 @@
 <title>Starlink-vakt</title>
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="style.css">
-<script src="tema.js"></script>
 <script src="app.js" defer></script>
 <script src="mer.js" defer></script>
 <script src="nytt.js" defer></script>
@@ -19,11 +18,12 @@
 <script src="historikk.js" defer></script>
 <script src="sikkerhet.js" defer></script>
 <script src="minip.js" defer></script>
+<script src="levende.js" defer></script>
 </head>
 <body>
 <header class="topp">
   <a class="merke" href="https://starlink.iversenonline.no/" target="_blank" rel="noopener"><img src="icon.svg" alt="" width="32" height="32"><span><b>Starlink-vakt</b><small>fra starlink.iversenonline.no</small></span></a>
-  <span class="topp-h"><button type="button" class="nerdknapp oppd-klar" id="b-oppd-klar" hidden>Oppdatering klar</button><button type="button" class="nerdknapp" id="b-nytt" aria-haspopup="dialog">Change log</button><select class="tema" id="b-tema" aria-label="Fargetema" title="Fargetema"><option value="system">System</option><option value="lys">Lys</option><option value="mork">Mørk</option></select><button class="nerdknapp" id="b-nerd" aria-pressed="false" title="Vis flere tekniske detaljer">Nerdemodus</button><button type="button" class="nerdknapp" id="b-pause" hidden>Pause alle målinger</button><span class="pille" id="statuspille">Starter …</span></span>
+  <span class="topp-h"><button type="button" class="nerdknapp oppd-klar" id="b-oppd-klar" hidden>Oppdatering klar</button><button type="button" class="nerdknapp" id="b-nytt" aria-haspopup="dialog">Change log</button><button type="button" class="nerdknapp" id="b-skjul" title="Lukker vinduet. Programmet måler videre, og ligger som et ikon ved klokka." hidden>Legg ved klokka</button><button class="nerdknapp" id="b-nerd" aria-pressed="false" title="Vis flere tekniske detaljer">Nerdemodus</button><button type="button" class="nerdknapp" id="b-pause" hidden>Pause alle målinger</button><span class="pille" id="statuspille">Starter …</span></span>
 </header>
 <nav class="side" id="sidemeny" aria-label="Meny" hidden>
   <a href="#f-status" class="paa" data-fane="oversikt"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span data-kort="Nå">Nå</span></a>
@@ -179,33 +179,37 @@
   </div>
 
   <p class="reserve" id="reservelinje" data-side="oversikt" role="status" hidden></p>
-  <div class="helt" id="f-status" data-side="oversikt">
+  <div class="lv" id="f-status" data-side="oversikt">
+  <div class="helt" id="f-scene">
+    <div class="lv-foto" aria-hidden="true"><i></i></div>
+    <canvas id="lv-c" aria-hidden="true"></canvas>
     <div class="helt-hoved">
       <span class="etikett"><i class="puls"></i><span id="v-linja-sted">Linja nå</span></span>
       <b class="dom" id="v-status">Starter</b>
       <p class="dom-tekst" id="v-status-u">Første måling kommer straks.</p>
       <p class="liten" id="v-sist"></p>
     </div>
-    <div class="helt-ping">
-      <div class="mal"><span>1.1.1.1 <small>Cloudflare</small></span><b id="v-a">–</b><small class="snitt" id="s-a" hidden></small></div>
-      <div class="mal"><span>8.8.8.8 <small>Google</small></span><b id="v-b">–</b><small class="snitt" id="s-b" hidden></small></div>
-      <div class="mal"><span>vg.no <small>VG, Norge</small></span><b id="v-v">–</b><small class="snitt" id="s-v" hidden></small></div>
-      <div class="mal minip" id="minip" title="Vises bare på denne maskinen. Sendes ikke til oss." hidden>
-        <span>Din IP-adresse <button type="button" class="lenkeknapp" id="b-minip">Skjul</button></span>
-        <dl><dt>IPv4</dt><dd id="minip-4"></dd><dt>IPv6</dt><dd id="minip-6"></dd></dl>
-      </div>
-    </div>
+    <div class="lv-kjede" id="lv-kjede" role="group" aria-label="Veien fra PC-en til internett"></div>
     <div class="helt-vaer">
       <span class="vaerikon" id="v-vaer-ikon" aria-hidden="true"></span>
       <div><b id="v-vaer">–</b><small id="v-vaer-u">Været kommer etter første sending</small><small id="v-vaer-mer" hidden></small><small id="v-vaer-sted" hidden></small>
         <button type="button" class="lenkeknapp" id="b-adr" hidden>Legg inn adressen din</button></div>
     </div>
     <div class="handlinger" id="handlinger">
-    <button type="button" class="stor pri" id="b-sjekk">Sjekk nå</button>
-    <button type="button" class="stor" id="b-hurtigfart">Test fart</button>
+    <button type="button" class="stor pri" id="b-hurtigfart">Test fart</button>
+    <button type="button" class="stor" id="b-sjekk">Sjekk nå</button>
     <button type="button" class="stor" data-til="spillkort">Test spill</button>
     </div>
     <small class="foto-kred">Foto: NASA</small>
+  </div>
+  <div class="lv-maal" id="lv-maal" role="group" aria-label="Målinger nå"></div>
+  <div class="lv-dypere">
+    <div><div class="lv-hode"><h2 id="lv-tittel">Ping ut på internett</h2><span id="lv-verdi"></span></div><canvas id="lv-graf" role="img" aria-label="Graf over de siste 15 minuttene"></canvas></div>
+    <div><dl id="lv-fakta"></dl><button type="button" id="lv-videre"></button><p class="liten" id="lv-note"></p></div>
+  </div>
+  <div class="lv-ip" id="minip" title="Vises bare på denne maskinen. Sendes ikke til oss." hidden>
+    <span>Din IP-adresse</span><dl><dt>IPv4</dt><dd id="minip-4"></dd><dt>IPv6</dt><dd id="minip-6"></dd></dl><button type="button" class="lenkeknapp" id="b-minip">Skjul</button>
+  </div>
   </div>
 
   <div class="kort raadkort" id="raadkort" data-side="oversikt">
@@ -432,6 +436,11 @@
     <h2>Forbruk i huset</h2>
     <div class="tre"><div><span class="etikett">Akkurat nå, ned / opp</span><b id="fb-na">–</b></div><div><span class="etikett">I dag</span><b id="fb-idag">–</b></div><div><span class="etikett">Denne måneden</span><b id="fb-mnd">–</b></div></div>
     <canvas id="c-na" height="90" role="img" aria-label="Nedlasting og opplasting de siste minuttene"></canvas>
+    <div id="fb-fart" hidden>
+      <h3>Farten gjennom antennen, i Mbit/s</h3>
+      <div class="stattabell"><table><thead><tr><th scope="col">Periode</th><th scope="col">Snitt ned</th><th scope="col">Topp ned</th><th scope="col">Snitt opp</th><th scope="col">Topp opp</th><th scope="col">Målt</th></tr></thead><tbody id="fb-fart-rader"></tbody></table></div>
+      <p class="liten" id="fb-travel"></p>
+    </div>
     <h3>Siste 48 timer</h3>
     <div class="samtimer" id="fb-timer" role="img" aria-label="Forbruk time for time"></div>
     <p class="liten" id="fb-topp"></p>
@@ -814,6 +823,7 @@
       <div class="g-inn">
         <label class="kryss"><input type="checkbox" id="i-auto"> <span>Oppdater automatisk (anbefalt). Programmet installerer bare versjoner signert av starlink.iversenonline.no, og bytter bare sin egen programfil. Uten kryss får du beskjed og velger selv.</span></label>
         <label class="kryss"><input type="checkbox" id="i-autostart"> <span>Start Starlink-vakt automatisk når maskinen starter.</span></label>
+        <label class="kryss" id="i-klokke-rad" hidden><input type="checkbox" id="i-klokke"> <span>Legg vinduet ved klokka når jeg minimerer det, i stedet for på oppgavelinja. Klikk på ikonet for å åpne det igjen.</span></label>
         <label class="kryss"><input type="checkbox" id="i-lan"> <span>Vis oversikten for andre på hjemmenettet (bare lesing). Krever omstart.</span></label>
         <div class="knapper"><button type="button" id="b-oppdater">Se etter oppdatering</button><button type="button" id="b-avslutt">Avslutt programmet</button></div>
         <p class="liten" id="v-oppd"></p>

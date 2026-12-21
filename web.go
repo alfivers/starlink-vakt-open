@@ -60,6 +60,7 @@ func (a *App) startWeb(ctx context.Context) error {
 		statisk.ServeHTTP(w, r)
 	})
 	mux.HandleFunc("/api/status", a.apiStatus)
+	mux.HandleFunc("/api/levende", a.apiLevende(ctx))
 	mux.HandleFunc("/api/enkel", a.apiEnkel)
 	mux.HandleFunc("/api/sno", a.apiSno)
 	mux.HandleFunc("/api/innsikt", a.apiInnsikt)
@@ -147,6 +148,9 @@ func (a *App) startWeb(ctx context.Context) error {
 		maalPause.Store(in.Pause)
 		log.Println("Målingene satt på pause:", in.Pause)
 		svarJSON(w, map[string]any{"ok": true, "pause": in.Pause})
+	}))
+	mux.HandleFunc("/api/skjul", a.endring(func(w http.ResponseWriter, _ *http.Request, _ []byte) {
+		svarJSON(w, map[string]any{"ok": skjulVindu()})
 	}))
 	mux.HandleFunc("/api/fart-naa", a.endring(func(w http.ResponseWriter, r *http.Request, _ []byte) {
 		select {
@@ -424,6 +428,7 @@ func (a *App) apiStatus(w http.ResponseWriter, r *http.Request) {
 	ut["ping_snitt"], ut["veier"], ut["reserve"] = sn.ping, sn.veier, reserveStatus()
 	ut["behold"], ut["fart_smart"] = a.lager.beholdNaa(), !cfg.FartSmartAv
 	ut["batteri"] = map[string]bool{"paa": !cfg.BatteriAv, "sparer": batteriSpar.Load()}
+	ut["klokke"] = map[string]bool{"kan": kanSkjules, "paa": cfg.MinimerKlokke}
 	ut["dom"] = a.dom(t)
 	ut["uker"] = a.ukene(t)
 	if fraMaskinen(r) {
@@ -623,6 +628,7 @@ type innst struct {
 	Behold       *int       `json:"behold"`        // dager målingene lagres
 	FartSmart    *bool      `json:"fart_smart"`    // vent med planlagte fartstester når linja er i bruk
 	Batteri      *bool      `json:"batteri"`       // mål sjeldnere på batteri
+	Klokke       *bool      `json:"klokke"`        // legg vinduet ved klokka når det minimeres
 }
 
 func (a *App) bruk(b []byte) (bool, string) {
@@ -767,6 +773,9 @@ func (a *App) bruk(b []byte) (bool, string) {
 	}
 	if in.FartSmart != nil {
 		a.cfg.FartSmartAv = !*in.FartSmart
+	}
+	if in.Klokke != nil {
+		a.cfg.MinimerKlokke = *in.Klokke
 	}
 	if in.Batteri != nil {
 		if a.cfg.BatteriAv = !*in.Batteri; a.cfg.BatteriAv {

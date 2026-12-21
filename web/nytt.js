@@ -31,7 +31,7 @@
   hver('[data-til]', function (k) { k.addEventListener('click', function () { til(k.getAttribute('data-til')); }); });
   function fart() { til('k-fart'); var k = $('b-fart'); if (!k.disabled) { k.click(); toast('Fartstesten er startet. Den tar et halvt minutt.'); } }
   function diagnose() { til('innstillinger'); $('ig-verktoy').open = true; $('i-diagnose').click(); toast('Diagnosen er kopiert'); }
-  $('b-hurtigfart').addEventListener('click', fart);
+
   var handlinger = { sjekk: sjekk, fart: fart, diagnose: diagnose };
   hver('[data-handling]', function (k) { k.addEventListener('click', function () { handlinger[k.getAttribute('data-handling')](); }); });
 
@@ -111,6 +111,12 @@
       $('fb-mnd').textContent = d.dager.length ? byte(d.maaned_ned + d.maaned_opp) : '–';
       soyler($('fb-timer'), d.timer, function (x, n) { return n % 6 === 0 ? klokke(x.t).slice(0, 2) : ''; }, function (x) { return 'Kl. ' + klokke(x.t, true); });
       soyler($('fb-dager'), d.dager, function (x, n) { return n % 5 === 0 ? x.d.slice(8) + '.' : ''; }, function (x) { return x.d; });
+      var ft = d.fart || [], tb = $('fb-fart-rader'); tb.textContent = ''; $('fb-fart').hidden = !ft.length;
+      ft.forEach(function (x) {
+        var tr = el('tr'), k1 = function (v) { return Number(v).toFixed(1).replace('.', ','); }, th = el('th', '', x.navn); th.scope = 'row'; tr.appendChild(th);
+        [k1(x.snitt_ned), k1(x.topp_ned), k1(x.snitt_opp), k1(x.topp_opp), x.timer < 1 ? Math.round(x.timer * 60) + ' min' : Math.round(x.timer) + ' t'].forEach(function (v) { tr.appendChild(el('td', '', v)); }); tb.appendChild(tr);
+      });
+      $('fb-travel').textContent = (d.travel_time >= 0 ? 'Travlest på døgnet: mellom kl. ' + d.travel_time + ' og ' + (d.travel_time + 1) % 24 + ', med ' + String(d.travel_snitt).replace('.', ',') + ' Mbit/s ned i snitt. ' : '') + 'Topp er det høyeste enkeltsekundet. Dette er det dere faktisk brukte, ikke hvor fort linja kan gå.';
       var topp = d.timer.slice().sort(function (a, b) { return (b.ned + b.opp) - (a.ned + a.opp); })[0];
       $('fb-topp').textContent = topp ? 'Mest brukt: timen fra ' + klokke(topp.t, true) + ', med ' + byte(topp.ned + topp.opp) + '.' : 'Tallene kommer når antennen har vært lest noen minutter.';
       if (document.activeElement !== $('fb-grense')) $('fb-grense').value = String(d.grense);
