@@ -44,7 +44,8 @@ Personvern og hva som sendes er beskrevet på <https://starlink.iversenonline.no
 | `strom.go` | hva antennen koster i strøm denne måneden, med Norgespris og spotpris. Henter dagens timepriser fra nettstedet én gang i døgnet, regner ut lokalt |
 | `varsler.go` | varsler ved klokka: regler, grenser og logg. Regnes ut lokalt |
 | `hendelser.go` | loggen over alt som skjer, og varsel når varmen på antennen går på og av. Bare lokalt |
-| `mer.go` | oppetid per dag, hindring som øker, ny IP-adresse eller nytt Starlink-punkt (spør `1.1.1.1/cdn-cgi/trace` én gang i timen, lagrer bare en kontrollsum) |
+| `mer.go` | oppetid per dag, hindring som øker, ny IP-adresse eller nytt Starlink-punkt (lagrer bare en kontrollsum av adressen) |
+| `minip.go` | den offentlige adressen din, IPv4 og IPv6. Spør `/cdn-cgi/trace` hos Cloudflare (`1.1.1.1` og `2606:4700:4700::1111`) én gang i timen og etter brudd. Bare i minnet, vises bare på maskinen selv, sendes aldri til oss |
 | `spor.go`, `vei_darwin.go`, `vei_linux.go` | sporing ledd for ledd på Mac (`traceroute`) og Linux (UDP med kort levetid, uten root) |
 | `meny_mac.go` | ikon med meny i menylinja på Mac, tegnet med systemets `osascript` |
 | `fart.go` | fartstest |

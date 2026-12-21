@@ -424,6 +424,7 @@ func (a *App) apiStatus(w http.ResponseWriter, r *http.Request) {
 	if fraMaskinen(r) {
 		ut["sha256"] = egenSum()
 		ut["signatur"] = egenSignatur()
+		ut["min_ip"] = lesMinIP()
 		ut["mitt"] = mittVaer.status(time.Now()) // adressen og været der: aldri til andre på hjemmenettet
 	}
 	if tt, tx := a.hjemmeVurdering(t); tt != "" {

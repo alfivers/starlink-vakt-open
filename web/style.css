@@ -473,3 +473,9 @@ button,.knapp{font-weight:500}
 .merknad input { flex: 1 1 220px; min-width: 0; }
 .merknad button { cursor: pointer; }
 #kabel-dom.godt{color:var(--ok)}#kabel-dom.middels{color:var(--warn)}#kabel-dom.daarlig{color:var(--bad)}
+/* Den offentlige adressen, i samme rad som pingen */
+.helt-ping .minip[hidden]{display:none}.helt-ping .minip{flex:1 1 290px;justify-content:center}
+.minip>span{display:flex;gap:12px;align-items:baseline}.minip .lenkeknapp{font-size:13px;min-height:24px;padding:0 4px}
+.minip dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 10px;margin:4px 0 0;font-size:15px}
+.minip dt{color:var(--mute);font-size:13px;line-height:1.6}.minip dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;user-select:all}
+@media(max-width:520px){.helt-ping .minip{grid-column:1/-1;align-items:stretch;padding:8px 10px}}

@@ -136,31 +136,29 @@ func byttet(f *nettID, ip, pop, popNavn string) []Varsel {
 	return ut
 }
 
-// nettLokke spør Cloudflare én gang i timen om hvilken adresse linja har ut mot internett.
+// nettLokke spør Cloudflare én gang i timen, og etter brudd, om hvilke adresser linja har ut mot internett.
 func (a *App) nettLokke(ctx context.Context) {
 	fil := filepath.Join(a.dir, "nettid.json")
 	var f nettID
 	if b, err := os.ReadFile(fil); err == nil && len(b) < 4096 {
 		json.Unmarshal(b, &f)
 	}
-	vent := 2 * time.Minute
+	var sist int64
+	fant := false
 	for {
 		select {
 		case <-ctx.Done():
 			return
-		case <-time.After(vent):
+		case <-time.After(15 * time.Second):
 		}
-		vent = time.Hour
-		if !a.godtatt() || maalPause.Load() || !harNett() {
+		na := time.Now().Unix()
+		if !a.godtatt() || maalPause.Load() || !harNett() || !skalSpoerreIP(na, sist, fant, a.lager.alleBrudd(na-7200)) {
 			continue
 		}
-		c, avbryt := context.WithTimeout(ctx, 10*time.Second)
-		b, err := hent(c, "https://1.1.1.1/cdn-cgi/trace", 4<<10)
-		avbryt()
-		ip := ""
-		if err == nil {
-			ip = tolkTrace(b)
-		}
+		adr := spoerMinIP(ctx)
+		settMinIP(adr)
+		ip := adr.V4
+		sist, fant = time.Now().Unix(), ip != "" || adr.V6 != ""
 		var pop, navn string
 		a.mu.Lock()
 		if a.status.Pop != nil {

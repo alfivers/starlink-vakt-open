@@ -16,6 +16,7 @@
 <script src="nytt079.js" defer></script>
 <script src="historikk.js" defer></script>
 <script src="sikkerhet.js" defer></script>
+<script src="minip.js" defer></script>
 </head>
 <body>
 <header class="topp">
@@ -174,6 +175,10 @@
       <div class="mal"><span>1.1.1.1 <small>Cloudflare</small></span><b id="v-a">–</b><small class="snitt" id="s-a" hidden></small></div>
       <div class="mal"><span>8.8.8.8 <small>Google</small></span><b id="v-b">–</b><small class="snitt" id="s-b" hidden></small></div>
       <div class="mal"><span>vg.no <small>VG, Norge</small></span><b id="v-v">–</b><small class="snitt" id="s-v" hidden></small></div>
+      <div class="mal minip" id="minip" title="Vises bare på denne maskinen. Sendes ikke til oss." hidden>
+        <span>Din IP-adresse <button type="button" class="lenkeknapp" id="b-minip">Skjul</button></span>
+        <dl><dt>IPv4</dt><dd id="minip-4"></dd><dt>IPv6</dt><dd id="minip-6"></dd></dl>
+      </div>
     </div>
     <div class="helt-vaer">
       <span class="vaerikon" id="v-vaer-ikon" aria-hidden="true"></span>

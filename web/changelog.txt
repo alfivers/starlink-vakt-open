@@ -3,6 +3,7 @@ Starlink-vakt: hva som er nytt, nyeste øverst.
 ## 0.8.0 (21. desember 2026)
 - Nytt: Windows-fila er kodesignert. Windows viser hvem som har laget programmet, og signaturen blir ugyldig hvis noen endrer fila.
 - Nytt kort under Innstillinger: Sikkerhet og personvern. Se om programfila er signert, hvem som kan åpne oversikten, og når noe sist ble delt.
+- Den offentlige IP-adressen din, både IPv4 og IPv6, vises ved siden av pingen. Den vises bare på din egen maskin, sendes ikke til oss, og kan skjules før du tar skjermbilde.
 - Hele programmet er gått gjennom med vekt på sikkerhet. Det henter nå alt det låner av Windows fra systemmappen, og tåler strømbrudd og feil under oppdatering bedre.
 - Viser du oversikten på hjemmenettet, ser andre ikke lenger enhetene dine, adresser i nettet, varsler eller det du har skrevet om brudd.
 - Sender sjeldnere: hvert kvarter i stedet for hvert tiende minutt.
