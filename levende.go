@@ -51,11 +51,17 @@ type Levende struct {
 	p    [levSek]levPunkt
 	rev  int // øker når eldre sekunder er fylt inn, så siden henter alt på nytt
 	dish *DishStatus
-	til  atomic.Int64 // siden ble sist spurt etter, pluss levHold (unix-nanosekunder)
+	til  atomic.Int64 // siden ble sist spurt etter, pluss levHold (levNaa)
 	gaar atomic.Bool
 }
 
 var levende = &Levende{}
+
+// levNaa er tiden siden programmet startet, i nanosekunder. Den følger ikke klokka på maskinen, så den tette målingen
+// stopper som den skal også når klokka stilles.
+var levStart = time.Now()
+
+func levNaa() int64 { return int64(time.Since(levStart)) }
 
 func (l *Levende) legg(felt int, t int64, v float32) {
 	l.mu.Lock()
@@ -69,8 +75,10 @@ func (l *Levende) sett(felt int, t int64, v float32) bool {
 		return false
 	}
 	p := &l.p[t%levSek]
-	if p.t > t {
-		return false // plassen er brukt av et nyere sekund
+	// Plassen er brukt av et nyere sekund når den ligger én runde foran. Ligger den lenger foran, er klokka stilt
+	// tilbake, og da gjelder det nye.
+	if d := p.t - t; d > 0 && d < 2*levSek {
+		return false
 	}
 	if p.t != t {
 		p.t = t
@@ -209,10 +217,8 @@ func (l *Levende) byteSiden(t, na int64) (ned, opp float64) {
 func (a *App) apiLevende(ctx context.Context) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if fraMaskinen(r) && a.godtatt() { // bare vinduet på maskinen selv setter i gang den tette målingen
-			levende.til.Store(time.Now().Add(levHold).UnixNano())
-			if levende.gaar.CompareAndSwap(false, true) {
-				go a.levendeLokke(ctx)
-			}
+			levende.til.Store(levNaa() + int64(levHold))
+			a.startLevende(ctx)
 		}
 		na := time.Now().Unix()
 		fra, _ := strconv.ParseInt(r.URL.Query().Get("siden"), 10, 64)
@@ -223,9 +229,17 @@ func (a *App) apiLevende(ctx context.Context) http.HandlerFunc {
 		if rev != naaRev {
 			fra = 0
 		}
-		ut := map[string]any{"na": na, "rev": naaRev, "p": levende.siden(fra-20, na)}
+		p := levende.siden(fra-20, na)
+		ut := map[string]any{"na": na, "rev": naaRev, "p": p}
 		if fraMaskinen(r) { // forbruket vises bare på maskinen selv, som i /api/forbruk
-			ut["data"] = forbruket.idag(time.Unix(na, 0))
+			kn, ko, _ := a.linjeKap(na)
+			ut["data"] = forbruket.idag(time.Unix(na, 0), kn, ko)
+		} else { // og trafikken sekund for sekund er det samme som forbruket
+			for _, rad := range p {
+				for _, f := range []int{levNed, levOpp, levPCN, levPCO} {
+					rad[1+f] = -1
+				}
+			}
 		}
 		if d != nil && na-d.Tid < 30 {
 			ut["dish"] = map[string]any{"hindret": d.HindretNaa || d.Aarsak == "OBSTRUCTED", "aarsak": d.Aarsak, "hindring": d.Hindring, "signal": d.Signal}
@@ -244,17 +258,31 @@ func (l *Lokal) tettMaal() (ruter net.IP, antenne, web bool) {
 	return l.ruter, l.dish != nil, l.web
 }
 
+// startLevende setter i gang den tette målingen hvis den ikke går. Ble det spurt på nytt akkurat idet løkka ga seg,
+// starter den igjen.
+func (a *App) startLevende(ctx context.Context) {
+	if !levende.gaar.CompareAndSwap(false, true) {
+		return
+	}
+	go func() {
+		a.levendeLokke(ctx)
+		levende.gaar.Store(false)
+		if ctx.Err() == nil && levNaa() <= levende.til.Load() {
+			a.startLevende(ctx)
+		}
+	}()
+}
+
 // levendeLokke måler hvert sekund så lenge vinduet er åpent. Pingene spres over sekundet, så de aldri går samtidig
 // med hverandre eller med de vanlige.
 func (a *App) levendeLokke(ctx context.Context) {
-	defer levende.gaar.Store(false)
 	var seq uint16
 	var dishOpptatt, pcOpptatt atomic.Bool
 	var teller pcTeller
 	nesteHist := time.Time{}
 	for ventTilFase(ctx, faseLev, time.Second) {
 		na := time.Now()
-		if na.UnixNano() > levende.til.Load() {
+		if levNaa() > levende.til.Load() {
 			return
 		}
 		sek := na.Unix()
@@ -332,7 +360,9 @@ func (a *App) levendeLokke(ctx context.Context) {
 
 // ---------- Trafikken på denne maskinen ----------
 
-const pcMaks = 1.5e9 // byte per sekund: mer enn dette er en teller som er nullstilt, ikke trafikk
+// pcMaks er byte per sekund (2,4 Gbit/s): mer enn dette er en teller som er nullstilt, ikke trafikk. Grensen er lav
+// fordi en nullstilt teller på 32 bit ellers kan se ut som en som har gått rundt.
+const pcMaks = 3e8
 
 // pcTeller regner ut farten fra tellerne nettverkskortet selv har. Leses bare, og bare mens vinduet er åpent.
 type pcTeller struct {

@@ -128,6 +128,7 @@ type overvaker struct {
 	harDish  bool
 	brudd    bool
 	bruddFra int64
+	aarsak   string // årsaken til bruddet som pågår, så langt vi vet
 	oppe     uint64
 	fartT    int64
 	sist     int64
@@ -162,6 +163,9 @@ func (s *overvaker) skift(navn, ny string, krav int) (string, bool) {
 	return gml, true
 }
 
+// bruddUferdig er hendelsen som lukker et brudd programmet ikke fikk målt slutten på.
+const bruddUferdig = "Bruddet ble ikke målt ferdig"
+
 func kl(t int64) string { return time.Unix(t, 0).Format("15:04") }
 
 // steg sammenligner med forrige tilstand og gir hendelsene. Går hvert 5. sekund.
@@ -170,23 +174,36 @@ func (s *overvaker) steg(n tilstand, na int64) []Hendelse {
 	ny := func(gruppe, tittel, tekst string, alvor bool) {
 		ut = append(ut, Hendelse{T: na, Gruppe: gruppe, Tittel: tittel, Tekst: tekst, Alvor: alvor})
 	}
-	if s.sist != 0 && na-s.sist > 90 {
+	sov := s.sist != 0 && na-s.sist > 90
+	if sov {
 		ny("program", "Maskinen sov eller sto stille", "Ingen målinger fra kl. "+kl(s.sist)+" til "+kl(na)+" ("+varselVarighet(int(na-s.sist))+").", false)
 	}
 	s.sist = na
+	if n.Brudd && s.brudd && n.Aarsak != "" {
+		s.aarsak = n.Aarsak
+	}
 
 	if n.Brudd && !s.brudd {
-		s.brudd, s.bruddFra = true, n.BruddFra
+		s.brudd, s.bruddFra, s.aarsak = true, n.BruddFra, n.Aarsak
 		t := "Ingen svar fra nettet siden kl. " + time.Unix(n.BruddFra, 0).Format("15:04:05") + "."
 		if a := varselAarsak[n.Aarsak]; a != "" {
 			t += " Ser ut til å være " + a + "."
 		}
 		ny("brudd", "Linja falt ut", t, true)
+	} else if !n.Brudd && s.brudd && sov {
+		// Maskinen sov mens linja var nede. Bruddet er målt fram til den sovnet, og resten vet vi ikke noe om:
+		// tiden den sov skal ikke stå som nedetid.
+		s.brudd = false
+		ny("brudd", bruddUferdig, "Maskinen sov mens linja var nede. Bruddet er målt fram til den sovnet.", false)
 	} else if !n.Brudd && s.brudd && (n.Pause || n.Nettet == "nei") {
 		s.brudd = false // vi måler ikke nå, så vi vet ikke om linja er tilbake
 	} else if !n.Brudd && s.brudd {
 		s.brudd = false
-		ny("brudd", "Linja er tilbake", "Borte i "+varselVarighet(int(na-s.bruddFra))+".", false)
+		t := "Borte i " + varselVarighet(int(na-s.bruddFra)) + "."
+		if a := varselAarsak[s.aarsak]; a != "" {
+			t += " Årsak: " + a + "." // årsaken er ofte ikke kjent før bruddet har vart en stund
+		}
+		ny("brudd", "Linja er tilbake", t, false)
 	}
 
 	if _, b := s.skift("nettet", n.Nettet, 2); b {
@@ -208,7 +225,7 @@ func (s *overvaker) steg(n tilstand, na int64) []Hendelse {
 
 	if _, b := s.skift("antenne", n.Antenne, 6); b {
 		if n.Antenne == "nei" {
-			ny("antenne", "Fikk ikke kontakt med antennen", "Programmet får ikke svar på 192.168.100.1.", true)
+			ny("antenne", "Fikk ikke kontakt med antennen", "Programmet får ikke svar fra antennen. Sjekk at den har strøm og at kabelen sitter.", true)
 		} else {
 			ny("antenne", "Kontakt med antennen igjen", "", false)
 		}
@@ -301,7 +318,7 @@ func (s *overvaker) varmeSkift(varmer bool) (paa, endret bool) {
 func (a *App) les() tilstand {
 	var t tilstand
 	n := a.maal.naa()
-	t.Brudd, t.BruddFra, t.Aarsak = n.Brudd, n.BruddFra, n.Kode
+	t.Brudd, t.BruddFra, t.Aarsak = n.Brudd, n.BruddFra, n.Aarsak // gruppen (hindring, nett …), ikke antennens kode
 	t.Nettet = "nei"
 	if harNett() {
 		t.Nettet = "ja"

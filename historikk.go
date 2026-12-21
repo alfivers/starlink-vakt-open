@@ -378,7 +378,7 @@ func (l *Lager) historikk(periode string, n int, naa time.Time) *Historikk {
 		var ned, opp float64
 		k := 0.0
 		for _, f := range fart {
-			if f.T >= t && f.T < neste {
+			if f.T >= t && f.T < neste && !f.AL { // som i summer: tester over reservelinja holdes utenfor
 				ned, opp, k = ned+float64(f.Ned), opp+float64(f.Opp), k+1
 			}
 		}

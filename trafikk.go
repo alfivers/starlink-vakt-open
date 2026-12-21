@@ -2,6 +2,7 @@ package main
 
 import (
 	"net"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -62,4 +63,18 @@ func utKortet() *net.Interface {
 		}
 	}
 	return nil
+}
+
+// tolkNetstat leser linja for selve kortet i «netstat -ibn» (Mac). Kort uten MAC-adresse har én kolonne mindre, så
+// det telles bakfra: … inn-pakker, feil, inn-byte, ut-pakker, feil, ut-byte, kollisjoner.
+func tolkNetstat(s, navn string) (inn, ut uint64, ok bool) {
+	for _, l := range strings.Split(s, "\n") {
+		f := strings.Fields(l)
+		if n := len(f); n >= 10 && strings.TrimSuffix(f[0], "*") == navn && strings.HasPrefix(f[2], "<Link") {
+			a, err1 := strconv.ParseUint(f[n-5], 10, 64)
+			b, err2 := strconv.ParseUint(f[n-2], 10, 64)
+			return a, b, err1 == nil && err2 == nil
+		}
+	}
+	return 0, 0, false
 }

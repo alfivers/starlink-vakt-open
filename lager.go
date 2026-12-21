@@ -296,6 +296,7 @@ func (l *Lager) rydd() {
 			os.Remove(filepath.Join(l.dir, "maal", n))
 		}
 	}
+	glemHistorikk() // ellers viser halvåret og året dager som nettopp er slettet
 }
 
 // slettAlt fjerner alle lokale målinger (brukes av «Slett dataene mine»).

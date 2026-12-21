@@ -187,8 +187,9 @@ type Pop struct {
 }
 
 type sendtStatus struct {
-	Time int64 `json:"time"` // siste time serveren har bekreftet
-	Fart int64 `json:"fart"` // siste fartstest serveren har bekreftet
+	Time int64 `json:"time"`           // siste time serveren har bekreftet
+	Fart int64 `json:"fart"`           // siste fartstest serveren har bekreftet
+	Delt int64 `json:"delt,omitempty"` // når delingen sist ble slått på: ingenting som er målt før dette, sendes
 }
 
 // timer slår sammen minutter til timer. Minutter med fartstest tas ikke med (fartstesten gir kunstig høy ping).
@@ -367,7 +368,7 @@ func ventEtterAvvisning(n int) time.Duration {
 // blir liggende på maskinen og sendes aldri.
 func (a *App) startKoNaa() {
 	na := time.Now()
-	b, _ := json.Marshal(sendtStatus{Time: na.Truncate(time.Hour).Unix(), Fart: na.Unix()})
+	b, _ := json.Marshal(sendtStatus{Time: na.Truncate(time.Hour).Unix(), Fart: na.Unix(), Delt: na.Unix()})
 	skrivTrygt(filepath.Join(a.dir, "sendt.json"), b)
 }
 
@@ -445,41 +446,7 @@ func (a *App) send(ctx context.Context) error {
 		r.Sted = []float64{a.cfg.Lat, a.cfg.Lon}
 	}
 	a.mu.Unlock()
-	nu := &naaTall{}
-	for _, m := range a.lager.minutter(time.Now().Unix() - 3600) {
-		if m.N > 0 {
-			nu.M++
-			nu.P, nu.P2, nu.PV, nu.J = m.A, m.B, m.V, m.J
-		}
-	}
-	if nu.M > 60 {
-		nu.M = 60
-	}
-	// Timen vi er inne i, regnet rett fra minuttene, så tallene finnes fra første minutt (ikke først etter ti).
-	var pa, pr []float64
-	var tap float64
-	var nm int
-	for _, m := range a.lager.minutter(naa) {
-		if m.N == 0 {
-			continue
-		}
-		nm++
-		tap += float64(m.L)
-		nu.O += m.O
-		if m.A > 0 {
-			pa = append(pa, float64(m.A))
-		}
-		if m.RN && m.R > 0 {
-			pr = append(pr, float64(m.R))
-		}
-	}
-	if _, _, _, ol, _ := aarsakSekunder(brudd, naa); ol > 0 {
-		nu.O = max(0, nu.O-ol) // feil i hjemmenettet skal ikke se ut som brudd hos Starlink for de andre
-	}
-	if nm > 0 {
-		nu.A, nu.L, nu.R = float32(median(pa)), float32(tap/float64(nm)), float32(median(pr))
-	}
-	r.Naa = nu
+	r.Naa = regnNaa(a.lager.minutter(time.Now().Unix()-3600), brudd, naa, s.Delt)
 	body, _ := json.Marshal(r)
 	for len(body) > 60000 && len(r.Timer) > 1 { // serveren tar imot 64 kB: del opp heller enn å bli avvist
 		r.Timer = r.Timer[:len(r.Timer)/2]
@@ -596,6 +563,45 @@ func (a *App) send(ctx context.Context) error {
 	}
 	a.mu.Unlock()
 	return nil
+}
+
+// regnNaa lager øyeblikksbildet av minuttene den siste timen. timen er starten på timen vi er inne i. Minutter
+// som ble målt før delingen ble slått på (delt), tas ikke med: de skal aldri sendes.
+func regnNaa(mm []Minutt, brudd []Brudd, timen, delt int64) *naaTall {
+	nu := &naaTall{}
+	// Timen vi er inne i, regnet rett fra minuttene, så tallene finnes fra første minutt (ikke først etter ti).
+	var pa, pr []float64
+	var tap float64
+	var nm int
+	for _, m := range mm {
+		if m.N == 0 || m.T < delt {
+			continue
+		}
+		nu.M++
+		nu.P, nu.P2, nu.PV, nu.J = m.A, m.B, m.V, m.J
+		if m.T < timen {
+			continue
+		}
+		nm++
+		tap += float64(m.L)
+		nu.O += m.O
+		if m.A > 0 {
+			pa = append(pa, float64(m.A))
+		}
+		if m.RN && m.R > 0 {
+			pr = append(pr, float64(m.R))
+		}
+	}
+	if nu.M > 60 {
+		nu.M = 60
+	}
+	if _, _, _, ol, _ := aarsakSekunder(brudd, timen); ol > 0 {
+		nu.O = max(0, nu.O-ol) // feil i hjemmenettet skal ikke se ut som brudd hos Starlink for de andre
+	}
+	if nm > 0 {
+		nu.A, nu.L, nu.R = float32(median(pa)), float32(tap/float64(nm)), float32(median(pr))
+	}
+	return nu
 }
 
 // rensTekst kutter en tekst fra serveren og fjerner linjeskift, styretegn og tegn som kan bli til formatering.

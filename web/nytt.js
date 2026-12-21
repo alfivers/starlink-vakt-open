@@ -15,7 +15,8 @@
   function rad(ul, tittel, verdi, under, klasse) { var li = el('li', klasse || ''); li.appendChild(el('b', '', tittel)); li.appendChild(el('span', '', verdi)); if (under) li.appendChild(el('small', '', under)); ul.appendChild(li); return li; }
 
   var toastTid = 0;
-  function toast(t) { var b = $('toast'); b.textContent = t; b.hidden = false; clearTimeout(toastTid); toastTid = setTimeout(function () { b.hidden = true; }, 3500); }
+  function toast(t, ms) { var b = $('toast'); b.textContent = t; b.hidden = false; clearTimeout(toastTid); toastTid = setTimeout(function () { b.hidden = true; }, ms || 3500); }
+  window.vaktToast = toast; // én beskjed om gangen, også fra levende.js
   function jobber(knapp, paa) { knapp.classList.toggle('jobber', paa); knapp.disabled = paa || !(s && s.kan_endre); }
   // Knapper som starter noe på serveren blir grå mens det pågår. Vis da at de jobber, og si fra når det er ferdig.
   [['b-puls', 'Målingen er ferdig'], ['b-jorda', 'Datasentrene er målt']].forEach(function (x) {
@@ -74,7 +75,7 @@
     var h = [[!!d.gps_ok, 'GPS', (d.gps_sat || 0) + ' satellitter'], [!d.signal_lavt, 'Signal', d.signal_lavt ? 'Har vært lavt lenge' : d.signal ? Math.round(d.signal) + ' %' : 'Normalt'],
       [d.hindring < 0.5, 'Fri sikt', 'Hindret ' + tall(d.hindring, 2) + ' %'], [!(d.varsler || []).some(function (v) { return /thermal/.test(v); }), 'Temperatur', (d.varsler || []).some(function (v) { return /thermal/.test(v); }) ? 'For varm' : 'Normal']];
     if (d.kabel) h.push([d.kabel >= 1000, 'Kabel', d.kabel + ' Mbit/s']);
-    if (d.oppe != null) h.push([d.oppe > 3600, 'Siden sist omstart', d.oppe > 86400 ? Math.floor(d.oppe / 86400) + ' døgn' : Math.floor(d.oppe / 3600) + ' timer']);
+    if (d.oppe != null) h.push([d.oppe > 3600, 'Siden sist omstart', d.oppe > 86400 ? Math.floor(d.oppe / 86400) + ' døgn' : d.oppe < 3600 ? 'under 1 time' : d.oppe < 7200 ? '1 time' : Math.floor(d.oppe / 3600) + ' timer']);
     var ok = h.filter(function (x) { return x[0]; }).length;
     $('helse-dom').textContent = ok + ' av ' + h.length + ' er i orden' + (ok === h.length ? '. Antennen har det bra.' : '.');
     fyll($('helse-liste'), h);
@@ -102,6 +103,17 @@
       k.appendChild(a); k.appendChild(b); k.appendChild(el('small', '', merke(x, n))); boks.appendChild(k);
     });
   }
+  // Brukt av linja: toppen siste døgn mot medianen av fartstestene siste uke. Forsiden (levende.js) bruker de samme tallene.
+  function visBrukt(b) {
+    window.vaktBrukt = b || null;
+    var p = $('fb-brukt');
+    if (!p) { p = el('p', 'liten'); p.id = 'fb-brukt'; $('fb-travel').parentNode.insertBefore(p, $('fb-travel').nextSibling); }
+    p.hidden = !b;
+    if (!b) return;
+    p.textContent = b.ned >= 0
+      ? 'På det meste brukte dere ' + Math.round(b.ned) + ' % av linja ned' + (b.opp >= 0 ? ' og ' + Math.round(b.opp) + ' % opp' : '') + ' siste døgn, regnet mot medianen av fartstestene siste uke' + (b.kap_ned > 0 && b.kap_opp > 0 ? ' (' + Math.round(b.kap_ned) + ' Mbit/s ned, ' + Math.round(b.kap_opp) + ' opp)' : '') + '.'
+      : 'Hvor mye av linja dere bruker, kommer etter første fartstest.';
+  }
   function hentForbruk() {
     les('/api/forbruk').then(function (d) {
       forbruk = d;
@@ -119,10 +131,11 @@
       $('fb-travel').textContent = (d.travel_time >= 0 ? 'Travlest på døgnet: mellom kl. ' + d.travel_time + ' og ' + (d.travel_time + 1) % 24 + ', med ' + String(d.travel_snitt).replace('.', ',') + ' Mbit/s ned i snitt. ' : '') + 'Topp er det høyeste enkeltsekundet. Dette er det dere faktisk brukte, ikke hvor fort linja kan gå.';
       var topp = d.timer.slice().sort(function (a, b) { return (b.ned + b.opp) - (a.ned + a.opp); })[0];
       $('fb-topp').textContent = topp ? 'Mest brukt: timen fra ' + klokke(topp.t, true) + ', med ' + byte(topp.ned + topp.opp) + '.' : 'Tallene kommer når antennen har vært lest noen minutter.';
+      visBrukt(d.brukt);
       if (document.activeElement !== $('fb-grense')) $('fb-grense').value = String(d.grense);
     }).catch(function () {});
   }
-  $('fb-grense').addEventListener('change', function () { send('/api/forbruk/grense', { gb: parseInt(this.value, 10) }).then(function () { toast('Grensen er lagret'); }).catch(function () { toast('Fikk ikke lagret'); }); });
+  $('fb-grense').addEventListener('change', function () { send('/api/forbruk/grense', { gb: parseInt(this.value, 10) }).then(function () { toast('Grensen er lagret'); }).catch(function () { toast('Fikk ikke lagret. Prøv igjen.'); }); });
 
   // ---------- Enheter ----------
   function visEnheter(d) {
@@ -130,7 +143,7 @@
     jobber(k, d.kjorer); $('enh-vakt').checked = d.vakt; $('enh-vakt').disabled = !s.kan_endre;
     if (d.kjorer) { $('enh-status').textContent = 'Leter … det tar noen sekunder.'; setTimeout(hentEnheter, 1500); return; }
     if (!d.tid) return;
-    $('enh-status').textContent = d.liste.length + ' enheter funnet kl. ' + klokke(d.tid) + '. Trykk på et navn for å endre det.';
+    $('enh-status').textContent = (d.liste.length === 1 ? '1 enhet' : d.liste.length + ' enheter') + ' funnet kl. ' + klokke(d.tid) + '. Trykk på et navn for å endre det.';
     ul.textContent = '';
     d.liste.forEach(function (e) {
       var li = el('li', e.ny ? 'ny' : ''), inn = el('input'); inn.value = navn[e.mac] || e.navn || ''; inn.placeholder = 'Ukjent enhet'; inn.maxLength = 40; inn.setAttribute('aria-label', 'Navn på ' + e.ip);
@@ -139,8 +152,8 @@
     });
   }
   function hentEnheter() { les('/api/enheter').then(visEnheter).catch(function () {}); }
-  $('b-enheter').addEventListener('click', function () { jobber(this, true); send('/api/enheter/start').then(function () { setTimeout(hentEnheter, 500); }).catch(function () { jobber($('b-enheter'), false); toast('Fikk ikke startet'); }); });
-  $('enh-vakt').addEventListener('change', function () { send('/api/enheter/start', { vakt: this.checked }).then(function () { toast('Lagret'); }).catch(function () { toast('Fikk ikke lagret'); }); });
+  $('b-enheter').addEventListener('click', function () { jobber(this, true); send('/api/enheter/start').then(function () { setTimeout(hentEnheter, 500); }).catch(function () { jobber($('b-enheter'), false); toast('Fikk ikke startet. Prøv igjen.'); }); });
+  $('enh-vakt').addEventListener('change', function () { send('/api/enheter/start', { vakt: this.checked }).then(function () { toast('Lagret'); }).catch(function () { toast('Fikk ikke lagret. Prøv igjen.'); }); });
 
   // ---------- Ruteren ----------
   function ruterJobb(knapp, sti, vis) {
@@ -150,7 +163,7 @@
   }
   $('b-klienter').addEventListener('click', function () {
     ruterJobb(this, '/api/ruter-klienter', function (d) {
-      $('rk-status').textContent = d.liste.length + ' enheter på Starlink-ruteren. Tallene gjelder siden hver enhet koblet seg til.';
+      $('rk-status').textContent = (d.liste.length === 1 ? '1 enhet' : d.liste.length + ' enheter') + ' på Starlink-ruteren. Tallene gjelder siden hver enhet koblet seg til.';
       d.liste.forEach(function (k) { rad($('rk-rader'), k.navn, byte(k.ned + k.opp), 'ned ' + byte(k.ned) + ', opp ' + byte(k.opp)); });
     });
   });
@@ -219,16 +232,17 @@
     var ul = $('spill-rader'); ul.textContent = '';
     t.forEach(function (x) { rad(ul, x[0], x[1] ? Math.round(x[1]) + ' ms' : 'fikk ikke svar'); });
     rad(ul, 'Jitter', tall(r.jitter) + ' ms', 'under 15 ms er bra'); rad(ul, 'Tap', tall(r.tap) + ' %');
-    rad(ul, 'NAT', r.nat === 'aapen' ? 'Trolig grei' : r.nat === 'streng' ? 'Streng' : 'Ukjent', r.nat === 'streng' ? 'Noen spill og talechat kan slite.' : '');
+    rad(ul, 'Åpning for spill (NAT)', r.nat === 'aapen' ? 'Trolig grei' : r.nat === 'streng' ? 'Streng' : 'Ukjent', r.nat === 'streng' ? 'Noen spill og talechat kan slite.' : '');
     if (spillVenter) { spillVenter = false; toast('Spilltesten er ferdig'); }
   }
   function hentSpill() { les('/api/spill').then(visSpill).catch(function () {}); }
-  $('b-spill').addEventListener('click', function () { spillVenter = true; jobber(this, true); send('/api/spill/start').then(function () { setTimeout(hentSpill, 500); }).catch(function () { jobber($('b-spill'), false); toast('Fikk ikke startet'); }); });
+  $('b-spill').addEventListener('click', function () { spillVenter = true; jobber(this, true); send('/api/spill/start').then(function () { setTimeout(hentSpill, 500); }).catch(function () { jobber($('b-spill'), false); toast('Fikk ikke startet. Prøv igjen.'); }); });
 
   // ---------- Kort på skjermen: velg og flytt ----------
   var FASTE = ['nyversjon', 'domkort', 'sakerkort', 'innstillinger', 'omkort', 'tilbakemelding'];
   function kortListe() { return Array.prototype.filter.call(document.querySelectorAll('#oversikt > [data-side][id]'), function (k) { return FASTE.indexOf(k.id) < 0 && k.getAttribute('data-side') !== 'innstillinger'; }); }
-  function kortNavn(k) { var h = k.querySelector('h2'); return h ? h.textContent : ({ handlinger: 'Hurtigknapper', 'f-status': 'Linja nå', flisene: 'Nøkkeltall', sakstatus: 'Åpne saker', verktoyflis: 'Verktøyknapper', ukegrafer: 'Ping gjennom uka' })[k.id] || k.id; }
+  var KORTNAVN = { handlinger: 'Hurtigknapper', 'f-status': 'Linja nå', flisene: 'Nøkkeltall', sakstatus: 'Åpne saker', verktoyflis: 'Verktøyknapper', ukegrafer: 'Ping gjennom uka' }; // faste navn går foran overskriften i kortet
+  function kortNavn(k) { var h = k.querySelector('h2'); return KORTNAVN[k.id] || (h ? h.textContent : k.id); }
   var standard = kortListe().map(function (k) { return k.id; });
   var FANER = { oversikt: 'Nå', saker: 'Saker', nettet: 'Nettet mitt', historikk: 'Historikk', verktoy: 'Verktøy' };
   function ordne(rekke) {
@@ -272,7 +286,7 @@
   var treff = [], valgt = 0;
   function alle() {
     var ut = [{ n: 'Sjekk nå', f: sjekk }, { n: 'Test fart', f: fart }, { n: 'Kopier diagnose', f: diagnose }];
-    hver('#oversikt > [data-side], #hjelpdel > [data-side]', function (k) { var h = k.querySelector('h2'); if (h && k.id && !k.hidden && !(k.classList.contains('sl-bare') && document.body.classList.contains('ikke-sl'))) ut.push({ n: h.textContent, f: function () { til(k.id); } }); });
+    hver('#oversikt > [data-side], #hjelpdel > [data-side]', function (k) { var h = k.querySelector('h2'); if (h && k.id && !k.hidden && !(k.classList.contains('sl-bare') && document.body.classList.contains('ikke-sl'))) ut.push({ n: KORTNAVN[k.id] || h.textContent, f: function () { til(k.id); } }); });
     return ut;
   }
   function visSok() {

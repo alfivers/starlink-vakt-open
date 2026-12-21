@@ -127,8 +127,40 @@ func (f *Forbruk) travlest() (time0 int, snitt float32) {
 	return
 }
 
-// idag er dagens tall til forsiden, talt helt fram til nå. Gir nil før antennen er lest.
-func (f *Forbruk) idag(na time.Time) map[string]any {
+// bruktAvLinja er hvor stor del av linja som ble brukt på det meste: det høyeste sekundet i timene fra og med fra,
+// mot farten linja har vist i fartstestene (kapNed og kapOpp, Mbit/s). Hele prosent, høyst 100. Gir false når det
+// ikke finnes fartstester eller ingen sekunder er målt.
+func bruktAvLinja(timer []ForbrukTid, fra int64, kapNed, kapOpp float64) (ned, opp int, ok bool) {
+	var tn, to float32
+	s := 0
+	for _, t := range timer {
+		if t.T >= fra && t.S > 0 {
+			tn, to, s = max(tn, t.TN), max(to, t.TO), s+t.S
+		}
+	}
+	if s == 0 || !(kapNed > 0) || !(kapOpp > 0) {
+		return 0, 0, false
+	}
+	pst := func(topp float32, kap float64) int { return int(min(100, math.Round(float64(topp)/kap*100))) }
+	return pst(tn, kapNed), pst(to, kapOpp), true
+}
+
+// linjeKap er farten linja har vist: medianen av fartstestene siste 7 dager, det samme tallet som i flisen
+// «Fart, median 7 dager». n er antall tester, 0 når det ikke finnes noen.
+func (a *App) linjeKap(t int64) (ned, opp float64, n int) {
+	if a.lager == nil {
+		return 0, 0, 0
+	}
+	f := a.lager.snittene(t).fart7
+	if f == nil {
+		return 0, 0, 0
+	}
+	return f["ned"], f["opp"], int(f["n"])
+}
+
+// idag er dagens tall til forsiden, talt helt fram til nå. kapNed og kapOpp er farten linja har vist (0 = ukjent).
+// Gir nil før antennen er lest.
+func (f *Forbruk) idag(na time.Time, kapNed, kapOpp float64) map[string]any {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if len(f.Dager) == 0 || f.tid == 0 {
@@ -139,10 +171,26 @@ func (f *Forbruk) idag(na time.Time) map[string]any {
 		d = x
 	}
 	mn, mo := f.maaned(na)
-	pn, po := levende.byteSiden(f.tid, na.Unix())
-	x, _ := fartTall("", []ForbrukTid{d})
-	return map[string]any{"ned": d.Ned + pn, "opp": d.Opp + po, "mnd_ned": mn + pn, "mnd_opp": mo + po,
-		"topp_ned": x.ToppNed, "topp_opp": x.ToppOpp, "snitt_ned": x.SnittNed, "snitt_opp": x.SnittOpp}
+	// Det som er kommet etter siste opptelling, men ikke fra før midnatt eller forrige måned.
+	midnatt := time.Date(na.Year(), na.Month(), na.Day(), 0, 0, 0, 0, na.Location()).Unix()
+	forste := time.Date(na.Year(), na.Month(), 1, 0, 0, 0, 0, na.Location()).Unix()
+	pn, po := levende.byteSiden(max(f.tid, midnatt-1), na.Unix())
+	qn, qo := levende.byteSiden(max(f.tid, forste-1), na.Unix())
+	// Farten regnes fra timene, som i forbrukskortet: døgnet kan ha startet før 0.8.3 og mangler da sekunder.
+	var tt []ForbrukTid
+	for _, t := range f.Timer {
+		if t.T >= midnatt {
+			tt = append(tt, t)
+		}
+	}
+	x, _ := fartTall("", tt)
+	bn, bo := -1, -1
+	if n, o, ok := bruktAvLinja(f.Timer, na.Unix()-86400, kapNed, kapOpp); ok {
+		bn, bo = n, o
+	}
+	return map[string]any{"ned": d.Ned + pn, "opp": d.Opp + po, "mnd_ned": mn + qn, "mnd_opp": mo + qo,
+		"topp_ned": x.ToppNed, "topp_opp": x.ToppOpp, "snitt_ned": x.SnittNed, "snitt_opp": x.SnittOpp,
+		"brukt_ned": bn, "brukt_opp": bo}
 }
 
 var forbruket = &Forbruk{}
@@ -215,10 +263,12 @@ func (f *Forbruk) leggTil(na int64, teller uint64, ned, opp []float32) {
 		t := time.Unix(na-int64(nye-1-k), 0)
 		nb, ob := trygg(ned[i%n]), trygg(opp[i%n])
 		dato, time0 := t.Format("2006-01-02"), t.Unix()-int64(t.Minute()*60+t.Second())
-		if l := len(f.Dager); l == 0 || f.Dager[l-1].D != dato {
+		// Bare nyere poster legges til. Et sekund som havner før den siste posten (svaret fra antennen drøyde, eller
+		// klokka er stilt litt tilbake), føres på den siste, så rekkefølgen holder.
+		if l := len(f.Dager); l == 0 || f.Dager[l-1].D < dato {
 			f.Dager = append(f.Dager, ForbrukTid{D: dato})
 		}
-		if l := len(f.Timer); l == 0 || f.Timer[l-1].T != time0 {
+		if l := len(f.Timer); l == 0 || f.Timer[l-1].T < time0 {
 			f.Timer = append(f.Timer, ForbrukTid{T: time0})
 		}
 		d, h := &f.Dager[len(f.Dager)-1], &f.Timer[len(f.Timer)-1]
@@ -276,15 +326,20 @@ func (a *App) apiForbruk(w http.ResponseWriter, _ *http.Request) {
 	a.mu.Lock()
 	grense := a.cfg.ForbrukGrense
 	a.mu.Unlock()
+	kn, ko, tester := a.linjeKap(time.Now().Unix())
 	forbruket.mu.Lock()
 	defer forbruket.mu.Unlock()
 	ned, opp := forbruket.maaned(time.Now())
 	travel, snitt := forbruket.travlest()
-	svarJSON(w, map[string]any{"grense": grense, "maaned_ned": ned, "maaned_opp": opp,
+	ut := map[string]any{"grense": grense, "maaned_ned": ned, "maaned_opp": opp,
 		"fart": forbruket.fart(time.Now()), "travel_time": travel, "travel_snitt": snitt,
 		"dager": append([]ForbrukTid{}, forbruket.Dager[max(0, len(forbruket.Dager)-30):]...),
 		"timer": append([]ForbrukTid{}, forbruket.Timer[max(0, len(forbruket.Timer)-48):]...),
-		"mappe": filepath.Base(forbruket.fil) != "."})
+		"mappe": filepath.Base(forbruket.fil) != "."}
+	if n, o, ok := bruktAvLinja(forbruket.Timer, time.Now().Unix()-86400, kn, ko); ok {
+		ut["brukt"] = map[string]any{"ned": n, "opp": o, "kap_ned": enDes(kn), "kap_opp": enDes(ko), "tester": tester}
+	}
+	svarJSON(w, ut)
 }
 
 func (a *App) apiForbrukGrense(w http.ResponseWriter, _ *http.Request, b []byte) {

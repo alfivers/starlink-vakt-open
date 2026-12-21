@@ -505,7 +505,7 @@ body.ikke-sl .annet-bare{display:block}
 .lv-ledd[aria-pressed=true] span{font-weight:650}
 .lv-ledd.feil b{color:var(--bad)}.lv-ledd.obs b{color:var(--warn)}.lv-ledd.borte{opacity:.5}
 .lv-ledd.venter{opacity:0}
-.lv-maal{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:12px}.lv-maal.fem{grid-template-columns:repeat(5,minmax(0,1fr))}
+.lv-maal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}.lv-maal.fem{grid-template-columns:repeat(5,minmax(0,1fr))} /* Starlink: ni ruter, 3 x 3. Andre nett: fem på rad */
 .lv-maal button{position:relative;display:block;height:94px;padding:11px 14px;text-align:left;background:var(--panel);border-radius:14px;overflow:hidden}
 .lv-maal button[aria-pressed=true]{border-color:var(--acc);background:var(--panel2)}
 .lv-maal span{display:block;font-size:14px;line-height:18px;color:var(--mute);white-space:nowrap}
@@ -532,7 +532,7 @@ body.ikke-sl .annet-bare{display:block}
  .lv .helt-hoved{left:18px;top:16px;width:calc(100% - 36px)}.lv .helt .dom{font-size:32px}.lv .helt-vaer{display:none}
  .lv .helt .handlinger{left:16px;right:16px;bottom:28px;flex-wrap:nowrap;gap:8px}.lv .helt .handlinger button{flex:1;padding:8px 6px;font-size:15px}
  .lv-ledd b{font-size:16px;line-height:17px}.lv-ledd b small{display:block;margin:0;font-size:11px;line-height:12px}.lv-ledd span{font-size:12px}
- .lv-maal,.lv-maal.fem{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.lv-maal button{height:88px;padding:10px}.lv-maal span{font-size:12px}.lv-maal b{font-size:20px}.lv-maal b small{font-size:12px}
+ .lv-maal,.lv-maal.fem{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.lv-maal .bred,.lv-maal.fem button:nth-child(7){grid-column:1/-1}.lv-maal button{height:88px;padding:10px}.lv-maal span{font-size:12px}.lv-maal b{font-size:20px}.lv-maal b small{font-size:12px}
  .lv-dypere{grid-template-columns:minmax(0,1fr);gap:12px;padding:16px}
 }
 @media (prefers-reduced-motion:reduce){.lv-foto i{animation:none}}

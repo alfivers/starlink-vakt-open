@@ -1,5 +1,25 @@
 Starlink-vakt: hva som er nytt, nyeste øverst.
 
+## 0.8.4 (21. desember 2026)
+- Nytt: «Brukt av linja». Se hvor stor del av linja dere brukte på det meste siste døgn, ned og opp. Står på forsiden og under Nettet mitt.
+- Saker om brudd får nå årsak og riktig tiltak. Før sto de ofte uten.
+- Varsler som ble stoppet av «ikke forstyrr», kommer senere i stedet for å bli borte.
+- Har maskinen sovet under et brudd, står det ikke lenger at linja var borte i mange timer.
+- Tallene på forsiden oppdateres også når du har rullet ned, og viser strek i stedet for gamle tall under pause.
+- En kort hindring foran antennen tegnes ikke lenger som brudd når linja virker.
+- Farten i dag vises også samme dag som du oppdaterer.
+- Vises oversikten på hjemmenettet, ser andre ikke lenger trafikken på maskinen og gjennom antennen.
+- Mange tekster er rettet og forenklet, blant annet om varsler og deling.
+
+## For nerder: 0.8.4
+- «Brukt av linja» er det høyeste sekundet siste 24 timer delt på medianen av fartstestene siste 7 dager. Uten fartstester vises ikke tallet. Farten på Starlink svinger, så tallet er omtrentlig.
+- Hele koden er gjennomgått på nytt i fire deler. Rundt 40 rettelser er med her. Seks funn om hvordan korte brudd og reservelinje telles, kommer i en egen versjon med egne tester.
+- Merket for urolig linje står til linja har vært normal i ti minutter, så loggen ikke fylles av «oppdaget» og «normal igjen» annethvert minutt.
+- Slår du på deling, tar første sending bare med målinger fra etter at du sa ja.
+- Stilles klokka på maskinen tilbake, fortsetter forsiden å vise nye tall. Tidtakeren for den tette målingen bruker nå en klokke som ikke kan stilles.
+- «Legg ved klokka» lukker ikke vinduet hvis ikonet ikke er på plass. Vinduet til en annen maskin på hjemmenettet har fått egen tittel og blir ikke rørt.
+- Åpent vindu som ligger skjult, henter ikke lenger status hvert annet sekund.
+
 ## 0.8.3 (21. desember 2026)
 - Ny forside. Du ser hele veien fra PC-en til internett, med levende tall over hver ring. Trykk på en ring for graf og detaljer.
 - Trafikken gjennom antennen akkurat nå, ned og opp, har fått egne ruter. Tallene leses fra antennen og gjelder hele huset.

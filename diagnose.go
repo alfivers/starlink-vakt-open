@@ -162,13 +162,13 @@ func (a *App) diagnoseTekst() string {
 	fmt.Fprintf(&l, "\nSiste 24 timer (%d målte minutter):\n", tot)
 	fmt.Fprintf(&l, "- Ping 1.1.1.1: median %.0f ms, 8.8.8.8: median %.0f ms\n", median(a1), median(b1))
 	fmt.Fprintf(&l, "- Jitter: median %.1f ms. Pakketap: snitt %.2f %%\n", median(jit), snitt(tap))
-	fmt.Fprintf(&l, "- Brudd: %d stk, til sammen %d sekunder\n", len(bb), sek)
+	fmt.Fprintf(&l, "- Brudd: %d, til sammen %s\n", len(bb), sekunderTekst(sek))
 	sort.Slice(bb, func(i, j int) bool { return bb[i].D > bb[j].D })
 	for i, b := range bb {
 		if i >= 5 {
 			break
 		}
-		fmt.Fprintf(&l, "  • %s, %d sekunder, årsak: %s\n", time.Unix(b.S, 0).Format("02.01. 15:04"), b.D, aarsakNorsk(b.K))
+		fmt.Fprintf(&l, "  • %s, %s, årsak: %s\n", time.Unix(b.S, 0).Format("02.01. 15:04"), sekunderTekst(b.D), aarsakNorsk(b.K))
 	}
 	if lok.Paa {
 		fmt.Fprintf(&l, "\nNå: ruter %.0f ms", lok.RuterMs)
@@ -186,7 +186,7 @@ func (a *App) diagnoseTekst() string {
 					fmt.Fprintf(&l, "Strømforbruk siste kvarter: %.0f W i snitt, %.0f W på det meste\n", h.Watt, h.WattMaks)
 				}
 				if s := h.Sml; s != nil {
-					fmt.Fprintf(&l, "Antennens egen bruddlogg siden %s: %d brudd på minst 3 sekunder (programmet målte %d), og %d kortere utfall\n", time.Unix(s.Fra, 0).Format("02.01. 15:04"), s.Antenne, s.Egne, s.Korte)
+					fmt.Fprintf(&l, "Antennens egen bruddlogg siden %s: %d brudd på minst 3 sekunder (programmet målte %d), og %d kortere hakk\n", time.Unix(s.Fra, 0).Format("02.01. 15:04"), s.Antenne, s.Egne, s.Korte)
 				}
 			}
 			if len(d.Varsler) > 0 {
@@ -198,7 +198,7 @@ func (a *App) diagnoseTekst() string {
 		l.WriteString("Brudd pågår akkurat nå.\n")
 	}
 	d := a.dom(t)
-	fmt.Fprintf(&l, "\nSiste time: %d hakk (korte utfall), %d sene svar. Tap mot 1.1.1.1: %.1f %%, mot 8.8.8.8: %.1f %%\n", d["hakk"], d["sene"], tall(d["tap_a"]), tall(d["tap_b"]))
+	fmt.Fprintf(&l, "\nSiste time: %d hakk, %d sene svar. Tap mot 1.1.1.1: %.1f %%, mot 8.8.8.8: %.1f %%\n", d["hakk"], d["sene"], tall(d["tap_a"]), tall(d["tap_b"]))
 	fmt.Fprintf(&l, "Navneoppslag (DNS): %.0f ms. Kryptert tilkobling til vg.no: %.0f ms. IPv6: %v\n", tall(d["dns_ms"]), tall(d["tls_ms"]), d["ipv6"])
 	if d["cgnat"] == true {
 		fmt.Fprintf(&l, "Starlinks første punkt (100.64.0.1) svarer på %.0f ms. Linja går gjennom delt adresse (CGNAT).\n", tall(d["punkt_ms"]))

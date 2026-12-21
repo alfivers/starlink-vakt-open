@@ -71,6 +71,11 @@ func TestLevendeRing(t *testing.T) {
 	if ned, _ := l.byteSiden(na, na); ned != 0 {
 		t.Fatal("sekunder som alt er talt opp, skal ikke telles igjen")
 	}
+	// Klokka er stilt en time tilbake: plassen ligger flere runder foran, og da gjelder det nye
+	l.legg(levA, na-3600, 7)
+	if p := l.siden(0, na-3600); len(p) != 1 || p[0][1+levA] != 7 || p[0][1+levNed] != -1 {
+		t.Fatalf("etter at klokka er stilt tilbake: %v", p)
+	}
 }
 
 func TestLevendeStartesIkkeFraHjemmenettet(t *testing.T) {
@@ -79,6 +84,10 @@ func TestLevendeStartesIkkeFraHjemmenettet(t *testing.T) {
 	a := &App{}
 	a.cfg.Godtatt, a.cfg.VilkarNr = "2026-12-21", vilkarNr
 	for0 := levende.til.Load()
+	na := time.Now().Unix()
+	for felt, v := range map[int]float32{levNed: 50, levOpp: 5, levPCN: 7, levPCO: 1, levA: 20} {
+		levende.legg(felt, na, v)
+	}
 	r := httptest.NewRequest("GET", "/api/levende", nil)
 	r.RemoteAddr = "192.168.1.40:5000"
 	w := httptest.NewRecorder()
@@ -93,6 +102,27 @@ func TestLevendeStartesIkkeFraHjemmenettet(t *testing.T) {
 	if _, har := ut["data"]; har {
 		t.Fatal("forbruket skal bare vises på maskinen selv")
 	}
+	// Trafikken sekund for sekund er det samme som forbruket. Pingene får andre se.
+	rader, _ := ut["p"].([]any)
+	sett := false
+	for _, x := range rader {
+		rad, _ := x.([]any)
+		if len(rad) != levFelt+1 || rad[0] != float64(na) {
+			continue
+		}
+		sett = true
+		for _, f := range []int{levNed, levOpp, levPCN, levPCO} {
+			if rad[1+f] != float64(-1) {
+				t.Fatalf("felt %d viser trafikken til en annen maskin: %v", f, rad)
+			}
+		}
+		if rad[1+levA] != float64(20) {
+			t.Fatalf("pingen skal vises: %v", rad)
+		}
+	}
+	if !sett {
+		t.Fatalf("sekundet mangler i svaret: %v", ut["p"])
+	}
 }
 
 func TestTellerFart(t *testing.T) {
@@ -104,9 +134,10 @@ func TestTellerFart(t *testing.T) {
 	}{
 		{1000, 1_001_000, 1, 8, true},
 		{1000, 1_001_000, 2, 4, true},
-		{1<<32 - 500_000, 500_000, 1, 8, true}, // telleren på 32 bit har gått rundt
-		{1 << 40, 5, 1, 0, false},              // telleren er nullstilt
-		{5_000_000, 10, 1, 0, false},           // nullstilt: ville gitt 4 GB på ett sekund
+		{1<<32 - 500_000, 500_000, 1, 8, true},  // telleren på 32 bit har gått rundt
+		{1 << 40, 5, 1, 0, false},               // telleren er nullstilt
+		{5_000_000, 10, 1, 0, false},            // nullstilt: ville gitt 4 GB på ett sekund
+		{3_900_000_000, 1_000_000, 1, 0, false}, // nullstilt høyt oppe: ville sett ut som 3 Gbit/s
 	} {
 		if v, ok := tellerFart(x.fra, x.til, x.sek); ok != x.ok || math.Abs(float64(v-x.vil)) > 0.01 {
 			t.Errorf("%d → %d: %v %v", x.fra, x.til, v, ok)
@@ -122,6 +153,14 @@ func TestFartGjennomAntennen(t *testing.T) {
 	x := f.fart(na)
 	if len(x) != 4 || x[0].Navn != "I dag" || x[0].SnittNed != 16 || x[0].ToppNed != 24 || x[0].SnittOpp != 1.6 || x[0].ToppOpp != 2.4 {
 		t.Fatalf("%+v", x)
+	}
+	// Forsiden regner farten fra timene, også når døgnet startet før 0.8.3 og mangler sekunder
+	f.Dager[0].S, f.Dager[0].TN = 0, 0
+	if d := f.idag(na, 160, 3); d == nil || d["topp_ned"] != float32(24) || d["snitt_ned"] != float32(16) || d["brukt_ned"] != 15 || d["brukt_opp"] != 80 {
+		t.Fatalf("forsiden: %v", d)
+	}
+	if d := f.idag(na, 0, 0); d["brukt_ned"] != -1 || d["brukt_opp"] != -1 {
+		t.Fatalf("uten fartstester er andelen ukjent: %v", d)
 	}
 	// Tall fra før 0.8.3 har ikke sekunder, og skal ikke trekke snittet opp eller ned
 	f.Timer = append([]ForbrukTid{{T: na.Unix() - 7200, Ned: 5e9, Opp: 1e9}}, f.Timer...)
@@ -143,5 +182,45 @@ func TestFartGjennomAntennen(t *testing.T) {
 	}
 	if t0, v := f.travlest(); t0 != 20 || v < 4 {
 		t.Fatalf("travlest %d %v", t0, v)
+	}
+}
+
+func TestBruktAvLinja(t *testing.T) {
+	na := int64(1_800_000_000)
+	timer := []ForbrukTid{
+		{T: na - 30*3600, TN: 300, TO: 40, S: 3600}, // eldre enn 24 timer: teller ikke
+		{T: na - 5*3600, TN: 500, TO: 500},          // fra før 0.8.3, uten sekunder: teller ikke
+		{T: na - 3*3600, TN: 68.8, TO: 8.1, S: 3600},
+		{T: na - 2*3600, TN: 40, TO: 30, S: 1200},
+	}
+	if ned, opp, ok := bruktAvLinja(timer, na-86400, 160, 27); !ok || ned != 43 || opp != 100 {
+		t.Fatalf("fikk %d %d %v, ventet 43 og 100 (30 av 27 Mbit/s er høyst 100 %%)", ned, opp, ok)
+	}
+	if _, opp, _ := bruktAvLinja(timer, na-86400, 160, 60); opp != 50 {
+		t.Fatalf("30 av 60 Mbit/s er 50 %%, fikk %d", opp)
+	}
+	if _, _, ok := bruktAvLinja(timer, na-86400, 0, 27); ok {
+		t.Fatal("uten fartstester finnes det ikke noe å regne mot")
+	}
+	if _, _, ok := bruktAvLinja(timer[:2], na-86400, 160, 27); ok {
+		t.Fatal("uten målte sekunder siste 24 timer skal tallet utelates")
+	}
+}
+
+func TestForbrukHolderRekkefolgen(t *testing.T) {
+	f := &Forbruk{}
+	na := time.Date(2026, 12, 21, 0, 0, 2, 0, time.Local).Unix()
+	ti := make([]float32, 10)
+	for i := range ti {
+		ti[i] = 8e6
+	}
+	f.leggTil(na, 5, ti, ti) // 23:59:58 til 00:00:02
+	// Antennen har talt ett sekund mer enn klokka: første nye sekund havner før midnatt, etter at den nye dagen er laget
+	f.leggTil(na+1, 10, ti, ti)
+	if len(f.Dager) != 2 || len(f.Timer) != 2 || f.Dager[0].D >= f.Dager[1].D || f.Timer[0].T >= f.Timer[1].T {
+		t.Fatalf("dager %+v timer %+v", f.Dager, f.Timer)
+	}
+	if sum := f.Dager[0].Ned + f.Dager[1].Ned; sum != 10e6 {
+		t.Fatalf("ti sekunder med 8 Mbit/s er 10 MB, fikk %v", sum)
 	}
 }

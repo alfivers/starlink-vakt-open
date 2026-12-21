@@ -151,6 +151,7 @@
     if (!s) return;
     var kort = $('vaernaakort');
     if (s.fraLager) { kort.hidden = true; return; } // gamle tall er ikke «akkurat nå»
+    if (kort.classList.contains('annen-fane')) return; // kortet ligger på en annen fane: ikke bygg det på nytt hvert annet sekund
     var na = Date.now() / 1000, egen = s.mitt && s.mitt.timer && s.mitt.timer.length ? s.mitt.timer : null, x = null, frem = [];
     if (egen) { x = egen[0]; frem = egen.slice(1); }
     else if (serie) {
@@ -230,7 +231,8 @@
     });
     kort.hidden = !boks.childNodes.length;
     $('vaernaa-tittel').textContent = tittel;
-    $('vaernaa-kilde').textContent = '«Målt» kommer fra antennen og pingen din. «Varsel» er fra Meteorologisk institutt.' + (d ? '' : ' Antennen svarer ikke, så tallene derfra mangler.');
+    var annet = ((s.status && s.status.nett) || s.nett || 'sl') !== 'sl' && !d; // fiber og annet nett har ingen antenne å savne
+    $('vaernaa-kilde').textContent = (annet ? '«Målt» kommer fra pingen din.' : '«Målt» kommer fra antennen og pingen din.') + ' «Varsel» er fra Meteorologisk institutt.' + (d || annet ? '' : ' Antennen svarer ikke, så tallene derfra mangler.');
   }
   document.addEventListener('vakt-serie', function (e) { serie = e.detail; visVaerNaa(); });
 

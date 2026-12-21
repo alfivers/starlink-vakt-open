@@ -76,7 +76,7 @@
 
   <div class="vv-steg" data-steg="1">
     <h1>Velkommen til Starlink-vakt</h1>
-    <p class="ingress">Programmet måler internettlinja di hele døgnet og viser ping, brudd, jitter og fart. På Starlink ser du også <b>hvorfor</b> linja falt ut. Oppsettet tar ett minutt.</p>
+    <p class="ingress">Programmet måler internettlinja di hele døgnet og viser svartid (ping), brudd, hvor jevn linja er, og fart. På Starlink ser du også <b>hvorfor</b> linja falt ut. Oppsettet tar ett minutt.</p>
     <div class="skjema">
       <label>Hva slags nett har du? <select id="g-nett"><option value="-" selected disabled>Velg …</option><option value="sl">Starlink</option><option value="fiber">Fiber</option><option value="mobil">Mobilt bredbånd eller 5G</option><option value="kabel">Kabel eller DSL</option><option value="annet">Annet</option></select></label>
     </div>
@@ -95,11 +95,14 @@
   </div>
 
   <div class="vv-steg" data-steg="3" hidden>
-    <h1>Vil du dele målingene anonymt?</h1>
+    <h1>Vil du dele målingene uten navn?</h1>
     <p>Det er hele poenget med programmet: målingene fra alle blir til felles statistikk. Én gang i timen sendes et sammendrag av timen. Imellom, hvert kvarter og oftere rett etter start, sendes de samme tallene for timen så langt, så du raskt ser at det virker.</p>
     <details class="hjelp"><summary>Se nøyaktig hva som sendes og ikke sendes</summary>
     <ul>
-      <li><b>Sendes:</b> postnummer, hva slags nett du har, abonnement og antenne (på Starlink, hvis du oppgir dem), ping (mot 1.1.1.1, 8.8.8.8 og vg.no), jitter, pakketap, brudd og fartstester per time, svartiden til ruteren din (bare tallet), det Starlink-antennen selv melder (hindring, antennens egen ping, årsaken til brudd, antall GPS-satellitter, hvor mange grader den peker feil og hvor mye den smelter snø), hvor ofte du pinger, stedet du eventuelt velger på kartet (en rute på ca. 3 x 5 km), programversjon, om automatisk oppdatering er på og om siste oppdatering feilet, operativsystem, ping-metode, når du godtok dette, og en tilfeldig enhets-ID som programmet lager.</li>
+      <li><b>Sendes om deg:</b> postnummer, hva slags nett du har, og abonnement og antenne (på Starlink, hvis du oppgir dem). Stedet du eventuelt velger på kartet (en rute på ca. 3 x 5 km).</li>
+      <li><b>Sendes om linja:</b> ping (mot 1.1.1.1, 8.8.8.8 og vg.no), jitter, pakketap, brudd og fartstester per time, og svartiden til ruteren din (bare tallet).</li>
+      <li><b>Sendes fra antennen:</b> det Starlink-antennen selv melder: hindring, antennens egen ping, årsaken til brudd, antall GPS-satellitter, hvor mange grader den peker feil og hvor mye den smelter snø.</li>
+      <li><b>Sendes om programmet:</b> programversjon, operativsystem, ping-metode, hvor ofte du pinger, om automatisk oppdatering er på og om siste oppdatering feilet, når du godtok dette og hvilken utgave av vilkårene, og en tilfeldig enhets-ID og en hemmelig nøkkel som programmet lager. Nøkkelen viser at sendingen kommer fra din enhet.</li>
       <li><b>Sendes ikke:</b> navn, e-post, adresse, filer eller annet fra maskinen din. Heller ikke adressen til ruteren, serienummeret til antennen eller nøyaktig posisjon. IP-adressen brukes bare i øyeblikket til å se om du er på Starlink og hvilket Starlink-punkt linja går gjennom, og lagres ikke i databasen (bare en grov kode på fire tegn som er lik for titusenvis av adresser, mot juks i statistikken).</li>
       <li><b>Legges til hos oss:</b> været der du er (fra Meteorologisk institutt) og romvær (fra NOAA). Det hentes av serveren vår, ikke av programmet.</li>
       <li><b>Brukes til:</b> statistikken på starlink.iversenonline.no. Starlink og andre nett føres hver for seg, og holdes adskilt fra hastighetstesten på nettsiden. Tall per kommune vises først når minst tre enheter har målt der. Aldri salg eller deling med andre.</li>
@@ -107,7 +110,7 @@
       <li>Du kan når som helst slette alt vi har lagret fra deg, med én knapp under Innstillinger.</li>
     </ul>
     </details>
-    <label class="kryss"><input type="checkbox" id="g-deling" checked> Ja, send anonyme sammendrag til starlink.iversenonline.no (anbefalt).</label>
+    <label class="kryss"><input type="checkbox" id="g-deling" checked> Ja, send sammendrag uten navn til starlink.iversenonline.no (anbefalt).</label>
     <p class="liten">Tar du bort krysset, virker alt som før, men bare lokalt på maskinen din. Ingenting sendes da, og du blir ikke med i den felles statistikken. Du kan ombestemme deg under Innstillinger.</p>
     <h2>Om linja di</h2>
     <div class="skjema">
@@ -384,7 +387,7 @@
     <p id="mesh-naa">–</p>
     <div class="knapper"><input id="mesh-navn" maxlength="30" placeholder="Gi punktet et navn, f.eks. Stua" aria-label="Navn på tilgangspunktet"><button type="button" id="b-meshnavn">Lagre navnet</button></div>
     <ul class="koblerader" id="mesh-rader"></ul>
-    <p class="liten forklar">Programmet ser hvilket tilgangspunkt (mesh-enhet og frekvensbånd) denne maskinen bruker, og noterer når det byttes. Virker på Windows med trådløs forbindelse.</p>
+    <p class="liten forklar">Programmet ser hvilket tilgangspunkt (mesh-enhet og frekvensbånd) denne maskinen bruker, og noterer når det byttes. Virker bare på Windows med Wi-Fi. På Mac, Linux og kabel står det tomt her.</p>
   </div>
 
   <div class="kort" id="dekningkort" data-side="nettet">
@@ -414,7 +417,7 @@
     <div class="lokal" id="dns"></div>
     <p id="dns-raad"></p>
     <p class="liten" id="dns-adr" hidden>Adressene du skriver inn: <code>1.1.1.2</code> og <code>1.0.0.2</code>. For IPv6: <code>2606:4700:4700::1112</code> og <code>2606:4700:4700::1002</code>.</p>
-    <div class="knapper"><button type="button" id="b-dns">Sjekk nå</button><span class="liten" id="dns-sjekket" role="status"></span></div>
+    <div class="knapper"><button type="button" id="b-dns">Sjekk navnetjeneren</button><span class="liten" id="dns-sjekket" role="status"></span></div>
     <div class="knapper" id="dns-knapper" hidden><a class="knapp" id="dns-lenke" target="_blank" rel="noopener" href="https://starlink.iversenonline.no/dns.html">Slik setter du det på ruteren</a></div>
     <details class="hjelp"><summary>Hva betyr dette?</summary>
       <p><b>Navnetjeneren</b> er telefonkatalogen til internett. Hver gang du åpner en side, spør maskinen den om hvor siden ligger. En treg navnetjener gjør at sider bruker lengre tid på å starte, selv om linja er rask.</p>
@@ -520,7 +523,7 @@
     <h2>Varsler ved klokka</h2>
     <p class="tall" id="varsel-naa"></p>
     <div class="knapper"><button type="button" id="b-stille1">Ikke forstyrr i 1 time</button><button type="button" id="b-stilledag">Ikke forstyrr resten av dagen</button><button type="button" id="b-stilleav" hidden>Slå på varslene igjen</button></div>
-    <p class="forklar liten">Varslene spretter opp ved klokka når noe viktig skjer: brudd, pakketap, høy ping eller jitter, varme på antennen av og på, ny IP-adresse eller nytt Starlink-punkt, mer i veien for antennen, og meldinger fra antennen. De kommer bare når noe er unormalt: brudd på minst 30 sekunder, eller uro som har vart i ti minutter. Korte hakk er vanlig på Starlink og står i loggen. Høyst 6 varsler i timen. Du velger hvilke du vil ha under Innstillinger. Alt lages på maskinen din.</p>
+    <p class="forklar liten">Varslene spretter opp ved klokka når noe viktig skjer: brudd, pakketap, høy ping eller jitter, varme på antennen av og på, ny IP-adresse eller nytt Starlink-punkt, mer i veien for antennen, og meldinger fra antennen. De kommer bare når noe er unormalt: brudd på minst 30 sekunder, eller uro som har vart i ti minutter. Korte hakk er vanlig på Starlink og står i loggen. Høyst 6 varsler i timen og 20 i døgnet. Du velger hvilke du vil ha under Innstillinger. Alt lages på maskinen din.</p>
   </div>
 
   <div class="kort" id="k-ping" data-side="historikk">
@@ -531,7 +534,7 @@
     <p class="liten" id="hakk-tekst"></p>
     <details class="hjelp"><summary>Hva betyr dette?</summary>
       <p><b>Ping</b> er hvor lang tid en liten pakke bruker fram og tilbake, målt i millisekunder (ms). Lavere er bedre. Under 40 ms er veldig bra for Starlink, 40–80 ms er greit, og over 100 ms merkes i spill og videosamtaler.</p>
-      <p><b>Hakk</b> er korte hakk på én eller to pinger som ikke blir til brudd. <b>Sene svar</b> kom fram, men for sent til å være til nytte, og telles ikke som pakketap. Svarer ingen av målene, spør vi et tredje (9.9.9.9) før det regnes som brudd, og etter en tapt ping pinger vi tettere i fem minutter. Er maskinen selv uten nett, telles det ikke som brudd på linja.</p>
+      <p><b>Hakk</b> er én eller to pinger på rad uten svar. Det er for kort til å regnes som brudd. <b>Sene svar</b> kom fram, men for sent til å være til nytte, og telles ikke som pakketap. Svarer ingen av målene, spør vi et tredje (9.9.9.9) før det regnes som brudd, og etter en tapt ping pinger vi tettere i fem minutter. Er maskinen selv uten nett, telles det ikke som brudd på linja.</p>
       <p>Vi pinger tre steder: Cloudflare (1.1.1.1) og Google (8.8.8.8) annenhver gang, og vg.no for å se veien til en norsk tjeneste. Du velger selv hvor ofte under Innstillinger (standard er hvert 5. sekund per mål). Pingene sendes aldri samtidig, og uteblir et svar, måles det hvert sekund til linja er tilbake. Med sjelden ping kan helt korte brudd mellom to pinger gå ubemerket. Det lyse båndet viser de verste 5 % av pingene, altså toppene du kan merke. Røde felt er brudd. Hold pekeren over grafen, eller trykk på den, så ser du tidspunktet og tallene akkurat der: ping, jitter, tap, ruteren og været.</p>
       <p><b>Topper</b> er de tregeste enkeltpingene. En pil øverst betyr at pingen var høyere enn grafen viser. <b>Vanlig for deg</b> er det grønne feltet: åtte av ti målinger på samme klokkeslett de siste 28 dagene ligger der. Er strekene over feltet, er linja tregere enn den pleier.</p>
       <p class="nerd-bare">Nerd: median per minutt (1 t og 24 t), per kvarter (7 d) og per time (30 d). vg.no pinges med samme innebygde ping (TCP mot port 443 hvis den ikke svarer), 330 ms etter de andre. Ruteren pinges 660 ms etter. Minutter med fartstest er merket og tas ikke med i det som deles.</p>
@@ -596,7 +599,7 @@
   <div class="fliser verktoyflis" id="verktoyflis" data-side="verktoy">
     <button type="button" data-handling="sjekk"><b>Sjekk nå</b><small>Alt på ett ark</small></button>
     <button type="button" data-handling="fart"><b>Test fart</b><small>Ned, opp og kø</small></button>
-    <button type="button" data-til="spillkort"><b>Test spill</b><small>Ping, jitter og NAT</small></button>
+    <button type="button" data-til="spillkort"><b>Test spill</b><small>Ping og stabilitet</small></button>
     <button type="button" data-til="jordakort"><b>Jorda rundt</b><small>Tid til datasentre</small></button>
     <button type="button" class="sl-bare" data-til="pulskort"><b>15 sekunder</b><small>Se rytmen i pingen</small></button>
     <button type="button" data-til="koblekort"><b>Kabel eller Wi-Fi</b><small>Hva er best?</small></button>
@@ -609,7 +612,7 @@
 
   <div class="kort" id="spillkort" data-side="verktoy">
     <div class="korthode"><h2>Spilltest</h2><button type="button" class="pri" id="b-spill">Test spill</button></div>
-    <p class="liten">Måler ping til datasentre i Europa der spillservere ofte står, jitter og tap, og hva slags NAT du har. Amazon, Cloudflare og Google ser da IP-adressen din. Det sendes ingen data om deg.</p>
+    <p class="liten">Måler ping til datasentre i Europa der spillservere ofte står, jitter og tap, og om ruteren slipper spill og talechat gjennom (NAT). Amazon, Cloudflare og Google ser da IP-adressen din. Det sendes ingen data om deg.</p>
     <p class="tall" id="spill-dom" role="status"></p>
     <ul class="koblerader" id="spill-rader"></ul>
   </div>
@@ -679,7 +682,7 @@
   </div>
 
   <div class="kort" id="k-fart" data-side="historikk">
-    <div class="korthode"><h2>Fartstester</h2><button id="b-fart">Test nå</button></div>
+    <div class="korthode"><h2>Fartstester</h2><button id="b-fart">Test fart</button></div>
     <canvas id="c-fart" height="200"></canvas>
     <p class="forklaring"><i class="pk ned"></i>nedlasting <i class="pk opp"></i>opplasting (Mbit/s). Testes mot Cloudflare, siste 90 dager.</p>
     <p class="liten" id="fart-venter" role="status" hidden></p>
@@ -786,7 +789,7 @@
         </div>
         <p class="liten" id="i-data"></p>
         <label class="kryss"><input type="checkbox" id="i-fart-smart" checked> <span>Vent med planlagte fartstester når noen bruker nettet mye, for eksempel i en videosamtale. Testen utsettes i opptil to timer.</span></label>
-        <label class="kryss"><input type="checkbox" id="i-batteri" checked> <span>Spar strøm på batteri: ping hvert 30. sekund, og vent med fartstester til maskinen lader.</span></label>
+        <label class="kryss"><input type="checkbox" id="i-batteri" checked> <span>Spar strøm på batteri: ping hvert 30. sekund (hvert 5. mens vinduet er åpent), og vent med fartstester til maskinen lader.</span></label>
         <p class="liten" id="i-batteri-naa"></p>
         <div class="skjema">
           <label>Ta vare på målingene i <select id="i-behold"><option value="31">1 måned</option><option value="90">3 måneder</option><option value="180">6 måneder</option><option value="400">13 måneder (standard)</option><option value="1100">3 år</option></select></label>
@@ -806,7 +809,7 @@
     <details class="gruppe" id="ig-deling">
       <summary><span class="g-navn">Deling og personvern</span><span class="g-naa" id="is-deling"></span></summary>
       <div class="g-inn">
-        <label class="kryss"><input type="checkbox" id="i-deler"> <span>Send anonyme sammendrag til starlink.iversenonline.no (anbefalt). Uten kryss brukes programmet bare lokalt og ingenting sendes. Slår du på deling senere, sendes bare målinger fra da av.</span></label>
+        <label class="kryss"><input type="checkbox" id="i-deler"> <span>Send sammendrag uten navn til starlink.iversenonline.no (anbefalt). Uten kryss brukes programmet bare lokalt og ingenting sendes. Slår du på deling senere, sendes bare målinger fra da av.</span></label>
         <label class="kryss"><input type="checkbox" id="i-delmer"> <span>Ta med antall GPS-satellitter, hvor mange grader antennen peker feil og hvor mye den smelter snø. Lagres med en gang.</span></label>
         <div class="knapper"><button type="button" id="i-sendt">Se hva som ble sendt sist</button><span class="liten">Viser siste sending, akkurat slik den gikk ut.</span></div>
         <pre class="sendt" id="sendt-tekst" hidden tabindex="0"></pre>
@@ -848,8 +851,8 @@
     <details class="gruppe" id="ig-varsler">
       <summary><span class="g-navn">Varsler</span><span class="g-naa" id="is-varsler"></span></summary>
       <div class="g-inn">
-        <label class="kryss"><input type="checkbox" id="i-varsel"> <span>Vis varsler ved klokka (anbefalt). Høyst 20 i døgnet. Brudd på minst 30 sekunder varsles alltid når dette er på.</span></label>
-        <label class="kryss"><input type="checkbox" id="i-varsel-kval"> <span>Pakketap, høy ping og høy jitter. Måles mot det som er normalt på linja di, og gir høyst ett varsel hver halvtime.</span></label>
+        <label class="kryss"><input type="checkbox" id="i-varsel"> <span>Vis varsler ved klokka (anbefalt). Brudd på minst 30 sekunder varsles, høyst ett hvert kvarter. Til sammen høyst 20 varsler i døgnet.</span></label>
+        <label class="kryss"><input type="checkbox" id="i-varsel-kval"> <span>Pakketap, høy ping og ujevn ping (jitter). Måles mot det som er normalt på linja di. Ett varsel per urolig periode, høyst 4 i døgnet.</span></label>
         <label class="kryss"><input type="checkbox" id="i-varsel-ant"> <span>Meldinger fra antennen: ny programvare er klar, Starlink har begrenset farten, eller kabelen går sakte. Høyst én gang i døgnet hver.</span></label>
         <label class="kryss"><input type="checkbox" id="i-varsel-morgen"> <span>Oppsummering om morgenen, bare hvis noe skjedde i natt.</span></label>
         <label class="kryss"><input type="checkbox" id="i-varsel-vaer"> <span>Vær: farevarsler om vind, snø og lyn fra Meteorologisk institutt, mye snø på vei og kraftig solstorm. For farevarslene spør programmet instituttet om stedet ditt, omtrentlig hvis du ikke har lagt inn adressen.</span></label>
@@ -898,7 +901,7 @@
     <h2>Sikkerhet og personvern</h2>
     <p class="liten">Slik står det til på denne maskinen akkurat nå.</p>
     <ul class="typerader" id="sikker-rader"></ul>
-    <div class="knapper"><button type="button" id="b-sikker-sendt">Se hva som ble sendt</button></div>
+    <div class="knapper"><button type="button" id="b-sikker-sendt">Se hva som ble sendt sist</button></div>
     <details class="hjelp"><summary>Slik er programmet testet</summary>
       <ul>
         <li>Automatiske tester på Windows, Mac og Linux før hver utgivelse.</li>
@@ -934,11 +937,11 @@
 
   <div class="kort" id="tilbakemelding" data-side="innstillinger">
     <h2>Tilbakemelding til utvikler</h2>
-    <p class="liten">Fant du en feil, er noe uklart, eller savner du noe? Skriv det her. Meldingen går til oss som lager programmet. Sammen med teksten sendes programversjonen og operativsystemet, og diagnosen hvis du krysser av for den.</p>
+    <p class="liten">Fant du en feil, er noe uklart, eller savner du noe? Skriv det her. Meldingen går til oss som lager programmet. Sammen med teksten sendes programversjonen og operativsystemet, og diagnosen hvis du krysser av for den. Meldingen sendes sammen med enhets-ID-en din, så vi kan stoppe misbruk.</p>
     <p id="tb-lan" hidden><b>Du ser oversikten fra en annen maskin, og da kan den ikke sende herfra.</b> Skriv til <a href="mailto:post@iversenonline.no?subject=Tilbakemelding%20til%20utvikler%20(Starlink-vakt)">post@iversenonline.no</a>, eller åpne oversikten på maskinen der programmet kjører.</p>
     <label class="blokk">Meldingen din <textarea id="tb-tekst" rows="5" maxlength="1500" placeholder="Skriv her …"></textarea></label>
     <label class="blokk">E-post (valgfritt, bare hvis du vil ha svar) <input id="tb-epost" type="email" maxlength="120" autocomplete="email"></label>
-    <label class="kryss"><input type="checkbox" id="tb-diag"> <span>Legg ved diagnosen (tall om linja og utstyret, uten adresser og uten enhets-ID)</span></label>
+    <label class="kryss"><input type="checkbox" id="tb-diag"> <span>Legg ved diagnosen (tall om linja og utstyret, uten adresser)</span></label>
     <pre class="diagtekst" id="tb-diag-tekst" hidden></pre>
     <div class="knapper"><button type="button" class="pri" id="tb-send">Send</button><span class="liten" id="tb-status" role="status"></span></div>
   </div>

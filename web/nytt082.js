@@ -38,7 +38,7 @@
     var k = this; k.disabled = true; arbeider = true;
     post('/api/innstillinger', { auto_oppdater: true }).then(function (r) {
       k.disabled = false;
-      if (r.ok === false) { tekst('nv-svar', r.why || 'Det gikk ikke.'); return; }
+      if (r.ok === false) { tekst('nv-svar', r.why || 'Det gikk ikke. Prøv igjen, eller last ned på nytt fra nettsiden.'); return; }
       $('i-auto').checked = true; s.auto_oppdater = true; k.hidden = true;
       tekst('nv-svar', 'Takk! Nye versjoner kommer av seg selv fra nå av. Denne kan du ta med en gang.');
     }).catch(function (e) { k.disabled = false; tekst('nv-svar', e.message); });

@@ -165,7 +165,7 @@
   }
   function tegnFart() {
     var L = lerret($('c-fart')), f = serie.fart || [];
-    if (!f.length) return tomt(L, 'Ingen fartstester ennå. Trykk «Test nå», eller vent på den planlagte.');
+    if (!f.length) return tomt(L, 'Ingen fartstester ennå. Trykk «Test fart», eller vent på den planlagte.');
     var t1 = Date.now() / 1000, t0 = Math.min(f[0].t - 3600, t1 - 86400), maks = 0;
     f.forEach(function (x) { maks = Math.max(maks, x.ned, x.opp); });
     var A = akser(L, t0, t1 + 3600, pentMaks(maks * 1.1), 'Mbit/s', 64), g = L.g;
@@ -248,7 +248,7 @@
   function visVaerFlis() {
     var v = (serie && serie.vaer) || [], x = v[v.length - 1], ik = $('v-vaer-ikon');
     ik.textContent = '';
-    if (!x) { settTekst('v-vaer', '–'); settTekst('v-vaer-u', 'Været kommer etter første sending'); visStripe(v); if (window.vaktMittVaer) window.vaktMittVaer(status, { tekst: vaerTekst, ikon: vaerIkon, komma: komma }); return; }
+    if (!x) { settTekst('v-vaer', '–'); settTekst('v-vaer-u', status && status.deler === false ? 'Været vises når du legger inn adressen din, eller slår på deling under Innstillinger.' : 'Været kommer etter første sending'); visStripe(v); if (window.vaktMittVaer) window.vaktMittVaer(status, { tekst: vaerTekst, ikon: vaerIkon, komma: komma }); return; }
     ik.appendChild(vaerIkon(x.sym, x.vind));
     settTekst('v-vaer', x.temp != null ? komma(x.temp) + ' °C' : '–');
     settTekst('v-vaer-u', [vaerTekst(x.sym), x.nedbor > 0 ? komma(x.nedbor) + ' mm' : '', x.vind != null ? Math.round(x.vind) + ' m/s vind' : '', nerd && x.kp != null ? 'Kp ' + komma(x.kp) : ''].filter(Boolean).join(' · ') + '. Fra Meteorologisk institutt.');
@@ -684,7 +684,7 @@
 
       var o = s.oppetid || {};
       settTekst('v-o1', o.d1 != null ? o.d1.toFixed(2).replace('.', ',') + ' %' : '–');
-      fargeTall('v-o1', o.d1 == null ? '' : o.d1 >= 99.5 ? 'godt' : o.d1 >= 98 ? 'middels' : 'daarlig');
+      fargeTall('v-o1', o.d1 == null ? '' : o.d1 >= 99.9 ? 'godt' : o.d1 >= 99 ? 'middels' : 'daarlig');
       settTekst('v-o7', (o.d7 != null ? '7 d: ' + o.d7.toFixed(2).replace('.', ',') + ' %' : '') + (o.d30 != null ? ' · 30 d: ' + o.d30.toFixed(2).replace('.', ',') + ' %' : ''));
       var f = s.siste_fart;
       settTekst('v-fart', f ? Math.round(f.ned) + ' / ' + Math.round(f.opp) : '–');
@@ -693,7 +693,7 @@
       settTekst('v-fart7-u', s.fart7 ? 'median av ' + s.fart7.n + ' tester' : '');
       visFeilsted(s); visPingDeler(s);
       if (s.pause) { pille.textContent = 'Satt på pause'; pille.className = 'pille warn'; }
-      else if (st.send_feil && s.deler !== false) { pille.textContent = 'Sending feilet'; pille.className = 'pille warn'; }
+      else if (st.send_feil && s.deler !== false) { pille.textContent = 'Sending feilet, prøver igjen'; pille.className = 'pille warn'; }
       else if (n.Brudd) { pille.textContent = 'Brudd nå'; pille.className = 'pille bad'; }
       else if (s.deler === false) { pille.textContent = 'Bare lokalt: ingenting sendes'; pille.className = 'pille lokal'; }
       else { pille.textContent = st.sist_sendt ? 'Delt kl. ' + tid(st.sist_sendt) : 'Måler'; pille.className = 'pille ok'; }
@@ -710,7 +710,7 @@
       } else nv.hidden = true;
       settTekst('v-info', 'Versjon ' + s.versjon + ' (' + s.os + '). Ping med ' + (st.ping_metode === 'icmp' ? 'den innebygde ping-funksjonen i operativsystemet (ICMP)' : 'TCP-tilkobling (vanlig ping er ikke tillatt på maskinen)') + '.' + (st.send_feil ? ' Siste sending: ' + st.send_feil + '.' : ''));
       settTekst('v-pop', st.pop ? (st.pop.navn || st.pop.kode) : '–');
-      settTekst('v-pop-u', st.pop ? 'Punktet linja går ut på nettet fra' + (st.pop.navn ? ' (' + st.pop.kode + ')' : '') : 'Kommer etter første sending');
+      settTekst('v-pop-u', st.pop ? 'Punktet linja går ut på nettet fra' + (st.pop.navn ? ' (' + st.pop.kode + ')' : '') : s.deler === false ? 'Vises bare når deling er slått på.' : 'Kommer etter første sending');
       if (s.deler === false) { settTekst('v-ko', 'Av'); settTekst('v-ko-u', 'Deling er slått av. Ingenting sendes'); }
       else {
         settTekst('v-ko', s.ko_timer > 0 ? s.ko_timer + (s.ko_timer === 1 ? ' time' : ' timer') : 'Ingen');
@@ -721,6 +721,9 @@
       var fd = s.siste_fart;
       settTekst('v-fart-detalj', fd ? 'Siste test: ping i ro ' + ms(fd.ping) + (fd.pned ? ', under nedlasting ' + ms(fd.pned) : '') + (fd.popp ? ', under opplasting ' + ms(fd.popp) : '') + (fd.colo ? '. Cloudflare-datasenter: ' + fd.colo : '') + '. Brukte ' + Math.round(fd.mb) + ' MB.' : '');
       visSammen(s.sammen, s.egen7); visVerve(s); visVaerFlis();
+      // Programmet lukker vinduer med nøyaktig tittelen «Starlink-vakt». Visningen av en annen maskin skal ikke rammes.
+      if (!lagret) { var tittel = s.kan_endre ? 'Starlink-vakt' : 'Starlink-vakt (hjemmenett)'; if (document.title !== tittel) document.title = tittel; }
+      window.vaktStatus = s; // for skript som lastes etter dette
       document.dispatchEvent(new CustomEvent('vakt-status', { detail: { s: s, token: token } }));
       if (lagret) return;
       if (forsteGang) {
@@ -766,7 +769,7 @@
     if (d.tap_a != null) tall.push('tap mot 1.1.1.1 ' + komma(d.tap_a, 1) + ' %, mot 8.8.8.8 ' + komma(d.tap_b, 1) + ' %');
     if (d.dns_ms) tall.push('navneoppslag ' + Math.round(d.dns_ms) + ' ms');
     if (d.tls_ms) tall.push('kryptert tilkobling til vg.no ' + Math.round(d.tls_ms) + ' ms');
-    if (d.cgnat) tall.push('Starlinks første punkt ' + Math.round(d.punkt_ms) + ' ms (delt adresse, CGNAT)');
+    if (d.cgnat) tall.push('Starlinks første punkt ' + Math.round(d.punkt_ms) + ' ms (du deler IP-adresse med andre kunder)');
     if (d.ipv6) tall.push('IPv6: ' + d.ipv6);
     settTekst('dom-tall', tall.join(' · ') + '.');
   }
@@ -1243,6 +1246,8 @@
     } catch (e) { status = null; serie = null; }
   })();
   oppdaterStatus().then(function () { if (status && status.godtatt) hentSerie(); });
-  setInterval(oppdaterStatus, 2000);
+  // Et skjult vindu henter ikke status. Den hentes straks vinduet vises igjen.
+  setInterval(function () { if (!document.hidden) oppdaterStatus(); }, 2000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) oppdaterStatus(); });
   setInterval(function () { if (status && status.godtatt && !document.hidden) hentSerie(); }, 60000);
 })();

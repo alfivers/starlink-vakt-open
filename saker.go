@@ -55,7 +55,7 @@ func sakStart(h Hendelse) (slag, tittel, aarsak string) {
 
 func sakSlutt(h Hendelse) string {
 	switch h.Tittel {
-	case "Linja er tilbake":
+	case "Linja er tilbake", bruddUferdig:
 		return "brudd"
 	case "Linja er normal igjen":
 		return "kvalitet"
@@ -70,11 +70,11 @@ func sakSlutt(h Hendelse) string {
 func sakTiltak(slag, aarsak string) string {
 	a := strings.ToLower(aarsak)
 	switch {
-	case strings.Contains(a, "hindr") || strings.Contains(a, "sikt"):
-		return "Se hindringskartet under «Nettet mitt», og flytt antennen dit den har fri sikt."
+	case strings.Contains(a, "hindr") || strings.Contains(a, "sikt") || strings.Contains(a, "i veien"):
+		return "Åpne «Mer om antennen» under «Nettet mitt». Kartet «Himmelen sett fra antennen» viser hva som står i veien. Flytt antennen dit den har fri sikt."
 	case strings.Contains(a, "ruter") || strings.Contains(a, "hjemme"):
 		return "Sjekk kabelen og strømmen til ruteren."
-	case slag == "antenne":
+	case slag == "antenne" || strings.Contains(a, "antennen selv"):
 		return "Sjekk at kabelen til antennen sitter godt og at den får strøm."
 	case slag == "nett":
 		return "Sjekk Wi-Fi-et eller nettverkskabelen i denne maskinen."
@@ -122,6 +122,10 @@ func byggSaker(logg []Hendelse, na int64) []Sak {
 		if slag := sakSlutt(h); slag != "" {
 			if i, ok := siste[slag]; ok && saker[i].Til == 0 {
 				saker[i].Til = h.T
+				// Årsaken til et brudd er ofte ikke kjent før det har vart en stund: da står den i «tilbake».
+				if _, rest, ok := strings.Cut(h.Tekst, "Årsak: "); ok && slag == "brudd" {
+					saker[i].Aarsak = strings.TrimSuffix(rest, ".")
+				}
 			}
 		}
 	}

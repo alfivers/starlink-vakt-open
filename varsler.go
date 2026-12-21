@@ -38,6 +38,10 @@ const (
 	bruddVarselSek = 30  // kortere brudd står bare i loggen
 	varselLoggMaks = 100 // linjer som huskes i loggen
 	tapGrense      = 3.0 // prosent pakketap over ti minutter
+
+	varselNyttForsok = 50 * 60 // sekunder før et varsel som ikke ble vist, prøves igjen
+	uroAktivRo       = 10 * 60 // så lenge må linja ha vært normal før merket ved klokka og i loggen fjernes
+	uroFerdig        = 30 * 60 // og så lenge før en ny periode med uro gir et nytt varsel
 )
 
 // Varsel er én melding. Kort er kortet i oversikten som åpnes når brukeren trykker på varselet.
@@ -58,6 +62,7 @@ type Varsler struct {
 	logg      []Varsel
 	ko        chan Varsel
 	sist      map[string]int64 // siste varsel per gruppe
+	proevd    map[string]int64 // siste varsel per gruppe som ikke ble vist (dempet eller taket nådd)
 	stilleTil int64            // «ikke forstyrr» til dette tidspunktet
 	aktiv     string           // det som er galt akkurat nå, til ikonet ved klokka
 }
@@ -72,10 +77,18 @@ var varselAarsak = map[string]string{
 	"ute":      "utenfor huset",
 }
 
+// sekunderTekst skriver «1 sekund» og «N sekunder».
+func sekunderTekst(sek int) string {
+	if sek == 1 {
+		return "1 sekund"
+	}
+	return fmt.Sprintf("%d sekunder", sek)
+}
+
 func varselVarighet(sek int) string {
 	switch {
 	case sek < 60:
-		return fmt.Sprintf("%d sekunder", sek)
+		return sekunderTekst(sek)
 	case sek < 3600:
 		return fmt.Sprintf("%d min %d sek", sek/60, sek%60)
 	}
@@ -119,7 +132,13 @@ func (v *Varsler) last(fil string) {
 		if json.Unmarshal(b, &l) == nil && len(l) <= varselLoggMaks {
 			v.logg = l
 			for _, x := range l { // roen holder også over en omstart
-				if g, _ := varselRo(x.Type); x.T > v.sist[g] {
+				g, _ := varselRo(x.Type)
+				if !x.Vist && x.T > v.proevd[g] { // et varsel som ikke ble vist, bruker ikke opp roen
+					if v.proevd == nil {
+						v.proevd = map[string]int64{}
+					}
+					v.proevd[g] = x.T
+				} else if x.Vist && x.T > v.sist[g] {
 					v.sist[g] = x.T
 				}
 			}
@@ -130,7 +149,7 @@ func (v *Varsler) last(fil string) {
 func (v *Varsler) toem() {
 	v.mu.Lock()
 	defer v.mu.Unlock()
-	v.logg, v.sist, v.aktiv = nil, map[string]int64{}, ""
+	v.logg, v.sist, v.proevd, v.aktiv = nil, map[string]int64{}, nil, ""
 	if v.fil != "" {
 		os.Remove(v.fil)
 	}
@@ -151,7 +170,11 @@ func (v *Varsler) leggTil(x Varsel, paa bool, na int64) bool {
 	if s := v.sist[gruppe]; s != 0 && na-s < ro {
 		return false
 	}
-	v.sist[gruppe] = na
+	// Ble forrige forsøk ikke vist («ikke forstyrr» eller taket nådd), prøves det igjen etter en kort stund,
+	// ikke først når hele roen er over.
+	if p := v.proevd[gruppe]; p != 0 && na-p < min(ro, varselNyttForsok) {
+		return false
+	}
 	x.T = na
 	vist, kval, dogn := 0, 0, 0
 	for _, g := range v.logg {
@@ -174,6 +197,19 @@ func (v *Varsler) leggTil(x Varsel, paa bool, na int64) bool {
 		tak -= varselSpart
 	}
 	x.Vist = paa && na >= v.stilleTil && dogn < tak && vist < maksTime && (gruppe != "kvalitet" || kval < kvalMaksDogn)
+	if x.Vist || !paa {
+		v.sist[gruppe] = na // vist, eller slått av av brukeren: da gjelder hele roen
+	} else {
+		if v.proevd == nil {
+			v.proevd = map[string]int64{}
+		}
+		v.proevd[gruppe] = na
+		for _, g := range v.logg { // det samme varselet loggføres ikke på nytt for hvert forsøk
+			if g.Type == x.Type && !g.Vist && na-g.T < ro {
+				return false
+			}
+		}
+	}
 	v.logg = append(v.logg, x)
 	if len(v.logg) > varselLoggMaks {
 		v.logg = append([]Varsel(nil), v.logg[len(v.logg)-varselLoggMaks:]...)
@@ -308,6 +344,37 @@ func kvalitetsVarsel(tap, ping, jit, nPing, nJit float64) *Varsel {
 	return nil
 }
 
+// uroVakt holder styr på en periode med dårlig kvalitet. Tallene for ti minutter kan vippe over og under grensen
+// fra minutt til minutt. Uten litt treghet ville loggen fått «Pakketap oppdaget» og «Linja er normal igjen» annethvert minutt.
+type uroVakt struct {
+	iUro     bool
+	roligFra int64  // når tallene sist ble normale (0 = de er ikke normale)
+	aktiv    string // det som vises ved klokka og i loggen
+}
+
+// steg tar imot vurderingen for de siste ti minuttene (nil = alt normalt) og sier om det skal varsles.
+func (u *uroVakt) steg(v *Varsel, na int64) (meld bool) {
+	if v != nil {
+		meld = !u.iUro
+		u.iUro, u.roligFra, u.aktiv = true, 0, v.Tittel
+		return meld
+	}
+	if !u.iUro {
+		u.aktiv = ""
+		return false
+	}
+	if u.roligFra == 0 {
+		u.roligFra = na
+	}
+	if na-u.roligFra >= uroAktivRo {
+		u.aktiv = ""
+	}
+	if na-u.roligFra >= uroFerdig {
+		u.iUro = false
+	}
+	return false
+}
+
 // tiMinutter gir pakketap (snitt), ping (median) og jitter (snitt) for de siste ti hele minuttene.
 // ok er false når det er for lite målt, eller når det var brudd i tidsrommet (det varsles for seg).
 func tiMinutter(mm []Minutt, na int64) (tap, ping, jit float64, ok bool) {
@@ -383,9 +450,10 @@ func nattTekst(mm []Minutt, brudd int) string {
 func (a *App) varselLokke(ctx context.Context) {
 	varslene.last(filepath.Join(a.dir, "varsler.json"))
 	start := time.Now()
-	var varBrudd, forste, varsletBrudd, iUro = false, true, false, false
+	var varBrudd, forste, varsletBrudd = false, true, false
+	var uro uroVakt
 	var bruddVist bool // «Nettet falt ut» ble vist, så brukeren venter på «Du er på nett igjen»
-	var bruddFra, sisteMinutt, normalTid, roligFra int64
+	var bruddFra, sisteMinutt, normalTid int64
 	var nPing, nJit float64
 	morgenDag := -1
 	var hindringTime int64
@@ -397,6 +465,7 @@ func (a *App) varselLokke(ctx context.Context) {
 		}
 		if !a.godtatt() || maalPause.Load() {
 			varslene.settAktiv("")
+			uro.aktiv = ""
 			varBrudd, varsletBrudd, bruddVist = false, false, false
 			continue
 		}
@@ -445,23 +514,14 @@ func (a *App) varselLokke(ctx context.Context) {
 			normalTid = na
 			nPing, nJit = normalt(a.lager.minutter(na - 7*86400))
 		}
-		aktiv := ""
+		// Er det for lite målt, eller brudd i tidsrommet, vet vi ikke noe nytt om kvaliteten: da står merket som det sto.
 		if tap, ping, jit, ok := tiMinutter(a.lager.minutter(na-720), na); ok && !n.Brudd {
-			if v := kvalitetsVarsel(tap, ping, jit, nPing, nJit); v != nil {
-				aktiv = v.Tittel
-				if !iUro { // ett varsel per periode med uro
-					a.meld(*v)
-				}
-				iUro, roligFra = true, 0
-			} else if iUro {
-				if roligFra == 0 {
-					roligFra = na
-				} else if na-roligFra >= 30*60 {
-					iUro = false
-				}
+			v := kvalitetsVarsel(tap, ping, jit, nPing, nJit)
+			if uro.steg(v, na) { // ett varsel per periode med uro
+				a.meld(*v)
 			}
 		}
-		varslene.settAktiv(aktiv)
+		varslene.settAktiv(uro.aktiv)
 		a.vurderAntenne()
 		if na/3600 != hindringTime { // en gang i timen holder: hindringen øker over dager
 			hindringTime = na / 3600

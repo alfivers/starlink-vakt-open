@@ -361,7 +361,7 @@ func vaerMonstre(mm []Minutt, pp []int64, vaer []Vaer, sone *time.Location) (ut 
 	}{
 		{"Linja faller oftere ut når det snør", "det snødde", "Sjekk at snøsmelting står på automatisk i Starlink-appen, og at det ikke samler seg snø på antennen.",
 			func(v Vaer) bool { return v.Temp != nil && v.Nedbor != nil && *v.Temp <= 0.5 && *v.Nedbor >= 0.1 }},
-		{"Linja faller oftere ut i kraftig regn", "det regnet kraftig", "Tett regn demper signalet. Korte utfall da er vanlige og går over av seg selv.",
+		{"Linja faller oftere ut i kraftig regn", "det regnet kraftig", "Tett regn demper signalet. Korte hakk da er vanlige og går over av seg selv.",
 			func(v Vaer) bool { return v.Temp != nil && v.Nedbor != nil && *v.Temp > 0.5 && *v.Nedbor >= 1 }},
 		{"Linja faller oftere ut når det blåser mye", "det blåste mye", "Sjekk at antennen og festet står støtt, og at ikke greiner svaier inn i sikten.",
 			func(v Vaer) bool { return v.Vind != nil && *v.Vind >= 10.8 }},

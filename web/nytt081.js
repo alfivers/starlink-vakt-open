@@ -114,7 +114,7 @@
       var li = el('li'); li.appendChild(el('b', '', x[0])); li.appendChild(el('span', '', x[1] > 0 ? tall(x[1], 0) + ' ms' : 'ikke svar'));
       li.appendChild(el('small', '', x[2] > 0 ? tall(x[2]) + ' % av forsøkene fikk ikke svar' : 'Alle forsøkene fikk svar')); ul.appendChild(li);
     });
-    $('veier-n').textContent = 'Målt i ' + tall(v.n, 0) + ' minutter de siste sju dagene. Brudd på hele linja er ikke med.';
+    $('veier-n').textContent = 'Målt i ' + tall(v.n, 0) + (v.n === 1 ? ' minutt' : ' minutter') + ' de siste sju dagene. Brudd på hele linja er ikke med.';
   }
 
   // ---------- Krasjrapport ----------
@@ -145,7 +145,7 @@
     visVeier(s.veier); visKrasj(s);
     var st = s.status || {}, r = s.reserve || {}, b = s.batteri || {};
     $('fart-venter').hidden = !st.fart_venter;
-    $('fart-venter').textContent = st.fart_venter ? 'Den planlagte fartstesten venter: ' + st.fart_venter + '. Trykk «Test nå» hvis du vil teste likevel.' : '';
+    $('fart-venter').textContent = st.fart_venter ? 'Den planlagte fartstesten venter: ' + st.fart_venter + '. Trykk «Test fart» hvis du vil teste likevel.' : '';
     $('reservelinje').hidden = !r.paa;
     $('reservelinje').textContent = r.paa ? 'Trafikken går ikke ut via Starlink nå' + (r.fra ? ', siden ' + dato(r.fra) : '') + '. Det kan være reservelinja i ruteren, mobildeling eller VPN. Målingene holdes utenfor Starlink-statistikken.' : '';
     $('i-batteri-naa').textContent = b.sparer ? 'Maskinen går på batteri nå, så programmet pinger hvert 30. sekund.' : '';

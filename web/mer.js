@@ -408,7 +408,7 @@
       dg.forEach(function (x) { timer += x.varme_t; ekstra += x.ekstra; if (x.sno > 0) { snodager++; if (x.varme_t > 0) begge++; } });
       $('snokort').hidden = !(timer > 0 || snodager > 0); if ($('snokort').hidden) return;
       $('sno-dom').textContent = timer > 0
-        ? 'Siste 14 dager har antennen varmet i ' + tall(timer) + ' timer, og det har kostet omtrent ' + tall(ekstra, 2) + ' kWh ekstra. Det snødde ' + snodager + ' dager, og varmen var på ' + begge + ' av dem.'
+        ? 'Siste 14 dager har antennen varmet i ' + tall(timer) + (tall(timer) === '1,0' ? ' time' : ' timer') + ', og det har kostet omtrent ' + tall(ekstra, 2) + ' kWh ekstra. Det snødde ' + snodager + (snodager === 1 ? ' dag' : ' dager') + ', og varmen var på ' + begge + ' av dem.'
         : 'Det har snødd ' + snodager + ' av de siste 14 dagene uten at antennen har slått på varmen.';
       var mt = Math.max.apply(null, dg.map(function (x) { return x.varme_t; }).concat([1])), ms = Math.max.apply(null, dg.map(function (x) { return x.sno; }).concat([1])), boks = $('sno-graf'); boks.textContent = '';
       dg.forEach(function (x, n) {
@@ -423,8 +423,8 @@
   var VEIL = [
     ['Velkommen til Starlink-vakt', 'Programmet måler linja di hele tiden. Øverst på «Nå» står det om den er god akkurat nå. La det gå et døgn før du dømmer.'],
     ['Når noe er galt', 'Under «Saker» står det hva som har skjedd og hva du kan gjøre. Under «Historikk» ser du når. Under «Nettet mitt» ser du ruteren, antennen og om kabel eller Wi-Fi er best.'],
-    ['Varsler og strøm', 'Programmet sier fra ved klokka når noe er unormalt. Under Innstillinger velger du hva det skal varsle om, og hvor mye data fartstestene får bruke.'],
-    ['Ditt og vårt', 'Målingene ligger på maskinen din. Deler du, sendes anonyme sammendrag, og du kan se nøyaktig hva under Innstillinger. «Change log» øverst forteller hva som er nytt.']
+    ['Varsler og databruk','Programmet sier fra ved klokka når noe er unormalt. Under Innstillinger velger du hva det skal varsle om, og hvor mye data fartstestene får bruke.'],
+    ['Ditt og vårt', 'Målingene ligger på maskinen din. Deler du, sendes sammendrag uten navn, og du kan se nøyaktig hva under Innstillinger. «Change log» øverst forteller hva som er nytt.']
   ];
   var veilNr = 0;
   function visVeil(nr) {

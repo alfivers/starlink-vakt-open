@@ -317,6 +317,7 @@ func (k *kurv) leggTil() {
 	}
 	r, _, _ := kShellNotifyIcon.Call(nimLeggTil, uintptr(unsafe.Pointer(k.data(nifMelding|nifIkon|nifTips))))
 	k.lagtTil = r != 0
+	ikonOppe.Store(k.lagtTil)
 	if !k.lagtTil && !k.feilLogget {
 		k.feilLogget = true
 		log.Println("Ikonet ved klokka: Windows tok ikke imot ikonet (prøver igjen når oppgavelinja er klar)")
@@ -327,6 +328,7 @@ func (k *kurv) fjern() {
 	if k.lagtTil {
 		kShellNotifyIcon.Call(nimSlett, uintptr(unsafe.Pointer(k.data(0))))
 		k.lagtTil = false
+		ikonOppe.Store(false)
 	}
 }
 
@@ -548,6 +550,7 @@ func kurvMelding(vindu, melding, wparam, lparam uintptr) (svar uintptr) {
 		}
 		if k.nyKurv != 0 && uint32(melding) == k.nyKurv { // oppgavelinja startet på nytt: legg ikonet tilbake
 			k.lagtTil = false
+			ikonOppe.Store(false)
 			k.leggTil()
 			return 0
 		}
@@ -576,13 +579,17 @@ func oversiktsVinduer() (ut []uintptr) {
 	return ut
 }
 
-var nettoppSkjult atomic.Bool
+var (
+	nettoppSkjult atomic.Bool
+	ikonOppe      atomic.Bool // ikonet ligger ved klokka nå (settes på ikonets tråd, leses av oversikten)
+)
 
 // skjulVindu lukker vinduet. Programmet går videre ved klokka, og et klikk på ikonet åpner vinduet igjen.
-// Gir false når oversikten vises i en vanlig nettleserfane, som brukeren må lukke selv.
+// Gir false når oversikten vises i en vanlig nettleserfane, som brukeren må lukke selv, og når ikonet ikke er
+// oppe: da ville det ikke vært noe å åpne vinduet med.
 func skjulVindu() bool {
 	v := oversiktsVinduer()
-	if len(v) == 0 || kurven == nil {
+	if len(v) == 0 || !ikonOppe.Load() {
 		return false
 	}
 	nettoppSkjult.Store(true)
