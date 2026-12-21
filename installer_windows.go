@@ -23,8 +23,8 @@ import (
 // derfra. Ingenting skrives utenfor brukerens egen profil.
 
 var (
-	iAdvapi         = syscall.NewLazyDLL("advapi32.dll")
-	iOle32          = syscall.NewLazyDLL("ole32.dll")
+	iAdvapi         = sysDLL("advapi32.dll")
+	iOle32          = sysDLL("ole32.dll")
 	iRegCreateKeyEx = iAdvapi.NewProc("RegCreateKeyExW")
 	iRegSetValueEx  = iAdvapi.NewProc("RegSetValueExW")
 	iRegDeleteKey   = iAdvapi.NewProc("RegDeleteKeyW")
@@ -87,12 +87,16 @@ func kopierFil(fra, til string) error {
 	if err != nil {
 		return err
 	}
-	if _, err := io.Copy(ut, inn); err != nil {
-		ut.Close()
-		os.Remove(til)
-		return err
+	if _, err = io.Copy(ut, inn); err == nil {
+		err = ut.Sync()
 	}
-	return ut.Close()
+	if err2 := ut.Close(); err == nil {
+		err = err2
+	}
+	if err != nil {
+		os.Remove(til)
+	}
+	return err
 }
 
 // overlatTilInstallert kalles helt først når programmet startes fra for eksempel Nedlastinger: fila kopieres
@@ -132,6 +136,9 @@ func overlatTilInstallert(args []string) bool {
 		}
 		if err := os.Rename(ny, maal); err != nil {
 			os.Remove(ny)
+			if _, err := os.Stat(maal); err != nil {
+				os.Rename(maal+".old", maal) // byttet feilet: legg den forrige tilbake, så programmet ikke blir borte
+			}
 		} else if bergKjorende() {
 			ventPaaStopp(15 * time.Second) // en eldre kopi kjørte: la den avslutte, så den nye tar over
 		}
@@ -328,13 +335,14 @@ func avinstaller() int {
 	if !erInstallert() || !strings.HasSuffix(strings.ToLower(m), `\programs\starlink-vakt`) {
 		return 0
 	}
-	kommando := `ping -n 4 127.0.0.1 >nul & del /q "` + m + `\starlink-vakt.exe*" & rmdir "` + m + `"`
+	ping := sysFil("ping.exe") // full sti, ellers leter kommandolinjen i mappen den står i først
+	kommando := ping + ` -n 4 127.0.0.1 >nul & del /q "` + m + `\starlink-vakt.exe*" & rmdir "` + m + `"`
 	if svar == 6 { // prøver noen ganger, i tilfelle fila fortsatt er i bruk et øyeblikk
-		kommando = `for /l %i in (1,1,10) do (rmdir /s /q "` + m + `" 2>nul & if not exist "` + m + `" exit & ping -n 2 127.0.0.1 >nul)`
+		kommando = `for /l %i in (1,1,10) do (rmdir /s /q "` + m + `" 2>nul & if not exist "` + m + `" exit & ` + ping + ` -n 2 127.0.0.1 >nul)`
 	}
-	c := exec.Command("cmd.exe")
+	c := exec.Command(sysFil("cmd.exe"))
 	c.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CmdLine: `cmd.exe /c ` + kommando}
-	c.Dir = os.Getenv("TEMP")
+	c.Dir = sysMappen
 	c.Start()
 	return 0
 }

@@ -253,7 +253,7 @@ func TestSnoRegnskap(t *testing.T) {
 func TestVarDetBareMeg(t *testing.T) {
 	na := int64(1_780_000_000)
 	l := nyttLager(t.TempDir())
-	l.brudd = []Brudd{{S: na - 1000, D: 120, K: "ute"}}
+	l.brudd = []Brudd{{S: na - 1300, D: 120, K: "ute"}}
 	svar := &Andre{Brudd: 3, Av: 5, Hvor: "i fylket ditt"}
 	if l.andreVedBrudd(svar, na-800) != nil {
 		t.Error("svarte før de andre rakk å sende")

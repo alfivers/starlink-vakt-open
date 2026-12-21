@@ -63,13 +63,13 @@ func (a *App) startWeb(ctx context.Context) error {
 	mux.HandleFunc("/api/enkel", a.apiEnkel)
 	mux.HandleFunc("/api/sno", a.apiSno)
 	mux.HandleFunc("/api/innsikt", a.apiInnsikt)
-	mux.HandleFunc("/api/forbruk", a.apiForbruk)
+	mux.HandleFunc("/api/forbruk", bareMaskinen(a.apiForbruk))
 	mux.HandleFunc("/api/forbruk/grense", a.endring(a.apiForbrukGrense))
-	mux.HandleFunc("/api/enheter", a.apiEnheter)
+	mux.HandleFunc("/api/enheter", bareMaskinen(a.apiEnheter))
 	mux.HandleFunc("/api/enheter/start", a.endring(a.apiEnheterStart))
 	mux.HandleFunc("/api/ruter-klienter", a.endring(a.apiRuterKlienter))
 	mux.HandleFunc("/api/upnp", a.endring(a.apiUpnp))
-	mux.HandleFunc("/api/wifi-naa", a.apiWifiNaa)
+	mux.HandleFunc("/api/wifi-naa", bareMaskinen(a.apiWifiNaa))
 	mux.HandleFunc("/api/kanaler", a.endring(a.apiKanaler))
 	mux.HandleFunc("/api/spill", a.apiSpill)
 	mux.HandleFunc("/api/spill/start", a.endring(a.apiSpillStart))
@@ -89,7 +89,7 @@ func (a *App) startWeb(ctx context.Context) error {
 	mux.HandleFunc("/api/saker", a.apiSaker)
 	mux.HandleFunc("/api/godta", a.godtaTilgang(a.apiGodta))
 	mux.HandleFunc("/api/innstillinger", a.endring(a.apiInnstillinger))
-	mux.HandleFunc("/api/diagnose", a.apiDiagnose)
+	mux.HandleFunc("/api/diagnose", bareMaskinen(a.apiDiagnose))
 	oppsett.fil = filepath.Join(a.dir, "oppsettkode.txt")
 	mux.HandleFunc("/api/oppsettkode", a.apiOppsettKode)
 	mux.HandleFunc("/api/sendt", a.apiSendt)
@@ -224,6 +224,41 @@ func (a *App) startWeb(ctx context.Context) error {
 func fraMaskinen(r *http.Request) bool {
 	h, _, err := net.SplitHostPort(r.RemoteAddr)
 	return err == nil && net.ParseIP(h).IsLoopback()
+}
+
+// bareMaskinen stenger et endepunkt for andre på hjemmenettet, også når oversikten vises der.
+func bareMaskinen(f http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if !fraMaskinen(r) {
+			http.Error(w, "", http.StatusForbidden)
+			return
+		}
+		f(w, r)
+	}
+}
+
+// forAndre er det andre på hjemmenettet får se: tallene, uten adressene i nettet.
+func (l LokalStatus) forAndre() LokalStatus {
+	l.Ruter = ""
+	l.Vei = append([]Ledd(nil), l.Vei...)
+	for i := range l.Vei {
+		l.Vei[i].Adr = ""
+	}
+	if l.Wifi != nil {
+		w := *l.Wifi
+		w.Punkt = ""
+		l.Wifi = &w
+	}
+	return l
+}
+
+// utenMerknad tar bort det brukeren selv har skrevet om bruddene.
+func utenMerknad(bb []Brudd) []Brudd {
+	ut := append([]Brudd(nil), bb...)
+	for i := range ut {
+		ut[i].Egen, ut[i].Merk = "", ""
+	}
+	return ut
 }
 
 func fraHjemmenett(r *http.Request) bool {
@@ -388,6 +423,7 @@ func (a *App) apiStatus(w http.ResponseWriter, r *http.Request) {
 	ut["uker"] = a.ukene(t)
 	if fraMaskinen(r) {
 		ut["sha256"] = egenSum()
+		ut["signatur"] = egenSignatur()
 		ut["mitt"] = mittVaer.status(time.Now()) // adressen og været der: aldri til andre på hjemmenettet
 	}
 	if tt, tx := a.hjemmeVurdering(t); tt != "" {
@@ -407,10 +443,10 @@ func (a *App) apiStatus(w http.ResponseWriter, r *http.Request) {
 	if fraMaskinen(r) {
 		ut["token"] = a.token // nettleseren kan bare lese dette fra vår egen side (ingen CORS-hoder)
 	} else {
-		// Andre på hjemmenettet ser målingene, men ikke enhetens ID, postnummeret, stedet eller ruterens adresse.
-		lok := a.lokalMedSml()
-		lok.Ruter = ""
-		ut["id"], ut["ruter"], ut["postnr"], ut["sted"], ut["lokal"] = "", "", "", nil, lok
+		// Andre på hjemmenettet ser målingene, men ikke enhetens ID, postnummeret, stedet, adressene i nettet,
+		// navnetjeneren eller varslene (de kan nevne enheter).
+		ut["id"], ut["ruter"], ut["postnr"], ut["sted"], ut["lokal"] = "", "", "", nil, a.lokalMedSml().forAndre()
+		ut["dns"], ut["varsler"] = nil, map[string]any{"logg": []Varsel{}, "stille_til": 0, "aktiv": ""}
 	}
 	svarJSON(w, ut)
 }
@@ -455,7 +491,11 @@ func (a *App) apiSerie(w http.ResponseWriter, r *http.Request) {
 			vk[d][h] = math.Round(median(varme[d][h])*10) / 10
 		}
 	}
-	svarJSON(w, map[string]any{"p": p, "punkter": punkter, "brudd": a.lager.alleBrudd(t - sek), "alle_brudd": a.lager.alleBrudd(t - 30*86400),
+	bruddP, brudd30 := a.lager.alleBrudd(t-sek), a.lager.alleBrudd(t-30*86400)
+	if !fraMaskinen(r) {
+		bruddP, brudd30 = utenMerknad(bruddP), utenMerknad(brudd30)
+	}
+	svarJSON(w, map[string]any{"p": p, "punkter": punkter, "brudd": bruddP, "alle_brudd": brudd30,
 		"fart": a.lager.alleFart(t - 90*86400), "varme": vk, "fordeling": fordeling, "vaer": a.lager.alleVaer(t - 48*3600), "varsel": hentVarsel(t), "vaer30": a.lager.alleVaer(t - 30*86400), "timer48": timer(a.lager.minutter(t - 48*3600)),
 		"dogn": samle(a.lager.minutter(t-86400-900), 900), "timer": dogntimer(mm28), "dager": dager(a.lager.minutter(t-90*86400), a.lager.alleBrudd(t-90*86400))}) // det siste døgnet i kvarter, til tidslinja, uansett valgt periode
 }
@@ -822,6 +862,7 @@ func (a *App) apiSlett(w http.ResponseWriter, r *http.Request, b []byte) {
 			return
 		}
 	}
+	stengSkriving(true) // løkkene går til programmet er avsluttet, men skal ikke skrive noe nytt
 	a.lager.slettAlt()
 	glemHistorikk()
 	mittVaer.sett(nil)
@@ -829,18 +870,14 @@ func (a *App) apiSlett(w http.ResponseWriter, r *http.Request, b []byte) {
 	stromen.toem()
 	innsikt.toem()
 	hendelser.toem()
-	os.Remove(filepath.Join(a.dir, "nettid.json"))
 	settAutostart(false)
 	a.mu.Lock()
 	a.cfg = Config{ID: tilfeldigHex(16), Nokkel: tilfeldigHex(32), FartHver: fartTre, Fart3: true, AutoOppdater: true}
 	a.slettet = true
 	a.mu.Unlock()
-	os.Remove(filepath.Join(a.dir, "innstillinger.json"))
-	os.Remove(filepath.Join(a.dir, "innstillinger.json.bak"))
 	log.SetOutput(os.Stderr) // loggen tømmes og slettes også
 	os.Truncate(filepath.Join(a.dir, "vakt.log"), 0)
-	os.Remove(filepath.Join(a.dir, "vakt.log"))
-	os.Remove(filepath.Join(a.dir, "vakt.log.1"))
+	ryddData(a.dir)
 	svarJSON(w, map[string]any{"ok": true})
 	go func() { time.Sleep(500 * time.Millisecond); a.avslutt() }()
 }

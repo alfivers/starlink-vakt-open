@@ -6,14 +6,13 @@ import (
 	"encoding/binary"
 	"errors"
 	"net"
-	"syscall"
 	"time"
 	"unsafe"
 )
 
 // Windows har en innebygd ping-funksjon (IcmpSendEcho i iphlpapi.dll) som virker uten administrator.
 var (
-	iphlpapi         = syscall.NewLazyDLL("iphlpapi.dll")
+	iphlpapi         = sysDLL("iphlpapi.dll")
 	pIcmpCreateFile  = iphlpapi.NewProc("IcmpCreateFile")
 	pIcmpCloseHandle = iphlpapi.NewProc("IcmpCloseHandle")
 	pIcmpSendEcho    = iphlpapi.NewProc("IcmpSendEcho")

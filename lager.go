@@ -128,6 +128,11 @@ func leggTilLinje(p string, v any) {
 	if err != nil {
 		return
 	}
+	skrivLaas.Lock()
+	defer skrivLaas.Unlock()
+	if skrivStengt {
+		return
+	}
 	fh, err := os.OpenFile(p, os.O_CREATE|os.O_RDWR|os.O_APPEND, 0o600)
 	if err != nil {
 		return

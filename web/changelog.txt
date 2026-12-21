@@ -1,5 +1,15 @@
 Starlink-vakt: hva som er nytt, nyeste øverst.
 
+## 0.8.0 (21. desember 2026)
+- Nytt: Windows-fila er kodesignert. Windows viser hvem som har laget programmet, og signaturen blir ugyldig hvis noen endrer fila.
+- Nytt kort under Innstillinger: Sikkerhet og personvern. Se om programfila er signert, hvem som kan åpne oversikten, og når noe sist ble delt.
+- Hele programmet er gått gjennom med vekt på sikkerhet. Det henter nå alt det låner av Windows fra systemmappen, og tåler strømbrudd og feil under oppdatering bedre.
+- Viser du oversikten på hjemmenettet, ser andre ikke lenger enhetene dine, adresser i nettet, varsler eller det du har skrevet om brudd.
+- Sender sjeldnere: hvert kvarter i stedet for hvert tiende minutt.
+- «Slett alt» fjerner nå alle filene programmet har laget om deg og linja di.
+- Starter du programmet når det allerede kjører, åpnes oversikten med en gang.
+- GPS-satellittene er tatt bort fra «Akkurat nå» på hovedsiden også. Du finner dem under Nettet mitt.
+
 ## 0.7.10 (20. desember 2026)
 - GPS-satellittene er flyttet fra hovedsiden til Nettet mitt. De er ikke Starlink-satellittene som gir deg nett, og hører ikke hjemme blant tallene for linja.
 

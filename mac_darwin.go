@@ -333,6 +333,10 @@ func sikreInstallasjon() {
 // avinstaller fjerner oppstarten, appen og dataene på denne maskinen. Det som er delt, slettes fra programmet
 // («Slett alt om meg») før avinstallering.
 func avinstaller() int {
+	if !filepath.IsAbs(macHjem()) || len(macHjem()) < 2 { // uten hjemmemappe ville stiene under pekt på feil sted
+		fmt.Println("Fant ikke hjemmemappen din. Ingenting er slettet.")
+		return 1
+	}
 	os.Remove(tjenesteFil())
 	c, stopp := context.WithTimeout(context.Background(), 5*time.Second)
 	defer stopp()

@@ -7,16 +7,49 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 )
 
-var skrivLaas sync.Mutex
+var (
+	skrivLaas   sync.Mutex
+	skrivStengt bool // brukeren har slettet alt: ingenting skal skrives igjen før programmet er avsluttet
+)
+
+// stengSkriving venter til det som skrives nå er ferdig, og stopper alt som kommer etter.
+func stengSkriving(ja bool) {
+	skrivLaas.Lock()
+	skrivStengt = ja
+	skrivLaas.Unlock()
+}
+
+// egneFiler er alt programmet lager i datamappen, utenom dagfilene i maal.
+var egneFiler = map[string]bool{
+	"brudd.jsonl": true, "enheter.json": true, "fart.jsonl": true, "forbruk.json": true, "hendelser.json": true, "innsikt.json": true,
+	"innstillinger.json": true, "innstillinger.json.bak": true, "kobletest.json": true, "manifest-sett.txt": true, "meny.txt": true,
+	"nettid.json": true, "oppsettkode.txt": true, "sendt.json": true, "strom.json": true, "vaer.jsonl": true, "vakt.log": true,
+	"vakt.log.1": true, "varsler.json": true,
+}
+
+// ryddData sletter programmets egne filer i datamappen. Filer programmet ikke har laget, blir liggende.
+func ryddData(dir string) {
+	os.RemoveAll(filepath.Join(dir, "maal"))
+	ents, _ := os.ReadDir(dir)
+	for _, e := range ents {
+		if !e.IsDir() && egneFiler[strings.TrimSuffix(e.Name(), ".tmp")] {
+			os.Remove(filepath.Join(dir, e.Name()))
+		}
+	}
+}
 
 // skrivTrygt skriver hele filen på nytt uten at den kan bli halvferdig: først til en midlertidig fil som tvinges
 // ned på disken, så byttes den inn. Går strømmen midt i, står den forrige utgaven der fortsatt.
 func skrivTrygt(p string, b []byte) error {
 	skrivLaas.Lock()
 	defer skrivLaas.Unlock()
+	if skrivStengt {
+		return errors.New("alt er slettet")
+	}
 	tmp := p + ".tmp"
 	f, err := os.OpenFile(tmp, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
 	if err != nil {

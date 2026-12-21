@@ -22,10 +22,10 @@ import (
 // programmet en gang til.
 
 var (
-	kUser32  = syscall.NewLazyDLL("user32.dll")
-	kShell32 = syscall.NewLazyDLL("shell32.dll")
-	kGdi32   = syscall.NewLazyDLL("gdi32.dll")
-	kKernel  = syscall.NewLazyDLL("kernel32.dll")
+	kUser32  = sysDLL("user32.dll")
+	kShell32 = sysDLL("shell32.dll")
+	kGdi32   = sysDLL("gdi32.dll")
+	kKernel  = sysKernel
 
 	kRegisterClassEx    = kUser32.NewProc("RegisterClassExW")
 	kCreateWindowEx     = kUser32.NewProc("CreateWindowExW")
@@ -65,7 +65,6 @@ const (
 	wmKurv      = 0x8001 // klikk på ikonet
 	wmAvslutt   = 0x8002 // be programmet avslutte (fra avinstalleringen)
 	wmLKnappOpp = 0x0202
-	wmLDobbel   = 0x0203
 	wmRKnappOpp = 0x0205
 	wmMeny      = 0x007B
 	ninBallong  = 0x0405 // brukeren trykket på varselet

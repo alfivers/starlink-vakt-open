@@ -12,11 +12,11 @@ Programmet finnes for Windows, macOS (Apple-brikke og Intel) og Linux/Raspberry 
 
 ## Hva det gjør (og bare det)
 1. Pinger `1.1.1.1`, `8.8.8.8`, `vg.no` og ruteren din, aldri samtidig, så ofte du velger (2, 5, 10, 30 eller 60 sekunder, standard 5). ICMP når systemet tillater det, ellers TCP. Svarer ikke målene, spørres `9.9.9.9` før det regnes som brudd. To ganger i minuttet måles et navneoppslag, hvert femte minutt en kryptert tilkobling til `vg.no`, og én gang i timen om IPv6 virker (mot `2606:4700:4700::1111`). På Starlink pinges også første punkt i Starlinks nett (`100.64.0.1`).
-2. Leser fra Starlink-antennen (`192.168.100.1`) hvis den finnes på nettet ditt: status hvert 10. sekund, og bruddlogg, strømforbruk og hindringskart hvert 15. minutt. Det er tre faste lesespørsmål (`get_status`, `get_history`, `dish_get_obstruction_map`). Koden inneholder ingen kommandoer til antennen, og en test (`TestSporsmalTilAntennenErBareLesing`) passer på det. Posisjon og serienummer leses ikke. Det som leses her, blir på maskinen, bortsett fra tallene nevnt i punkt 4.
+2. Leser fra Starlink-antennen (`192.168.100.1`) hvis den finnes på nettet ditt: status hvert 10. sekund, og bruddlogg, strømforbruk og hindringskart hvert 5. minutt. Det er tre faste lesespørsmål (`get_status`, `get_history`, `dish_get_obstruction_map`). Koden inneholder ingen kommandoer til antennen, og en test (`TestSporsmalTilAntennenErBareLesing`) passer på det. Posisjon og serienummer leses ikke. Det som leses her, blir på maskinen, bortsett fra tallene nevnt i punkt 4.
 3. Tester farten mot Cloudflare (`speed.cloudflare.com`) så ofte du velger, høyst én gang i timen. Standard er én gang i døgnet.
-4. Sender anonyme sammendrag til `https://starlink.iversenonline.no`: tall per time (ping, tap, brudd, fart), nettype, abonnement, postnummer og en tilfeldig enhets-ID. Fra antennen: hindring, egen ping og årsak til brudd, og hvis du sier ja til det, antall GPS-satellitter, avvik fra ideell retning i grader og andel av timen med snøsmelting. Ikke navn, e-post, adresse, IP-adresse, ruteradresse, nettnavn eller Wi-Fi-signal. Det som sendes, er definert i `sender.go`. Du velger dette i veiviseren, og kan slette alt fra programmet. Tar du bort krysset, brukes programmet bare lokalt og ingenting sendes.
+4. Sender anonyme sammendrag til `https://starlink.iversenonline.no` én gang i timen, og et øyeblikksbilde av timen så langt hvert kvarter (hvert minutt de tre første minuttene etter start): tall per time (ping, tap, brudd, fart), nettype, abonnement, postnummer og en tilfeldig enhets-ID. Fra antennen: hindring, egen ping og årsak til brudd, og hvis du sier ja til det, antall GPS-satellitter, avvik fra ideell retning i grader og andel av timen med snøsmelting. Ikke navn, e-post, adresse, IP-adresse, ruteradresse, nettnavn eller Wi-Fi-signal. Det som sendes, er definert i `sender.go`. Du velger dette i veiviseren, og kan slette alt fra programmet. Tar du bort krysset, brukes programmet bare lokalt og ingenting sendes.
 5. Ser etter nye versjoner hver time og installerer bare filer som er signert med nøkkelen i `pubkey.go` (Ed25519) og har riktig kontrollsum.
-6. Viser oversikten lokalt, på `127.0.0.1`.
+6. Viser oversikten lokalt, på `127.0.0.1`. Slår du på «Vis på hjemmenettet», kan andre hjemme se målingene, men ikke endre noe.
 
 Legger du inn adressen din (valgfritt), søkes den opp hos Kartverket, og været hentes rett fra Meteorologisk institutt. Adressen og den nøyaktige posisjonen blir på maskinen din. Er værvarsler slått på, spør programmet Meteorologisk institutt om farevarsler for stedet ditt (omtrentlig hvis du ikke har lagt inn adressen). Programmet henter også prisfilen `priser.json` fra nettstedet én gang i døgnet.
 
@@ -69,6 +69,15 @@ go build -trimpath -ldflags "-s -w -X main.versjon=0.0.0-lokal -X main.versjonNr
 
 Selvbygde programmer kan ikke oppdatere seg fra oss, fordi de ikke er signert med vår nøkkel, og det er meningen.
 
+## Kodesignering
+Fra versjon 0.8.0 er Windows-fila kodesignert med et sertifikat fra Certum. Utgiveren er «Open Source Developer Alf Håvard Iversen». Slik sjekker du: høyreklikk fila, velg Egenskaper og fanen Digitale signaturer. I PowerShell:
+
+```
+Get-AuthenticodeSignature starlink-vakt-windows-amd64.exe
+```
+
+Status skal være `Valid`. Signaturen viser hvem fila kommer fra, og at den ikke er endret. Den er ingen garanti for at programmet er feilfritt. Mac-appen og Linux-filene er ikke kodesignert. Automatiske oppdateringer har i tillegg vår egen signatur (Ed25519) på alle systemer.
+
 ## Kontroller at utgivelsen stemmer med koden
 Windows-fila bygges automatisk av denne kildekoden hos GitHub (arbeidsflyten «Utgivelse»), uten noe fra noens egen PC. Hver kjøring skriver ut kontrollsummen (SHA-256) til fila.
 
@@ -76,10 +85,16 @@ Vil du kontrollere selv, lager du først versjonsinformasjonen og bygger med sam
 
 ```
 pwsh cmd/mkres.ps1 -Versjon 0.3.4 -Nr 10
-go build -trimpath -buildvcs=false -ldflags "-s -w -H=windowsgui -X main.versjon=0.3.4 -X main.versjonNr=10" -o starlink-vakt-windows-amd64.exe .
+go build -trimpath -buildvcs=false -ldflags "-H=windowsgui -X main.versjon=0.3.4 -X main.versjonNr=10" -o starlink-vakt-windows-amd64.exe .
 ```
 
-Kontrollsummen skal være den samme som utgivelsen oppgir, med samme Go-versjon som i `go.mod`.
+Til og med 0.7.10 skal kontrollsummen være den samme som utgivelsen oppgir, med samme Go-versjon som i `go.mod`.
+
+Fra 0.8.0 legger vi på kodesignaturen etterpå, så den vanlige kontrollsummen blir en annen. Bruk Authenticode-summen i stedet. Den regner ikke med selve signaturen, og skal være lik for din fil og vår (Windows PowerShell 5.1):
+
+```
+(Get-AppLockerFileInformation .\starlink-vakt-windows-amd64.exe).Hash
+```
 
 ## Sikkerhet
 Fant du et sikkerhetsproblem? Se [SECURITY.md](SECURITY.md).

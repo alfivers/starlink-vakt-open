@@ -7,9 +7,7 @@ import (
 	"encoding/binary"
 	"fmt"
 	"net"
-	"os"
 	"os/exec"
-	"path/filepath"
 	"syscall"
 	"time"
 	"unsafe"
@@ -53,7 +51,7 @@ func sporLedd(nr int) (ip net.IP, ferdig bool) {
 }
 
 var (
-	wWlan          = syscall.NewLazyDLL("wlanapi.dll")
+	wWlan          = sysDLL("wlanapi.dll")
 	wOpenHandle    = wWlan.NewProc("WlanOpenHandle")
 	wCloseHandle   = wWlan.NewProc("WlanCloseHandle")
 	wEnumInterface = wWlan.NewProc("WlanEnumInterfaces")
@@ -142,7 +140,7 @@ func wifiNett() string { return stille("netsh", "wlan", "show", "networks", "mod
 func stille(navn string, arg ...string) string {
 	ctx, avbryt := context.WithTimeout(context.Background(), 8*time.Second)
 	defer avbryt()
-	c := exec.CommandContext(ctx, filepath.Join(os.Getenv("SystemRoot"), "System32", navn+".exe"), arg...)
+	c := exec.CommandContext(ctx, sysFil(navn+".exe"), arg...)
 	c.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
 	b, _ := c.Output()
 	return string(b)

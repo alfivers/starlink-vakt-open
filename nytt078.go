@@ -518,7 +518,7 @@ type Andre struct {
 	Hvor  string `json:"hvor"`
 }
 
-// andreVedBrudd knytter svaret fra serveren til siste brudd. De andre sender hvert tiende minutt, så svaret er
+// andreVedBrudd knytter svaret fra serveren til siste brudd. De andre sender hvert kvarter, så svaret er
 // først å stole på litt etter at bruddet er over, og gjelder timen rundt. Gir bruddet som fikk svar.
 func (l *Lager) andreVedBrudd(x *Andre, na int64) *Brudd {
 	if x == nil || x.Av < 3 || x.Brudd < 0 || x.Brudd > x.Av || (x.Hvor != "i fylket ditt" && x.Hvor != "i Norge") {
@@ -531,7 +531,7 @@ func (l *Lager) andreVedBrudd(x *Andre, na int64) *Brudd {
 	}
 	b := l.medMerknad(l.brudd[len(l.brudd)-1])
 	slutt := b.S + int64(b.D)
-	if b.Andre != nil || b.D < 60 || b.K == "lokal" || na-slutt < 11*60 || na-slutt > 40*60 {
+	if b.Andre != nil || b.D < 60 || b.K == "lokal" || na-slutt < 16*60 || na-slutt > 50*60 {
 		return nil
 	}
 	m := l.merk[b.S]

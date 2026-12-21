@@ -16,31 +16,31 @@ func TestNesteSending(t *testing.T) {
 	if v := nesteSending(na.Add(50*time.Second), 7, sek, true); v != 82*time.Second {
 		t.Errorf("ivrig, tett: %v", v)
 	}
-	// Rolig: neste gang minuttet ender på enhetens tall (7, 17, 27 ...).
+	// Rolig: neste gang minuttet passer med enhetens tall (7, 22, 37, 52).
 	if v := nesteSending(na, 7, sek, false); v != 4*time.Minute+12*time.Second {
 		t.Errorf("rolig: %v", v)
 	}
-	// Seks sendinger i timen, aldri oftere enn hvert tiende minutt, og alltid på samme minutt og sekund.
+	// Fire sendinger i timen, aldri oftere enn hvert kvarter, og alltid på samme minutt og sekund.
 	tid, ant := na, 0
 	for {
 		v := nesteSending(tid, 7, sek, false)
-		if ant > 0 && v != 10*time.Minute {
+		if ant > 0 && v != 15*time.Minute {
 			t.Fatalf("sending %d kom etter %v", ant, v)
 		}
 		tid = tid.Add(v)
 		if !tid.Before(na.Add(time.Hour)) {
 			break
 		}
-		if tid.Minute()%10 != 7 || tid.Second() != 17 {
+		if tid.Minute()%15 != 7 || tid.Second() != 17 {
 			t.Fatalf("sendte %v", tid)
 		}
 		ant++
 	}
-	if ant != 6 {
+	if ant != 4 {
 		t.Errorf("%d sendinger på en time", ant)
 	}
-	for m := 0; m < 10; m++ { // alle enheter får et minutt, uansett tall
-		if v := nesteSending(na, m, sek, false); v <= 0 || v > 11*time.Minute {
+	for m := 0; m < 15; m++ { // alle enheter får et minutt, uansett tall
+		if v := nesteSending(na, m, sek, false); v <= 0 || v > 16*time.Minute {
 			t.Errorf("minutt %d: %v", m, v)
 		}
 	}

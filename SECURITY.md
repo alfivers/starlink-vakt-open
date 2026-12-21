@@ -7,11 +7,12 @@ Vi svarer så fort vi kan. Dette er et hobbyprosjekt, så det kan gå noen dager
 ## Slik tester vi
 - Testene går automatisk på Windows, Linux og begge typer Mac, ved endringer og på alle forslag. CodeQL søker etter sikkerhetsfeil.
 - Hovedgrenen er beskyttet, og verktøyene i testene er låst til faste versjoner.
-- Windows-fila kan etterprøves: kjør «Utgivelse» under Actions med samme versjon og nummer, og sammenlign kontrollsummen.
+- Windows-fila er kodesignert fra 0.8.0 (Certum, «Open Source Developer Alf Håvard Iversen») og kan etterprøves mot kildekoden. Se README.md.
+- Dette er egne kontroller. Ingen uavhengig tredjepart har revidert koden.
 - Du kan også melde sårbarheter privat under «Security» på GitHub.
 
 ## Slik er programmet bygget
-- Programmet lytter bare på `127.0.0.1` og krever en tilfeldig nøkkel for alt som endrer noe.
+- Programmet lytter bare på `127.0.0.1` som standard, og krever en tilfeldig nøkkel for alt som endrer noe. Slår du på visning på hjemmenettet, eller bruker engangskoden for oppsett, lytter det også der. Da slipper bare private adresser inn. De kan se målingene, men ikke endre noe.
 - Det tar aldri imot kommandoer fra serveren. Serveren kan bare gi et hint om at en ny versjon finnes.
 - Oppdateringer installeres bare hvis versjonsfila er signert med nøkkelen i `pubkey.go` og filen har riktig kontrollsum. Programmet nekter å gå tilbake til en eldre versjon.
 - Den hemmelige signeringsnøkkelen ligger ikke i dette arkivet.

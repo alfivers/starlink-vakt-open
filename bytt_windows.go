@@ -13,7 +13,19 @@ import (
 // starlink-vakt.exe.old og slettes ved neste oppstart. Feiler byttet, settes den gamle tilbake.
 func byttFil(exe string, b []byte) error {
 	ny := exe + ".new"
-	if err := os.WriteFile(ny, b, 0o755); err != nil {
+	// Skrives helt ned på disken før byttet, så et strømbrudd midt i ikke etterlater en halv programfil.
+	f, err := os.OpenFile(ny, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o755)
+	if err != nil {
+		return err
+	}
+	if _, err = f.Write(b); err == nil {
+		err = f.Sync()
+	}
+	if err2 := f.Close(); err == nil {
+		err = err2
+	}
+	if err != nil {
+		os.Remove(ny)
 		return err
 	}
 	os.Remove(exe + ".old")
@@ -67,5 +79,5 @@ func aapneNettleser(url string) {
 
 // aapneLenke bruker den nettleseren brukeren selv har valgt som standard.
 func aapneLenke(url string) {
-	exec.Command("rundll32", "url.dll,FileProtocolHandler", url).Start()
+	exec.Command(sysFil("rundll32.exe"), "url.dll,FileProtocolHandler", url).Start()
 }

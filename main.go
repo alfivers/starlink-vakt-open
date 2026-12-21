@@ -2,13 +2,15 @@
 // Laget av starlink.iversenonline.no. Brukes på eget ansvar.
 //
 // Programmet gjør bare dette:
-//  1. pinger 1.1.1.1 og 8.8.8.8 (aldri samtidig, så ofte brukeren velger: standard hvert 10. sekund per mål)
-//  2. tester farten mot Cloudflare (speed.cloudflare.com) så ofte brukeren har valgt, høyst én gang i timen
-//  3. sender et sammendrag per time til starlink.iversenonline.no (det brukeren har godtatt)
-//  4. ser etter signerte oppdateringer fra starlink.iversenonline.no, og installerer dem bare når brukeren godkjenner
-//  5. viser oversikten på http://127.0.0.1:8790
+//  1. måler linja: ping, navneoppslag og tilkobling mot faste adresser, så ofte brukeren velger
+//  2. leser status fra Starlink-antennen og ruteren på hjemmenettet (bare lesing)
+//  3. tester farten mot Cloudflare (speed.cloudflare.com) så ofte brukeren har valgt, høyst én gang i timen
+//  4. deler et sammendrag med starlink.iversenonline.no hvis brukeren har sagt ja (se sender.go)
+//  5. ser etter signerte oppdateringer. De installeres automatisk, eller når brukeren trykker, etter hva brukeren har valgt
+//  6. viser oversikten på http://127.0.0.1:8790, og på hjemmenettet (bare lesing) hvis brukeren slår det på
 //
-// Det tar aldri imot kommandoer fra serveren, trenger ikke administrator og leser bare sin egen mappe.
+// Full liste over hva det kobler seg til, står i README.md. Det tar aldri imot kommandoer fra serveren og trenger
+// ikke administrator.
 package main
 
 import (
@@ -174,7 +176,7 @@ func fatal(format string, a ...any) {
 // kjorerAllerede ser om en Starlink-vakt svarer på porten fra før.
 func kjorerAllerede(port int) bool {
 	kl := &http.Client{Timeout: 800 * time.Millisecond}
-	res, err := kl.Get(fmt.Sprintf("http://127.0.0.1:%d/api/status", port))
+	res, err := kl.Get(fmt.Sprintf("http://127.0.0.1:%d/api/enkel", port)) // lite svar: status er for stort til å leses her
 	if err != nil {
 		return false
 	}

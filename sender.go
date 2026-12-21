@@ -19,19 +19,21 @@ import (
 	"strings"
 	"sync/atomic"
 	"time"
+	"unicode"
 )
 
-// Hver time sendes et sammendrag av de ferdige timene til starlink.iversenonline.no. Det er bare tall:
+// Hver time sendes et sammendrag av de ferdige timene til starlink.iversenonline.no, og hvert kvarter et lite
+// øyeblikksbilde med tallene for timen så langt. Slår brukeren av deling, sendes ingenting. Det er bare tall:
 // postnummer, abonnement, antenne, programversjon, operativsystem, ping-metode, når du godtok vilkårene, og målingene.
 // Har brukeren sagt ja til det, følger også antall GPS-satellitter, hvor mange grader antennen peker feil, og hvor mye av timen
-// den smeltet snø. Aldri retningen eller posisjonen. Ingen navn, adresse eller annet. Er nettet nede, ligger målingene i kø her og sendes når nettet er tilbake (inntil sju døgn).
+// den smeltet snø. Aldri retningen eller posisjonen. Ingen navn, adresse eller annet. Er nettet nede, ligger målingene i kø her og sendes når nettet er tilbake (inntil 30 døgn).
 // Svaret fra serveren brukes bare til kvittering, sammenligning, vær og kartpunkt. Det kan aldri starte noe i programmet.
 const (
 	mottak    = nettsted + "/vakt.php"
 	koDager   = 30  // så lenge ligger usendte timer i kø (maskinen i dvale, nettet nede). Serveren godtar det samme
 	maksTimer = 100 // timer per sending. Er køen lengre, sendes resten i de neste sendingene, eldst først
-	sendRolig = 10  // minutter mellom øyeblikksbildene til vanlig
-	sendIvrig = 10  // minutter med ett bilde i minuttet etter start, dvale og når nettet har vært borte
+	sendRolig = 15  // minutter mellom øyeblikksbildene til vanlig. Teksten i veiviseren sier det samme
+	sendIvrig = 3   // minutter med ett bilde i minuttet etter start, dvale og når nettet har vært borte
 )
 
 // sendIvrigTil: fram til dette tidspunktet sendes det hvert minutt. Settes ved start og når maskinen våkner.
@@ -40,7 +42,7 @@ var sendIvrigTil atomic.Int64
 // sendKoMer: forrige sending tømte ikke køen, så neste kommer om et minutt.
 var sendKoMer atomic.Bool
 
-// nesteSending sier hvor lenge det er til neste sending. Til vanlig hvert tiende minutt, på et fast
+// nesteSending sier hvor lenge det er til neste sending. Til vanlig hvert kvarter, på et fast
 // minutt og sekund per enhet så ikke alle sender samtidig. I den ivrige perioden hvert minutt.
 func nesteSending(na time.Time, minutt int, sekund time.Duration, ivrig bool) time.Duration {
 	neste := na.Truncate(time.Minute).Add(time.Minute + sekund)
@@ -265,8 +267,8 @@ func (a *App) sendLokke(ctx context.Context) {
 	a.mu.Lock()
 	h := sha256.Sum256([]byte("send|" + a.cfg.ID))
 	a.mu.Unlock()
-	// Et lite øyeblikksbilde (pingen nå og timen så langt) sendes hvert tiende minutt, og hvert minutt de
-	// første ti minuttene etter start og dvale. Timesammendragene sendes bare én gang hver, når timen er
+	// Et lite øyeblikksbilde (pingen nå og timen så langt) sendes hvert kvarter, og hvert minutt de
+	// første tre minuttene etter start og dvale. Timesammendragene sendes bare én gang hver, når timen er
 	// ferdig. Det som ikke kom fram, ligger i kø og sendes senere. Første sending kommer ett minutt etter start.
 	sekund := time.Duration(2+binary.BigEndian.Uint32(h[:4])%56) * time.Second
 	minutt := int(binary.BigEndian.Uint32(h[4:8]) % sendRolig)
@@ -536,7 +538,7 @@ func (a *App) send(ctx context.Context) error {
 		case "":
 			return avvistFeil{"serveren svarte ikke riktig (" + res.Status + ", " + svarType(res) + ")"}
 		default:
-			return avvistFeil{"serveren avviste sendingen: " + svar.Why}
+			return avvistFeil{"serveren avviste sendingen: " + rensTekst(svar.Why, 80)}
 		}
 	}
 	if svar.Time > s.Time && svar.Time <= naa {
@@ -576,8 +578,8 @@ func (a *App) send(ctx context.Context) error {
 	}
 	a.mu.Lock()
 	a.status.SistSendt = time.Now().Unix()
-	if svar.Pop != nil && len(svar.Pop.Kode) <= 16 {
-		a.status.Pop = svar.Pop
+	if svar.Pop != nil {
+		a.status.Pop = &Pop{Kode: rensTekst(svar.Pop.Kode, 16), Navn: rensTekst(svar.Pop.Navn, 40)}
 	}
 	if svar.Punkt != nil && svar.Punkt.Lat > 57 && svar.Punkt.Lat < 81 && svar.Punkt.Lon > -10 && svar.Punkt.Lon < 35 {
 		a.punkt = svar.Punkt
@@ -587,6 +589,20 @@ func (a *App) send(ctx context.Context) error {
 	}
 	a.mu.Unlock()
 	return nil
+}
+
+// rensTekst kutter en tekst fra serveren og fjerner linjeskift, styretegn og tegn som kan bli til formatering.
+func rensTekst(s string, maks int) string {
+	s = strings.Map(func(r rune) rune {
+		if r == '<' || r == '>' || r == '&' || !unicode.IsPrint(r) {
+			return -1
+		}
+		return r
+	}, s)
+	if r := []rune(s); len(r) > maks {
+		s = string(r[:maks])
+	}
+	return strings.TrimSpace(s)
 }
 
 // svarType sier hva slags svar som kom. En nettside i stedet for data betyr som regel en sperreside på veien.
@@ -621,7 +637,6 @@ func (a *App) slettHosOss(ctx context.Context) error {
 }
 
 const (
-	sendHver      = time.Hour
 	forsteSending = time.Minute
 )
 
