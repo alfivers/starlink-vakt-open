@@ -196,7 +196,14 @@ func (s *overvaker) steg(n tilstand, na int64) []Hendelse {
 		s.brudd = false
 		ny("brudd", bruddUferdig, "Maskinen sov mens linja var nede. Bruddet er målt fram til den sovnet.", false)
 	} else if !n.Brudd && s.brudd && (n.Pause || n.Nettet == "nei") {
-		s.brudd = false // vi måler ikke nå, så vi vet ikke om linja er tilbake
+		// Vi måler ikke nå, så vi vet ikke om linja er tilbake. Bruddet avsluttes likevel i loggen, ellers blir
+		// saken stående åpen til neste brudd tar slutt.
+		s.brudd = false
+		t := "Maskinen mistet selv nettet mens linja var nede. Bruddet er målt fram til da."
+		if n.Pause {
+			t = "Målingene ble satt på pause mens linja var nede. Bruddet er målt fram til da."
+		}
+		ny("brudd", bruddUferdig, t, false)
 	} else if !n.Brudd && s.brudd {
 		s.brudd = false
 		t := "Borte i " + varselVarighet(int(na-s.bruddFra)) + "."

@@ -240,16 +240,38 @@ func (l *Lager) alleMinutter(fra int64) []Minutt {
 	return append([]Minutt(nil), l.min[i:]...)
 }
 
-func (l *Lager) alleBrudd(fra int64) []Brudd {
+// alleBrudd gir bruddene fra og med tidspunktet, uten dem som kom mens linja gikk over en reservelinje. Slik
+// holdes de utenfor tallene for Starlink, på samme måte som minuttene (se minutter og alleMinutter).
+func (l *Lager) alleBrudd(fra int64) []Brudd { return l.bruddFra(fra, false) }
+
+// hvertBrudd tar også med bruddene over en reservelinje. Til loggen og varslene, der alt som skjedde skal med.
+func (l *Lager) hvertBrudd(fra int64) []Brudd { return l.bruddFra(fra, true) }
+
+func (l *Lager) bruddFra(fra int64, medReserve bool) []Brudd {
 	l.mu.RLock()
 	defer l.mu.RUnlock()
 	var ut []Brudd
 	for _, b := range l.brudd {
-		if b.S >= fra {
+		if b.S >= fra && (medReserve || !b.AL) {
 			ut = append(ut, l.medMerknad(b))
 		}
 	}
 	return ut
+}
+
+// hverLagret går gjennom alle minuttene som er lagret, eldst først, rett fra dagfilene. Minnet har bare den siste
+// måneden, så eksporten leser herfra. Minuttene over en reservelinje er med.
+func (l *Lager) hverLagret(f func(Minutt)) {
+	navn, _ := filepath.Glob(filepath.Join(l.dir, "maal", "????-??-??.jsonl"))
+	sort.Strings(navn)
+	for _, p := range navn {
+		lesLinjer(p, func(b []byte) {
+			var m Minutt
+			if json.Unmarshal(b, &m) == nil && m.T > 0 {
+				f(m)
+			}
+		})
+	}
 }
 
 func (l *Lager) alleFart(fra int64) []Fart {

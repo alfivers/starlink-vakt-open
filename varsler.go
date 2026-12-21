@@ -452,7 +452,8 @@ func (a *App) varselLokke(ctx context.Context) {
 	start := time.Now()
 	var varBrudd, forste, varsletBrudd = false, true, false
 	var uro uroVakt
-	var bruddVist bool // «Nettet falt ut» ble vist, så brukeren venter på «Du er på nett igjen»
+	var bruddVist bool     // «Nettet falt ut» ble vist, så brukeren venter på «Du er på nett igjen»
+	var tilbakeVenter bool // bruddet er over i målingen, og «Du er på nett igjen» venter på første ping som svarer
 	var bruddFra, sisteMinutt, normalTid int64
 	var nPing, nJit float64
 	morgenDag := -1
@@ -466,7 +467,7 @@ func (a *App) varselLokke(ctx context.Context) {
 		if !a.godtatt() || maalPause.Load() {
 			varslene.settAktiv("")
 			uro.aktiv = ""
-			varBrudd, varsletBrudd, bruddVist = false, false, false
+			varBrudd, varsletBrudd, bruddVist, tilbakeVenter = false, false, false, false
 			continue
 		}
 		na := time.Now().Unix()
@@ -488,16 +489,18 @@ func (a *App) varselLokke(ctx context.Context) {
 				}
 				bruddVist = a.meld(Varsel{Type: "brudd", Tittel: "Nettet falt ut", Tekst: tekst, Alvor: true, Kort: "k-brudd"})
 			} else if !n.Brudd && varBrudd {
-				if bb := a.lager.alleBrudd(bruddFra - 5); len(bb) > 0 {
-					if b := bb[len(bb)-1]; b.D >= 60 && bruddVist { // korte brudd får ikke et eget «tilbake»
-						tekst := "Det var borte i " + varselVarighet(b.D) + "."
-						if t := varselAarsak[b.K]; t != "" {
-							tekst += " Årsak: " + t + "."
-						}
-						a.meld(Varsel{Type: "tilbake", Tittel: "Du er på nett igjen", Tekst: tekst, Kort: "k-brudd"})
-					}
+				tilbakeVenter, bruddVist = bruddVist, false
+			}
+			if tilbakeVenter && n.Brudd { // linja falt ut igjen før vi rakk å si fra: brukeren venter fortsatt
+				tilbakeVenter, bruddVist = false, true
+			}
+			// «Tilbake» sies først når en ping faktisk har svart. Et brudd kan også ta slutt i målingen fordi
+			// maskinen selv mistet nettet eller sov, og da vet vi ikke at linja er oppe.
+			if tilbakeVenter && linjaSvarer(n, na, a.maal.utenNett.Load()) {
+				tilbakeVenter = false
+				if v := tilbakeVarsel(a.lager.hvertBrudd(bruddFra - 5)); v != nil {
+					a.meld(*v)
 				}
-				bruddVist = false
 			}
 		}
 		if n.Brudd && !varBrudd {
@@ -553,6 +556,27 @@ func (a *App) varselLokke(ctx context.Context) {
 			}
 		}
 	}
+}
+
+// linjaSvarer: maskinen har nett, og en ping har svart de siste sekundene.
+func linjaSvarer(n Naa, na int64, utenNett bool) bool {
+	return !utenNett && !n.Brudd && (n.A > 0 || n.B > 0) && na-n.Tid < 15
+}
+
+// tilbakeVarsel lager «Du er på nett igjen» for det siste bruddet. Korte brudd får ikke et eget varsel.
+func tilbakeVarsel(bb []Brudd) *Varsel {
+	if len(bb) == 0 {
+		return nil
+	}
+	b := bb[len(bb)-1]
+	if b.D < 60 {
+		return nil
+	}
+	tekst := "Det var borte i " + varselVarighet(b.D) + "."
+	if t := varselAarsak[b.K]; t != "" {
+		tekst += " Årsak: " + t + "."
+	}
+	return &Varsel{Type: "tilbake", Tittel: "Du er på nett igjen", Tekst: tekst, Kort: "k-brudd"}
 }
 
 // vurderAntenne melder fra om det antennen selv sier fra om. Hvert av dem høyst én gang i døgnet.

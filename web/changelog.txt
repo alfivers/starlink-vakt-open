@@ -1,5 +1,23 @@
 Starlink-vakt: hva som er nytt, nyeste øverst.
 
+## 0.8.5 (21. desember 2026)
+- Nytt: «Finn ut hvorfor nettet er tregt» under Verktøy. Svar på fire spørsmål, og få vite hva som er bra, hva som er greit, hva som ikke er bra, og hva du bør gjøre først.
+- Vil du ha en grundigere analyse, kan du sende rapporten til oss og få svar på e-post. Du ser hele rapporten før den sendes, og ingenting sendes uten at du krysser av.
+- Korte brudd på 3 til 5 sekunder kommer nå med i bruddlisten.
+- Et brudd blir ikke lenger borte hvis PC-en selv mister nettet mens det pågår.
+- Brudd mens du er på reservelinje eller mobildeling blandes ikke lenger inn i tallene for Starlink.
+- «Lengste strekk uten brudd» teller bare tid som faktisk ble målt.
+- Eksporten gir alt som er lagret, ikke bare de siste 31 dagene.
+
+## For nerder: 0.8.5
+- Rapporten er ren tekst og bygger på det programmet alt har målt: linja time for time siste døgn, snitt siste uke, fartstester, hvert ledd fra PC-en til Starlink, DNS, IPv6, Wi-Fi, antennen og været. Nytt er versjonen av operativsystemet og driveren til det trådløse kortet.
+- Aldri med: navn på trådløse nett, enhetsnavn, MAC- og IP-adresser, posisjon, adresse, nettsider, filer, passord, brukernavn og maskinnavn. Rapporten renses en gang til før den vises, og det som vises er nøyaktig det som sendes.
+- E-postadressen må bekreftes med en lenke før noen leser rapporten. En KI (Claude fra Anthropic) leser den og skriver svaret. Høyst én undersøkelse per døgn.
+- Vurderingen på skjermen er regelbasert og sier bare det som har et tall bak seg. Er det målt for lite, står det.
+- Svarene fra pingene behandles nå i den rekkefølgen de ble sendt, ikke den de kom tilbake i. Det er derfor korte brudd ikke lenger faller mellom to stoler.
+- Minuttet lagres tre sekunder etter at det er over, så tap og sene svar ved minuttskiftet havner i riktig minutt.
+- Brudd har fått et merke for reservelinje. Gamle brudd uten merket regnes som før.
+
 ## 0.8.4 (21. desember 2026)
 - Nytt: «Brukt av linja». Se hvor stor del av linja dere brukte på det meste siste døgn, ned og opp. Står på forsiden og under Nettet mitt.
 - Saker om brudd får nå årsak og riktig tiltak. Før sto de ofte uten.

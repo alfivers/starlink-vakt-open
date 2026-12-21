@@ -90,10 +90,15 @@ func TestLoggVedPause(t *testing.T) {
 	var s overvaker
 	s.steg(tilstand{Nettet: "ja"}, 1000)
 	s.steg(tilstand{Nettet: "ja", Brudd: true, BruddFra: 1000}, 1005)
+	lukket := false
 	for _, h := range s.steg(tilstand{Nettet: "ja", Pause: true}, 1010) {
-		if h.Gruppe == "brudd" {
+		if h.Tittel == "Linja er tilbake" {
 			t.Fatalf("vi vet ikke om linja er tilbake: %+v", h)
 		}
+		lukket = lukket || h.Tittel == bruddUferdig
+	}
+	if !lukket {
+		t.Error("bruddet ble ikke avsluttet i loggen: saken blir stående åpen")
 	}
 }
 

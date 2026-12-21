@@ -220,7 +220,41 @@ func midnatt(t time.Time) time.Time {
 	return time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, t.Location())
 }
 
-func summer(s *samling, sekunder int64, brudd []Brudd, fart []Fart, fra, til, forste int64) HistSum {
+// maalt er tidsrommene det faktisk ble målt i, i stigende rekkefølge.
+type maalt [][2]int64
+
+// legg føyer til et målt tidsrom. Ligger det høyst glippe sekunder etter det forrige, regnes de som ett.
+func (m *maalt) legg(fra, til, glippe int64) {
+	if n := len(*m); n > 0 && fra-(*m)[n-1][1] <= glippe {
+		(*m)[n-1][1] = max((*m)[n-1][1], til)
+		return
+	}
+	*m = append(*m, [2]int64{fra, til})
+}
+
+const roligGlippe = 5 * 60 // så lenge kan det mangle målinger uten at strekket regnes som brutt
+
+// lengsteRolig er det lengste sammenhengende strekket som ble målt uten brudd. Tid programmet ikke målte
+// (maskinen av, pause, reservelinje), teller ikke: der vet vi ikke hvordan linja var.
+func lengsteRolig(mm maalt, brudd []Brudd, fra, til int64) (lengst int64) {
+	bb := append([]Brudd(nil), brudd...)
+	sort.Slice(bb, func(i, j int) bool { return bb[i].S < bb[j].S })
+	for _, x := range mm {
+		a, b := max(x[0], fra), min(x[1], til)
+		for _, br := range bb {
+			slutt := br.S + int64(br.D)
+			if slutt <= a || br.S >= b {
+				continue
+			}
+			lengst = max(lengst, br.S-a)
+			a = max(a, slutt)
+		}
+		lengst = max(lengst, b-a)
+	}
+	return lengst
+}
+
+func summer(s *samling, sekunder int64, brudd []Brudd, fart []Fart, fra, til int64, mm maalt) HistSum {
 	u := HistSum{Min: s.min, Ute: s.ute, Hakk: s.hakk, Pinger: s.pinger,
 		Ping: s.persentil(0.5), P95: s.persentil(0.95), P99: s.persentil(0.99), Lav: en(s.lav), Hoy: en(s.hoy)}
 	if sekunder > 0 {
@@ -234,20 +268,14 @@ func summer(s *samling, sekunder int64, brudd []Brudd, fart []Fart, fra, til, fo
 	if s.pingN > 0 {
 		u.Snitt = en(s.pingSum / float64(s.pingN))
 	}
-	start := max(fra, forste)
-	sist := start
 	for _, b := range brudd {
 		if b.S < fra || b.S >= til {
 			continue // også brudd i hjemmenettet telles: nedetiden og oppetiden regner dem med
 		}
 		u.Brudd++
 		u.Lengste = max(u.Lengste, b.D)
-		u.Rolig = max(u.Rolig, b.S-sist)
-		sist = max(sist, b.S+int64(b.D))
 	}
-	if s.min > 0 {
-		u.Rolig = max(u.Rolig, til-sist)
-	}
+	u.Rolig = lengsteRolig(mm, brudd, fra, til)
 	for _, f := range fart {
 		if f.T < fra || f.T >= til || f.AL {
 			continue
@@ -320,6 +348,10 @@ func (l *Lager) historikk(periode string, n int, naa time.Time) *Historikk {
 	brudd, fart := l.alleBrudd(0), l.alleFart(0)
 
 	var alt, forrige samling
+	var maaltNaa, maaltFor maalt // når det ble målt, til «lengste strekk uten brudd»
+	timeStart := func(d time.Time, t int) int64 {
+		return time.Date(d.Year(), d.Month(), d.Day(), t, 0, 0, 0, d.Location()).Unix()
+	}
 	var timer [24]samling
 	var uke [7]samling
 	dager := map[int64]*samling{}
@@ -344,6 +376,7 @@ func (l *Lager) historikk(periode string, n int, naa time.Time) *Historikk {
 				if x.timer[t].min > 0 {
 					legg(d, t, &x.timer[t])
 					hent(ruter, d.Unix()).slaaSammen(&x.timer[t])
+					maaltNaa.legg(timeStart(d, t), timeStart(d, t)+3600, 0) // de lange periodene kjenner bare timene
 				}
 			}
 		}
@@ -351,6 +384,9 @@ func (l *Lager) historikk(periode string, n int, naa time.Time) *Historikk {
 			x := l.dag(d, naa)
 			for t := range x.timer {
 				forrige.slaaSammen(&x.timer[t])
+				if x.timer[t].min > 0 {
+					maaltFor.legg(timeStart(d, t), timeStart(d, t)+3600, 0)
+				}
 			}
 		}
 	} else {
@@ -360,8 +396,12 @@ func (l *Lager) historikk(periode string, n int, naa time.Time) *Historikk {
 			s.leggTil(m)
 			legg(midnatt(t), t.Hour(), &s)
 			hent(ruter, m.T/def.rute*def.rute).slaaSammen(&s)
+			maaltNaa.legg(m.T, m.T+60, roligGlippe)
 		})
-		l.hverMinutt(naa, fra-lengde, fra, forrige.leggTil)
+		l.hverMinutt(naa, fra-lengde, fra, func(m Minutt) {
+			forrige.leggTil(m)
+			maaltFor.legg(m.T, m.T+60, roligGlippe)
+		})
 	}
 
 	// Alle ruter tas med, også de uten målinger, så hullene synes.
@@ -388,9 +428,9 @@ func (l *Lager) historikk(periode string, n int, naa time.Time) *Historikk {
 		h.Punkter = append(h.Punkter, p)
 		t = neste
 	}
-	h.Sum = summer(&alt, min(til, naa.Unix())-fra, brudd, fart, fra, min(til, naa.Unix()), h.Forste)
+	h.Sum = summer(&alt, min(til, naa.Unix())-fra, brudd, fart, fra, min(til, naa.Unix()), maaltNaa)
 	if forrige.min > 0 {
-		f := summer(&forrige, lengde, brudd, fart, fra-lengde, fra, h.Forste)
+		f := summer(&forrige, lengde, brudd, fart, fra-lengde, fra, maaltFor)
 		h.For = &f
 	}
 	for i := range timer {

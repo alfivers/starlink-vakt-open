@@ -531,7 +531,7 @@ func (l *Lager) andreVedBrudd(x *Andre, na int64) *Brudd {
 	}
 	b := l.medMerknad(l.brudd[len(l.brudd)-1])
 	slutt := b.S + int64(b.D)
-	if b.Andre != nil || b.D < 60 || b.K == "lokal" || na-slutt < 16*60 || na-slutt > 50*60 {
+	if b.Andre != nil || b.AL || b.D < 60 || b.K == "lokal" || na-slutt < 16*60 || na-slutt > 50*60 {
 		return nil
 	}
 	m := l.merk[b.S]

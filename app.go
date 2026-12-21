@@ -58,6 +58,7 @@ type Config struct {
 	BatteriAv      bool    `json:"batteri_av,omitempty"`     // mål like ofte på batteri
 	MinimerKlokke  bool    `json:"minimer_klokke,omitempty"` // minimerer man vinduet, forsvinner det fra oppgavelinja (Windows)
 	SkjultVist     bool    `json:"skjult_vist,omitempty"`    // beskjeden om hvor programmet ble av, er vist
+	UndersokSendt  int64   `json:"undersok_sendt,omitempty"` // når en undersøkelse sist ble sendt (unix): høyst én i døgnet, se undersok.go
 
 	OppdVarsel OppdVarsel `json:"oppd_varsel,omitzero"` // påminnelser om ny versjon, se oppdvarsel.go
 }
@@ -85,6 +86,7 @@ type App struct {
 	status       Status
 	sammen       json.RawMessage // sammenligning fra serveren (ferdig regnet ut der)
 	sistDiagnose string          // diagnosen brukeren sist fikk se, i tilfelle den legges ved en feilmelding
+	sistUndersok *undersokSak    // undersøkelsen brukeren sist fikk se: det er nøyaktig den som sendes, se undersok.go
 	prisNytt     *PrisNytt
 	fartNa       chan struct{}
 	sendNa       chan struct{} // ber om sending med en gang

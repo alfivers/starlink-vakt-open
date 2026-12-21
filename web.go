@@ -191,6 +191,8 @@ func (a *App) startWeb(ctx context.Context) error {
 	}))
 	mux.HandleFunc("/api/slett", a.endring(a.apiSlett))
 	mux.HandleFunc("/api/tilbakemelding", a.endring(a.apiTilbakemelding))
+	mux.HandleFunc("/api/undersok", a.endring(a.apiUndersok))
+	mux.HandleFunc("/api/undersok-send", a.endring(a.apiUndersokSend))
 	mux.HandleFunc("/api/autostart", a.endring(a.apiAutostart))
 
 	a.mu.Lock()
@@ -593,10 +595,10 @@ func (a *App) apiEksport(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
 	w.Header().Set("Content-Disposition", `attachment; filename="starlink-vakt.csv"`)
 	fmt.Fprintln(w, csvBOM+"tid;ping_1111_ms;ping_8888_ms;p95_ms;jitter_ms;tap_prosent;brudd_sek;pinger;ping_vg_ms;fartstest;ruter_ms;ruter_tap_prosent;hindring_prosent;antenne_ping_ms;antenne_tap_prosent;hakk;sene_svar;tap_1111_prosent;tap_8888_prosent;dns_ms;tls_vg_ms;verste_ms;ipv4_ms;ipv6_ms;annen_linje")
-	for _, m := range a.lager.alleMinutter(0) {
+	a.lager.hverLagret(func(m Minutt) { // alt som er lagret, ikke bare måneden som ligger i minnet
 		linje := fmt.Sprintf("%s;%.1f;%.1f;%.1f;%.1f;%.1f;%d;%d;%.1f;%t;%.1f;%.1f;%.2f;%.1f;%.1f;%d;%d;%.1f;%.1f;%.0f;%.0f;%.1f;%.1f;%.1f;%t\n", time.Unix(m.T, 0).Format("2006-01-02 15:04"), m.A, m.B, m.X, m.J, m.L, m.O, m.N, m.V, m.F, m.R, m.RL, m.H, m.PP, m.PD, m.K, m.S, m.LA, m.LB, m.D, m.TL, m.Mx, m.I4, m.I6, m.AL)
 		io.WriteString(w, strings.ReplaceAll(linje, ".", ",")) // norsk Excel leser 12.5 som en dato
-	}
+	})
 }
 
 // csvBOM gjør at Excel leser æ, ø og å riktig.

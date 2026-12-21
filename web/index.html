@@ -19,6 +19,7 @@
 <script src="sikkerhet.js" defer></script>
 <script src="minip.js" defer></script>
 <script src="levende.js" defer></script>
+<script src="undersok.js" defer></script>
 </head>
 <body>
 <header class="topp">
@@ -51,6 +52,18 @@
   <div class="korthode"><h2 id="nytt-tittel">Change log</h2><button type="button" id="nytt-lukk">Lukk</button></div>
   <p><button type="button" class="pri" id="nytt-tb">Tilbakemelding til utvikler</button></p>
   <div id="nytt-inn" tabindex="0"></div>
+</dialog>
+
+<dialog id="us-boks" aria-labelledby="us-boks-tittel">
+  <div class="korthode"><h2 id="us-boks-tittel">Få en grundigere analyse på e-post</h2><button type="button" id="us-lukk">Lukk</button></div>
+  <div id="us-sendskjema">
+    <p class="liten">Vi ser nøyere på rapporten og svarer på e-post innen et par dager. Under ser du alt som blir sendt. Ingenting sendes før du trykker på knappen.</p>
+    <details><summary>Se hele rapporten</summary><pre class="diagtekst" id="us-rapport" tabindex="0"></pre></details>
+    <label class="blokk">E-postadressen din <input id="us-epost" type="email" maxlength="120" autocomplete="email"></label>
+    <label class="kryss"><input type="checkbox" id="us-samtykke"> <span>Jeg vil sende rapporten over og e-postadressen min til Starlink i Norge. En KI (Claude fra Anthropic) leser rapporten og skriver svaret. Rapporten og adressen lagres i inntil ett år.</span></label>
+    <div class="knapper"><button type="button" class="pri" id="us-send" disabled>Send til undersøkelse</button><span class="liten" id="us-send-status" role="status"></span></div>
+  </div>
+  <p id="us-sendt" role="status" hidden>Sendt. Vi har sendt deg en e-post med en lenke. Trykk på den for å bekrefte adressen, så får du svar innen et par dager.</p>
 </dialog>
 
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
@@ -597,6 +610,7 @@
   </div>
 
   <div class="fliser verktoyflis" id="verktoyflis" data-side="verktoy">
+    <button type="button" data-til="undersokkort"><b>Finn ut hvorfor nettet er tregt</b><small>Fire spørsmål, svar med en gang</small></button>
     <button type="button" data-handling="sjekk"><b>Sjekk nå</b><small>Alt på ett ark</small></button>
     <button type="button" data-handling="fart"><b>Test fart</b><small>Ned, opp og kø</small></button>
     <button type="button" data-til="spillkort"><b>Test spill</b><small>Ping og stabilitet</small></button>
@@ -608,6 +622,47 @@
     <button type="button" data-til="kanalkort"><b>Kanalsjekk</b><small>Bråker naboene?</small></button>
     <button type="button" class="sl-bare" data-til="justerkort"><b>Juster antennen</b><small>Retning og høyde</small></button>
     <button type="button" data-handling="diagnose"><b>Diagnose</b><small>Kopier til support</small></button>
+  </div>
+
+  <div class="kort" id="undersokkort" data-side="verktoy">
+    <h2>Finn ut hvorfor nettet er tregt</h2>
+    <div id="us-intro">
+      <p class="liten">Svar på fire korte spørsmål. Programmet ser på det som alt er målt, leser Wi-Fi og antennen én gang, og sier hva som er bra, hva som er greit og hva som ikke er bra. Ingenting sendes noe sted.</p>
+      <p id="us-lan" hidden><b>Du ser oversikten fra en annen maskin.</b> Undersøkelsen kan bare startes på maskinen der programmet kjører.</p>
+      <div class="knapper"><button type="button" class="pri" id="us-start">Start undersøkelsen</button></div>
+    </div>
+    <div id="us-skjema" hidden>
+      <fieldset class="us-valg"><legend>Hva er tregt?</legend>
+        <label><input type="radio" name="us-hva" value="alt"> Alt</label>
+        <label><input type="radio" name="us-hva" value="video"> Video og strømming</label>
+        <label><input type="radio" name="us-hva" value="spill"> Spill</label>
+        <label><input type="radio" name="us-hva" value="jobb"> Jobb og møter</label>
+        <label><input type="radio" name="us-hva" value="annet"> Annet</label>
+      </fieldset>
+      <fieldset class="us-valg"><legend>Én enhet eller alle?</legend>
+        <label><input type="radio" name="us-hvem" value="en"> Denne maskinen</label>
+        <label><input type="radio" name="us-hvem" value="flere"> Flere enheter</label>
+        <label><input type="radio" name="us-hvem" value="vet-ikke"> Vet ikke</label>
+      </fieldset>
+      <fieldset class="us-valg"><legend>Når startet det?</legend>
+        <label><input type="radio" name="us-naar" value="idag"> I dag</label>
+        <label><input type="radio" name="us-naar" value="uke"> Siste uke</label>
+        <label><input type="radio" name="us-naar" value="lenge"> Lenge siden</label>
+        <label><input type="radio" name="us-naar" value="vet-ikke"> Vet ikke</label>
+      </fieldset>
+      <label class="blokk">Har noe endret seg nylig? (valgfritt) <input id="us-endret" type="text" maxlength="300" autocomplete="off" placeholder="For eksempel ny ruter, flyttet antennen, ny PC …"></label>
+      <div class="knapper"><button type="button" class="pri" id="us-kjor" disabled>Finn ut hvorfor</button><span class="liten" id="us-status" role="status"></span></div>
+    </div>
+    <div id="us-svar" hidden>
+      <p class="us-dom" id="us-konklusjon" role="status"></p>
+      <div id="us-bra-del"><h3 class="us-bra">Bra</h3><ul class="us-liste" id="us-bra"></ul></div>
+      <div id="us-greit-del"><h3 class="us-greit">Greit</h3><ul class="us-liste" id="us-greit"></ul></div>
+      <div id="us-ikke-del"><h3 class="us-ikke">Ikke bra</h3><ul class="us-liste" id="us-ikke"></ul></div>
+      <div id="us-tiltak-del"><h3>Gjør dette først</h3><ol class="us-liste" id="us-tiltak"></ol></div>
+      <p class="liten">Vurderingen bygger bare på det programmet har målt på denne maskinen. Den er en pekepinn, ikke en fasit.</p>
+      <div class="knapper"><button type="button" class="pri" id="us-mer">Få en grundigere analyse på e-post</button><button type="button" id="us-igjen">Start på nytt</button></div>
+      <p class="liten" id="us-mer-status" role="status"></p>
+    </div>
   </div>
 
   <div class="kort" id="spillkort" data-side="verktoy">

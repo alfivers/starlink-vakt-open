@@ -580,3 +580,17 @@ body.ikke-sl .annet-bare{display:block}
 }
 @keyframes vei-lys{0%{left:calc(50% + 28px);opacity:0}15%,85%{opacity:1}100%{left:calc(150% - 54px);opacity:0}}
 @media (prefers-reduced-motion:reduce){.veiliste .ledd:not(:last-child)::before{display:none}}
+/* Undersøkelsen (0.8.5): «Finn ut hvorfor nettet er tregt» */
+.us-valg{border:1px solid var(--line);border-radius:10px;margin:12px 0;padding:6px 12px 8px;display:flex;flex-wrap:wrap;gap:2px 20px;min-width:0}
+.us-valg legend{padding:0 6px;font-weight:600}
+.us-valg label{display:inline-flex;align-items:center;gap:8px;min-height:40px;cursor:pointer}
+.us-valg input{min-height:0;width:20px;height:20px;padding:0;margin:0;flex:none}
+.us-dom{font-size:17px;font-weight:600;margin:6px 0 12px;max-width:80ch}
+.us-liste{margin:4px 0 14px;padding-left:22px;max-width:90ch}
+.us-liste li{margin:4px 0}
+#us-svar h3{margin:12px 0 2px;font-size:15px}
+#us-svar h3.us-bra{color:var(--ok)}#us-svar h3.us-greit{color:var(--warn)}#us-svar h3.us-ikke{color:var(--bad)}
+dialog#us-boks{width:min(720px,94vw)}
+#us-boks details{margin:10px 0}
+#us-boks summary{cursor:pointer;color:var(--acc);min-height:32px}
+#us-boks .diagtekst{max-height:300px;margin:8px 0 0}
