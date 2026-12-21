@@ -1,6 +1,6 @@
 Starlink-vakt: hva som er nytt, nyeste øverst.
 
-## 0.8.2 (kommer)
+## 0.8.2 (21. desember 2026)
 - Nytt: Del uka di. Et bilde med oppetid, ping, fart og pingen time for time, klart til Facebook eller hvor du vil. Abonnementet står på bildet, og kommunen hvis du vil ha den med.
 - Har du slått av automatisk oppdatering, minner programmet deg på nye versjoner flere ganger. Du kan slå på automatisk oppdatering rett fra påminnelsen.
 - Bedre for fiber, 4G/5G og andre nett: det som bare gjelder Starlink-antennen, vises ikke lenger, og rådene ved brudd passer til nettet ditt.
