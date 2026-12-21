@@ -1,6 +1,6 @@
 Starlink-vakt: hva som er nytt, nyeste øverst.
 
-## 0.8.1 (under arbeid)
+## 0.8.1 (21. desember 2026)
 - Nytt: Sett et merke når du bytter ruter, flytter antennen eller endrer noe annet. Programmet sammenligner uka før med uka etter.
 - Nytt i pinggrafen: et grønt felt viser hva som er vanlig for deg, og de verste toppene tegnes, så de ikke forsvinner i snittet.
 - Nytt: Reservelinje. Går trafikken over 4G/5G, mobildeling eller VPN, sier programmet fra og holder målingene utenfor tallene for Starlink.
