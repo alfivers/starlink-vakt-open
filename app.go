@@ -92,6 +92,7 @@ type App struct {
 	avslutt context.CancelFunc
 
 	huskMu   sync.Mutex // mellomlager for tunge tall oversikten spør om ofte (se iKo og langvarig)
+	skjerm   skjerm     // skjermbildet som vises: pakken som er hentet, eller det som følger med programfila (1.0.0)
 	koMin    int64
 	koSist   int
 	langMin  int64
@@ -178,6 +179,7 @@ func nyApp(dir string) (*App, error) {
 	a.lager.rydd()
 	merkene.last(merkeFil(dir))
 	manifestFil = filepath.Join(dir, "manifest-sett.txt")
+	a.skjerm.start(dir)
 	a.maal = nyMaaler(a.lager)
 	a.lokal = &Lokal{vedBrudd: a.lager.merkFraAntennen, vedLogg: hendelser.fraStarlink}
 	a.cfg.settIntervall()

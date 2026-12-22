@@ -57,8 +57,21 @@ func (a *App) startWeb(ctx context.Context) error {
 		case ".html", "":
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		}
+		// Fra 1.0.0 kan sidene komme fra en hentet, signert pakke (se skjerm.go). Fila i programfila er reserven.
+		navn := strings.TrimPrefix(path.Clean("/"+r.URL.Path), "/")
+		if navn == "" {
+			navn = "index.html"
+		}
+		if navn == "index.html" {
+			a.skjerm.sideAapnet()
+		}
+		if b, ok := a.skjerm.fil(navn); ok {
+			http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(b))
+			return
+		}
 		statisk.ServeHTTP(w, r)
 	})
+	mux.HandleFunc("/api/skjerm-ok", a.apiSkjermOk)
 	mux.HandleFunc("/api/status", a.apiStatus)
 	mux.HandleFunc("/api/levende", a.apiLevende(ctx))
 	mux.HandleFunc("/api/norge", a.apiNorge(ctx))
@@ -479,7 +492,7 @@ func (a *App) apiStatus(w http.ResponseWriter, r *http.Request) {
 		} // andre på hjemmenettet får kommunens midtpunkt, ikke stedet som er valgt
 	}
 	ut := map[string]any{
-		"versjon": versjon, "os": osNavn(), "godtatt": cfg.Godtatt != "" && cfg.VilkarNr >= vilkarNr,
+		"versjon": versjon, "skjerm": a.skjerm.aktivtNr(), "os": osNavn(), "godtatt": cfg.Godtatt != "" && cfg.VilkarNr >= vilkarNr,
 		"postnr": cfg.Postnr, "nett": cfg.Nett, "plan": cfg.Plan, "kit": cfg.Kit, "fart_hver": cfg.FartHver, "auto_oppdater": cfg.AutoOppdater, "deler": !cfg.IkkeDel, "del_mer": cfg.DelMer, "del_fw": cfg.DelFW, "del_hjem": cfg.DelHjem, "pause": maalPause.Load(),
 		"lan": cfg.LAN, "status": st, "naa": naa, "lokal_paa": !cfg.LokalAv,
 		"oppetid":    sn.oppetid,

@@ -670,15 +670,34 @@
       (status.brukt_mb > 0 ? 'Brukt denne måneden: ' + (status.brukt_mb / 1000).toFixed(1).replace('.', ',') + ' GB. ' : '') + 'Pingen bruker under ' + ({ 2: '0,3', 5: '0,15', 10: '0,1', 30: '0,05', 60: '0,05' }[parseInt($('i-ping').value, 10)] || '0,3') + ' GB i måneden.' + (hver && hver <= 3 ? ' Har du Roaming eller en datagrense, bør du velge sjeldnere.' : '');
   }
   var forsteGang = true, venterNr = 0, ruterForeslaatt = false, ruterhjelpSatt = false, tidligereFylt = false, sideVersjon = '', merke = 0;
+  // Siden sier fra til programmet at den kom opp. Uteblir meldingen, går programmet tilbake til skjermbildet som
+  // fulgte med programfila. Svarer programmet at siden er en eldre utgave, lastes den én gang på nytt.
+  function meldSkjermOk(nr) {
+    if (!nr) return;
+    setTimeout(function () {
+      fetch('/api/skjerm-ok', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nr: nr }) })
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          var merke = 'skjerm-lastet-' + nr;
+          if (j && j.last && !sessionStorage.getItem(merke)) { sessionStorage.setItem(merke, '1'); location.reload(); }
+        }).catch(function () {});
+    }, 0);
+  }
+  var skjermAaMelde = 0;
   function oppdaterStatus() {
-    return hent('/api/status').then(tegnStatus).catch(statusFeil);
+    return hent('/api/status').then(tegnStatus).then(function () {
+      // Først når hele siden er tegnet uten feil, får programmet beskjed om at skjermbildet virker.
+      if (skjermAaMelde) { var nr = skjermAaMelde; skjermAaMelde = 0; meldSkjermOk(nr); }
+    }).catch(statusFeil);
   }
   function tegnStatus(s) {
       var lagret = !!s.fraLager; // gamle tall fra forrige gang: vises, men fyller ikke ut skjema og kan ikke endre noe
       // Et åpent vindu beholder koden sin når programmet oppdaterer seg selv. Last siden på nytt, men ikke midt i en melding.
       if (!lagret && s.versjon) {
-        if (!sideVersjon) sideVersjon = s.versjon;
-        else if (s.versjon !== sideVersjon && !$('tb-tekst').value) location.reload();
+        // Fra 1.0.0 kan skjermbildet byttes uten ny programfil. Da lastes siden også på nytt.
+        var naa = s.versjon + '/' + (s.skjerm || 0);
+        if (!sideVersjon) { sideVersjon = naa; skjermAaMelde = s.skjerm || 0; }
+        else if (naa !== sideVersjon && !$('tb-tekst').value) location.reload();
       }
       status = s; if (s.token) token = s.token;
       if (!lagret && s.godtatt && Date.now() - husketTid > 30000) { husketTid = Date.now(); husk('status', s); }
@@ -1018,7 +1037,7 @@
     var inne = !!s.godtatt;
     $('sidemeny').hidden = !inne; $('hjelpdel').hidden = !inne;
     document.body.classList.toggle('med-meny', inne);
-    settTekst('side-ver', 'Versjon ' + (s.versjon || ''));
+    settTekst('side-ver', 'Versjon ' + (s.versjon || '') + (s.skjerm ? ' · skjermbilde ' + s.skjerm : ''));
     var dl = $('om-fakta'); if (!inne || !dl) return;
     var st = s.status || {}, nettNavn = { sl: 'Starlink', fiber: 'Fiber', mobil: 'Mobilt bredbånd eller 5G', kabel: 'Kabel eller DSL', annet: 'Annet nett' };
     var rader = [['Versjon', (s.versjon || '') + ' (' + (s.os || '') + ')'], ['Nett', nettNavn[st.nett || s.nett || 'sl'] || 'Starlink'], ['Ping-metode', st.ping_metode === 'icmp' ? 'Vanlig ping (innebygd i systemet)' : st.ping_metode === 'tcp' ? 'Tid til en nettforbindelse (ping er ikke tillatt her)' : '–'],

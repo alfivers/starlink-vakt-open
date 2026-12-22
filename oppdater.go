@@ -106,6 +106,7 @@ func (a *App) oppdaterLokke(ctx context.Context) {
 		id := a.cfg.ID
 		a.mu.Unlock()
 		vent = tilNesteSjekk(id, time.Now()) // nye versjoner kommer ofte: se etter hver time, på et fast minutt per enhet
+		a.seEtterSkjerm(ctx, sjekk, manuell)
 		m, err := hentManifest(ctx)
 		if err != nil {
 			a.settOppd(err.Error(), nil)
@@ -148,6 +149,17 @@ func (a *App) oppdaterLokke(ctx context.Context) {
 			}
 			log.Println("Ny versjon finnes:", m.Versjon)
 		}
+	}
+}
+
+// seEtterSkjerm ser etter et nyere skjermbilde når brukeren har automatisk oppdatering på, eller selv har bedt om det.
+// En feil her rører aldri skjermbildet som vises, og heller ikke programoppdateringen.
+func (a *App) seEtterSkjerm(ctx context.Context, auto, manuell bool) {
+	if !(auto || manuell) || !a.godtatt() {
+		return
+	}
+	if err := a.hentSkjerm(ctx, manuell); err != nil {
+		log.Println("Skjermbildet ble ikke oppdatert:", err)
 	}
 }
 

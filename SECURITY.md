@@ -19,3 +19,14 @@ Vi svarer så fort vi kan. Dette er et hobbyprosjekt, så det kan gå noen dager
 - Den hemmelige signeringsnøkkelen ligger ikke i dette arkivet.
 - Programmet leser bare fra antennen og ruteren og sender aldri kommandoer dit.
 - Når du selv ber om det, leter programmet på hjemmenettet (enheter, ruterens teller med UPnP, klientlista i Starlink-ruteren). Svarene blir på maskinen din. Spilltesten spør datasentre og STUN-tjenere, som da ser IP-adressen din.
+
+## Skjermbildet som egen pakke (fra 1.0.0)
+
+Sidene, tekstene og utseendet kan hentes som en egen pakke, så en endring der ikke krever ny programfil. Se `skjerm.go`.
+
+- Pakken må være signert med den samme nøkkelen som programoppdateringene. Nøkkelen ligger ikke på serveren.
+- Manifestet for skjermbildet og manifestet for programmet kan ikke brukes om hverandre.
+- Pakken inneholder bare sidefiler uten mapper. Den leses i minnet og pakkes aldri ut på disken.
+- Det som er lagret, sjekkes på nytt mot signaturen ved hver start.
+- Siden må selv melde at den kom opp. Gjør den ikke det, vises skjermbildet som følger med programfila, og pakken hentes ikke igjen.
+- Pakken følger valget for automatisk oppdatering. Er det slått av, hentes den bare når brukeren selv ser etter oppdateringer.
