@@ -9,6 +9,7 @@ Starlink-vakt: hva som er nytt, nyeste øverst.
 - Ikonet ved klokka blir ikke lenger gult av én enkelt treg eller tapt ping, bare når det varer.
 - Nytt kort under «Nettet mitt»: «Antennens selvsjekk» viser om delene i antennen er klare, hvor lang tid den brukte på å komme på nett, og hva det betyr. Et kort svar står også på forsiden.
 - Været på forsiden lever: snø, regn og sludd faller over bildet når Meteorologisk institutt melder det, og fra 8 m/s ser du vinden også. Har du slått av animasjoner i Windows, vises det ikke.
+- God jul! Til og med nyttårsaften flyr nissen og reinsdyrene over forsiden innimellom.
 - Ikonet ved klokka har fått en satellitt inni. Fargen viser fortsatt status: grønn, gul eller rød.
 - Programmet har fått logo i Start-menyen, på oppgavelinja og i Utforsker på Windows.
 - Pingingen er gått over: når vinduet er åpent, sendes det ikke lenger to pinger til samme mål rett etter hverandre, heller ikke når linja er urolig.
