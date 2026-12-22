@@ -138,7 +138,7 @@ func (a *App) apiOppsettKode(w http.ResponseWriter, r *http.Request) {
 	}
 	nokkel, ok := oppsett.prov(strings.TrimSpace(inn.Kode))
 	if !ok {
-		svarJSON(w, map[string]any{"ok": false, "why": "Feil kode, eller koden er utløpt. Lag en ny med «~/starlink-vakt/starlink-vakt -kode» på Pi-en."})
+		svarJSON(w, map[string]any{"ok": false, "why": "Feil kode, eller koden er utløpt. Lag en ny på maskinen der programmet kjører, med «~/starlink-vakt/starlink-vakt -kode»."})
 		return
 	}
 	svarJSON(w, map[string]any{"ok": true, "token": nokkel})

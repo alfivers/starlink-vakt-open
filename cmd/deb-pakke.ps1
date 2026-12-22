@@ -36,11 +36,18 @@ set -eu
 if [ "$(id -u)" = "0" ]; then echo "Kjør uten sudo, som din egen bruker."; exit 1; fi
 mappe="$HOME/starlink-vakt"
 mkdir -p "$mappe"
-cp /usr/lib/starlink-vakt/starlink-vakt "$mappe/starlink-vakt"
-chmod 755 "$mappe/starlink-vakt"
-"$mappe/starlink-vakt" -autostart
+# Legges bare inn første gang. Senere holder programmet seg selv oppdatert, og fila kan ikke skrives over mens den kjører.
+if [ ! -x "$mappe/starlink-vakt" ]; then
+  cp /usr/lib/starlink-vakt/starlink-vakt "$mappe/starlink-vakt.ny"
+  chmod 755 "$mappe/starlink-vakt.ny"
+  mv -f "$mappe/starlink-vakt.ny" "$mappe/starlink-vakt"
+fi
 "$mappe/starlink-vakt" -kode
-systemctl --user restart starlink-vakt.service
+if "$mappe/starlink-vakt" -autostart; then
+  systemctl --user restart starlink-vakt.service
+else
+  echo "Maskinen har ikke systemd. Start programmet selv: $mappe/starlink-vakt -ikke-aapne"
+fi
 loginctl enable-linger "$(id -un)" 2>/dev/null || echo "For at programmet skal gå når du ikke er logget inn: sudo loginctl enable-linger $(id -un)"
 '@
 # Ikonet i programmenyen. Første klikk legger programmet i brukerens egen mappe og starter det. Senere klikk åpner bare oversikten.
@@ -50,6 +57,8 @@ $starter = @'
 if [ "$(id -u)" = "0" ]; then echo "Kjør uten sudo, som din egen bruker."; exit 1; fi
 mappe="$HOME/starlink-vakt"
 prog="$mappe/starlink-vakt"
+# Med valg, for eksempel -kode eller -avinstaller, går de rett til programmet.
+if [ $# -gt 0 ] && [ -x "$prog" ]; then exec "$prog" "$@"; fi
 port="$(sed -n 's/.*"port": *\([0-9][0-9]*\).*/\1/p' "$mappe/data/innstillinger.json" 2>/dev/null | head -n 1)"
 if [ -z "$port" ] || [ "$port" = "0" ]; then port=8790; fi
 svarer() { (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null; }

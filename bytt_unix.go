@@ -7,6 +7,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strings"
+	"sync/atomic"
 	"syscall"
 )
 
@@ -50,18 +52,51 @@ func ryddGammel() {
 // Kjører vi som systemd-tjeneste, starter systemd oss på nytt (Restart=always). Ellers startes
 // den nye versjonen i samme prosess.
 func startPaaNytt() {
-	if os.Getenv("INVOCATION_ID") != "" {
+	if erTjeneste() {
+		return
+	}
+	startIgjen.Store(true)
+}
+
+// startIgjen settes når en ny versjon er lagt på plass. Byttet til den nye skjer i etterAvslutt, helt til slutt.
+// Før ble den nye startet samtidig som programmet avsluttet. Vant avslutningen, ble programmet borte, og på Mac
+// kom det ikke tilbake før neste pålogging (rettet i 0.9.2).
+var startIgjen atomic.Bool
+
+// etterAvslutt kalles sist i main, når alt er lagret og stoppet.
+func etterAvslutt() {
+	if !startIgjen.Load() {
 		return
 	}
 	exe, err := os.Executable()
 	if err != nil {
 		return
 	}
-	go func() {
-		args := append([]string{exe}, os.Args[1:]...)
-		args = append(args, "-ikke-aapne")
-		syscall.Exec(exe, args, os.Environ())
-	}()
+	args := []string{exe}
+	for _, a := range os.Args[1:] {
+		if a != "-ikke-aapne" {
+			args = append(args, a)
+		}
+	}
+	syscall.Exec(exe, append(args, "-ikke-aapne"), os.Environ())
+}
+
+// erTjeneste sier om programmet kjører som sin egen systemd-tjeneste. INVOCATION_ID alene er ikke nok: programmer
+// startet fra en terminal eller et menyikon kan arve den fra skrivebordet.
+func erTjeneste() bool {
+	if os.Getenv("INVOCATION_ID") == "" {
+		return false
+	}
+	b, err := os.ReadFile("/proc/self/cgroup")
+	return err != nil || strings.Contains(string(b), "starlink-vakt.service")
+}
+
+// stoppTjeneste ber systemd om å stoppe tjenesten. Ellers starter systemd programmet igjen ti sekunder etter at
+// brukeren har trykket «Avslutt» (Restart=always).
+func stoppTjeneste() {
+	if runtime.GOOS == "linux" && erTjeneste() {
+		exec.Command("systemctl", "--user", "stop", "--no-block", "starlink-vakt.service").Run()
+	}
 }
 
 // aapneNettleser viser oversikten i et eget vindu uten adresselinje når maskinen har Chrome, Edge eller en annen

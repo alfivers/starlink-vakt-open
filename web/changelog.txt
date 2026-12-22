@@ -7,6 +7,10 @@ Starlink-vakt: hva som er nytt, nyeste øverst.
 - Blir en endring avvist, står det nå hva du gjør, i stedet for «Avvist (403)».
 - Rettet: lagring virker nå også gjennom en SSH-tunnel som bruker en annen port enn 8790.
 - Rettet på Linux: ikonet i programmenyen åpner nå eget vindu også når programmet har oppdatert seg selv. Chrome, Edge, Brave, Chromium og Vivaldi fra Flatpak brukes også. Med bare Firefox åpnes fortsatt en vanlig fane.
+- Mac og Linux: etter en oppdatering kunne programmet bli borte til neste pålogging. Nå tar den nye versjonen over helt til slutt, når alt er lagret.
+- Linux: «Avslutt» stopper nå programmet. Før startet det igjen av seg selv etter ti sekunder.
+- Ser du oversikten fra en annen maskin, skjules kortene som bare virker på maskinen der programmet kjører.
+- Veiviseren godtar at feltet for ruteren står tomt. Da finner programmet ruteren selv.
 - Linux: Wi-Fi-signalet leses nå også på nyere utgaver som Fedora, og viser bånd og fart når maskinen bruker NetworkManager. Før kunne Wi-Fi bli vist som kabel.
 - Kommer en ny versjon senere til ditt system enn til andre, sier programmet det rolig, i stedet for å melde om feil.
 

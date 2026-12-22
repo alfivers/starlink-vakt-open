@@ -45,6 +45,7 @@ func settAutostart(paa bool) error {
 	}
 	exec.Command("systemctl", "--user", "daemon-reload").Run()
 	if err := exec.Command("systemctl", "--user", "enable", "starlink-vakt.service").Run(); err != nil {
+		os.Remove(tjenesteFil()) // ellers viser Innstillinger at oppstarten er på
 		return errors.New("klarte ikke å skru på tjenesten. Se veiledningen på starlink.iversenonline.no/vakt.html")
 	}
 	return nil

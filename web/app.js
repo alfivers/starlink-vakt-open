@@ -21,6 +21,7 @@
   };
   function post(sti, data, igjen) {
     return fetch(sti, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Vakt': token }, body: JSON.stringify(data || {}) })
+      .catch(function () { throw new Error('Fikk ikke kontakt med programmet. Sjekk at det kjører, og prøv igjen.'); })
       .then(function (r) {
         // Programmet kan ha startet på nytt og fått ny nøkkel. Hent den, og prøv én gang til.
         if (r.status === 403 && !igjen && herFra) return oppdaterStatus().then(function () { return post(sti, data, true); });
@@ -369,7 +370,7 @@
     if (!l.paa) { var p = document.createElement('p'); p.className = 'liten'; p.textContent = 'Måling av hjemmenettet er slått av. Du kan slå den på under Innstillinger.'; boks.appendChild(p); return; }
     var kilde = { valgt: 'adressen du har skrevet inn', funnet: 'funnet automatisk', standard: 'Starlink-ruterens vanlige adresse', starlink: 'default gateway hos Starlink (bypass)' }[l.ruter_kilde] || '';
     if (l.vei && l.vei.length) { /* ruteren vises i veien ut, over */ }
-    else if (!l.ruter) lokalRad(boks, 'Ruteren', 'Ikke funnet', 'Skriv inn adressen under Innstillinger', 'middels');
+    else if (!l.ruter && status && status.kan_endre) lokalRad(boks, 'Ruteren', 'Ikke funnet', 'Skriv inn adressen under Innstillinger', 'middels');
     else if (l.ruter_maate === 'stum') lokalRad(boks, 'Ruteren', 'Svarer ikke på måling', l.ruter + ' · ' + kilde + ' · satt opp til å ikke svare, og det er ikke en feil');
     else if (!l.ruter_tid) lokalRad(boks, 'Ruteren', 'Måler …', l.ruter + ' · ' + kilde);
     else if (l.ruter_ms > 0) lokalRad(boks, 'Ruteren', ms(l.ruter_ms), l.ruter + ' · ' + kilde + (l.ruter_ms > 30 && l.ruter_kilde !== 'starlink' ? ' · tregt svar, sjekk Wi-Fi' : ''), (l.ruter_kilde === 'starlink' ? G.ping : G.ruter)(l.ruter_ms));
@@ -668,7 +669,7 @@
     $('i-data').textContent = (hver ? 'Fartstestene bruker ca. ' + (gb < 10 ? gb.toFixed(1) : Math.round(gb)) + ' GB i måneden (ca. ' + Math.round(per) + ' MB per test). ' : 'Ingen fartstester. ') +
       (status.brukt_mb > 0 ? 'Brukt denne måneden: ' + (status.brukt_mb / 1000).toFixed(1).replace('.', ',') + ' GB. ' : '') + 'Pingen bruker under ' + ({ 2: '0,3', 5: '0,15', 10: '0,1', 30: '0,05', 60: '0,05' }[parseInt($('i-ping').value, 10)] || '0,3') + ' GB i måneden.' + (hver && hver <= 3 ? ' Har du Roaming eller en datagrense, bør du velge sjeldnere.' : '');
   }
-  var forsteGang = true, venterNr = 0, ruterForeslaatt = false, ruterhjelpSatt = false, sideVersjon = '', merke = 0;
+  var forsteGang = true, venterNr = 0, ruterForeslaatt = false, ruterhjelpSatt = false, tidligereFylt = false, sideVersjon = '', merke = 0;
   function oppdaterStatus() {
     return hent('/api/status').then(tegnStatus).catch(statusFeil);
   }
@@ -686,8 +687,10 @@
       $('velkommen').hidden = s.godtatt || !!(s.trenger_kode && !token); $('oversikt').hidden = !s.godtatt; visRamme(s);
       var pille = $('statuspille'), n = s.naa || {}, st = s.status || {};
       // Feltet for koden ble aldri vist, for resten av siden får ikke status før oppsettet er ferdig (rettet i 0.9.2).
-      if (!s.godtatt) $('kodekort').hidden = !(s.trenger_kode && !token);
-      if (!s.godtatt) { pille.textContent = 'Venter på godkjenning'; pille.className = 'pille warn'; $('g-nyevilkar').hidden = !s.tidligere; if (s.tidligere && !$('g-postnr').value) { $('g-postnr').value = s.postnr || ''; $('g-nett').value = s.nett || 'sl'; $('g-plan').value = s.plan || ''; $('g-kit').value = s.kit || ''; $('g-fart').value = String(s.fart_hver || 0); $('g-ping').value = String(s.ping_hver || 10); } if (!ruterForeslaatt && s.ruter_forslag) { ruterForeslaatt = true; if (!$('g-ruter').value) $('g-ruter').value = s.ruter || s.ruter_forslag; } if (!ruterhjelpSatt && s.ruter_funnet && s.ruter_forslag) { ruterhjelpSatt = true; settTekst('g-ruterhjelp', 'Programmet fant ruteren din selv, på ' + s.ruter_forslag + '. Du trenger ikke endre noe. Har du mesh (for eksempel Deco), er dette mesh-enheten, og det er riktig. Adressen blir på maskinen din og sendes aldri til oss.'); } return; }
+      // Fra en annen maskin uten nøkkel vises alltid feltet for koden, også når koden er utløpt eller aldri laget.
+      if (!s.godtatt) { $('kodekort').hidden = !((s.trenger_kode || !herFra) && !token); if (!herFra && !token) $('velkommen').hidden = true; $('g-nei').hidden = !herFra; }
+      document.body.classList.toggle('les-bare', !!s.godtatt && !s.kan_endre && !s.fraLager);
+      if (!s.godtatt) { pille.textContent = 'Venter på godkjenning'; pille.className = 'pille warn'; $('g-nyevilkar').hidden = !s.tidligere; if (s.tidligere && !tidligereFylt) { tidligereFylt = true; $('g-postnr').value = s.postnr || ''; $('g-nett').value = s.nett || 'sl'; $('g-plan').value = s.plan || ''; $('g-kit').value = s.kit || ''; $('g-fart').value = String(s.fart_hver || 0); $('g-ping').value = String(s.ping_hver || 10); } if (!ruterForeslaatt && s.ruter_forslag) { ruterForeslaatt = true; if (!$('g-ruter').value) $('g-ruter').value = s.ruter || s.ruter_forslag; } if (!ruterhjelpSatt && s.ruter_funnet && s.ruter_forslag) { ruterhjelpSatt = true; settTekst('g-ruterhjelp', 'Programmet fant ruteren din selv, på ' + s.ruter_forslag + '. Du trenger ikke endre noe. Har du mesh (for eksempel Deco), er dette mesh-enheten, og det er riktig. Adressen blir på maskinen din og sendes aldri til oss.'); } return; }
       visDom(s); visLokal(s); visVei(s); visDNS(s); visStrom(s); visVarsler(s); visUke();
 
       var e7 = s.egen7;
@@ -1133,8 +1136,7 @@
       if (erSl() && $('g-plan').value === '-') return 'Velg abonnement. Vet du ikke, velger du «Vet ikke».';
       if (erSl() && $('g-kit').value === '-') return 'Velg antenne. Vet du ikke, velger du «Vet ikke».';
     }
-    if (n === 4 && $('g-lokal').checked && !$('g-ruter').value.trim()) return 'Skriv ruterens adresse, eller ta bort krysset for hjemmenettet.';
-    if (n === 4 && $('g-lokal').checked && !/^(10\.\d{1,3}|192\.168|172\.(1[6-9]|2\d|3[01]))\.\d{1,3}\.\d{1,3}$/.test($('g-ruter').value.trim())) return 'Ruterens adresse må se slik ut: 192.168.1.1. Er du usikker, ta bort krysset for hjemmenettet.';
+    if (n === 4 && $('g-lokal').checked && $('g-ruter').value.trim() && !/^(10\.\d{1,3}|192\.168|172\.(1[6-9]|2\d|3[01]))\.\d{1,3}\.\d{1,3}$/.test($('g-ruter').value.trim())) return 'Ruterens adresse må se slik ut: 192.168.1.1. Er du usikker, ta bort krysset for hjemmenettet.';
     return '';
   }
   function vvOppsummer() {
@@ -1143,7 +1145,7 @@
     var rader = [['Deling', $('g-deling').checked ? 'Anonyme sammendrag sendes' : 'Av: bare lokalt'], ['Nett', valgt('g-nett')], ['Postnummer', $('g-postnr').value.trim() || 'ikke oppgitt']];
     if (erSl()) { rader.push(['Abonnement', valgt('g-plan')]); rader.push(['Antenne', valgt('g-kit')]); }
     rader.push(['Fartstest', valgt('g-fart')]); rader.push(['Ping', 'hvert ' + valgt('g-ping')]);
-    rader.push(['Hjemmenettet', $('g-lokal').checked ? 'måles, ruter ' + $('g-ruter').value.trim() : 'måles ikke']);
+    rader.push(['Hjemmenettet', $('g-lokal').checked ? ($('g-ruter').value.trim() ? 'måles, ruter ' + $('g-ruter').value.trim() : 'måles, programmet finner ruteren selv') : 'måles ikke']);
     rader.forEach(function (r) { var li = document.createElement('li'), b = document.createElement('b'); b.textContent = r[0] + ': '; li.appendChild(b); li.appendChild(document.createTextNode(r[1])); ul.appendChild(li); });
   }
   $('vv-neste').addEventListener('click', function () { var f = vvFeil(vvSteg); if (f) { $('g-feil').textContent = f; return; } vvVis(vvSteg + 1); });

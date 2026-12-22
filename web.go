@@ -215,7 +215,7 @@ func (a *App) startWeb(ctx context.Context) error {
 	}))
 	mux.HandleFunc("/api/avslutt", a.endring(func(w http.ResponseWriter, r *http.Request, _ []byte) {
 		svarJSON(w, map[string]any{"ok": true})
-		go func() { time.Sleep(300 * time.Millisecond); a.avslutt() }()
+		go func() { time.Sleep(300 * time.Millisecond); stoppTjeneste(); a.avslutt() }()
 	}))
 	mux.HandleFunc("/api/slett", a.endring(a.apiSlett))
 	mux.HandleFunc("/api/tilbakemelding", a.endring(a.apiTilbakemelding))
@@ -330,10 +330,17 @@ func (a *App) vakt(next http.Handler) http.Handler {
 		lokal := host == "127.0.0.1" || host == "localhost"
 		// Fra hjemmenettet godtas bare en IP-adresse eller maskinens eget navn (stopper DNS-rebinding fra fremmede nettsider).
 		lanVert := net.ParseIP(host) != nil
-		if mn, err := os.Hostname(); err == nil && mn != "" && (strings.EqualFold(host, mn) || strings.EqualFold(host, mn+".local") || strings.EqualFold(host, mn+".lan")) {
-			lanVert = true
+		if mn, err := os.Hostname(); err == nil && mn != "" {
+			mn, _, _ = strings.Cut(mn, ".")                                                                            // noen maskiner oppgir hele navnet
+			for _, hale := range []string{"", ".local", ".lan", ".home", ".home.arpa", ".localdomain", ".fritz.box"} { // navnene vanlige rutere gir
+				lanVert = lanVert || mn != "" && strings.EqualFold(strings.TrimSuffix(host, "."), mn+hale)
+			}
 		}
 		if !lokal && !(lan && !fraMaskinen(r) && lanVert) {
+			if !fraMaskinen(r) {
+				http.Error(w, "Feil adresse. Bruk IP-adressen til maskinen der programmet kjører, for eksempel http://192.168.1.50:"+strconv.Itoa(a.port)+"/", http.StatusForbidden)
+				return
+			}
 			http.Error(w, "Feil adresse. Bruk http://127.0.0.1:"+strconv.Itoa(a.port)+"/", http.StatusForbidden)
 			return
 		}
@@ -891,7 +898,7 @@ func (a *App) apiGodta(w http.ResponseWriter, r *http.Request, b []byte) {
 		svarJSON(w, map[string]any{"ok": false, "why": "Du må velge abonnement, antenne, fartstest, pingtakt og ruter før du starter."})
 		return
 	}
-	if *valg.Lokal && ruterAdresse(*valg.Ruter) == nil {
+	if *valg.Lokal && *valg.Ruter != "" && ruterAdresse(*valg.Ruter) == nil { // tomt felt: programmet finner ruteren selv
 		svarJSON(w, map[string]any{"ok": false, "why": "Skriv ruterens adresse, for eksempel 192.168.1.1, eller slå av måling av hjemmenettet."})
 		return
 	}
@@ -996,7 +1003,7 @@ func (a *App) apiSlett(w http.ResponseWriter, r *http.Request, b []byte) {
 	os.Truncate(filepath.Join(a.dir, "vakt.log"), 0)
 	ryddData(a.dir)
 	svarJSON(w, map[string]any{"ok": true})
-	go func() { time.Sleep(500 * time.Millisecond); a.avslutt() }()
+	go func() { time.Sleep(500 * time.Millisecond); stoppTjeneste(); a.avslutt() }()
 }
 
 func (a *App) apiAutostart(w http.ResponseWriter, r *http.Request, b []byte) {

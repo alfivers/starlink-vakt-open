@@ -526,6 +526,7 @@ button,.knapp{font-weight:500}
 .oppd-klar{border-color:var(--acc)!important;color:var(--acc)!important;font-weight:600}
 .annet-bare{display:none}
 body.ikke-sl .sl-bare{display:none!important}
+body.les-bare #forbrukkort,body.les-bare #meshkort,body.les-bare #dekningkort,body.les-bare #loggkort,body.les-bare #sakstatus,body.les-bare #varselkort,body.les-bare #enhetkort{display:none!important}
 body.ikke-sl .annet-bare{display:block}
 
 /* Den levende forsiden (0.8.3): scenen, målingene, grafen og IP-adressen. Tegningen ligger i levende.js. */

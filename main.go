@@ -172,6 +172,7 @@ func main() {
 	app.kjor(ctx)
 	app.lagre()
 	ventPaaKurv()
+	etterAvslutt() // etter en oppdatering: den nye versjonen tar over her
 	log.Println("Avsluttet.")
 }
 

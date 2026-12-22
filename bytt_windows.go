@@ -47,6 +47,9 @@ func ryddGammel() {
 	}
 }
 
+func etterAvslutt()  {}
+func stoppTjeneste() {}
+
 func startPaaNytt() {
 	exe, err := os.Executable()
 	if err != nil {

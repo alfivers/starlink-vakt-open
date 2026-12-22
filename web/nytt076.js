@@ -12,7 +12,7 @@
   $('b-kode').addEventListener('click', function () {
     var ut = $('kode-feil'); ut.textContent = '';
     fetch('/api/oppsettkode', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kode: $('i-kode').value.trim() }) })
-      .then(function (r) { if (!r.ok) throw new Error('Koden virker ikke lenger. Lag en ny på Pi-en.'); return r.json(); })
+      .then(function (r) { if (!r.ok) throw new Error('Feil kode, eller koden er utløpt. Lag en ny på maskinen der programmet kjører, med «~/starlink-vakt/starlink-vakt -kode».'); return r.json(); })
       .then(function (r) {
         if (!r.ok) { ut.textContent = r.why; return; }
         document.dispatchEvent(new CustomEvent('vakt-nokkel', { detail: r.token }));

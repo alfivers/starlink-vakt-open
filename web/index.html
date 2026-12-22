@@ -88,10 +88,11 @@
 <dialog id="sjekk-boks" aria-labelledby="sjekk-tittel"><div class="korthode"><h2 id="sjekk-tittel">Sjekk nå</h2><button type="button" id="sjekk-lukk">Lukk</button></div><ul class="sjekkliste" id="sjekk-liste"></ul></dialog>
 
 <main>
-<section id="laster" class="kort smal"><p id="laster-tekst">Starter Starlink-vakt … Skjer det ingenting etter noen sekunder, lukker du vinduet og starter programmet på nytt fra Start-menyen.</p></section>
+<section id="laster" class="kort smal"><p id="laster-tekst">Starter Starlink-vakt … Skjer det ingenting etter noen sekunder, lukker du vinduet og starter programmet på nytt.</p></section>
 <div class="kort smal" id="kodekort" hidden>
   <h2>Sett opp fra denne maskinen</h2>
   <p>Skriv koden som står i terminalen der programmet kjører. Etterpå kommer veiviseren. Koden gjelder i 30 minutter.</p>
+  <p class="liten">Har du ingen kode? Lag en på maskinen der programmet kjører: <code>~/starlink-vakt/starlink-vakt -kode</code></p>
   <label class="blokk">Kode (seks siffer) <input id="i-kode" inputmode="numeric" maxlength="6" autocomplete="off"></label>
   <div class="knapper"><button type="button" class="pri" id="b-kode">Fortsett</button></div>
   <p class="feil" id="kode-feil" role="alert"></p>
