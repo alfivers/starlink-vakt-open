@@ -25,12 +25,18 @@ workflows:
             brew install --cask powershell || echo "Homebrew ga ikke PowerShell, henter pakken direkte"
           fi
           if ! command -v pwsh >/dev/null; then
-            url=$(curl -fsSL https://api.github.com/repos/PowerShell/PowerShell/releases/latest | grep -o 'https://[^"]*osx-arm64\.tar\.gz' | head -1)
+            # Versjonen leses fra adressen GitHub sender videre til, så vi ikke bruker API-et (det gir 403 på delte maskiner).
+            tagg=$(curl -fsSI https://github.com/PowerShell/PowerShell/releases/latest | tr -d '\r' | sed -n 's|^[Ll]ocation: .*/tag/||p' | tail -1)
+            url="https://github.com/PowerShell/PowerShell/releases/download/$tagg/powershell-${tagg#v}-osx-arm64.tar.gz"
             echo "Henter $url"
             mkdir -p "$HOME/pwsh"
-            curl -fsSL "$url" | tar -xz -C "$HOME/pwsh" || exit 1
-            chmod +x "$HOME/pwsh/pwsh"
-            ln -sf "$HOME/pwsh/pwsh" "$(brew --prefix)/bin/pwsh"
+            if [ -n "$tagg" ] && curl -fsSL "$url" | tar -xz -C "$HOME/pwsh"; then
+              chmod +x "$HOME/pwsh/pwsh"
+              ln -sf "$HOME/pwsh/pwsh" "$(brew --prefix)/bin/pwsh"
+            else
+              echo "Pakken lot seg ikke hente, prøver forhåndsutgaven fra Homebrew"
+              brew install --cask powershell@preview && ln -sf "$(command -v pwsh-preview)" "$(brew --prefix)/bin/pwsh"
+            fi
           fi
           pwsh -Version || exit 1
       - name: Bygg og pakk som utgivelsen
