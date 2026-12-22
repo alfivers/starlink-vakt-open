@@ -60,6 +60,7 @@ func plassering(min float64, alle []float64, lavtErBra bool) *Plass {
 	if len(s)%2 == 0 {
 		midt = (s[len(s)/2-1] + s[len(s)/2]) / 2
 	}
+	midt = float64(int64(midt*1000+0.5)) / 1000 // tre desimaler holder, og summen av to flyttall blir ikke 30,799999
 	return &Plass{Min: min, Bedre: int(100*(daarligere+like/2)/float64(len(s)) + 0.5), Midt: midt, Antall: len(s)}
 }
 

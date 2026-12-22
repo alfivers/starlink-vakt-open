@@ -19,8 +19,9 @@ var pingMaal = [2]net.IP{net.IPv4(1, 1, 1, 1).To4(), net.IPv4(8, 8, 8, 8).To4()}
 const vgVert = "vg.no"
 
 func pingVG(ctx context.Context, p pinger, seq uint16) float32 {
-	// Navneoppslaget gjøres 150 ms etter hele sekundet, så det heller ikke går samtidig med en ping.
-	if !ventTilFase(ctx, 150*time.Millisecond, time.Second) {
+	// Navneoppslaget gjøres 430 ms etter hele sekundet, i luka mellom pingen til vg.no og det tredje målet, så det
+	// heller ikke går samtidig med en ping (heller ikke de tette pingene mens vinduet er åpent, se levende.go).
+	if !ventTilFase(ctx, faseOppslagVG, time.Second) {
 		return 0
 	}
 	c, stopp := context.WithTimeout(ctx, 2*time.Second)
@@ -126,12 +127,13 @@ type Maaler struct {
 	alSist   bool  // det siste minuttet som ble lagret, gikk over en reservelinje
 	bruddAL  bool  // og slik var det da bruddet som pågår, begynte
 
-	reserve   func() bool  // går linja en annen vei enn Starlink nå?
-	intervall func() int   // sekunder mellom pingene, valgt av brukeren (nil = standard)
-	tredjeOk  atomic.Int64 // når det tredje målet sist svarte (unix-nanosekunder)
-	uroTil    atomic.Int64 // etter en tapt ping pinges det tettere til dette tidspunktet (unix-nanosekunder)
-	utenNett  atomic.Bool  // maskinen har ikke noe nett (flymodus, kabel ute): ingenting pinges og ingenting telles som brudd
-	forrigeMs [2]float64   // siste svartid per mål, for jitter over minuttskiftet (bare brukt av målerløkken)
+	reserve   func() bool     // går linja en annen vei enn Starlink nå?
+	intervall func() int      // sekunder mellom pingene, valgt av brukeren (nil = standard)
+	tredjeOk  atomic.Int64    // når det tredje målet sist svarte (unix-nanosekunder)
+	sendtSek  [2]atomic.Int64 // sekundet hvert mål sist ble pinget i, så den tette målingen ikke pinger det samme en gang til
+	uroTil    atomic.Int64    // etter en tapt ping pinges det tettere til dette tidspunktet (unix-nanosekunder)
+	utenNett  atomic.Bool     // maskinen har ikke noe nett (flymodus, kabel ute): ingenting pinges og ingenting telles som brudd
+	forrigeMs [2]float64      // siste svartid per mål, for jitter over minuttskiftet (bare brukt av målerløkken)
 
 	fart     atomic.Bool // fartstest pågår
 	fartSett atomic.Bool // fartstest har gått i løpet av minuttet
@@ -297,6 +299,7 @@ func (m *Maaler) kjor(ctx context.Context) {
 			seq++
 			i++
 			rekke.sendt(t)
+			m.sendtSek[maal].Store(sek)
 			go func(maal int, seq uint16, t time.Time) {
 				// Det ventes lenger enn ventetiden på svaret. Kommer det for sent, meldes pingen først som uteblitt
 				// (så brudd oppdages like raskt som før) og deretter som sen, så den ikke telles som pakketap.
@@ -740,6 +743,7 @@ func (tcpPinger) ping(ip net.IP, _ uint16, timeout time.Duration) (time.Duration
 
 const (
 	fasePingVG    = 330 * time.Millisecond // vg.no pinges så lenge etter hele sekundet
+	faseOppslagVG = 430 * time.Millisecond // og navnet slås opp her, sekundet før
 	fasePingRuter = 660 * time.Millisecond // ruteren pinges så lenge etter hele sekundet
 )
 
@@ -764,7 +768,11 @@ func tilFase(fase, periode time.Duration) time.Duration {
 	return neste.Sub(naa)
 }
 
-// pingValg er hvor ofte brukeren kan velge å pinge, i sekunder. Standard er hvert 10. sekund.
+// pingetNaa sier om den vanlige målingen har pinget dette målet i dette sekundet. Den tette målingen (levende.go)
+// spør før den sender, så samme mål aldri får to pinger rett etter hverandre, heller ikke når linja er urolig.
+func (m *Maaler) pingetNaa(maal int, sek int64) bool { return m.sendtSek[maal].Load() == sek }
+
+// pingValg er hvor ofte brukeren kan velge å pinge, i sekunder. Standard er hvert 5. sekund.
 var pingValg = map[int]bool{2: true, 5: true, 10: true, 30: true, 60: true}
 
 const standardPingHver = 5

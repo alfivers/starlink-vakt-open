@@ -5,12 +5,14 @@ Starlink-vakt: hva som er nytt, nyeste øverst.
 - «Plasseringen din»: se om linja di er bedre eller dårligere enn de andre på ping, nedlasting og oppetid.
 - Ikonet ved klokka har fått en satellitt inni. Fargen viser fortsatt status: grønn, gul eller rød.
 - Programmet har fått logo i Start-menyen, på oppgavelinja og i Utforsker på Windows.
+- Pingingen er gått over: når vinduet er åpent, sendes det ikke lenger to pinger til samme mål rett etter hverandre, heller ikke når linja er urolig.
 - Deler du antennedata, følger nå også programvareversjonen til antennen med. Da kan vi vise om en ny versjon fra Starlink gjør linja bedre eller dårligere.
 
 ## For nerder: 0.8.6
 - Norge Rundt henter bare ferdige samletall. Ingenting om maskinen din sendes for å hente dem, og plasseringen regnes ut på din egen PC.
 - Rader med for få målinger vises dempet med «for lite data» i stedet for et tall.
 - Ikonet ved klokka tegnes med 16 delpunkter per punkt, så kantene er myke også i 16 x 16.
+- Hver ping har sin faste plass i sekundet (0, 120, 230, 330, 430, 500, 660, 740 og 830 ms). Navneoppslaget for vg.no er flyttet fra 150 til 430 ms, der ingen ping går.
 - Windows-fila har nå ikonressurser (16 til 256 punkter) ved siden av versjonsinformasjonen.
 
 ## 0.8.5 (21. desember 2026)

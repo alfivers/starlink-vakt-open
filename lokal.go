@@ -505,7 +505,7 @@ func (l *Lokal) ruterLokke(ctx context.Context, p pinger, valgt func() (string, 
 			continue
 		}
 		// Samme takt som pingene ut på internett. Mangler det svar der, pinges ruteren annethvert sekund.
-		if hver, hurtig := tempo(); hurtig && sek%2 != 0 || !hurtig && sek%int64(hver) != 0 {
+		if hver, hurtig := tempo(); !ruterTur(sek, hver, hurtig) {
 			continue
 		}
 		seq++
@@ -522,6 +522,15 @@ func (l *Lokal) ruterLokke(ctx context.Context, p pinger, valgt func() (string, 
 		}
 		l.mu.Unlock()
 	}
+}
+
+// ruterTur sier om ruteren pinges av den vanlige målingen i dette sekundet: i samme takt som pingene ut på
+// internett, og annethvert sekund når det mangler svar der. Den tette målingen bruker samme regel for å stå over.
+func ruterTur(sek int64, hver int, hurtig bool) bool {
+	if hurtig {
+		return sek%2 == 0
+	}
+	return sek%int64(max(hver, 1)) == 0
 }
 
 func (l *Lokal) settRuter(ip net.IP, kilde string) {

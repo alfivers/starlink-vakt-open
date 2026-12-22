@@ -311,12 +311,13 @@ func (a *App) levendeLokke(ctx context.Context) {
 			}()
 		}
 		nr := 0xC000 + seq%0x1000
-		hver := int64(a.maal.hver())
+		hverInt, hurtig := a.maal.tempo()
+		hver := int64(hverInt)
 		if metode == "icmp" || sek%2 == 0 { // TCP-måling åpner en tilkobling hver gang, så den går sjeldnere
-			if sek%hver != 0 { // ellers går den vanlige pingen nå
+			if !a.maal.pingetNaa(0, sek) { // ellers har den vanlige pingen nettopp gått
 				ping(levA, 0, func() (time.Duration, error) { return p.ping(pingMaal[0], nr, pingTimeout) })
 			}
-			if sek%hver != hver/2 {
+			if !a.maal.pingetNaa(1, sek) {
 				ping(levB, 110*time.Millisecond, func() (time.Duration, error) { return p.ping(pingMaal[1], nr, pingTimeout) })
 			}
 		}
@@ -326,7 +327,7 @@ func (a *App) levendeLokke(ctx context.Context) {
 			}()
 		}
 		ruter, antenne, web := a.lokal.tettMaal()
-		if ruter != nil && sek%hver != 0 {
+		if ruter != nil && !ruterTur(sek, hverInt, hurtig) {
 			ping(levRut, 620*time.Millisecond, func() (time.Duration, error) { return pingLokal(p, ruter, nr) })
 		}
 		if pcOpptatt.CompareAndSwap(false, true) {
