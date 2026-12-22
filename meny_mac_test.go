@@ -36,11 +36,21 @@ func TestMenySkriptet(t *testing.T) {
 		t.Fatalf("skriptet stoppet for tidlig: %v", err)
 	case <-time.After(5 * time.Second):
 	}
-	gammel := time.Now().Add(-time.Minute)
+	gammel := time.Now().Add(-3 * time.Minute)
 	os.Chtimes(fil, gammel, gammel)
 	select {
 	case <-ferdig:
 	case <-time.After(10 * time.Second):
 		t.Error("skriptet avsluttet ikke selv da fila ble gammel")
+	}
+}
+
+func TestMenyMerke(t *testing.T) {
+	a, b := menyMerke("gronn\nStarlink-vakt\nPing nå: 30 ms"), menyMerke("gronn\nStarlink-vakt\nPing nå: 41 ms")
+	if a != b {
+		t.Error("et nytt pingtall alene skal ikke gi en ny skriving")
+	}
+	if a == menyMerke("rod\nStarlink-vakt\nBrudd siden kl. 12:00:00") {
+		t.Error("et brudd skal skrives med en gang")
 	}
 }

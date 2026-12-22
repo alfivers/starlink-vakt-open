@@ -1,10 +1,47 @@
 Starlink-vakt: hva som er nytt, nyeste øverst.
 
+## 0.9.1 (22. desember 2026)
+- Varsler om feil venter nå i tre minutter etter at PC-en er startet, har sovet eller har byttet nett. Varer feilen, kommer varselet likevel.
+- Virker internett, men antennen svarer ikke, står det bare i loggen. Det er vanlig på VPN og når du er et annet sted.
+- Wi-Fi-signalet vises nå også når posisjon er slått av i Windows 11, med bånd, fart og styrke.
+- «Brudd i dag» viser streken bare når det har vært brudd, med midnatt, nå og hva som er rødt.
+- Forsiden viser nå også ping, jitter og pakketap i dag, og hvor rask linja pleier å være i fartstestene.
+- Én knapp kopierer nå IP-adressene og navnene samlet.
+- Wi-Fi-signalet skrives ned hvert minutt, og «Nettet mitt» viser det over et døgn, en uke eller en måned. Loggen blir på maskinen din.
+- «Norge Rundt» er bygget om, med Norge akkurat nå øverst og fem temaer. Nytt er hva som tar ned nettet, hvor trafikken går ut, opplasting, sikten til antennene, Wi-Fi og ping til resten av verden.
+- Programmet spør om du vil dele litt mer til «Norge Rundt»: kabel eller Wi-Fi, bånd, avrundet signal og fart, og siste «Ping jorda rundt». Ingenting av det sendes før du har sagt ja.
+- Nytt varsel når Wi-Fi er svakt og koblingen under 100 Mbit/s i ti minutter. Høyst ett i døgnet.
+- Bytter PC-en nett, for eksempel fra jobb til hjem, hentes IP-adressen på nytt med en gang. Før kunne den gamle bli stående i opptil en time.
+- «Ping jorda rundt» ligger nå på forsiden, med kart og 14 steder. Målingene huskes, og Historikk viser hva som er vanlig til hvert sted.
+- Innstillingene er nye og enklere: seks grupper, brytere, og alt lagres med en gang.
+- Verktøysiden er ny, med ett verktøy om gangen.
+- Forsiden viser nå Wi-Fi-signalet det siste døgnet, din ping mot vanlig ping i Norge, og én rute for hver dag i måneden.
+- Du kan sende et prøvevarsel fra Innstillinger, og etter en oppdatering kan du åpne hva som er nytt rett fra forsiden.
+- «Test fart» viser nå fartstesten mot Cloudflare mens den går, midt i bildet på forsiden. Resultatet lagres i statistikken, og du kan teste så ofte du vil. Automatiske tester går fortsatt høyst én gang i timen.
+- «Bakken» heter nå «Starlink bakkestasjon» på forsiden.
+- Forsiden viser tydeligere at farten gjennom antennen leses rett fra antennen din, og gjelder hele huset.
+- Lettere på eldre maskiner, særlig Mac: Wi-Fi leses sjeldnere, menyikonet skriver nesten ikke til disken, og bildet på forsiden hviler når ingen har brukt vinduet på tre minutter.
+- Du kan velge hvor ofte antennen og Wi-Fi leses, i tillegg til ping og fartstest. Innstillinger viser også hvor mye av maskinen programmet bruker.
+- Rettet: feiler en automatisk oppdatering, prøver programmet igjen etter et kvarter. Før kunne det gå 12 timer.
+- Varselet om ny versjon kan trykkes på i Windows: da oppdaterer programmet med en gang.
+- «Change log» ligger nå nede i menyen, og når det sist ble delt, står under Innstillinger. Øverst vises bare det som trenger oppmerksomhet.
+- Wi-Fi-signalet har flyttet fra ruteren i bildet til boksen «Ping Cloudflare».
+
+## For nerder: 0.9.1
+- Antennen må være uten svar i tre minutter før det regnes som mistet kontakt. Før var det 30 sekunder.
+- Feil som er der når roen er over, meldes da. Ingenting blir glemt, bare utsatt.
+- Windows 11 krever posisjon for den gamle Wi-Fi-spørringen, fordi den også gir navnet på nettet. Nå brukes en nyere spørring som bare gir signal, fart og frekvens.
+- Programmet merker nettbytte på maskinens egen adresse og på dvale, og spør først da Cloudflare på nytt. Svarer nettet sent, prøves det hvert tiende sekund i starten.
+- Hjemmetallene som deles, er midtverdien for det siste døgnet: signalet til nærmeste 5 %, farten til nærmeste 10 Mbit/s. Navnet på nettet, adresser og enheter er ikke med. Et nei sletter dem hos oss ved neste sending.
+- Grafene i «Norge Rundt» sier hvor mange linjer de bygger på. Rader med få målinger er svakere, og teksten sier fra.
+- «Ping jorda rundt» huskes i jorda.json, høyst 400 runder. Målinger over VPN holdes for seg.
+- Fartstestene sammenlignes bare med tester over samme linje, så VPN ikke blandes med Starlink.
+
 ## 0.9.0 (22. desember 2026)
 - Rettet: slår du av Wi-Fi, bytter nett eller lar maskinen sove, skal det ikke lenger telle som brudd eller pakketap.
 - IP-adressen din ligger nå øverst på forsiden, både IPv4 og IPv6, med navnet adressen har på nettet. Ett trykk kopierer den. Den vises bare på maskinen din og sendes ikke til oss.
 - Velg tidsrom i den store grafen: 15 minutter, time, døgn, 7 dager eller måned. Brudd er merket med rødt.
-- Er du på Wi-Fi, viser ruteren på forsiden signalet, om du er på 2,4, 5 eller 6 GHz, og farten på koblingen. «Bakken» viser hvor linja går ut på internett, for eksempel Stockholm.
+- Er du på Wi-Fi, viser ruteren på forsiden signalet, om du er på 2,4, 5 eller 6 GHz, og farten på koblingen.
 - «Nettet mitt» har fått mer om Wi-Fi: signal, bånd, kanal, type og fart, og et råd når det er noe å hente.
 - Vinduene på forsiden fylles nå etter noen minutter. Går trafikken utenom Starlink, for eksempel med VPN, vises tallene for linja du bruker.
 - «Mønstre i linja di» gir et første svar etter tre timer, ikke etter en uke.

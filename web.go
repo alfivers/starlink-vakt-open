@@ -118,6 +118,10 @@ func (a *App) startWeb(ctx context.Context) error {
 		varslene.stille(in.Min)
 		svarJSON(w, map[string]any{"ok": true, "stille_til": varslene.stilleNaa()})
 	}))
+	mux.HandleFunc("/api/varsel-prov", a.endring(func(w http.ResponseWriter, r *http.Request, _ []byte) { // vises bare her, og teller ikke i loggen
+		ok := varslene.prov()
+		svarJSON(w, map[string]any{"ok": ok, "why": "Prøv igjen om litt. Et annet varsel står for tur."})
+	}))
 	mux.HandleFunc("/api/himmel", func(w http.ResponseWriter, r *http.Request) { // hindringskartet fra antennen, bare til oversikten
 		if h := a.lokal.himmelKart(); h != nil {
 			svarJSON(w, map[string]any{"r": h.R, "c": h.C, "d": intListe(h.D)})
@@ -180,13 +184,8 @@ func (a *App) startWeb(ctx context.Context) error {
 	mux.HandleFunc("/api/vis", a.endring(func(w http.ResponseWriter, _ *http.Request, _ []byte) {
 		svarJSON(w, map[string]any{"ok": visVindu()})
 	}))
-	mux.HandleFunc("/api/fart-naa", a.endring(func(w http.ResponseWriter, r *http.Request, _ []byte) {
-		select {
-		case a.fartNa <- struct{}{}:
-		default:
-		}
-		svarJSON(w, map[string]any{"ok": true})
-	}))
+	mux.HandleFunc("/api/fart-naa", a.endring(a.startFart))
+	mux.HandleFunc("/api/fart-live", a.apiFartLive)
 	mux.HandleFunc("/api/oppdater", a.endring(func(w http.ResponseWriter, r *http.Request, _ []byte) {
 		select {
 		case a.oppdNa <- true:
@@ -446,12 +445,12 @@ func (a *App) apiStatus(w http.ResponseWriter, r *http.Request) {
 	}
 	ut := map[string]any{
 		"versjon": versjon, "os": osNavn(), "godtatt": cfg.Godtatt != "" && cfg.VilkarNr >= vilkarNr,
-		"postnr": cfg.Postnr, "nett": cfg.Nett, "plan": cfg.Plan, "kit": cfg.Kit, "fart_hver": cfg.FartHver, "auto_oppdater": cfg.AutoOppdater, "deler": !cfg.IkkeDel, "del_mer": cfg.DelMer, "del_fw": cfg.DelFW, "pause": maalPause.Load(),
+		"postnr": cfg.Postnr, "nett": cfg.Nett, "plan": cfg.Plan, "kit": cfg.Kit, "fart_hver": cfg.FartHver, "auto_oppdater": cfg.AutoOppdater, "deler": !cfg.IkkeDel, "del_mer": cfg.DelMer, "del_fw": cfg.DelFW, "del_hjem": cfg.DelHjem, "pause": maalPause.Load(),
 		"lan": cfg.LAN, "status": st, "naa": naa, "lokal_paa": !cfg.LokalAv,
 		"oppetid":    sn.oppetid,
 		"siste_fart": a.lager.sisteFart(), "fart7": sn.fart7, "egen7": sn.egen7, "sammen": sam, "kan_endre": fraMaskinen(r),
 		"autostart": harAutostart(), "pris_nytt": a.hentPrisNytt(), "trenger_kode": !fraMaskinen(r) && a.oppsettAktiv(), "id": cfg.ID, "punkt": pkt, "ko_timer": a.iKo(t),
-		"ruter": cfg.Ruter, "tilkobling": cfg.Tilkobling, "fart_tak": cfg.FartTak, "brukt_mb": bruktMB(a.lager.alleFart(maanedStart(time.Now()))), "kobletest": a.kobleStatus(), "lokal": a.lokalMedSml(), "sted": sted, "ping_hver": cfg.PingHver,
+		"ruter": cfg.Ruter, "tilkobling": cfg.Tilkobling, "fart_tak": cfg.FartTak, "ant_hver": cfg.AntHver, "wifi_hver": cfg.WifiHver, "eget": egetForbruk(), "brukt_mb": bruktMB(a.lager.alleFart(maanedStart(time.Now()))), "kobletest": a.kobleStatus(), "lokal": a.lokalMedSml(), "sted": sted, "ping_hver": cfg.PingHver,
 		"dns": dnsSist.status(), "varsler": varslene.status(), "strom": a.stromStatus(cfg), "strom_sone": cfg.StromSone, "strom_nett": cfg.StromNett,
 		"varsel": map[string]bool{"paa": !cfg.VarselAv, "kval": !cfg.VarselKvalAv, "ant": !cfg.VarselAntAv, "morgen": !cfg.VarselMorgenAv, "vaer": !cfg.VarselVaerAv},
 	}
@@ -626,9 +625,9 @@ func (a *App) apiEksport(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Disposition", `attachment; filename="starlink-vakt.csv"`)
 	// Et helt år er titalls megabyte. Den vanlige fristen på 30 sekunder kunne kuttet fila på en treg maskin.
 	_ = http.NewResponseController(w).SetWriteDeadline(time.Now().Add(10 * time.Minute))
-	fmt.Fprintln(w, csvBOM+"tid;ping_1111_ms;ping_8888_ms;p95_ms;jitter_ms;tap_prosent;brudd_sek;pinger;ping_vg_ms;fartstest;ruter_ms;ruter_tap_prosent;hindring_prosent;antenne_ping_ms;antenne_tap_prosent;hakk;sene_svar;tap_1111_prosent;tap_8888_prosent;dns_ms;tls_vg_ms;verste_ms;ipv4_ms;ipv6_ms;annen_linje")
+	fmt.Fprintln(w, csvBOM+"tid;ping_1111_ms;ping_8888_ms;p95_ms;jitter_ms;tap_prosent;brudd_sek;pinger;ping_vg_ms;fartstest;ruter_ms;ruter_tap_prosent;hindring_prosent;antenne_ping_ms;antenne_tap_prosent;hakk;sene_svar;tap_1111_prosent;tap_8888_prosent;dns_ms;tls_vg_ms;verste_ms;ipv4_ms;ipv6_ms;annen_linje;wifi_prosent;wifi_mbit")
 	a.lager.hverLagret(func(m Minutt) { // alt som er lagret, ikke bare måneden som ligger i minnet
-		linje := fmt.Sprintf("%s;%.1f;%.1f;%.1f;%.1f;%.1f;%d;%d;%.1f;%t;%.1f;%.1f;%.2f;%.1f;%.1f;%d;%d;%.1f;%.1f;%.0f;%.0f;%.1f;%.1f;%.1f;%t\n", time.Unix(m.T, 0).Format("2006-01-02 15:04"), m.A, m.B, m.X, m.J, m.L, m.O, m.N, m.V, m.F, m.R, m.RL, m.H, m.PP, m.PD, m.K, m.S, m.LA, m.LB, m.D, m.TL, m.Mx, m.I4, m.I6, m.AL)
+		linje := fmt.Sprintf("%s;%.1f;%.1f;%.1f;%.1f;%.1f;%d;%d;%.1f;%t;%.1f;%.1f;%.2f;%.1f;%.1f;%d;%d;%.1f;%.1f;%.0f;%.0f;%.1f;%.1f;%.1f;%t;%d;%d\n", time.Unix(m.T, 0).Format("2006-01-02 15:04"), m.A, m.B, m.X, m.J, m.L, m.O, m.N, m.V, m.F, m.R, m.RL, m.H, m.PP, m.PD, m.K, m.S, m.LA, m.LB, m.D, m.TL, m.Mx, m.I4, m.I6, m.AL, m.WS, m.WF)
 		io.WriteString(w, strings.ReplaceAll(linje, ".", ",")) // norsk Excel leser 12.5 som en dato
 	})
 }
@@ -645,6 +644,8 @@ type innst struct {
 	AutoOppdater *bool      `json:"auto_oppdater"`
 	LAN          *bool      `json:"lan"`
 	PingHver     *int       `json:"ping_hver"`
+	AntHver      *int       `json:"ant_hver"`      // sekunder, 0 = standard
+	WifiHver     *int       `json:"wifi_hver"`     // minutter, 0 = standard
 	Ruter        *string    `json:"ruter"`         // tom = finn selv
 	Tilkobling   *string    `json:"tilkobling"`    // kabel, wifi eller tom = finn selv
 	FartTak      *int       `json:"fart_tak"`      // GB i måneden til planlagte fartstester, 0 = ikke noe tak
@@ -660,6 +661,7 @@ type innst struct {
 	Deler        *bool      `json:"deler"`         // send anonyme sammendrag til starlink.iversenonline.no (av = bare lokalt)
 	DelMer       *bool      `json:"del_mer"`       // ta med GPS-antall, avvik i retning og snøsmelting i det som deles
 	DelFW        *bool      `json:"del_fw"`        // ta med programvareversjonen til antennen
+	DelHjem      *bool      `json:"del_hjem"`      // ta med tall fra hjemmenettet og «Ping jorda rundt»
 	Behold       *int       `json:"behold"`        // dager målingene lagres
 	FartSmart    *bool      `json:"fart_smart"`    // vent med planlagte fartstester når linja er i bruk
 	Batteri      *bool      `json:"batteri"`       // mål sjeldnere på batteri
@@ -676,14 +678,14 @@ func (a *App) bruk(b []byte) (bool, string) {
 		return false, "Postnummeret må ha fire sifre."
 	}
 	if in.Postnr != nil && *in.Postnr == "" && (in.Deler == nil || *in.Deler) {
-		return false, "Skriv postnummeret ditt for å dele, eller ta bort krysset for deling."
+		return false, "Skriv postnummeret ditt for å dele, eller slå av deling."
 	}
 	a.mu.Lock()
 	manglerNr := in.Postnr == nil && in.Deler != nil && *in.Deler && a.cfg.Postnr == ""
 	skruddPaa := in.Deler != nil && *in.Deler && a.cfg.IkkeDel
 	a.mu.Unlock()
 	if manglerNr {
-		return false, "Skriv postnummeret ditt for å dele, eller ta bort krysset for deling."
+		return false, "Skriv postnummeret ditt for å dele, eller slå av deling."
 	}
 	if in.Nett != nil && !nettValg[*in.Nett] {
 		return false, "ugyldig nettype"
@@ -699,6 +701,9 @@ func (a *App) bruk(b []byte) (bool, string) {
 	}
 	if in.PingHver != nil && !pingValg[*in.PingHver] {
 		return false, "ugyldig valg for ping"
+	}
+	if in.AntHver != nil && !antHverValg[*in.AntHver] || in.WifiHver != nil && !wifiHverValg[*in.WifiHver] {
+		return false, "ugyldig valg for hvor ofte det leses"
 	}
 	if in.StromSone != nil && !stromSoner[*in.StromSone] {
 		return false, "ugyldig prisområde"
@@ -759,6 +764,13 @@ func (a *App) bruk(b []byte) (bool, string) {
 	if in.PingHver != nil {
 		a.cfg.PingHver = *in.PingHver
 	}
+	if in.AntHver != nil {
+		a.cfg.AntHver = *in.AntHver
+	}
+	if in.WifiHver != nil {
+		a.cfg.WifiHver = *in.WifiHver
+	}
+	a.cfg.settIntervall()
 	if in.Ruter != nil {
 		a.cfg.Ruter = *in.Ruter
 	}
@@ -805,6 +817,12 @@ func (a *App) bruk(b []byte) (bool, string) {
 		a.cfg.DelMer = delMerNei
 		if *in.DelMer {
 			a.cfg.DelMer = delMerJa
+		}
+	}
+	if in.DelHjem != nil {
+		a.cfg.DelHjem = delMerNei
+		if *in.DelHjem {
+			a.cfg.DelHjem = delMerJa
 		}
 	}
 	if in.DelFW != nil {
@@ -871,7 +889,7 @@ func (a *App) apiGodta(w http.ResponseWriter, r *http.Request, b []byte) {
 		return
 	}
 	if *valg.Lokal && ruterAdresse(*valg.Ruter) == nil {
-		svarJSON(w, map[string]any{"ok": false, "why": "Skriv ruterens adresse, for eksempel 192.168.1.1, eller ta bort krysset for å måle hjemmenettet."})
+		svarJSON(w, map[string]any{"ok": false, "why": "Skriv ruterens adresse, for eksempel 192.168.1.1, eller slå av måling av hjemmenettet."})
 		return
 	}
 	if ok, why := a.bruk(b); !ok {
@@ -956,6 +974,7 @@ func (a *App) apiSlett(w http.ResponseWriter, r *http.Request, b []byte) {
 	varslene.toem()
 	landet.toem()
 	himmelHist.toem()
+	jordaLogg.toem()
 	stromen.toem()
 	innsikt.toem()
 	hendelser.toem()

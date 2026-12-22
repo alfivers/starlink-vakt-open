@@ -86,6 +86,9 @@ type wKobling struct {
 	RxFart, TxFart  uint32
 }
 
+func lesWifiNaa() *Wifi { return lesWifi() }
+func glemWifi()         {}
+
 // lesWifi spør Windows om den trådløse forbindelsen: signalstyrke, kanal og hastighet. Gir nil når maskinen
 // står på kabel eller ikke har trådløst nett. Navnet på nettet leses ikke ut.
 func lesWifi() *Wifi {
@@ -110,7 +113,24 @@ func lesWifi() *Wifi {
 	var str uint32
 	var k *wKobling
 	if r, _, _ := wQueryInterf.Call(h, uintptr(unsafe.Pointer(&guid)), 7, 0, uintptr(unsafe.Pointer(&str)), uintptr(unsafe.Pointer(&k)), 0); r == 5 {
-		return &Wifi{Ukjent: true, Nektet: true} // ingen tilgang: nyere Windows krever at posisjon er slått på
+		// Nyere Windows gir bare ut dette når posisjon er slått på. Den nye spørringen (19) har de samme tallene
+		// uten navnet på nettet og adressen til ruteren, og er derfor åpen.
+		var d *byte
+		if r, _, _ := wQueryInterf.Call(h, uintptr(unsafe.Pointer(&guid)), 19, 0, uintptr(unsafe.Pointer(&str)), uintptr(unsafe.Pointer(&d)), 0); r == 0 && d != nil {
+			w := wifiSanntid(unsafe.Slice(d, min(int(str), 4096)))
+			wFreeMemory.Call(uintptr(unsafe.Pointer(d)))
+			if w != nil {
+				var kanal *uint32
+				if r, _, _ := wQueryInterf.Call(h, uintptr(unsafe.Pointer(&guid)), 8, 0, uintptr(unsafe.Pointer(&str)), uintptr(unsafe.Pointer(&kanal)), 0); r == 0 && kanal != nil {
+					if str >= 4 && *kanal > 0 && *kanal < 234 {
+						w.Kanal = int(*kanal)
+					}
+					wFreeMemory.Call(uintptr(unsafe.Pointer(kanal)))
+				}
+				return w
+			}
+		}
+		return &Wifi{Ukjent: true, Nektet: true}
 	} else if r != 0 || k == nil {
 		return nil
 	}
@@ -118,7 +138,7 @@ func lesWifi() *Wifi {
 	if uintptr(str) < unsafe.Sizeof(*k) || k.Signal > 100 {
 		return nil
 	}
-	w := &Wifi{Signal: int(k.Signal), Fart: int(k.RxFart / 1000), FartUt: int(k.TxFart / 1000), Gen: map[uint32]int{7: 4, 8: 5, 10: 6, 11: 7}[k.PhyType], Punkt: fmt.Sprintf("%02x:%02x", k.Bssid[4], k.Bssid[5])}
+	w := &Wifi{Signal: int(k.Signal), Fart: int(k.RxFart / 1000), FartUt: int(k.TxFart / 1000), Gen: wifiGen[k.PhyType], Punkt: fmt.Sprintf("%02x:%02x", k.Bssid[4], k.Bssid[5])}
 	var kanal *uint32
 	if r, _, _ := wQueryInterf.Call(h, uintptr(unsafe.Pointer(&guid)), 8, 0, uintptr(unsafe.Pointer(&str)), uintptr(unsafe.Pointer(&kanal)), 0); r == 0 && kanal != nil {
 		if str >= 4 && *kanal > 0 && *kanal < 234 {

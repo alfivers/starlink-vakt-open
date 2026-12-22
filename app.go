@@ -22,6 +22,7 @@ type Config struct {
 	Godtatt        string           `json:"godtatt,omitempty"`  // tidspunkt brukeren godtok vilkårene
 	IkkeDel        bool             `json:"ikke_del,omitempty"` // brukeren har valgt «bare lokalt»: ingenting sendes til starlink.iversenonline.no
 	DelMer         int              `json:"del_mer,omitempty"`  // del GPS-antall, avvik i retning og snøsmelting: 0 = ikke spurt, 1 = ja, 2 = nei
+	DelHjem        int              `json:"del_hjem,omitempty"` // del kabel eller Wi-Fi, bånd, signal og «Ping jorda rundt» (0.9.1), et eget ja: 0 = ikke spurt, 1 = ja, 2 = nei
 	DelFW          int              `json:"del_fw,omitempty"`   // del programvareversjonen til antennen (0.8.6), et eget ja: 0 = ikke spurt, 1 = ja, 2 = nei
 	VilkarNr       int              `json:"vilkar_nr,omitempty"`
 	ID             string           `json:"id"`
@@ -42,6 +43,8 @@ type Config struct {
 	Tilkobling     string           `json:"tilkobling,omitempty"`       // kabel eller wifi hvis brukeren har valgt selv. Tom = finn selv
 	ForbrukGrense  int              `json:"forbruk_grense,omitempty"`   // GB i måneden før det varsles. 0 = ikke noe varsel
 	EnhetVakt      bool             `json:"enhet_vakt,omitempty"`       // se etter nye enheter hver time
+	AntHver        int              `json:"ant_hver,omitempty"`         // sekunder mellom hver lesing av antennen, 0 = standard
+	WifiHver       int              `json:"wifi_hver,omitempty"`        // minutter mellom hver lesing av Wi-Fi, 0 = standard
 	FartTak        int              `json:"fart_tak,omitempty"`         // GB i måneden til planlagte fartstester. 0 = ikke noe tak
 	VarselAv       bool             `json:"varsel_av,omitempty"`        // ikke vis varsler ved klokka i det hele tatt
 	VarselKvalAv   bool             `json:"varsel_kval_av,omitempty"`   // ikke varsle om pakketap, høy ping og høy jitter
@@ -169,6 +172,7 @@ func nyApp(dir string) (*App, error) {
 	manifestFil = filepath.Join(dir, "manifest-sett.txt")
 	a.maal = nyMaaler(a.lager)
 	a.lokal = &Lokal{vedBrudd: a.lager.merkFraAntennen, vedLogg: hendelser.fraStarlink}
+	a.cfg.settIntervall()
 	if !pingValg[a.cfg.PingHver] {
 		a.cfg.PingHver = standardPingHver
 	}

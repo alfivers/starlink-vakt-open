@@ -16,7 +16,7 @@ import (
 // lesWifi leser signalstyrken fra Linux (/proc/net/wireless). Gir nil på kabel og på andre systemer.
 func lesWifi() *Wifi {
 	if runtime.GOOS == "darwin" {
-		return lesWifiMac()
+		return lesWifiMac(wifiLesHver(int(wifiHver.Load()), true))
 	}
 	b, err := os.ReadFile("/proc/net/wireless")
 	if err != nil || len(b) > 1<<16 {
@@ -46,11 +46,27 @@ var (
 	macWifiSist *Wifi
 )
 
-// lesWifiMac spør macOS om WiFi-kortet, høyst hvert tredje minutt (kommandoen bruker et par sekunder).
-func lesWifiMac() *Wifi {
+// lesWifiNaa er for når brukeren selv ber om en måling og venter på svaret.
+func lesWifiNaa() *Wifi {
+	if runtime.GOOS == "darwin" {
+		return lesWifiMac(time.Minute)
+	}
+	return lesWifi()
+}
+
+// glemWifi gjør at neste lesing spør på nytt, for maskinen er kommet på et annet nett.
+func glemWifi() {
+	macWifiMu.Lock()
+	macWifiTid = time.Time{}
+	macWifiMu.Unlock()
+}
+
+// lesWifiMac spør macOS om WiFi-kortet når forrige svar er eldre enn «alder». Verktøyet i macOS søker etter alle nett
+// rundt maskinen hver gang, og det merkes på en eldre Mac.
+func lesWifiMac(alder time.Duration) *Wifi {
 	macWifiMu.Lock()
 	defer macWifiMu.Unlock()
-	if !macWifiTid.IsZero() && time.Since(macWifiTid) < 3*time.Minute {
+	if !macWifiTid.IsZero() && time.Since(macWifiTid) < alder {
 		return macWifiSist
 	}
 	macWifiTid = time.Now()

@@ -83,6 +83,7 @@ func (a *App) oppdaterLokke(ctx context.Context) {
 	vent := 30 * time.Second // første sjekk rett etter start: da ser vi også at programmet kom i gang
 	var feiletNr int         // versjonen som sist feilet ved automatisk installering, og når
 	var feiletTid time.Time
+	feil := 0 // hvor mange ganger på rad den har feilet
 	for {
 		manuell := false
 		select {
@@ -115,8 +116,8 @@ func (a *App) oppdaterLokke(ctx context.Context) {
 			a.settOppd("Ny versjon "+m.Versjon+" rulles ut gradvis, og din maskin får den snart. Vil du ikke vente, trykk «Se etter oppdatering».", nil)
 		case sjekk && iUtrulling(id, m.Andel) && !a.godtatt():
 			vent = 10 * time.Minute // midt i veiviseren byttes ikke programmet ut: prøv igjen når brukeren er i gang
-		case sjekk && !manuell && m.Nr == feiletNr && time.Since(feiletTid) < 12*time.Hour:
-			// Samme versjon feilet nylig (for eksempel stoppet av antivirus). Fila hentes ikke på nytt hver time.
+		case sjekk && !manuell && m.Nr == feiletNr && time.Since(feiletTid) < oppdPause(feil):
+			// Samme versjon har feilet flere ganger (for eksempel stoppet av antivirus). Fila hentes ikke på nytt hver time.
 			a.settOppd("Ny versjon "+m.Versjon+" lot seg ikke installere automatisk. Programmet prøver igjen senere. Du kan også trykke «Oppdater nå».", m)
 			a.oppdFeilet()
 			a.paaminnOmOppdatering(m)
@@ -124,7 +125,12 @@ func (a *App) oppdaterLokke(ctx context.Context) {
 			log.Println("Ny versjon finnes:", m.Versjon, "– installeres automatisk.")
 			a.settOppd("Ny versjon "+m.Versjon+" installeres automatisk …", m)
 			if !a.installerGodkjent(ctx, m.Nr, true) {
+				if feiletNr != m.Nr {
+					feil = 0
+				}
+				feil++
 				feiletNr, feiletTid = m.Nr, time.Now()
+				vent = min(vent, oppdPause(feil))
 			}
 		default:
 			a.settOppd("Ny versjon "+m.Versjon+" er klar. Les hva som er nytt, og trykk «Oppdater nå» hvis du vil oppdatere.", m)
@@ -134,6 +140,18 @@ func (a *App) oppdaterLokke(ctx context.Context) {
 			log.Println("Ny versjon finnes:", m.Versjon)
 		}
 	}
+}
+
+// oppdPause er ventetiden etter at automatisk installering har feilet. De første gangene er grunnen som regel nettet,
+// eller at fila ble lagt ut akkurat da, og da hjelper det å prøve igjen snart (0.9.1). Før var det alltid 12 timer.
+func oppdPause(feil int) time.Duration {
+	switch {
+	case feil <= 1:
+		return 15 * time.Minute
+	case feil == 2:
+		return time.Hour
+	}
+	return 12 * time.Hour
 }
 
 // installerGodkjent kjører når brukeren har trykket «Installer» for nøyaktig dette versjonsnummeret, eller når

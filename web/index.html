@@ -29,13 +29,14 @@
 <script src="minip.js" defer></script>
 <script src="levende.js" defer></script>
 <script src="vinduer.js" defer></script>
+<script src="nytt091.js" defer></script>
 <script src="undersok.js" defer></script>
 <script src="norge.js" defer></script>
 </head>
 <body>
 <header class="topp">
   <a class="merke" href="https://starlink.iversenonline.no/" target="_blank" rel="noopener"><img src="icon.svg" alt="" width="32" height="32"><span><b>Starlink-vakt</b><small>fra starlink.iversenonline.no</small></span></a>
-  <span class="topp-h"><button type="button" class="nerdknapp oppd-klar" id="b-oppd-klar" hidden>Oppdatering klar</button><button type="button" class="nerdknapp" id="b-nytt" aria-haspopup="dialog">Change log</button><button type="button" class="nerdknapp" id="b-mini" title="Et lite vindu med ping, fart, antennen og været, øverst på skjermen. Det viktigste dukker opp av seg selv.">Minivindu</button><button type="button" class="nerdknapp" id="b-skjul" title="Lukker vinduet. Programmet måler videre, og ligger som et ikon ved klokka." hidden>Legg ved klokka</button><button class="nerdknapp" id="b-nerd" aria-pressed="false" title="Vis flere tekniske detaljer">Nerdemodus</button><button type="button" class="nerdknapp" id="b-pause" hidden>Pause alle målinger</button><span class="pille" id="statuspille">Starter …</span></span>
+  <span class="topp-h"><button type="button" class="nerdknapp oppd-klar" id="b-oppd-klar" hidden>Oppdatering klar</button><button type="button" class="nerdknapp" id="b-mini" title="Et lite vindu med ping, fart, antennen og været, øverst på skjermen. Det viktigste dukker opp av seg selv.">Minivindu</button><button type="button" class="nerdknapp" id="b-skjul" title="Lukker vinduet. Programmet måler videre, og ligger som et ikon ved klokka." hidden>Legg ved klokka</button><button class="nerdknapp" id="b-nerd" aria-pressed="false" title="Vis flere tekniske detaljer">Nerdemodus</button><button type="button" class="nerdknapp" id="b-pause" hidden>Pause alle målinger</button><span class="pille" id="statuspille">Starter …</span></span>
 </header>
 <nav class="side" id="sidemeny" aria-label="Meny" hidden>
   <a href="#f-status" class="paa" data-fane="oversikt"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span data-kort="Nå">Nå</span><em class="maaltall" id="m-naa" hidden></em></a>
@@ -49,6 +50,7 @@
   <button type="button" class="side-sok" id="b-sok">Søk <kbd>Ctrl K</kbd></button>
   <span class="side-bunn">
     <a href="https://starlink.iversenonline.no/" target="_blank" rel="noopener">Nettsiden vår ↗</a>
+    <button type="button" class="side-lenke" id="b-nytt" aria-haspopup="dialog">Change log</button>
     <a href="#tilbakemelding">Send forbedring</a>
     <small id="side-ver"></small>
     <button type="button" class="side-oppd" id="b-side-oppd">Se etter oppdatering</button>
@@ -130,6 +132,7 @@
       <li><b>Sendes om deg:</b> postnummer, hva slags nett du har, og abonnement og antenne (på Starlink, hvis du oppgir dem). Stedet du eventuelt velger på kartet (en rute på ca. 3 x 5 km).</li>
       <li><b>Sendes om linja:</b> ping (mot 1.1.1.1, 8.8.8.8 og vg.no), jitter, pakketap, brudd og fartstester per time, og svartiden til ruteren din (bare tallet).</li>
       <li><b>Sendes fra antennen:</b> det Starlink-antennen selv melder: hindring, antennens egen ping, årsaken til brudd, antall GPS-satellitter, hvor mange grader den peker feil, hvor mye den smelter snø og hvilken programvareversjon antennen kjører.</li>
+      <li><b>Sendes bare hvis du sier ja senere:</b> om maskinen går på kabel eller Wi-Fi, med bånd og avrundet signal og fart, og siste «Ping jorda rundt». Programmet spør om det for seg.</li>
       <li><b>Sendes om programmet:</b> programversjon, operativsystem, ping-metode, hvor ofte du pinger, om automatisk oppdatering er på og om siste oppdatering feilet, når du godtok dette og hvilken utgave av vilkårene, og en tilfeldig enhets-ID og en hemmelig nøkkel som programmet lager. Nøkkelen viser at sendingen kommer fra din enhet.</li>
       <li><b>Sendes ikke:</b> navn, e-post, adresse, filer eller annet fra maskinen din. Heller ikke adressen til ruteren, serienummeret til antennen eller nøyaktig posisjon. IP-adressen brukes bare i øyeblikket til å se om du er på Starlink og hvilket Starlink-punkt linja går gjennom, og lagres ikke i databasen (bare en grov kode på fire tegn som er lik for titusenvis av adresser, mot juks i statistikken).</li>
       <li><b>Legges til hos oss:</b> været der du er (fra Meteorologisk institutt) og romvær (fra NOAA). Det hentes av serveren vår, ikke av programmet.</li>
@@ -206,6 +209,14 @@
     <p class="liten" id="fw-feil" role="status">Du kan ombestemme deg under Innstillinger, Deling og personvern.</p>
   </div>
 
+  <div class="kort" id="hjemdelkort" data-side="oversikt" hidden>
+    <h2>Vil du hjelpe «Norge Rundt» med litt mer?</h2>
+    <p>Da kan vi vise hvor mange som mister fart på Wi-Fi, og hvor langt det er til resten av verden fra Norge. Dette sendes: om maskinen går på kabel eller Wi-Fi, båndet, signalet og farten på koblingen (rundet av), og den siste målingen din av «Ping jorda rundt».</p>
+    <p class="liten">Navnet på nettet, enhetene dine og adressen til ruteren sendes aldri.</p>
+    <div class="knapper"><button class="pri" type="button" id="b-hjemdel-ja">Ja, del dem</button><button type="button" id="b-hjemdel-nei">Nei takk</button></div>
+    <p class="liten" id="hjemdel-feil" role="status">Du kan ombestemme deg under Innstillinger, Deling og personvern. Sier du nei senere, slettes tallene hos oss.</p>
+  </div>
+
   <div class="kort" id="krasjkort" data-side="oversikt" hidden>
     <h2>Programmet stoppet av en feil</h2>
     <div id="krasj-innhold">
@@ -216,6 +227,7 @@
     <p class="liten" id="krasj-feil" role="status"></p>
   </div>
 
+  <p class="nyttlinje" id="nyttlinje" data-side="oversikt" hidden><span id="nyttlinje-t"></span> <button type="button" class="lenkeknapp" id="b-nyttlinje">Se hva som er nytt</button><button type="button" class="lenkeknapp" id="b-nyttlukk">Lukk</button></p>
   <p class="reserve" id="reservelinje" data-side="oversikt" role="status" hidden></p>
   <div class="lv" id="f-status" data-side="oversikt">
   <div class="helt" id="f-scene">
@@ -228,6 +240,15 @@
       <p class="liten" id="v-sist"></p>
       <div class="lv-ip" id="minip" role="group" aria-label="Din offentlige IP-adresse" title="Vises bare på denne maskinen. Sendes ikke til oss." hidden></div>
     </div>
+    <section class="fartpanel" id="fartpanel" aria-label="Fartstest" hidden>
+      <span class="etikett" id="fp-hode">Fartstest mot Cloudflare</span>
+      <div class="fp-stor"><b id="fp-tall">–</b><span>Mbit/s</span><em id="fp-retning">Starter</em></div>
+      <svg class="fp-graf" viewBox="0 0 400 70" preserveAspectRatio="none" aria-hidden="true"><path id="fp-flate"/><polyline id="fp-linje"/></svg>
+      <div class="fp-linje" role="progressbar" aria-label="Framdrift" aria-valuemin="0" aria-valuemax="100" id="fp-andel"><i></i></div>
+      <dl class="fp-svar"><div><dt>Ned</dt><dd id="fp-ned">–</dd></div><div><dt>Opp</dt><dd id="fp-opp">–</dd></div><div><dt>Ping</dt><dd id="fp-ping">–</dd></div><div><dt>Ping når linja er full</dt><dd id="fp-last">–</dd></div></dl>
+      <p id="fp-melding" role="status"></p>
+      <div class="fp-knapper" id="fp-knapper" hidden><button type="button" class="stor pri" id="fp-ferdig">Ferdig</button><button type="button" class="stor" id="fp-igjen">Test på nytt</button></div>
+    </section>
     <div class="spol-hode" id="spol-hode" role="status" hidden><span class="etikett" id="spol-kl"></span><b id="spol-dom"></b><p id="spol-mer"></p></div>
     <div class="lv-kjede" id="lv-kjede" role="group" aria-label="Veien fra PC-en til internett"></div>
     <div class="helt-vaer">
@@ -239,6 +260,7 @@
     <button type="button" class="stor pri" id="b-hurtigfart">Test fart</button>
     <button type="button" class="stor" id="b-sjekk">Sjekk nå</button>
     <button type="button" class="stor" data-til="spillkort">Test spill</button>
+    <button type="button" class="stor" id="b-hurtigjorda">Ping jorda rundt</button>
     </div>
     <small class="foto-kred">Foto: NASA</small>
   </div>
@@ -253,6 +275,22 @@
     <div><div class="lv-hode"><h2 id="lv-tittel">Ping ut på internett</h2><div class="valg" id="lv-valg" role="group" aria-label="Tidsrom i grafen"><button type="button" data-p="15m" class="paa" aria-pressed="true">15 min</button><button type="button" data-p="1t" aria-pressed="false">Time</button><button type="button" data-p="24t" aria-pressed="false">Døgn</button><button type="button" data-p="7d" aria-pressed="false">7 dager</button><button type="button" data-p="30d" aria-pressed="false">Måned</button></div></div><p class="lv-verdi" id="lv-verdi"></p><canvas id="lv-graf" role="img" aria-label="Graf over de siste 15 minuttene"></canvas></div>
     <div><dl id="lv-fakta"></dl><button type="button" id="lv-videre"></button><p class="liten" id="lv-note"></p></div>
   </div>
+  </div>
+
+  <div class="kort" id="jordakort" data-side="oversikt">
+    <div class="korthode"><h2>Ping jorda rundt</h2><button type="button" class="pri" id="b-jorda">Mål ping jorda rundt</button></div>
+    <p id="jorda-dom" role="status">Se hvor lang tid det tar å nå 14 steder i verden.</p>
+    <p class="liten" id="jorda-status" role="status"></p>
+    <div class="jorda-to" id="jorda-to" hidden>
+      <div><div class="kart" id="jordakart" hidden></div><button type="button" class="jorda-vis" id="b-jordakart" hidden>Vis kartet</button><p class="liten" id="jorda-sted" hidden>Velg stedet ditt under <a href="#ig-linje">Innstillinger</a>, så kommer kartet.</p></div>
+      <ul class="jordarader" id="jorda-rader"></ul>
+    </div>
+    <p class="knapper"><button type="button" class="lenkeknapp" data-til="jordahistkort">Se målingene over tid</button></p>
+    <details class="hjelp"><summary>Velg steder, og hva som skjer når du måler</summary>
+      <div class="regionvalg" id="regionvalg"></div>
+      <div class="knapper"><button type="button" id="b-jorda-alle">Velg alle</button></div>
+      <p class="liten">Programmet åpner en forbindelse til datasentrene hos Amazon (AWS) og ser hvor lang tid det tar. Det skjer bare når du trykker. Amazon ser da IP-adressen din, slik alle nettsteder du besøker gjør. Kartet kommer fra starlink.iversenonline.no. Målingene lagres bare på maskinen din.</p>
+    </details>
   </div>
 
   <div class="kort" id="fwnyttkort" data-side="oversikt" hidden>
@@ -404,6 +442,9 @@
       <div class="wifi-topp"><span id="wifi-tegn"></span><b id="wifi-signal"></b><span id="wifi-dom"></span></div>
       <dl class="wifi-rader" id="wifi-rader"></dl>
       <p class="liten" id="wifi-raad"></p>
+      <div class="lv-hode"><h3 id="wifi-gtittel">Signalet over tid</h3><div class="valg" id="wifi-valg" role="group" aria-labelledby="wifi-gtittel"><button type="button" data-p="24t" class="paa" aria-pressed="true">Døgn</button><button type="button" data-p="7d" aria-pressed="false">7 dager</button><button type="button" data-p="30d" aria-pressed="false">Måned</button></div></div>
+      <canvas class="wifi-graf" id="wifi-graf" role="img" aria-label="Wi-Fi-signalet over tid" aria-describedby="wifi-gtekst"></canvas>
+      <p class="liten" id="wifi-gtekst"></p>
     </div>
     <div class="pingdeler" id="pingdeler" hidden>
       <span class="etikett">Hva pingen din består av</span>
@@ -594,9 +635,8 @@
     </details>
   </div>
 
-  <div class="kort" id="norgekort" data-side="norge">
-    <div class="korthode"><h2>Norge Rundt</h2></div>
-    <p class="liten">Slik har Starlink det i Norge, målt døgnet rundt av dere som bruker Starlink-vakt: vær mot brudd, døgnrytme, rolige og urolige døgn, og hvor linja di ligger blant de andre.</p>
+  <div class="nr" id="norgekort" data-side="norge">
+    <h2 class="nr-h">Norge Rundt</h2>
     <div id="norge-inn"><p class="liten">Henter tallene …</p></div>
   </div>
 
@@ -697,22 +737,33 @@
     <div class="kort"><h2>Hvor ofte pingen er</h2><canvas id="c-fordeling" height="230"></canvas><p class="forklaring">Andel av minuttene, siste 28 dager. Jo mer grønt og turkis, jo bedre.</p></div>
   </div>
 
-  <div class="fliser verktoyflis" id="verktoyflis" data-side="verktoy">
-    <button type="button" data-til="undersokkort"><b>Finn ut hvorfor nettet er tregt</b><small>Fire spørsmål, svar med en gang</small></button>
-    <button type="button" data-handling="sjekk"><b>Sjekk nå</b><small>Alt på ett ark</small></button>
-    <button type="button" data-handling="fart"><b>Test fart</b><small>Ned, opp og kø</small></button>
-    <button type="button" data-til="spillkort"><b>Test spill</b><small>Ping og stabilitet</small></button>
-    <button type="button" data-til="jordakort"><b>Jorda rundt</b><small>Tid til datasentre</small></button>
-    <button type="button" class="sl-bare" data-til="pulskort"><b>15 sekunder</b><small>Se rytmen i pingen</small></button>
-    <button type="button" data-til="koblekort"><b>Kabel eller Wi-Fi</b><small>Hva er best?</small></button>
-    <button type="button" data-til="enhetkort"><b>Enheter</b><small>Hvem er på nettet?</small></button>
-    <button type="button" data-til="dekningkort"><b>Dekningstur</b><small>Wi-Fi rom for rom</small></button>
-    <button type="button" data-til="kanalkort"><b>Kanalsjekk</b><small>Bråker naboene?</small></button>
-    <button type="button" class="sl-bare" data-til="justerkort"><b>Juster antennen</b><small>Retning og høyde</small></button>
-    <button type="button" data-handling="diagnose"><b>Diagnose</b><small>Kopier til support</small></button>
+  <div class="vk" id="verktoyflis" data-side="verktoy">
+    <h2>Verktøy</h2>
+    <button type="button" class="vk-stor" data-til="undersokkort"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5L21 21M10.5 7.5v3.5l2 1.5"/></svg><span><b>Finn ut hvorfor nettet er tregt</b><small>Svar på fire spørsmål, og få svar med en gang</small></span><i class="vk-pil" aria-hidden="true"></i></button>
+    <h3>Test linja</h3>
+    <div class="vk-rute">
+      <button type="button" data-handling="fart"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18a9 9 0 1 1 16 0M12 15l4-6"/></svg><span><b>Test fart</b><small id="vk-fart">Ned, opp og kø</small></span></button>
+      <button type="button" data-til="jordakort"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span><b>Ping jorda rundt</b><small id="vk-jorda">Fra Stockholm til Sydney</small></span></button>
+      <button type="button" data-til="spillkort"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8h10a4 4 0 0 1 4 4l-1 5a2 2 0 0 1-3.5 1L15 16H9l-1.5 2A2 2 0 0 1 4 17l-1-5a4 4 0 0 1 4-4zM8 11v3M6.5 12.5h3M16 12h.01M18 14h.01"/></svg><span><b>Test spill</b><small>Ping, stabilitet og NAT</small></span></button>
+      <button type="button" data-handling="sjekk"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8.5 9l1.5 1.5L13 8M8.5 15l1.5 1.5 3-2.5M15 10h1M15 16h1"/></svg><span><b>Sjekk nå</b><small>Alt på ett ark</small></span></button>
+      <button type="button" class="sl-bare" data-til="pulskort"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span><b>15-sekundersrytmen</b><small>Se om pingen hopper i takt</small></span></button>
+    </div>
+    <h3>Hjemmenettet</h3>
+    <div class="vk-rute">
+      <button type="button" data-til="koblekort"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v5M16 3v5M5 8h14v3a7 7 0 0 1-14 0zM12 18v3"/></svg><span><b>Kabel eller Wi-Fi</b><small>Hva er best hos deg?</small></span></button>
+      <button type="button" data-til="dekningkort"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9a15 15 0 0 1 20 0M5 13a10 10 0 0 1 14 0M8.5 16.5a5 5 0 0 1 7 0M12 20h.01"/></svg><span><b>Dekningstur</b><small>Mål Wi-Fi rom for rom</small></span></button>
+      <button type="button" data-til="kanalkort"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20v-6M9 20V8M14 20v-9M19 20V4"/></svg><span><b>Kanalsjekk</b><small>Bråker naboene?</small></span></button>
+      <button type="button" data-til="enhetkort"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h12v9H3zM6 18h6M9 14v4M17 9h4v11h-4z"/></svg><span><b>Enheter</b><small>Hvem er på nettet?</small></span></button>
+    </div>
+    <h3>Antennen og hjelp</h3>
+    <div class="vk-rute">
+      <button type="button" class="sl-bare" data-til="justerkort"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5c0 7 5 12 12 12zM10 11l5-5M9 16l-3 5M9 21H4"/></svg><span><b>Juster antennen</b><small>Retning og helning</small></span></button>
+      <button type="button" data-handling="diagnose"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h11v13H8zM5 8v13h11"/></svg><span><b>Kopier diagnose</b><small>Til Starlink-support</small></span></button>
+    </div>
   </div>
 
   <div class="kort" id="undersokkort" data-side="verktoy">
+    <button type="button" class="lenkeknapp vk-bak" data-til="verktoyflis">‹ Alle verktøy</button>
     <h2>Finn ut hvorfor nettet er tregt</h2>
     <div id="us-intro">
       <p class="liten">Svar på fire korte spørsmål. Programmet ser på det som alt er målt, leser Wi-Fi og antennen én gang, og sier hva som er bra, hva som er greit og hva som ikke er bra. Ingenting sendes noe sted.</p>
@@ -754,6 +805,7 @@
   </div>
 
   <div class="kort" id="spillkort" data-side="verktoy">
+    <button type="button" class="lenkeknapp vk-bak" data-til="verktoyflis">‹ Alle verktøy</button>
     <div class="korthode"><h2>Spilltest</h2><button type="button" class="pri" id="b-spill">Test spill</button></div>
     <p class="liten">Måler ping til datasentre i Europa der spillservere ofte står, jitter og tap, og om ruteren slipper spill og talechat gjennom (NAT). Amazon, Cloudflare og Google ser da IP-adressen din. Det sendes ingen data om deg.</p>
     <p class="tall" id="spill-dom" role="status"></p>
@@ -761,6 +813,7 @@
   </div>
 
   <div class="kort sl-bare" id="pulskort" data-side="verktoy">
+    <button type="button" class="lenkeknapp vk-bak" data-til="verktoyflis">‹ Alle verktøy</button>
     <div class="korthode"><h2>15-sekundersrytmen</h2><button type="button" id="b-puls">Mål et minutt</button></div>
     <p class="forklar liten">Starlink planlegger på nytt fire ganger i minuttet (12, 27, 42 og 57 sekunder over). Her pinges 1.1.1.1 fire ganger i sekundet i ett minutt, så du ser om pingen hopper i takt med det.</p>
     <canvas id="c-puls" height="180" role="img" aria-label="Ping fire ganger i sekundet i ett minutt, med streker ved hvert 15-sekundersskifte"></canvas>
@@ -771,15 +824,6 @@
     <h2>Hvor mye av pingen er fysikk?</h2>
     <ul class="samrader" id="fysikk-rader"></ul>
     <p class="forklar liten">Lyset bruker tid selv om alt annet var perfekt: opp til satellitten og ned til bakkestasjonen, begge veier, og videre i fiber til Starlink-punktet. Resten er kø, planlegging og utstyr. Tallene er anslag.</p>
-  </div>
-
-  <div class="kort" id="jordakort" data-side="verktoy">
-    <h2>Jorda rundt</h2>
-    <p class="liten">Velg datasentre hos Amazon (AWS), og se hvor lang tid det tar å nå dem. Ingenting skjer før du trykker. Amazon ser da IP-adressen din, slik alle nettsteder du besøker gjør. Det sendes ingen data.</p>
-    <div class="regionvalg" id="regionvalg"></div>
-    <div class="knapper"><button type="button" class="pri" id="b-jorda">Mål valgte</button><button type="button" id="b-jorda-alle">Velg alle</button><span class="liten" id="jorda-status" role="status"></span></div>
-    <ul class="koblerader" id="jorda-rader"></ul>
-    <div class="kart" id="jordakart" hidden></div>
   </div>
 
   <div class="kort" id="snokort" data-side="nettet" hidden>
@@ -874,6 +918,13 @@
     <p class="forklar forklaring">Starlink-satellittene akkurat nå, regnet ut fra åpne banedata. Den stiplede ringen er området antennen kan se. Kartet viser ruta du valgte, eller midten av kommunen din. Aldri adressen.</p>
   </div>
 
+  <div class="kort" id="jordahistkort" data-side="historikk">
+    <h2>Ping jorda rundt over tid</h2>
+    <p class="liten" id="jordahist-tekst">Kommer når du har målt første gang.</p>
+    <div class="stattabell" id="jordahist-tab" hidden><table><thead><tr><th>Sted</th><th>Sist</th><th>Vanligvis</th><th>Best</th><th>Utvikling</th></tr></thead><tbody id="jordahist-rader"></tbody></table></div>
+    <p class="knapper"><button type="button" data-til="jordakort">Mål på nytt</button></p>
+  </div>
+
   <div class="kort" id="maanedkort" data-side="historikk">
     <div class="korthode"><h2>Månedsrapport</h2><div class="valg" role="group" aria-label="Velg måned"><button type="button" id="mnd-for" aria-label="Forrige måned">‹</button><button type="button" id="mnd-etter" aria-label="Neste måned">›</button></div></div>
     <p class="mnd-dom" id="mnd-dom"></p>
@@ -929,62 +980,79 @@
     <p class="liten">Vi får en belønning fra Starlink hvis du bestiller med lenken. Beløp og vilkår bestemmes av Starlink og kan endres. Vi er ikke tilknyttet Starlink.</p>
   </div>
 
-  <div class="kort" id="innstillinger" data-side="innstillinger">
+  <div class="kort innst" id="innstillinger" data-side="innstillinger">
     <h2>Innstillinger</h2>
-    <p class="liten">Trykk på en linje for å åpne den. Endringene gjelder når du trykker Lagre.</p>
+    <p class="liten">Det du endrer, lagres med en gang.</p>
 
-    <details class="gruppe" id="ig-linje">
-      <summary><span class="g-navn">Linja di</span><span class="g-naa" id="is-linje"></span></summary>
+    <details class="gruppe" id="ig-linje" open>
+      <summary><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/></svg><span class="g-tekst"><span class="g-navn">Linja di</span><span class="g-naa" id="is-linje"></span></span></summary>
       <div class="g-inn">
-        <div class="skjema">
-          <label>Postnummer <input id="i-postnr" inputmode="numeric" maxlength="4" autocomplete="postal-code"></label>
-          <label>Abonnement <select id="i-plan"><option value="">Vet ikke</option><option value="100">Bolig 100</option><option value="200">Bolig 200</option><option value="max">Bolig Max</option><option value="lite">Bolig Lite</option><option value="roam">Roaming</option></select></label>
-          <label>Antenne <select id="i-kit"><option value="">Vet ikke</option><option>Standard</option><option>Mini</option><option>Performance</option></select></label>
+        <label class="rad"><span><b>Postnummer</b></span><input id="i-postnr" inputmode="numeric" maxlength="4" autocomplete="postal-code"></label>
+        <label class="rad"><span><b>Abonnement</b></span><select id="i-plan"><option value="">Vet ikke</option><option value="100">Bolig 100</option><option value="200">Bolig 200</option><option value="max">Bolig Max</option><option value="lite">Bolig Lite</option><option value="roam">Roaming</option></select></label>
+        <label class="rad"><span><b>Antenne</b></span><select id="i-kit"><option value="">Vet ikke</option><option>Standard</option><option>Mini</option><option>Performance</option></select></label>
+        <div class="rad bred"><span><b>Stedet ditt</b><small id="i-sted">Ikke valgt</small><small>Gir riktigere vær og kart. Bare en rute på ca. 3 x 5 km lagres og sendes. Søket går til Kartverket, og adressen lagres ikke.</small></span>
+          <div class="adr"><label>Adresse <input id="i-adr" maxlength="120" autocomplete="street-address" placeholder="Storgata 1, Horten"></label><button type="button" id="i-adr-sok">Søk</button><button type="button" id="i-kart">Velg på kart</button><button type="button" id="i-kart-fjern" hidden>Fjern stedet</button></div>
+          <ul class="adr-treff" id="i-adr-treff" hidden></ul>
+          <div class="kart pinkart" id="i-kartboks" hidden></div>
         </div>
-        <div class="adr"><label>Adressen din <input id="i-adr" maxlength="120" autocomplete="street-address" placeholder="f.eks. Storgata 1, Horten"></label><button type="button" id="i-adr-sok">Søk</button></div>
-        <ul class="adr-treff" id="i-adr-treff" hidden></ul>
-        <div class="knapper"><button type="button" id="i-kart">Velg sted på kart</button><button type="button" id="i-kart-fjern" hidden>Fjern stedet</button><span class="liten stedtekst" id="i-sted">Ikke valgt</span></div>
-        <div class="kart pinkart" id="i-kartboks" hidden></div>
-        <p class="liten">Stedet gir riktigere vær og satellittkart. Bare en rute på ca. 3 x 5 km lagres og sendes. Adressesøket går til Kartverket, og adressen lagres ikke.</p>
+        <label class="rad"><span><b>Jeg flytter på antennen</b><small>Bobil, båt eller hytte. Spør om stedet når antennen har vært uten strøm.</small></span><input type="checkbox" role="switch" id="i-bobil"></label>
+        <label class="rad"><span><b>Prisområde for strøm</b><small>Brukes bare til å regne ut hva antennen koster.</small></span><select id="i-strom-sone"><option value="">Finn selv ut fra postnummeret</option><option value="NO1">NO1 Østlandet</option><option value="NO2">NO2 Sørlandet</option><option value="NO3">NO3 Midt-Norge</option><option value="NO4">NO4 Nord-Norge</option><option value="NO5">NO5 Vestlandet</option></select></label>
+        <label class="rad"><span><b>Nettleie</b><small>Øre per kWh. Står på strømregningen. Er du i tvil, la 45 stå.</small></span><input type="number" id="i-strom-nett" min="0" max="300" step="1" inputmode="numeric"></label>
+      </div>
+    </details>
+
+    <details class="gruppe" id="ig-varsler">
+      <summary><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4"/></svg><span class="g-tekst"><span class="g-navn">Varsler</span><span class="g-naa" id="is-varsler"></span></span></summary>
+      <div class="g-inn">
+        <label class="rad"><span><b>Vis varsler</b><small>Brudd på minst 30 sekunder. Høyst 20 varsler i døgnet til sammen. Varslene lages på maskinen din og sendes ingen steder.</small></span><input type="checkbox" role="switch" id="i-varsel"></label>
+        <div id="varsel-slag">
+          <label class="rad"><span><b>Ping, pakketap og svakt Wi-Fi</b><small>Når det er dårligere enn vanlig på linja di. Høyst fire i døgnet.</small></span><input type="checkbox" role="switch" id="i-varsel-kval"></label>
+          <label class="rad"><span><b>Antennen</b><small>Omstart, ny programvare, varme, kabel, hindringer, fartsgrense og ny IP-adresse. Høyst åtte i døgnet.</small></span><input type="checkbox" role="switch" id="i-varsel-ant"></label>
+          <label class="rad"><span><b>Morgenoppsummering</b><small>Bare hvis noe skjedde i natt.</small></span><input type="checkbox" role="switch" id="i-varsel-morgen"></label>
+          <label class="rad"><span><b>Vær</b><small>Farevarsler, mye snø og kraftig solstorm. Meteorologisk institutt får stedet ditt, omtrentlig hvis du ikke har lagt inn adressen.</small></span><input type="checkbox" role="switch" id="i-varsel-vaer"></label>
+          <div class="rad"><span><b>Prøv et varsel</b><small id="i-prov-svar" role="status">Se at varslene kommer fram på maskinen din.</small></span><button type="button" id="i-prov">Send prøvevarsel</button></div>
+        </div>
+        <details class="under" id="ig-hook">
+          <summary><span class="g-tekst"><span class="g-navn">Discord eller Slack</span><span class="g-naa" id="is-hook">Av</span></span></summary>
+          <div>
+            <p class="liten">Få en melding i din egen kanal når nettet har vært borte i minst 30 sekunder. Den sendes når linja er tilbake.</p>
+            <label class="blokk">Webhook-lenken fra Discord eller Slack <input type="url" id="hook-lenke" autocomplete="off" spellcheck="false" placeholder="https://discord.com/api/webhooks/…"></label>
+            <div class="knapper"><button type="button" class="pri" id="b-hook-paa">Slå på</button><button type="button" id="b-hook-prov" hidden>Send prøvemelding</button><button type="button" id="b-hook-av" hidden>Slå av og glem lenken</button></div>
+            <p class="liten" id="hook-status" role="status"></p>
+            <p class="liten">Meldingen går rett fra maskinen din til tjenesten du velger, ikke innom oss. Den inneholder når bruddet var, hvor lenge det varte og trolig årsak. Aldri sted, adresse eller navn på nettet. Høyst 20 i døgnet. Lenken lagres bare på maskinen din, og vises ikke igjen her.</p>
+          </div>
+        </details>
       </div>
     </details>
 
     <details class="gruppe" id="ig-maaling">
-      <summary><span class="g-navn">Måling</span><span class="g-naa" id="is-maaling"></span></summary>
+      <summary><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span class="g-tekst"><span class="g-navn">Måling</span><span class="g-naa" id="is-maaling"></span></span></summary>
       <div class="g-inn">
-        <div class="skjema">
-          <label>Ping hvert mål hvert <select id="i-ping"><option value="2">2. sekund</option><option value="5">5. sekund (standard)</option><option value="10">10. sekund</option><option value="30">30. sekund</option><option value="60">minutt</option></select></label>
-          <label>Tak for fartstestene <select id="i-fart-tak"><option value="0">Ikke noe tak</option><option value="5">5 GB i måneden</option><option value="10">10 GB i måneden</option><option value="20">20 GB i måneden</option><option value="50">50 GB i måneden</option><option value="100">100 GB i måneden</option></select></label>
-          <label>Fartstest <select id="i-fart"><option value="0">Av</option><option value="8">Tre ganger i døgnet (04:00, 08:15, 20:30)</option><option value="24">Én gang i døgnet (natt)</option><option value="6">Hver 6. time</option><option value="3">Hver 3. time</option><option value="1">Hver time</option></select></label>
-        </div>
-        <p class="liten" id="i-data"></p>
-        <label class="kryss"><input type="checkbox" id="i-fart-smart" checked> <span>Vent med planlagte fartstester når noen bruker nettet mye, for eksempel i en videosamtale. Testen utsettes i opptil to timer.</span></label>
-        <label class="kryss"><input type="checkbox" id="i-batteri" checked> <span>Spar strøm på batteri: ping hvert 30. sekund (hvert 5. mens vinduet er åpent), og vent med fartstester til maskinen lader.</span></label>
-        <p class="liten" id="i-batteri-naa"></p>
-        <div class="skjema">
-          <label>Ta vare på målingene i <select id="i-behold"><option value="31">1 måned</option><option value="90">3 måneder</option><option value="180">6 måneder</option><option value="400">13 måneder (standard)</option><option value="1100">3 år</option></select></label>
-        </div>
-        <p class="liten">Et døgn tar omtrent 0,3 MB. Velger du kortere tid enn før, slettes det som er eldre når du lagrer.</p>
-        <label class="kryss"><input type="checkbox" id="i-lokal"> <span>Mål hjemmenettet: ping ruteren og les status fra Starlink-antennen (bare lesing).</span></label>
-        <div class="skjema">
-          <label>Ruterens adresse <input id="i-ruter" inputmode="decimal" maxlength="15" autocomplete="off" spellcheck="false" placeholder="Finnes automatisk"></label>
-          <label>Tilkobling <select id="i-tilkobling"><option value="">Finn selv</option><option value="kabel">Kabel</option><option value="wifi">Wi-Fi</option></select></label>
-        </div>
-        <p class="liten">Starlink-ruteren har vanligvis 192.168.1.1. Programmet pinger alltid maskinens default gateway, også når Starlink-ruteren står i bypass. Adressen her brukes bare når programmet ikke finner den selv. Bare adresser på hjemmenettet godtas, og adressen sendes aldri videre.</p>
-        <p class="liten">Kjører programmet i en virtuell maskin eller container, ser det ikke det trådløse kortet og viser «Kabel». Velg da tilkoblingen selv.</p>
-        <div class="knapper"><button type="button" id="i-pause">Sett målingene på pause</button><span class="liten">Stopper både ping og fartstester. Pausen oppheves når programmet starter på nytt.</span></div>
+        <label class="rad"><span><b>Ping</b></span><select id="i-ping"><option value="2">Hvert 2. sekund</option><option value="5">Hvert 5. sekund (standard)</option><option value="10">Hvert 10. sekund</option><option value="30">Hvert 30. sekund</option><option value="60">Hvert minutt</option></select></label>
+        <label class="rad"><span><b>Antennen</b><small>Fart, strøm, hindringer og hendelser.</small></span><select id="i-ant-hver"><option value="0">Standard (hvert 10. sekund)</option><option value="20">Hvert 20. sekund</option><option value="30">Hvert 30. sekund</option></select></label>
+        <label class="rad"><span><b>Wi-Fi-signalet</b><small>På Mac leses det høyst hvert tredje minutt, fordi macOS bruker lang tid på svaret.</small></span><select id="i-wifi-hver"><option value="0">Standard</option><option value="1">Hvert minutt</option><option value="5">Hvert 5. minutt</option><option value="15">Hvert 15. minutt</option></select></label>
+        <label class="rad"><span><b>Fartstest</b><small id="i-data"></small></span><select id="i-fart"><option value="0">Av</option><option value="8">Tre ganger i døgnet</option><option value="24">Én gang i døgnet (natt)</option><option value="6">Hver 6. time</option><option value="3">Hver 3. time</option><option value="1">Hver time</option></select></label>
+        <label class="rad"><span><b>Tak for fartstestene</b></span><select id="i-fart-tak"><option value="0">Ikke noe tak</option><option value="5">5 GB i måneden</option><option value="10">10 GB i måneden</option><option value="20">20 GB i måneden</option><option value="50">50 GB i måneden</option><option value="100">100 GB i måneden</option></select></label>
+        <label class="rad"><span><b>Vent når nettet er i bruk</b><small>Fartstesten utsettes i opptil to timer, for eksempel under en videosamtale.</small></span><input type="checkbox" role="switch" id="i-fart-smart" checked></label>
+        <label class="rad"><span><b>Spar strøm på batteri</b><small>Pinger sjeldnere, og venter med fartstester til maskinen lader.</small><small id="i-batteri-naa"></small></span><input type="checkbox" role="switch" id="i-batteri" checked></label>
+        <label class="rad"><span><b>Mål hjemmenettet</b><small>Pinger ruteren og leser status fra antennen. Bare lesing.</small></span><input type="checkbox" role="switch" id="i-lokal"></label>
+        <p class="liten" id="i-eget" hidden></p>
+        <div class="rad"><span><b>Pause</b><small>Stopper ping og fartstester til du starter igjen, eller programmet starter på nytt.</small></span><button type="button" id="i-pause">Pause alle målinger</button></div>
       </div>
     </details>
 
     <details class="gruppe" id="ig-deling">
-      <summary><span class="g-navn">Deling og personvern</span><span class="g-naa" id="is-deling"></span></summary>
+      <summary><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3"/></svg><span class="g-tekst"><span class="g-navn">Deling og personvern</span><span class="g-naa" id="is-deling"></span></span></summary>
       <div class="g-inn">
-        <label class="kryss"><input type="checkbox" id="i-deler"> <span>Send sammendrag uten navn til starlink.iversenonline.no (anbefalt). Uten kryss brukes programmet bare lokalt og ingenting sendes. Slår du på deling senere, sendes bare målinger fra da av.</span></label>
-        <label class="kryss"><input type="checkbox" id="i-delmer"> <span>Ta med antall GPS-satellitter, hvor mange grader antennen peker feil og hvor mye den smelter snø. Lagres med en gang.</span></label>
-        <label class="kryss"><input type="checkbox" id="i-delfw"> <span>Ta også med programvareversjonen til antennen. Lagres med en gang.</span></label>
-        <div class="knapper"><button type="button" id="i-sendt">Se hva som ble sendt sist</button><span class="liten">Viser siste sending, akkurat slik den gikk ut.</span></div>
+        <label class="rad"><span><b>Del målingene uten navn</b><small>Sendes til starlink.iversenonline.no og gir bedre tall for hele Norge. Slår du på deling senere, sendes bare målinger fra da av.</small></span><input type="checkbox" role="switch" id="i-deler"></label>
+        <div id="del-slag">
+          <label class="rad"><span><b>Ta med mer fra antennen</b><small>Antall GPS-satellitter, hvor mange grader den peker feil og hvor mye den smelter snø.</small></span><input type="checkbox" role="switch" id="i-delmer"></label>
+          <label class="rad"><span><b>Ta med programvareversjonen</b></span><input type="checkbox" role="switch" id="i-delfw"></label>
+          <label class="rad"><span><b>Ta med Wi-Fi og «Ping jorda rundt»</b><small>Kabel eller Wi-Fi, bånd, avrundet signal og fart på koblingen, og siste måling av jorda rundt. Aldri navnet på nettet.</small></span><input type="checkbox" role="switch" id="i-delhjem"></label>
+        </div>
+        <div class="rad"><span><b>Se hva som ble sendt</b><small><span id="i-delt"></span>Akkurat slik det gikk ut.</small></span><button type="button" id="i-sendt">Vis</button></div>
         <pre class="sendt" id="sendt-tekst" hidden tabindex="0"></pre>
-        <p class="liten">Enhets-ID: <code id="i-id">–</code>. Oppgi den hvis du vil be oss slette dataene dine på e-post (post@iversenonline.no) og ikke har programmet lenger.</p>
+        <div class="rad"><span><b>Enhets-ID</b><small>Oppgi den på e-post til post@iversenonline.no hvis du vil ha dataene slettet og ikke har programmet lenger.</small></span><code id="i-id">–</code></div>
         <details class="farlig"><summary>Slett dataene mine og avslutt</summary>
           <p>Sletter alt vi har lagret fra denne enheten på starlink.iversenonline.no, og alle målingene her. Programmet avslutter etterpå, og du kan slette programfila.</p>
           <button class="fare" id="b-slett">Slett alt og avslutt</button>
@@ -993,87 +1061,44 @@
     </details>
 
     <details class="gruppe" id="ig-program">
-      <summary><span class="g-navn">Program og oppdatering</span><span class="g-naa" id="is-program"></span></summary>
+      <summary><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v12H3zM8 21h8M12 17v4"/></svg><span class="g-tekst"><span class="g-navn">Program og utseende</span><span class="g-naa" id="is-program"></span></span></summary>
       <div class="g-inn">
-        <label class="kryss"><input type="checkbox" id="i-auto"> <span>Oppdater automatisk (anbefalt). Programmet installerer bare versjoner signert av starlink.iversenonline.no, og bytter bare sin egen programfil. Uten kryss får du beskjed og velger selv.</span></label>
-        <label class="kryss"><input type="checkbox" id="i-autostart"> <span>Start Starlink-vakt automatisk når maskinen starter.</span></label>
-        <label class="kryss" id="i-mini-rad" hidden><input type="checkbox" id="i-mini"> <span>Vis minivinduet når jeg minimerer Starlink-vakt eller legger det ved klokka. Det ligger øverst på skjermen. Trykk «Oppskaler» for å åpne hele programmet igjen.</span></label>
-        <label class="kryss" id="i-klokke-rad" hidden><input type="checkbox" id="i-klokke"> <span>Legg vinduet ved klokka når jeg minimerer det, i stedet for på oppgavelinja. Klikk på ikonet for å åpne det igjen.</span></label>
-        <label class="kryss"><input type="checkbox" id="i-lan"> <span>Vis oversikten for andre på hjemmenettet (bare lesing). Krever omstart.</span></label>
-        <div class="knapper"><button type="button" id="b-oppdater">Se etter oppdatering</button><button type="button" id="b-avslutt">Avslutt programmet</button></div>
-        <p class="liten" id="v-oppd"></p>
-        <p class="liten" id="oppd-last" hidden><a href="https://starlink.iversenonline.no/vakt.html" target="_blank" rel="noopener">Last ned den nyeste versjonen her</a>. Målingene dine beholdes.</p>
-        <label class="kryss"><input type="checkbox" id="i-bobil"> <span>Jeg flytter på antennen (bobil, båt eller hytte). Spør om stedet når antennen har vært uten strøm.</span></label>
-      </div>
-    </details>
-
-    <details class="gruppe" id="ig-strom">
-      <summary><span class="g-navn">Strøm</span><span class="g-naa" id="is-strom"></span></summary>
-      <div class="g-inn">
-        <label>Prisområde for strøm
-          <select id="i-strom-sone"><option value="">Finn selv ut fra postnummeret</option><option value="NO1">NO1 Østlandet</option><option value="NO2">NO2 Sørlandet</option><option value="NO3">NO3 Midt-Norge</option><option value="NO4">NO4 Nord-Norge</option><option value="NO5">NO5 Vestlandet</option></select>
-        </label>
-        <label>Nettleie, øre per kWh
-          <input type="number" id="i-strom-nett" min="0" max="300" step="1" inputmode="numeric">
-        </label>
-        <p class="liten">Brukes bare til å regne ut hva antennen koster i strøm. Nettleien finner du på strømregningen. Står du i tvil, la 45 stå.</p>
-      </div>
-    </details>
-
-    <details class="gruppe" id="ig-varsler">
-      <summary><span class="g-navn">Varsler</span><span class="g-naa" id="is-varsler"></span></summary>
-      <div class="g-inn">
-        <label class="kryss"><input type="checkbox" id="i-varsel"> <span>Vis varsler ved klokka (anbefalt). Brudd på minst 30 sekunder varsles, høyst ett hvert kvarter. Til sammen høyst 20 varsler i døgnet.</span></label>
-        <label class="kryss"><input type="checkbox" id="i-varsel-kval"> <span>Pakketap, høy ping og ujevn ping (jitter). Måles mot det som er normalt på linja di. Ett varsel per urolig periode, høyst 4 i døgnet.</span></label>
-        <label class="kryss"><input type="checkbox" id="i-varsel-ant"> <span>Hendelser fra antennen: omstart, ny programvare, varme, kabel, GPS, signal, noe i veien, fartsgrense, ny offentlig IP-adresse og alt annet den melder. Høyst åtte i døgnet, og ikke det samme to ganger på en time. På Windows kan du trykke på varselet for å se hendelsen.</span></label>
-        <label class="kryss"><input type="checkbox" id="i-varsel-morgen"> <span>Oppsummering om morgenen, bare hvis noe skjedde i natt.</span></label>
-        <label class="kryss"><input type="checkbox" id="i-varsel-vaer"> <span>Vær: farevarsler om vind, snø og lyn fra Meteorologisk institutt, mye snø på vei og kraftig solstorm. For farevarslene spør programmet instituttet om stedet ditt, omtrentlig hvis du ikke har lagt inn adressen.</span></label>
-        <p class="liten">Varslene lages på maskinen din og sendes ingen steder.</p>
-      </div>
-    </details>
-
-    <details class="gruppe" id="ig-hook">
-      <summary><span class="g-navn">Melding til Discord eller Slack</span><span class="g-naa" id="is-hook">Av</span></summary>
-      <div class="g-inn">
-        <p>Få en melding i din egen kanal når nettet har vært borte i minst 30 sekunder. Den sendes når linja er tilbake, for før det er det ikke noe nett å sende den på.</p>
-        <label class="blokk">Webhook-lenken fra Discord eller Slack <input type="url" id="hook-lenke" autocomplete="off" spellcheck="false" placeholder="https://discord.com/api/webhooks/…"></label>
-        <div class="knapper"><button type="button" class="pri" id="b-hook-paa">Slå på</button><button type="button" id="b-hook-prov" hidden>Send prøvemelding</button><button type="button" id="b-hook-av" hidden>Slå av og glem lenken</button></div>
-        <p class="liten" id="hook-status" role="status"></p>
-        <p class="liten">Meldingen går rett fra maskinen din til tjenesten du velger, ikke innom oss. Den inneholder når bruddet var, hvor lenge det varte og trolig årsak. Aldri sted, adresse eller navn på nettet. Høyst 20 i døgnet. Lenken lagres bare på maskinen din, og vises ikke igjen her.</p>
-      </div>
-    </details>
-
-    <details class="gruppe" id="ig-kort">
-      <summary><span class="g-navn">Kort på skjermen</span><span class="g-naa">Velg hva du ser, og i hvilken rekkefølge</span></summary>
-      <div class="g-inn">
-        <ul class="kortvalg" id="kortvalg"></ul>
-        <div class="knapper"><button type="button" id="b-kort-nullstill">Tilbake til standard</button></div>
+        <label class="rad"><span><b>Oppdater automatisk</b><small>Installerer bare versjoner signert av oss. Er den av, får du beskjed og velger selv.</small></span><input type="checkbox" role="switch" id="i-auto"></label>
+        <label class="rad"><span><b>Start med maskinen</b></span><input type="checkbox" role="switch" id="i-autostart"></label>
+        <label class="rad" id="i-mini-rad" hidden><span><b>Minivindu</b><small>Vises øverst på skjermen når du minimerer programmet.</small></span><input type="checkbox" role="switch" id="i-mini"></label>
+        <label class="rad" id="i-klokke-rad" hidden><span><b>Legg ved klokka når jeg minimerer</b><small>I stedet for på oppgavelinja. Klikk på ikonet for å åpne igjen.</small></span><input type="checkbox" role="switch" id="i-klokke"></label>
+        <div class="rad"><span><b>Versjon</b><small id="v-oppd"></small><small id="oppd-last" hidden><a href="https://starlink.iversenonline.no/vakt.html" target="_blank" rel="noopener">Last ned den nyeste versjonen her</a>. Målingene dine beholdes.</small></span><span class="rad-knapper"><button type="button" id="b-oppdater">Se etter oppdatering</button><button type="button" id="i-nytt" aria-haspopup="dialog">Change log</button></span></div>
+        <details class="under" id="ig-kort">
+          <summary><span class="g-tekst"><span class="g-navn">Kort på skjermen</span><span class="g-naa">Velg hva du ser, og i hvilken rekkefølge</span></span></summary>
+          <div><ul class="kortvalg" id="kortvalg"></ul><div class="knapper"><button type="button" id="b-kort-nullstill">Tilbake til standard</button></div></div>
+        </details>
+        <div class="rad"><span><b>Avslutt programmet</b><small>Målingene stopper til du starter det igjen.</small></span><button type="button" id="b-avslutt">Avslutt</button></div>
       </div>
     </details>
 
     <details class="gruppe" id="ig-verktoy">
-      <summary><span class="g-navn">Verktøy og eksport</span><span class="g-naa">Diagnose, målinger som fil, bilde av grafen</span></summary>
+      <summary><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 7a4 4 0 0 0 5 5l-9 9-4-4 9-9zM14 7l3-3"/></svg><span class="g-tekst"><span class="g-navn">Avansert</span><span class="g-naa">Ruter, lagring, eksport og diagnose</span></span></summary>
       <div class="g-inn">
-        <div class="knapper"><button type="button" id="i-diagnose">Kopier diagnose</button><span class="liten" id="diag-ok">Lager en kort tekst du kan lime inn til Starlink-support. Ingenting sendes.</span></div>
-        <div class="knapper">
-          <a class="knapp" href="/api/eksport.csv" download>Last ned målingene (CSV)</a>
-          <button type="button" id="b-bilde">Lagre bilde av grafen</button>
-        </div>
-        <h3>Home Assistant og lignende</h3>
-        <p class="liten">Noen få tall ligger som JSON på <a href="/api/enkel" target="_blank" rel="noopener">/api/enkel</a> (bare lesing). Kjører Home Assistant på en annen maskin, må du slå på «Vis oversikten for andre på hjemmenettet» og bruke IP-adressen til denne maskinen. Eksempel:</p>
+        <label class="rad"><span><b>Ta vare på målingene</b><small>Et døgn tar omtrent 0,3 MB. Velger du kortere tid enn før, slettes det som er eldre.</small></span><select id="i-behold"><option value="31">1 måned</option><option value="90">3 måneder</option><option value="180">6 måneder</option><option value="400">13 måneder (standard)</option><option value="1100">3 år</option></select></label>
+        <label class="rad"><span><b>Ruterens adresse</b><small>Finnes av seg selv. Programmet pinger alltid maskinens default gateway, også når Starlink-ruteren står i bypass. Adressen her brukes bare når den ikke finnes. Den sendes aldri videre.</small></span><input id="i-ruter" inputmode="decimal" maxlength="15" autocomplete="off" spellcheck="false" placeholder="Automatisk"></label>
+        <label class="rad"><span><b>Tilkobling</b><small>Velg selv hvis programmet kjører i en virtuell maskin.</small></span><select id="i-tilkobling"><option value="">Finn selv</option><option value="kabel">Kabel</option><option value="wifi">Wi-Fi</option></select></label>
+        <label class="rad"><span><b>Vis oversikten på hjemmenettet</b><small>Andre hjemme kan se, men ikke endre. Krever omstart.</small></span><input type="checkbox" role="switch" id="i-lan"></label>
+        <div class="rad"><span><b>Diagnose</b><small id="diag-ok">En kort tekst du kan lime inn til Starlink-support. Ingenting sendes.</small></span><button type="button" id="i-diagnose">Kopier</button></div>
+        <div class="rad"><span><b>Eksport</b><small>Alle målingene i et regneark, eller grafen som bilde.</small></span><span class="rad-knapper"><a class="knapp" href="/api/eksport.csv" download>Last ned CSV</a><button type="button" id="b-bilde">Lagre bilde</button></span></div>
+        <details class="under">
+          <summary><span class="g-tekst"><span class="g-navn">Home Assistant og lignende</span></span></summary>
+          <div><p class="liten">Noen få tall ligger som JSON på <a href="/api/enkel" target="_blank" rel="noopener">/api/enkel</a> (bare lesing). Kjører Home Assistant på en annen maskin, må du slå på «Vis oversikten på hjemmenettet» og bruke IP-adressen til denne maskinen. Eksempel:</p>
         <pre class="sendt" tabindex="0">sensor:
   - platform: rest
     name: Starlink ping
     resource: http://IP-ADRESSEN:8790/api/enkel
     value_template: "{{ value_json.ping }}"
-    unit_of_measurement: ms</pre>
+    unit_of_measurement: ms</pre></div>
+        </details>
       </div>
     </details>
 
-    <div class="lagrelinje">
-      <button class="pri" id="b-lagre">Lagre</button>
-      <p class="feil" id="i-feil" role="alert"></p>
-    </div>
+    <p class="innst-svar" id="i-feil" role="status"></p>
     <p class="liten" id="v-info"></p>
   </div>
 </section>

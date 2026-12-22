@@ -137,7 +137,7 @@ func byttet(f *nettID, ip, pop, popNavn string) []Varsel {
 	return ut
 }
 
-// nettLokke spør Cloudflare én gang i timen, og etter brudd, om hvilke adresser linja har ut mot internett.
+// nettLokke spør Cloudflare én gang i timen, etter brudd og når maskinen bytter nett, om hvilke adresser linja har ut mot internett.
 func (a *App) nettLokke(ctx context.Context) {
 	fil := filepath.Join(a.dir, "nettid.json")
 	var f nettID
@@ -146,15 +146,31 @@ func (a *App) nettLokke(ctx context.Context) {
 	}
 	var sist int64
 	fant := false
+	var vakt nettVakt
+	forrigeNett := ""
+	rask := 0 // forsøk som er igjen rett etter et nettbytte, før det blir to minutter mellom hvert
 	for {
 		select {
 		case <-ctx.Done():
 			return
-		case <-time.After(15 * time.Second):
+		case <-time.After(5 * time.Second):
 		}
 		na := time.Now().Unix()
+		merke := nettMerke()
+		if vakt.steg(merke, na) {
+			settMinIP(minIP{T: na, Venter: true}) // vis aldri adressen fra det forrige nettet
+			sist, fant, rask = 0, false, 6
+		}
+		if merke != "" && merke != forrigeNett {
+			wifiEndret.Store(forrigeNett != "") // ikke etter dvale på samme nett: da har maskinen nok å gjøre
+			forrigeNett = merke
+		}
 		if !a.godtatt() || maalPause.Load() || !harNett() {
 			continue
+		}
+		if rask > 0 && !fant && na-sist >= 10 {
+			sist = 0
+			rask--
 		}
 		reserve, _ := reserven.naa()
 		oftere := na-sist >= 300 && reserve || na-sist >= 60 && !reserve && a.mistenkerReserve(na)
@@ -162,6 +178,13 @@ func (a *App) nettLokke(ctx context.Context) {
 			continue
 		}
 		adr := spoerMinIP(ctx)
+		vakt.sist = time.Now().Unix() // oppslaget kan ta tid, og er ikke dvale
+		if nettMerke() != merke {     // nettet ble byttet mens vi spurte: svaret kan gjelde det forrige
+			continue
+		}
+		if adr.V4 == "" && adr.V6 == "" && rask > 0 {
+			adr.Venter = true
+		}
 		settMinIP(adr)
 		ip, forr := adr.V4, f
 		if a.paaStarlink() {
@@ -175,6 +198,7 @@ func (a *App) nettLokke(ctx context.Context) {
 			reserven.sett("sl", na)
 		}
 		sist, fant = time.Now().Unix(), adr.V4 != "" || adr.V6 != ""
+		vakt.sist = sist
 		var pop, navn string
 		a.mu.Lock()
 		if a.status.Pop != nil {

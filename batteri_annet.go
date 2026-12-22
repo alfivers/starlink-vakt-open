@@ -9,9 +9,16 @@ import (
 	"strings"
 )
 
+// macUtenBatteri er sann når macOS har svart at maskinen ikke har batteri. Da spørres det ikke mer. Brukes bare av batteriLokke.
+var macUtenBatteri bool
+
 func paaBatteri() bool {
 	if runtime.GOOS == "darwin" {
+		if macUtenBatteri {
+			return false
+		}
 		ut, err := kjorKort("/usr/bin/pmset", "-g", "batt")
+		macUtenBatteri = err == nil && !strings.Contains(ut, "Battery")
 		return err == nil && strings.Contains(ut, "'Battery Power'")
 	}
 	return batteriLinux("/sys/class/power_supply")

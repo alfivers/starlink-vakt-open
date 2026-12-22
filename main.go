@@ -4,7 +4,7 @@
 // Programmet gjør bare dette:
 //  1. måler linja: ping, navneoppslag og tilkobling mot faste adresser, så ofte brukeren velger
 //  2. leser status fra Starlink-antennen og ruteren på hjemmenettet (bare lesing)
-//  3. tester farten mot Cloudflare (speed.cloudflare.com) så ofte brukeren har valgt, høyst én gang i timen
+//  3. tester farten mot Cloudflare (speed.cloudflare.com) så ofte brukeren har valgt, automatisk høyst én gang i timen
 //  4. deler et sammendrag med starlink.iversenonline.no hvis brukeren har sagt ja (se sender.go)
 //  5. ser etter signerte oppdateringer. De installeres automatisk, eller når brukeren trykker, etter hva brukeren har valgt
 //  6. viser oversikten på http://127.0.0.1:8790, og på hjemmenettet (bare lesing) hvis brukeren slår det på

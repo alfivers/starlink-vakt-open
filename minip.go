@@ -16,6 +16,38 @@ type minIP struct {
 	T  int64  `json:"t"`            // når de ble sjekket
 	N4 string `json:"n4,omitempty"` // navnet adressen har i DNS (omvendt oppslag), 0.9.0
 	N6 string `json:"n6,omitempty"`
+	// Venter er sant når maskinen er kommet på et annet nett og den nye adressen ikke er hentet ennå (0.9.1).
+	Venter bool `json:"venter,omitempty"`
+}
+
+// nettVakt merker at maskinen har byttet nett: hjem fra jobb, over på mobildeling, VPN av eller på, eller våknet fra
+// dvale et annet sted. Da gjelder ikke den gamle adressen lenger. Alt leses på maskinen, og ingenting sendes.
+type nettVakt struct {
+	merke string
+	sist  int64
+}
+
+// steg gir sant når adressen må hentes på nytt. merke er tomt når maskinen er uten nett.
+func (v *nettVakt) steg(merke string, na int64) bool {
+	ny := v.sist > 0 && (merke != v.merke || na-v.sist > dvaleGrense+5)
+	v.merke, v.sist = merke, na
+	return ny
+}
+
+// nettMerke er maskinens egen adresse på nettet den bruker mot internett. Ruteren spørres det ikke om her: på Mac
+// måtte et eget program startes hver gang. Å åpne en UDP-forbindelse sender ingenting: det spør bare operativsystemet
+// hvilken vei det ville valgt.
+func nettMerke() string {
+	c, err := net.Dial("udp4", "1.1.1.1:53")
+	if err != nil {
+		return ""
+	}
+	defer c.Close()
+	u, ok := c.LocalAddr().(*net.UDPAddr)
+	if !ok {
+		return ""
+	}
+	return u.IP.String()
 }
 
 var (

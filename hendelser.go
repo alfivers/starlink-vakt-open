@@ -157,6 +157,54 @@ type overvaker struct {
 	oppe     uint64
 	fartT    int64
 	sist     int64
+	ro       int64 // til da holdes feil fra antennen tilbake: alt må få tid til å komme i gang
+}
+
+// roSek er tiden Wi-Fi, ruter, VPN og antenne får på å komme i gang etter oppstart, dvale eller et nettbytte (0.9.1).
+const roSek = 180
+
+// kontaktKrav: så mange avlesninger på rad (hvert 5. sekund) må antennen være uten svar før det sies fra. Tre minutter.
+const kontaktKrav = 36
+
+// rolig tar bort feilene fra tilstanden, så de verken varsles eller glemmes. Varer de, kommer de når roen er over.
+// Det som er i orden, slipper gjennom.
+func (n tilstand) rolig(kjente []string, harDish bool) tilstand {
+	if n.Antenne == "nei" {
+		n.Antenne = ""
+	}
+	if n.Svakt == "ja" {
+		n.Svakt = ""
+	}
+	if n.Gps == "nei" {
+		n.Gps = ""
+	}
+	for _, f := range []*string{&n.Grunn, &n.Strup, &n.Sperre} {
+		if *f != "-" {
+			*f = ""
+		}
+	}
+	n.Kabel = 0
+	if harDish {
+		var v []string
+		for _, x := range n.Varsler {
+			if slices.Contains(kjente, x) {
+				v = append(v, x)
+			}
+		}
+		n.Varsler = v
+	}
+	return n
+}
+
+// roTid er den samme roen for varslene om linja: den begynner på nytt når maskinen har sovet eller vært uten nett.
+type roTid struct{ sist, til int64 }
+
+func (r *roTid) steg(na int64, uten bool) bool {
+	if r.sist == 0 || na-r.sist > dvaleGrense+5 || uten {
+		r.til = na + roSek
+	}
+	r.sist = na
+	return na < r.til
 }
 
 // skift sier om et felt har byttet verdi. Den nye verdien må ha stått i «krav» målinger på rad.
@@ -208,6 +256,12 @@ func (s *overvaker) steg(n tilstand, na int64) []Hendelse {
 		ny("program", "Maskinen sov eller sto stille", "Ingen målinger fra kl. "+kl(s.sist)+" til "+kl(na)+" ("+varselVarighet(int(na-s.sist))+").", false)
 	}
 	s.sist = na
+	if sov || n.Pause || n.Nettet == "nei" {
+		s.ro = na + roSek
+	}
+	if na < s.ro {
+		n = n.rolig(s.varsler, s.harDish)
+	}
 	if n.Brudd && s.brudd && n.Aarsak != "" {
 		s.aarsak = n.Aarsak
 	}
@@ -242,7 +296,11 @@ func (s *overvaker) steg(n tilstand, na int64) []Hendelse {
 		ny("brudd", "Linja er tilbake", t, false)
 	}
 
-	if _, b := s.skift("nettet", n.Nettet, 2); b {
+	krav := 2
+	if n.Nettet == "nei" {
+		krav = 6 // et halvt minutt: Wi-Fi bruker litt tid etter dvale og når du bytter nett
+	}
+	if _, b := s.skift("nettet", n.Nettet, krav); b {
 		if n.Nettet == "nei" {
 			ny("nett", "Maskinen mistet nettet", "Ingen nettverksforbindelse: sjekk Wi-Fi eller kabel.", true)
 		} else {
@@ -250,6 +308,7 @@ func (s *overvaker) steg(n tilstand, na int64) []Hendelse {
 		}
 	}
 	if g, b := s.skift("ruter", n.Ruter, 2); b {
+		s.ro = na + roSek // nytt nett: antennen er kanskje ikke her
 		ny("nett", "Byttet ruter eller nett", "Fra "+g+" til "+n.Ruter+".", false)
 	}
 	if g, b := s.skift("wifi", n.Wifi, 6); b {
@@ -259,9 +318,16 @@ func (s *overvaker) steg(n tilstand, na int64) []Hendelse {
 		ny("nett", "Navnetjeneren (DNS) er endret", "Fra "+g+" til "+n.DNS+".", false)
 	}
 
-	if _, b := s.skift("antenne", n.Antenne, 6); b {
-		if n.Antenne == "nei" {
-			ant("kontakt", "Fikk ikke kontakt med antennen", "Programmet får ikke svar fra antennen. Sjekk at den har strøm og at kabelen sitter.", true)
+	krav = 6
+	if n.Antenne == "nei" {
+		krav = kontaktKrav
+	}
+	if _, b := s.skift("antenne", n.Antenne, krav); b {
+		if n.Antenne == "nei" && !n.Brudd {
+			// Internett virker, så det er ikke noe å melde fra om. Det er vanlig på VPN, og når maskinen er et annet sted.
+			ant("kontakt_nett", "Når ikke antennen herfra", "Internett virker, men antennen svarer ikke. Det er vanlig på VPN eller når du er på et annet nett.", false)
+		} else if n.Antenne == "nei" {
+			ant("kontakt", "Fikk ikke kontakt med antennen", "Antennen har ikke svart på tre minutter, og linja er nede. Sjekk at den har strøm og at kabelen sitter.", true)
 		} else {
 			ant("kontakt_ok", "Kontakt med antennen igjen", "", false)
 		}
@@ -415,7 +481,7 @@ func (a *App) vakthold(ctx context.Context) {
 		}
 	}
 	hendelser.legg(start)
-	var s overvaker
+	s := overvaker{ro: na + roSek}
 	for {
 		select {
 		case <-ctx.Done():

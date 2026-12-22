@@ -24,9 +24,10 @@
   }
   var sum = '';
   function visWifi() {
-    var l = s.lokal || {}, w = l.wifi, b = $('wifi-boks'); b.hidden = !(w && w.signal) || l.paa === false; if (b.hidden) return;
+    var l = s.lokal || {}, w = l.wifi, b = $('wifi-boks'); b.hidden = !(w && w.signal) || l.paa === false; if (b.hidden) return; hentGraf();
     var r = [['Bånd', w.baand || 'Ikke oppgitt'], ['Kanal', w.kanal ? String(w.kanal) : 'Ikke oppgitt'], ['Type', w.gen ? 'Wi-Fi ' + w.gen : 'Ikke oppgitt'], ['Koblingsfart ned', w.fart ? w.fart + ' Mbit/s' : 'Ikke oppgitt']];
     if (w.fart_ut) r.push(['Koblingsfart opp', w.fart_ut + ' Mbit/s']);
+    if (w.dbm) r.push(['Signalstyrke', '\u2212' + -w.dbm + ' dBm']);
     if (l.ruter_ms > 0) r.push(['Svartid til ruteren', l.ruter_ms.toFixed(1).replace('.', ',') + ' ms']);
     var t = raad(w, s.fart7), ny = JSON.stringify([w.signal, r, t]); if (ny === sum) return; sum = ny;
     $('wifi-tegn').textContent = ''; $('wifi-tegn').appendChild(window.vaktStreker(w.signal));
@@ -34,6 +35,50 @@
     var d = $('wifi-rader'); d.textContent = ''; r.forEach(function (x) { var q = el('div'); q.appendChild(el('dt', '', x[0])); q.appendChild(el('dd', '', x[1])); d.appendChild(q); });
     $('wifi-raad').textContent = t;
   }
+
+  // ---------- Signalet over tid ----------
+  // Programmet skriver ned signalet og farten hvert minutt. Punktene er [tid, midtverdi, laveste minutt].
+  var gp = '24t', gd = {}, henter = '', gx = null, kv = $('wifi-graf');
+  function dato(t) { var d = new Date(t * 1000), kl = d.toLocaleTimeString('nb-NO', { hour: '2-digit', minute: '2-digit' }); return gp === '24t' ? 'Kl. ' + kl : d.toLocaleDateString('nb-NO', { day: 'numeric', month: 'short' }) + ' kl. ' + kl; }
+  function hentGraf() {
+    var p = gp; if (document.hidden || !kv.offsetParent || henter === p || gd[p] && Date.now() - gd[p].hentet < 120000) return;
+    henter = p;
+    function en(f) { return fetch('/api/linje?f=' + f + '&p=' + p, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
+    Promise.all([en('wifi'), en('wf')]).then(function (a) { var m = {}; (a[1].p || []).forEach(function (q) { m[q[0]] = q[1]; }); gd[p] = { hentet: Date.now(), d: a[0], fart: m }; })
+      .catch(function () { gd[p] = gd[p] || { d: null }; gd[p].hentet = Date.now() - 90000; })
+      .then(function () { if (henter === p) henter = ''; tegnGraf(); });
+  }
+  function tegnGraf() {
+    var w = kv.clientWidth, h = kv.clientHeight, r = Math.min(window.devicePixelRatio || 1, 2), g = gd[gp], ut = $('wifi-gtekst'); if (!w) return;
+    if (kv.width !== Math.round(w * r) || kv.height !== Math.round(h * r)) { kv.width = Math.round(w * r); kv.height = Math.round(h * r); }
+    var x = kv.getContext('2d'), c = getComputedStyle(document.documentElement), F = function (n) { return c.getPropertyValue(n).trim(); }; x.setTransform(r, 0, 0, r, 0, 0); x.clearRect(0, 0, w, h);
+    if (!g) { ut.textContent = 'Henter …'; return; }
+    if (!g.d || !g.d.ok) { ut.textContent = 'Fikk ikke hentet tallene.'; return; }
+    var d = g.d, p = d.p, v0 = 44, bunn = h - 20, X = function (t) { return v0 + (t - d.fra) / (d.til - d.fra) * (w - v0 - 4); }, Y = function (y) { return bunn - y / 100 * (bunn - 8); };
+    x.font = '12px system-ui,sans-serif'; x.fillStyle = F('--mute'); x.strokeStyle = F('--line'); x.lineWidth = 1; x.textAlign = 'right';
+    [0, 50, 100].forEach(function (y) { x.beginPath(); x.moveTo(v0, Y(y)); x.lineTo(w, Y(y)); x.stroke(); x.fillText(y + ' %', v0 - 6, Y(y) + 4); });
+    x.fillText('Nå', w, h - 4); x.textAlign = 'left'; x.fillText({ '24t': 'For et døgn siden', '7d': 'For 7 dager siden', '30d': 'For en måned siden' }[gp], v0, h - 4);
+    if (!p.length) { ut.textContent = 'Programmet skriver ned signalet hvert minutt fra nå. Kurven kommer etter hvert.'; return; }
+    var bredde = Math.max(1.5, (w - v0) * d.steg / (d.til - d.fra)), midt = function (q) { return Math.max(v0, X(q[0] + d.steg / 2)); };
+    p.forEach(function (q) { // én søyle per steg, i fargen signalet har ellers i programmet
+      x.fillStyle = F({ godt: '--ok', middels: '--warn', daarlig: '--bad' }[nivaa(q[1])]); x.globalAlpha = 0.3; x.fillRect(midt(q) - bredde / 2, Y(q[1]), bredde + 0.3, bunn - Y(q[1])); x.globalAlpha = 1; x.fillRect(midt(q) - bredde / 2, Y(q[1]) - 1, bredde + 0.3, 2);
+    });
+    var so = p.map(function (q) { return q[1]; }).sort(function (a, b) { return a - b; }), lav = p.reduce(function (a, q) { return q[2] < a[2] ? q : a; }), t = 'Vanligvis ' + Math.round(so[so.length >> 1]) + ' %. Lavest ' + Math.round(lav[2]) + ' %, ' + dato(lav[0]).replace('Kl.', 'kl.') + '.';
+    if (p[0][0] - d.fra > (d.til - d.fra) * 0.2) t += ' Målt fra ' + dato(p[0][0]).replace('Kl.', 'kl.') + '.';
+    if (gx != null) {
+      var b = p.reduce(function (a, q) { return Math.abs(midt(q) - gx) < Math.abs(midt(a) - gx) ? q : a; }); x.strokeStyle = F('--fg'); x.globalAlpha = 0.6; x.beginPath(); x.moveTo(midt(b), 4); x.lineTo(midt(b), bunn); x.stroke(); x.globalAlpha = 1;
+      t = dato(b[0]) + ': ' + Math.round(b[1]) + ' %' + (g.fart[b[0]] ? ', koblet til med ' + Math.round(g.fart[b[0]]) + ' Mbit/s' : '') + (b[2] < b[1] ? ', laveste minutt ' + Math.round(b[2]) + ' %' : '');
+    }
+    ut.textContent = t;
+  }
+  Array.prototype.forEach.call($('wifi-valg').children, function (b) {
+    b.addEventListener('click', function () {
+      gp = b.getAttribute('data-p'); gx = null; Array.prototype.forEach.call($('wifi-valg').children, function (k) { k.classList.toggle('paa', k === b); k.setAttribute('aria-pressed', k === b); }); tegnGraf(); hentGraf();
+    });
+  });
+  kv.addEventListener('pointermove', function (e) { gx = e.offsetX; tegnGraf(); });
+  kv.addEventListener('pointerleave', function () { gx = null; tegnGraf(); });
+  window.addEventListener('resize', function () { if (kv.offsetParent) tegnGraf(); });
 
   // ---------- Oppdatering ved versjonsnummeret ----------
   // Ett trykk ser etter. Finnes det en ny versjon, står den på knappen, og neste trykk installerer den. Er automatisk

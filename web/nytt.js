@@ -30,7 +30,7 @@
   // ---------- Gå til et kort ----------
   function til(id) { history.replaceState(null, '', '#' + id); window.dispatchEvent(new HashChangeEvent('hashchange')); }
   hver('[data-til]', function (k) { k.addEventListener('click', function () { til(k.getAttribute('data-til')); }); });
-  function fart() { til('k-fart'); var k = $('b-fart'); if (!k.disabled) { k.click(); toast('Fartstesten er startet. Den tar et halvt minutt.'); } }
+  function fart() { window.vaktFart(); }
   function diagnose() { til('innstillinger'); $('ig-verktoy').open = true; $('i-diagnose').click(); toast('Diagnosen er kopiert'); }
 
   var handlinger = { sjekk: sjekk, fart: fart, diagnose: diagnose };
@@ -262,7 +262,7 @@
     });
   }
   // Festede kort (stjernen i overskriften) flyttes til «Nå», rett under toppen, i den rekkefølgen de ble festet.
-  var IKKEFEST = ['statkort', 'loggkort', 'norgekort'], hjem = {};
+  var IKKEFEST = ['verktoyflis', 'statkort', 'loggkort', 'norgekort'], hjem = {};
   kortListe().forEach(function (k) {
     var f = k.getAttribute('data-side'), h = k.querySelector('h2'); hjem[k.id] = f;
     if (f === 'oversikt' || !h || IKKEFEST.indexOf(k.id) >= 0) return;
@@ -345,7 +345,7 @@
     if (d && !s.fraLager) { naRad.push([d.ned || 0, d.opp || 0]); if (naRad.length > 150) naRad.shift(); }
     $('fb-na').textContent = d ? tall(d.ned || 0) + ' / ' + tall(d.opp || 0) + ' Mbit/s' : '–';
     visAntennen(); tegnNa();
-    var fk = !!(s.status && s.status.fart_kjorer); $('b-fart').classList.toggle('jobber', fk); if (forrigeFart && !fk) toast('Fartstesten er ferdig'); forrigeFart = fk;
+    var fk = !!(s.status && s.status.fart_kjorer); $('b-fart').classList.toggle('jobber', fk); if (forrigeFart && !fk && $('fartpanel').hidden) toast('Fartstesten er ferdig'); forrigeFart = fk;
     ['b-enheter', 'b-klienter', 'b-upnp', 'b-kanal', 'b-spill'].forEach(function (id) { var k = $(id); if (!k.classList.contains('jobber')) k.disabled = !s.kan_endre; });
     if (Date.now() > nesteForbruk) { nesteForbruk = Date.now() + 60000; hentForbruk(); hentWifi().catch(function () {}); }
     if (forste) { forste = false; hentEnheter(); hentSpill(); visDekning(); }

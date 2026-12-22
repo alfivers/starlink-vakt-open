@@ -412,7 +412,7 @@
   window.addEventListener('resize', function () { if (sisteP && sisteP.start) tegnPuls(sisteP); });
 
   // ---------- Jorda rundt ----------
-  var regionListe = null, jordaNokkel = '';
+  var regionListe = null, jordaNokkel = '', jordaMaalt = false;
   function valgte() { return Array.prototype.map.call(document.querySelectorAll('#regionvalg input:checked'), function (i) { return i.value; }); }
   function tegnJorda(d) {
     if (!regionListe) {
@@ -420,24 +420,34 @@
       var husket = []; try { husket = JSON.parse(localStorage.getItem('vakt-regioner') || '[]'); } catch (e) {}
       var boks = $('regionvalg'); boks.textContent = '';
       regionListe.forEach(function (r) {
-        var l = el('label', 'kryss'), i = el('input'); i.type = 'checkbox'; i.value = r.id; i.checked = husket.indexOf(r.id) >= 0;
+        var l = el('label', 'kryss'), i = el('input'); i.type = 'checkbox'; i.value = r.id; i.checked = !husket.length || husket.indexOf(r.id) >= 0;
         l.appendChild(i); l.appendChild(el('span', '', r.navn)); boks.appendChild(l);
       });
     }
     $('b-jorda').disabled = d.kjorer || !s.kan_endre;
-    $('jorda-status').textContent = d.kjorer ? 'Måler …' : '';
+    document.dispatchEvent(new CustomEvent('vakt-jorda', { detail: d }));
     var res = regionListe.filter(function (r) { return r.id in d.res; }).sort(function (a, b) { return (d.res[a.id] || 1e9) - (d.res[b.id] || 1e9); });
     var ul = $('jorda-rader'); ul.textContent = '';
-    res.forEach(function (r) { var li = el('li'); li.appendChild(el('b', '', r.navn)); li.appendChild(el('span', '', d.res[r.id] ? Math.round(d.res[r.id]) + ' ms' : 'fikk ikke svar')); li.appendChild(el('small', '', r.id)); ul.appendChild(li); });
+    var svarte = res.filter(function (r) { return d.res[r.id] > 0; }), verst = svarte.length ? d.res[svarte[svarte.length - 1].id] : 1;
+    $('jorda-to').hidden = !res.length;
+    $('jorda-status').textContent = d.kjorer ? 'Måler … ' + res.length + ' steder er ferdig' : d.t ? 'Målt ' + new Date(d.t * 1000).toLocaleString('nb-NO', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '';
+    $('jorda-dom').textContent = d.kjorer || !res.length ? 'Se hvor lang tid det tar å nå 14 steder i verden.' : !svarte.length ? 'Fikk ikke svar fra noen av stedene. Sjekk at nettet virker, og prøv igjen.'
+      : svarte.length === 1 ? svarte[0].navn + ' svarer på ' + Math.round(verst) + ' ms.' : svarte[0].navn + ' svarer raskest, på ' + Math.round(d.res[svarte[0].id]) + ' ms. ' + svarte[svarte.length - 1].navn + ' bruker lengst tid, ' + Math.round(verst) + ' ms.';
+    res.forEach(function (r) {
+      var v = d.res[r.id], li = el('li'), b = el('i', 'jorda-soyle'), f = el('i', v < 60 ? 'ok' : v < 180 ? 'gul' : 'rod'), u = (d.steder || {})[r.id]; f.style.width = v ? Math.max(2, v / verst * 100) + '%' : '0'; b.appendChild(f);
+      li.appendChild(el('span', '', r.navn)); li.appendChild(b); li.appendChild(el('b', '', v ? Math.round(v) + ' ms' : 'Ikke svar')); if (u && u.n > 1) li.title = 'Vanligvis ' + Math.round(u.midt) + ' ms'; ul.appendChild(li);
+    });
     var sted = s.sted && s.sted.length === 2 ? s.sted : s.punkt ? [s.punkt.lat, s.punkt.lon] : null;
-    if (d.kjorer) { setTimeout(hentJorda, 1000); return; }
+    if (d.kjorer) { jordaMaalt = true; setTimeout(hentJorda, 1000); return; }
     var p = res.filter(function (r) { return d.res[r.id]; }).map(function (r) { return [r.lat, r.lon, Math.round(d.res[r.id]), r.navn].join(','); }).join(';');
-    var kart = $('jordakart'); kart.hidden = !(sted && p);
+    // Kartet hentes fra nettsiden, så det lastes først når du måler eller ber om det.
+    var kart = $('jordakart'); kart.hidden = !(sted && p && jordaMaalt); $('jorda-sted').hidden = !!sted || !p; $('b-jordakart').hidden = !(sted && p) || jordaMaalt;
     if (kart.hidden || p === jordaNokkel) return; jordaNokkel = p;
     var f = el('iframe'); f.title = 'Verdenskart med tiden til datasentrene du valgte'; f.loading = 'lazy'; f.referrerPolicy = 'no-referrer';
     f.src = NETT + '/vakt-kart.html#jorda=1&lat=' + sted[0].toFixed(2) + '&lon=' + sted[1].toFixed(2) + '&p=' + encodeURIComponent(p);
     kart.textContent = ''; kart.appendChild(f);
   }
+  $('b-jordakart').addEventListener('click', function () { jordaMaalt = true; hentJorda(); });
   function hentJorda() { les('/api/jorda').then(tegnJorda).catch(function () {}); }
   $('b-jorda').addEventListener('click', function () {
     var v = valgte(); if (!v.length) { $('jorda-status').textContent = 'Velg minst ett datasenter.'; return; }
@@ -469,7 +479,7 @@
     ['Velkommen til Starlink-vakt', 'Programmet måler linja di hele tiden. Øverst på «Nå» står det om den er god akkurat nå. La det gå et døgn før du dømmer.'],
     ['Når noe er galt', 'Under «Saker» står det hva som har skjedd og hva du kan gjøre. Under «Historikk» ser du når. Under «Nettet mitt» ser du ruteren, antennen og om kabel eller Wi-Fi er best.'],
     ['Varsler og databruk','Programmet sier fra ved klokka når noe er unormalt. Under Innstillinger velger du hva det skal varsle om, og hvor mye data fartstestene får bruke.'],
-    ['Ditt og vårt', 'Målingene ligger på maskinen din. Deler du, sendes sammendrag uten navn, og du kan se nøyaktig hva under Innstillinger. «Change log» øverst forteller hva som er nytt.']
+    ['Ditt og vårt', 'Målingene ligger på maskinen din. Deler du, sendes sammendrag uten navn, og du kan se nøyaktig hva under Innstillinger. «Change log» nede i menyen forteller hva som er nytt.']
   ];
   var veilNr = 0;
   function visVeil(nr) {
@@ -489,7 +499,9 @@
     if (!sett && s.godtatt && s.kan_endre) visVeil(0);
   }
 
-  // «Delt kl.» øverst viser hva som faktisk ble sendt.
+  $('i-nytt').addEventListener('click', function () { $('b-nytt').click(); }); // menyen er skjult på smale skjermer
+
+  // Merket øverst åpner det som sist ble sendt.
   $('statuspille').addEventListener('click', function () {
     if (!s || !s.kan_endre) return;
     gaaTil('#ig-deling', true); $('ig-deling').open = true; if ($('sendt-tekst').hidden) $('i-sendt').click();

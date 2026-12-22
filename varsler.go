@@ -12,6 +12,7 @@ package main
 //     Gulvene bygger på 5 400 hastighetstester på Starlink: halvparten har jitter under 11 ms, 19 av 20 under 44 ms.
 //   - Antennen (ny programvare, fartsgrense, treg kabel): høyst én gang i døgnet hver.
 //   - Andre hendelser fra antennen (anthendelser.go): den samme høyst én gang i timen, og høyst 8 i døgnet til sammen.
+//   - Svakt Wi-Fi: når signalet er under 60 % og koblingen under 100 Mbit/s i ti minutter. Høyst én gang i døgnet.
 //   - Morgenoppsummering: én gang om morgenen, bare hvis noe skjedde i natt.
 //   - Ny versjon når automatisk oppdatering er av: med en gang, etter ett og to døgn, så hver tredje dag.
 //   - Ingenting de første tre minuttene etter start, når målingene står på pause, eller under «ikke forstyrr».
@@ -156,6 +157,16 @@ func (v *Varsler) toem() {
 	v.logg, v.sist, v.proevd, v.aktiv = nil, map[string]int64{}, nil, ""
 	if v.fil != "" {
 		os.Remove(v.fil)
+	}
+}
+
+// prov viser et prøvevarsel når brukeren ber om det. Det er usant når køen er full.
+func (v *Varsler) prov() bool {
+	select {
+	case v.ko <- Varsel{Type: "prov", Tittel: "Prøvevarsel fra Starlink-vakt", Tekst: "Varslene virker. Slik ser de ut når noe skjer med linja.", Kort: "ig-varsler"}:
+		return true
+	default:
+		return false
 	}
 }
 
@@ -307,7 +318,7 @@ func (a *App) meld(x Varsel) bool {
 	case "brudd", "tilbake", "oppdatering":
 	case "storm", "storm_naa", "sno", "sol":
 		paa = paa && !c.VarselVaerAv
-	case "kvalitet":
+	case "kvalitet", "wifi_svak":
 		paa = paa && !c.VarselKvalAv
 	case "morgen":
 		paa = paa && !c.VarselMorgenAv
@@ -457,7 +468,7 @@ func nattTekst(mm []Minutt, brudd int) string {
 // varselLokke følger med på linja og antennen og melder fra etter reglene øverst i fila.
 func (a *App) varselLokke(ctx context.Context) {
 	varslene.last(filepath.Join(a.dir, "varsler.json"))
-	start := time.Now()
+	var ro roTid // rett etter oppstart, dvale og nettbytte sies det ikke fra om feil. Varer feilen, kommer varselet etterpå
 	var varBrudd, forste, varsletBrudd = false, true, false
 	var uro uroVakt
 	var bruddVist bool     // «Nettet falt ut» ble vist, så brukeren venter på «Du er på nett igjen»
@@ -472,6 +483,7 @@ func (a *App) varselLokke(ctx context.Context) {
 			return
 		case <-time.After(5 * time.Second):
 		}
+		iRo := ro.steg(time.Now().Unix(), maalPause.Load() || a.maal.utenNett.Load())
 		if !a.godtatt() || maalPause.Load() {
 			varslene.settAktiv("")
 			uro.aktiv = ""
@@ -489,7 +501,7 @@ func (a *App) varselLokke(ctx context.Context) {
 			if !n.Brudd {
 				varsletBrudd = false
 			}
-			if n.Brudd && !varsletBrudd && na-n.BruddFra >= bruddVarselSek {
+			if n.Brudd && !varsletBrudd && !iRo && na-n.BruddFra >= bruddVarselSek {
 				varsletBrudd = true
 				tekst := "Ingen svar siden kl. " + time.Unix(n.BruddFra, 0).Format("15:04") + ". Jeg passer på og sier fra når du er på nett igjen."
 				if t := varselAarsak[n.Aarsak]; t != "" {
@@ -517,7 +529,7 @@ func (a *App) varselLokke(ctx context.Context) {
 		varBrudd, forste = n.Brudd, false
 
 		// Resten vurderes én gang i minuttet, litt etter at minuttet er ferdig regnet ut.
-		if na/60 == sisteMinutt || na%60 < 8 || time.Since(start) < 3*time.Minute {
+		if na/60 == sisteMinutt || na%60 < 8 || iRo {
 			continue
 		}
 		sisteMinutt = na / 60
@@ -534,6 +546,9 @@ func (a *App) varselLokke(ctx context.Context) {
 		}
 		varslene.settAktiv(uro.aktiv)
 		a.vurderAntenne()
+		if v := wifiVarsel(a.lager.alleMinutter(na-720), na); v != nil && a.meld(*v) {
+			a.loggMedTall(Hendelse{T: na, Gruppe: "nett", Tittel: v.Tittel, Tekst: v.Tekst, Slag: v.Type})
+		}
 		if na/3600 != hindringTime { // en gang i timen holder: hindringen øker over dager
 			hindringTime = na / 3600
 			if t := hindringOker(a.lager.minutter(na-8*86400), na); t != "" {
@@ -564,6 +579,30 @@ func (a *App) varselLokke(ctx context.Context) {
 			}
 		}
 	}
+}
+
+const (
+	wifiSvakSignal = 60  // prosent. Under dette er signalet ikke lenger «godt» (samme grense som i oversikten)
+	wifiSvakFart   = 100 // Mbit/s på koblingen. I praksis får man omtrent 60 % av den
+)
+
+// wifiVarsel sier fra når Wi-Fi har vært svakt og tregt i alle de siste ti minuttene. Farten alene er ikke nok:
+// Wi-Fi-kortet senker den selv når maskinen er i ro, også med godt signal.
+func wifiVarsel(mm []Minutt, na int64) *Varsel {
+	var signal, fart []float64
+	for _, m := range mm {
+		if m.T < na-na%60-600 || m.T >= na-na%60 {
+			continue
+		}
+		if m.WS <= 0 || m.WF <= 0 || m.WS >= wifiSvakSignal || m.WF >= wifiSvakFart {
+			return nil
+		}
+		signal, fart = append(signal, float64(m.WS)), append(fart, float64(m.WF))
+	}
+	if len(signal) < 8 {
+		return nil
+	}
+	return &Varsel{Type: "wifi_svak", Tittel: "Svakt Wi-Fi på denne maskinen", Tekst: fmt.Sprintf("Signalet er %.0f %% og koblingen til ruteren %.0f Mbit/s. Det er Wi-Fi som bremser, ikke Starlink. Flytt deg nærmere ruteren, eller bruk kabel.", median(signal), median(fart)), Kort: "lokalkort"}
 }
 
 // linjaSvarer: maskinen har nett, og en ping har svart de siste sekundene.

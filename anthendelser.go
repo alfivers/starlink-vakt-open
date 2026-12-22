@@ -21,6 +21,7 @@ type Tall [2]string
 
 // hendelseRaad forklarer hva en hendelse betyr, og hva man bør gjøre. Nøkkelen er slaget i Hendelse.Slag.
 var hendelseRaad = map[string]string{
+	"kontakt_nett":  "Slå av VPN, eller koble deg til nettet hjemme, så leses antennen igjen. Skjer det hjemme uten VPN, kan ruteren stenge for adressen til antennen.",
 	"kontakt":       "Antennen svarer ikke på hjemmenettet. Skjer det sammen med et brudd, er den ofte uten strøm eller på vei opp igjen. Virker nettet ellers, kan ruteren stenge for adressen til antennen.",
 	"kontakt_ok":    "Programmet leser tallene fra antennen igjen.",
 	"grunn":         "Dette er antennens egen forklaring på hvorfor den ikke har nett. Korte avbrudd er vanlige og går over av seg selv.",
@@ -45,6 +46,7 @@ var hendelseRaad = map[string]string{
 	"varme_av":      "Antennen bruker vanlig strøm igjen.",
 	"hindring":      "Se «Himmelen sett fra antennen» under «Nettet mitt». Kartet viser hvor det står noe i veien.",
 	"kabel_veksler": "Kabelen eller en plugg er trolig i ferd med å svikte. Prøv å koble den ut og inn, eller bytt den.",
+	"wifi_svak":     "Under 100 Mbit/s på koblingen gir ofte bare rundt 60 i praksis. Vegger, gulv og avstand svekker signalet. Et meshpunkt halvveis eller kabel hjelper. Grafen under «Nettet mitt» viser når på døgnet det er svakest.",
 	"ny_ip":         "Den nye adressen står ved siden av pingen på forsiden. Den skrives ikke i loggen.",
 	"ny_punkt":      "Starlink velger selv hvor trafikken går ut på internett. Sammenlign pingen før og etter i grafen.",
 
@@ -72,7 +74,7 @@ var sperreNavn = map[string]string{"NO_ACTIVE_ACCOUNT": "ikke noe aktivt abonnem
 	"BLOCKED_AREA": "området er sperret", "OUTSIDE_HOME_REGION": "utenfor hjemområdet"}
 
 // antStille står bare i loggen. Strømsparing går av og på hver natt, og kortvarige avbrudd dekkes av «Nettet falt ut».
-var antStille = map[string]bool{"grunn": true, "grunn_ok": true, "kontakt_ok": true, "oppd": true, "is_power_save_idle": true, "is_power_save_idle_ok": true,
+var antStille = map[string]bool{"grunn": true, "grunn_ok": true, "kontakt_ok": true, "kontakt_nett": true, "oppd": true, "is_power_save_idle": true, "is_power_save_idle_ok": true,
 	"obstruction_map_reset": true, "obstruction_map_reset_ok": true, "install_pending_ok": true}
 
 // antType gir varseltypen. De tre som også vurderes hvert minutt (vurderAntenne), deler type med dem, så det

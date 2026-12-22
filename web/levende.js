@@ -52,8 +52,9 @@
     var w = wifi(); if (!w) return [];
     return [['Wi-Fi-signal', w.signal + ' %'], ['Bånd', [w.baand || 'Ikke oppgitt', w.kanal ? 'kanal ' + w.kanal : ''].filter(Boolean).join(', ')]].concat(w.fart ? [['Koblingsfart', w.fart + ' Mbit/s']] : []);
   }
-  function underRuter() { var w = wifi(); return w ? { signal: w.signal, merke: w.baand, tekst: w.fart ? w.fart + ' Mbit/s' : '', tittel: 'Wi-Fi mellom denne maskinen og ruteren: signal ' + w.signal + ' %' + (w.baand ? ', ' + w.baand : '') + (w.fart ? ', koblet til med ' + w.fart + ' Mbit/s' : '') } : null; }
-  function underBakken() { var p = !window.vaktSpol && s && s.status && s.status.pop; return p ? { tekst: p.navn || p.kode, tittel: 'Punktet der linja di går ut på internett' } : null; }
+  function wifiLinje() { var w = wifi(); return w ? { signal: w.signal, merke: w.baand, tekst: w.fart ? w.fart + ' Mbit/s' : '', tittel: 'Wi-Fi mellom denne maskinen og ruteren: signal ' + w.signal + ' %' + (w.baand ? ', ' + w.baand : '') + (w.fart ? ', koblet til med ' + w.fart + ' Mbit/s' : '') } : null; }
+  function fraAntennen() { return !window.vaktSpol && s && !s.fraLager && siste('ned') >= 0; }
+  function merkeAntenne() { return fraAntennen() ? { merke: 'Direkte fra antennen', tekst: '', tittel: 'Leses rett fra Starlink-antennen din flere ganger i minuttet' } : null; }
 
   function rettPaa() { return !!(s && s.lokal && s.lokal.ruter_kilde === 'starlink'); } // bypass uten egen ruter: gatewayen er hos Starlink
 
@@ -61,13 +62,13 @@
   var LEDD = {
     pc: { i: 0, n: 'PC', f: 'pcn', to: 'pco', d: 0, e: 'Mbit/s', t: 'Trafikk på denne PC-en', knapp: 'Se fartstestene', til: 'k-fart',
       fakta: function () { var w = s && s.lokal && s.lokal.wifi; return [['Laster ned', tx('pcn', 1, 'Mbit/s')], ['Laster opp', tx('pco', 1, 'Mbit/s')], ['Tilkobling', w && w.signal ? 'Wi-Fi, ' + w.signal + ' %' : w && w.ukjent ? 'Wi-Fi' : 'Kabel eller ukjent']]; }, note: 'Bare det denne maskinen sender og mottar.' },
-    rut: { i: 1, under: underRuter, n: 'Ruter', f: 'rut', d: 1, e: 'ms', t: 'Svartid til ruteren', knapp: 'Åpne hjemmenettet', til: 'lokalkort',
+    rut: { i: 1, n: 'Ruter', f: 'rut', d: 1, e: 'ms', t: 'Svartid til ruteren', knapp: 'Åpne hjemmenettet', til: 'lokalkort',
       fakta: function () { var v = siste('rut'); if (stum()) return [['Svartid', 'Kan ikke måles'], ['Internett', tx('a', 0, 'ms')]]; if (rettPaa()) return [['Svartid', tx('rut', 0, 'ms')], ['Internett', tx('a', 0, 'ms')]]; return [['Svartid', tx('rut', 1, 'ms')], ['Vurdering', v < 0 ? '–' : v === 0 ? 'Svarer ikke' : v < 10 ? 'Rask' : v < 25 ? 'Grei' : 'Treg']].concat(tall3('rut', 1, 'ms').slice(1), wifiFakta()); }, note: function () { return stum() ? 'Ruteren er satt opp til å ikke svare på måling. Det er ikke en feil: nettet går gjennom den. Vi prøver igjen hvert tiende minutt.' : rettPaa() ? 'Maskinen står rett på antennen (bypass). Default gateway er hos Starlink, så turen går om satellitten.' : 'Bare turen hjemme i huset.'; } },
-    ant: { i: 2, n: 'Antenne', f: 'ned', to: 'opp', d: 0, e: 'Mbit/s', t: 'Trafikk gjennom antennen', knapp: 'Åpne forbruket', til: 'forbrukkort',
+    ant: { i: 2, under: function () { return fraAntennen() ? { tekst: 'Lest fra antennen', tittel: 'Tallene leses rett fra Starlink-antennen din og gjelder hele huset' } : null; }, n: 'Antenne', f: 'ned', to: 'opp', d: 0, e: 'Mbit/s', t: 'Trafikk gjennom antennen', knapp: 'Åpne forbruket', til: 'forbrukkort',
       fakta: function () { var d = svar.dish || {}; return [['Ned til huset', tx('ned', 1, 'Mbit/s')], ['Opp fra huset', tx('opp', 1, 'Mbit/s')], ['Strøm', tx('watt', 0, 'W')], ['Hindret', d.hindring != null ? k(d.hindring, 2) + ' %' : '–']]; }, note: 'Alt nettet hele huset bruker, lest fra antennen.' },
     sat: { i: 3, n: 'Satellitt', f: 'km', d: 0, e: 'km', t: 'Satellitten: avstand og svartid', graf: 'pop', ge: 'ms', knapp: 'Åpne satellittkartet', til: 'satkort',
       fakta: function () { var v = siste('km'); return [['Trolig', v < 0 ? '–' : sat.navn], ['Avstand', v < 0 ? '–' : k(v, 0) + ' km'], ['Lyset bruker opp', v < 0 ? '–' : k(v / 299.8, 1) + ' ms'], ['Fart', 'ca. 7,6 km/s']]; }, note: 'Beregnet fra åpne banedata. Antennen forteller ikke hvilken satellitt den bruker.' },
-    bak: { i: 4, under: underBakken, n: 'Bakken', f: 'pop', d: 0, e: 'ms', t: 'Svartid til Starlink-punktet', knapp: 'Se hele historikken', til: 'k-ping',
+    bak: { i: 4, n: 'Starlink bakkestasjon', f: 'pop', d: 0, e: 'ms', t: 'Svartid til Starlink-punktet', knapp: 'Se hele historikken', til: 'k-ping',
       fakta: function () { var p = s && s.status && s.status.pop; return tall3('pop', 0, 'ms').concat([['Pakketap', tx('ptap', 0, '%')], ['Punkt', p ? p.navn || p.kode : '–']]).slice(0, 5); }, note: 'Fra antennen, opp til satellitten og ned igjen. Målt av antennen selv.' },
     net: { i: 5, n: 'Internett', f: 'a', d: 0, e: 'ms', t: 'Ping ut på internett', knapp: 'Se hele historikken', til: 'k-ping',
       fakta: function () { return [['Cloudflare', tx('a', 0, 'ms')], ['Google', tx('b', 0, 'ms')], ['vg.no', tx('v', 0, 'ms')]]; }, note: 'Målt med ping fra denne maskinen.' }
@@ -85,9 +86,9 @@
     };
   }
   var MAAL = [
-    { n: 'Antenne ned akkurat nå', ns: 'Antenne ned', u: 'leses direkte fra antennen din', f: 'ned', d: 1, e: 'Mbit/s', slBare: true, t: 'Ned gjennom antennen', knapp: 'Åpne forbruket', til: 'forbrukkort', fakta: trafikk('ned', 'Lastet ned'), note: 'Det hele huset laster ned akkurat nå, lest fra antennen hvert sekund.' },
-    { n: 'Antenne opp akkurat nå', ns: 'Antenne opp', u: 'leses direkte fra antennen din', f: 'opp', farge: 'opp', d: 1, e: 'Mbit/s', slBare: true, t: 'Opp gjennom antennen', knapp: 'Åpne forbruket', til: 'forbrukkort', fakta: trafikk('opp', 'Sendt opp'), note: 'Det hele huset sender akkurat nå: videosamtaler, sikkerhetskopi og bilder til skyen.' },
-    { n: 'Ping Cloudflare', f: 'a', d: 0, e: 'ms', t: 'Ping til Cloudflare (1.1.1.1)', knapp: HIST, til: 'k-ping', fakta: ping('a', 'a'), note: 'Svartiden til en av verdens største nettjenester. Lavere er bedre.' },
+    { n: 'Antenne ned akkurat nå', ns: 'Antenne ned', u: 'hele huset, ikke bare denne PC-en', under: merkeAntenne, f: 'ned', d: 1, e: 'Mbit/s', slBare: true, t: 'Ned gjennom antennen', knapp: 'Åpne forbruket', til: 'forbrukkort', fakta: trafikk('ned', 'Lastet ned'), note: 'Det hele huset laster ned akkurat nå, lest fra antennen hvert sekund.' },
+    { n: 'Antenne opp akkurat nå', ns: 'Antenne opp', u: 'hele huset, ikke bare denne PC-en', under: merkeAntenne, f: 'opp', farge: 'opp', d: 1, e: 'Mbit/s', slBare: true, t: 'Opp gjennom antennen', knapp: 'Åpne forbruket', til: 'forbrukkort', fakta: trafikk('opp', 'Sendt opp'), note: 'Det hele huset sender akkurat nå: videosamtaler, sikkerhetskopi og bilder til skyen.' },
+    { n: 'Ping Cloudflare', under: wifiLinje, f: 'a', d: 0, e: 'ms', t: 'Ping til Cloudflare (1.1.1.1)', knapp: HIST, til: 'k-ping', fakta: ping('a', 'a'), note: 'Svartiden til en av verdens største nettjenester. Lavere er bedre.' },
     { n: 'Ping Google', f: 'b', d: 0, e: 'ms', t: 'Ping til Google (8.8.8.8)', knapp: HIST, til: 'k-ping', fakta: ping('b', 'b'), note: 'Er bare én av de tre treg, ligger det trolig hos dem, ikke på linja di.' },
     { n: 'Ping vg.no', f: 'v', d: 0, e: 'ms', t: 'Ping til vg.no', knapp: HIST, til: 'k-ping', fakta: ping('v', 'v'), note: 'Svartiden til en norsk nettside.' },
     { n: 'Jitter', f: 'jit', d: 1, e: 'ms', t: 'Jitter', knapp: HIST, til: 'jitterkort', fakta: function () { return tall3('jit', 1, 'ms'); }, note: 'Hvor mye pingen hopper. Under 15 ms er bra for samtaler og spill.' },
@@ -115,7 +116,9 @@
   var kjede = [], valgt = LEDD.net, over = null, peker = null, br = 99, brFarge = F.bad, obs = false, smal = false, hodeB = 0;
   MAAL.forEach(function (m) {
     var b = el('button', null, m.bred ? 'bred' : ''), v = el('b'), kv = el('canvas'); b.type = 'button';
-    m.navn = document.createTextNode(m.n); m.un = m.u ? el('i', m.u) : null; var sp = el('span'); sp.appendChild(m.navn); b.appendChild(sp); v.appendChild(document.createTextNode('–')); v.appendChild(el('small', m.e)); b.appendChild(v); if (m.un) b.appendChild(m.un); b.appendChild(kv);
+    m.navn = document.createTextNode(m.n); m.un = m.u ? el('i', m.u) : null; var sp = el('span'); sp.appendChild(m.navn); b.appendChild(sp); v.appendChild(document.createTextNode('–')); v.appendChild(el('small', m.e)); b.appendChild(v); if (m.un) b.appendChild(m.un);
+    if (m.under) { m.b = b; m.u = el('em'); m.u.hidden = true; m.usum = ''; b.appendChild(m.u); } // Wi-Fi-en du måler over
+    b.appendChild(kv);
     b.addEventListener('click', function () { velg(m); $('lv-graf').parentNode.scrollIntoView({ block: 'nearest', behavior: ro ? 'auto' : 'smooth' }); });
     // Grafen ligger under vinduene, så siden ruller ned til den.
     $('lv-maal').appendChild(b); m.b = b; m.v = v.firstChild; m.enhet = v.lastChild; m.k = kv;
@@ -139,11 +142,12 @@
   function velg(x) { valgt = x; peker = null; detaljer(); graf(1); if (ro) tegn(performance.now()); }
 
   function visUnder() {
-    kjede.forEach(function (l) {
+    kjede.concat(MAAL).forEach(function (l) {
       if (!l.under) return;
       var x = l.under(), sum = JSON.stringify(x); if (l.usum === sum) return; l.usum = sum;
       l.u.textContent = ''; l.u.hidden = !x; l.b.title = x ? x.tittel : ''; if (!x) return;
       if (x.signal) l.u.appendChild(window.vaktStreker(x.signal));
+      if (x.signal) l.u.appendChild(el('span', 'Wi-Fi'));
       if (x.merke) l.u.appendChild(el('i', x.merke, 'lv-baand'));
       if (x.tekst) l.u.appendChild(el('span', x.tekst, x.signal ? 'lv-fart' : ''));
     });
@@ -205,11 +209,18 @@
     else { g.arc(0, 0, 9, 0, PI2); g.moveTo(-9, 0); g.lineTo(9, 0); g.moveTo(4, 0); g.ellipse(0, 0, 4, 9, 0, 0, PI2); }
     g.stroke(); g.restore();
   }
+  // Står vinduet åpent uten at noen bruker det, hviler bildet, så en eldre maskin ikke arbeider for ingenting (0.9.1).
+  var hviler = false, rort = 0, hvilt = 0;
+  function hvilSjekk() { var h = Date.now() - rort > 180000; if (h !== hviler) { hviler = h; $('f-scene').classList.toggle('hviler', h); } }
+  function ror() { rort = Date.now(); if (hviler) hvilSjekk(); }
+  ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart', 'focus'].forEach(function (x) { window.addEventListener(x, ror, { passive: true }); });
+  document.addEventListener('visibilitychange', ror); ror(); setInterval(hvilSjekk, 10000);
+
   function mykt(x) { x = Math.max(0, Math.min(1, x)); return 1 - Math.pow(1 - x, 3); }
 
   function tegn(t) {
     if (!ro) requestAnimationFrame(tegn);
-    if (!ro && t - forrige < 32) return; // høyst 30 bilder i sekundet
+    if (!ro && t - forrige < (hviler ? 1000 : 32)) return; // høyst 30 bilder i sekundet, og ett når ingen har rørt siden på en stund
     if (document.hidden || !synlig || !c.offsetParent) { forrige = t; return; } // ingenting tegnes når ingen ser det
     if (c.clientWidth !== W || c.clientHeight !== Hh) maalOpp();
     if (!W) return;
@@ -469,8 +480,9 @@
   var henter = false;
   function hent() {
     if (henter || !s || !s.godtatt || s.fraLager || document.hidden || !c.offsetParent) return; // da går målingene i vanlig takt
+    if (hviler && ++hvilt % 5) return; // ingen har rørt vinduet på en stund: vis målingene i vanlig takt, uten å be om flere
     henter = true;
-    fetch('/api/levende?siden=' + slutt + '&rev=' + rev, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(flett).catch(function () {}).then(function () { henter = false; oppdater(); });
+    fetch('/api/levende?siden=' + slutt + '&rev=' + rev + (hviler ? '&hvil=1' : ''), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(flett).catch(function () {}).then(function () { henter = false; oppdater(); });
   }
   function oppdater() {
     finnBrudd(); detaljer(); grafer(1);
@@ -506,10 +518,7 @@
     var b = $('toast'); b.textContent = t; b.hidden = false; clearTimeout(toastTid); toastTid = setTimeout(function () { b.hidden = true; }, 4500);
   }
   $('b-hurtigfart').addEventListener('click', function () {
-    var f = s && s.siste_fart, om = f ? Math.ceil((f.t + 3600 - Date.now() / 1000) / 60) : 0;
-    if (om > 0) { toast('Siste test: ' + Math.round(f.ned) + ' Mbit/s ned og ' + Math.round(f.opp) + ' opp. Du kan teste igjen om ' + om + ' min.'); return; }
-    velg(sl ? LEDD.ant : LEDD.pc);
-    fetch('/api/fart-naa', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Vakt': token }, body: '{}' }).then(function (r) { if (!r.ok) throw new Error(r.status); toast('Fartstesten er startet. Den tar et halvt minutt.'); }).catch(function () { toast('Fikk ikke startet fartstesten. Vent et halvt minutt og prøv igjen.'); });
+    window.vaktFart(); // nytt091.js viser testen her, mens den går
   });
 
   // ---------- Satellitten: samme beregning som kartet under «Nettet mitt» ----------

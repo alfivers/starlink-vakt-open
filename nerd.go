@@ -103,6 +103,7 @@ var jorda struct {
 	sync.Mutex
 	kjorer bool
 	res    map[string]float64 // millisekunder, 0 = fikk ikke svar
+	t      int64              // når den siste målingen var ferdig
 }
 
 func (a *App) apiJorda(w http.ResponseWriter, _ *http.Request) {
@@ -112,7 +113,8 @@ func (a *App) apiJorda(w http.ResponseWriter, _ *http.Request) {
 	for k, v := range jorda.res {
 		res[k] = v
 	}
-	svarJSON(w, map[string]any{"regioner": regioner, "kjorer": jorda.kjorer, "res": res})
+	_, antall, steder := jordaLogg.tall()
+	svarJSON(w, map[string]any{"regioner": regioner, "kjorer": jorda.kjorer, "res": res, "t": jorda.t, "antall": antall, "steder": steder})
 }
 
 func (a *App) apiJordaStart(w http.ResponseWriter, _ *http.Request, b []byte) {
@@ -134,22 +136,26 @@ func (a *App) apiJordaStart(w http.ResponseWriter, _ *http.Request, b []byte) {
 	jorda.Lock()
 	if !jorda.kjorer {
 		jorda.kjorer, jorda.res = true, map[string]float64{}
-		go kjorJorda(valgt)
+		go a.kjorJorda(valgt)
 	}
 	jorda.Unlock()
 	svarJSON(w, map[string]any{"ok": true})
 }
 
 // kjorJorda åpner og lukker en forbindelse tre ganger til hvert valgte senter. Ingenting sendes over den.
-func kjorJorda(valgt []string) {
+func (a *App) kjorJorda(valgt []string) {
+	r := JordaRunde{Res: map[string]float64{}, AL: a.annenLinje()}
 	for _, id := range valgt {
 		v := tcpTid(id)
+		r.Res[id] = v
 		jorda.Lock()
 		jorda.res[id] = v
 		jorda.Unlock()
 	}
+	r.T = time.Now().Unix()
+	jordaLogg.legg(r)
 	jorda.Lock()
-	jorda.kjorer = false
+	jorda.kjorer, jorda.t = false, r.T
 	jorda.Unlock()
 }
 

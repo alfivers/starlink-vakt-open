@@ -216,7 +216,7 @@ func (l *Levende) byteSiden(t, na int64) (ned, opp float64) {
 
 func (a *App) apiLevende(ctx context.Context) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if fraMaskinen(r) && a.godtatt() { // bare vinduet på maskinen selv setter i gang den tette målingen
+		if fraMaskinen(r) && a.godtatt() && r.URL.Query().Get("hvil") == "" { // bare vinduet på maskinen selv setter i gang den tette målingen
 			levende.til.Store(levNaa() + int64(levHold))
 			a.startLevende(ctx)
 		}

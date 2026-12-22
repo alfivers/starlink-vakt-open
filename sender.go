@@ -140,8 +140,12 @@ type rapport struct {
 	AutoOppd bool      `json:"ao"`             // automatisk oppdatering er slått på
 	OppdFeil bool      `json:"of,omitempty"`   // siste forsøk på å installere en ny versjon feilet (ja eller nei, aldri feilteksten)
 	FW       string    `json:"fw,omitempty"`   // antennens programvareversjon, bare når brukeren har sagt ja til den (Config.DelFW, fra 0.8.6)
-	Timer    []Time    `json:"timer"`
-	Fart     []Fart    `json:"fart"`
+	// Bare når brukeren har sagt ja til nettopp dette (Config.DelHjem, fra 0.9.1), se delhjem.go
+	Hjem  *hjemTall      `json:"hj,omitempty"` // kabel eller Wi-Fi, bånd, signal og fart på koblingen
+	Jorda map[string]int `json:"jr,omitempty"` // siste «Ping jorda rundt», millisekunder til hvert sted
+
+	Timer []Time `json:"timer"`
+	Fart  []Fart `json:"fart"`
 }
 
 // naaTall er et øyeblikksbilde: pingen i siste målte minutt og hvor mange minutter som er målt siste time.
@@ -439,7 +443,7 @@ func (a *App) send(ctx context.Context) error {
 		Ver: versjon, OS: osNavn(), Metode: a.maal.hentMetode(), Samtykke: a.cfg.Godtatt, Vilkar: a.cfg.VilkarNr, Timer: tt, Fart: ff}
 	r.PingHver = pingHver
 	r.AutoOppd, r.OppdFeil = a.cfg.AutoOppdater, a.status.OppdFeil
-	delFW := a.cfg.delerFW()
+	delFW, delHjem := a.cfg.delerFW(), a.cfg.DelHjem == delMerJa
 	r.Nett = a.cfg.Nett
 	if r.Nett == "" {
 		r.Nett = "sl"
@@ -450,6 +454,9 @@ func (a *App) send(ctx context.Context) error {
 	a.mu.Unlock()
 	if delFW { // etter at låsen er sluppet: innsikten har sin egen lås
 		r.FW = innsikt.sisteSw()
+	}
+	if delHjem {
+		r.Hjem, r.Jorda = a.hjemTilDeling()
 	}
 	r.Naa = regnNaa(a.lager.minutter(time.Now().Unix()-3600), brudd, naa, s.Delt)
 	body, _ := json.Marshal(r)

@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/binary"
 	"math"
 	"net"
 	"regexp"
@@ -80,9 +81,51 @@ type Wifi struct {
 	Fart   int    `json:"fart,omitempty"`    // koblingshastighet ned til maskinen, Mbit/s
 	FartUt int    `json:"fart_ut,omitempty"` // og fra maskinen til ruteren (0.9.0)
 	Gen    int    `json:"gen,omitempty"`     // Wi-Fi-generasjon, 4 til 7
+	Dbm    int    `json:"dbm,omitempty"`     // signalstyrke i dBm, når systemet oppgir den
 	Nektet bool   `json:"nektet,omitempty"`  // Windows lar ikke programmet lese signalet før posisjon er slått på
 	Ukjent bool   `json:"ukjent,omitempty"`  // fant ikke ut om det er WiFi eller kabel, eller signalet mangler
 	Punkt  string `json:"punkt,omitempty"`   // de to siste delene av tilgangspunktets adresse, for mesh-bytter
+}
+
+// wifiMinutt gir signalet og farten på koblingen slik de var ved siste lesing. 0 på kabel og når det ikke er oppgitt.
+func (l *Lokal) wifiMinutt() (signal, fart int) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.wifi == nil {
+		return 0, 0
+	}
+	return l.wifi.Signal, l.wifi.Fart
+}
+
+// wifiGen er Wi-Fi-generasjonen for typene Windows bruker (DOT11_PHY_TYPE).
+var wifiGen = map[uint32]int{7: 4, 8: 5, 10: 6, 11: 7}
+
+// wifiSanntid leser WLAN_REALTIME_CONNECTION_QUALITY fra Windows 11: type, signal i prosent, fart ned og opp i kbit/s,
+// og for den første koblingen frekvens i MHz og styrke i dBm. Gir nil når svaret ikke ser riktig ut.
+func wifiSanntid(b []byte) *Wifi {
+	if len(b) < 40 {
+		return nil
+	}
+	tall := func(i int) uint32 { return binary.LittleEndian.Uint32(b[i*4:]) }
+	if tall(1) < 1 || tall(1) > 100 {
+		return nil
+	}
+	w := &Wifi{Gen: wifiGen[tall(0)], Signal: int(tall(1)), Fart: int(tall(2) / 1000), FartUt: int(tall(3) / 1000)}
+	if tall(5) == 0 {
+		return w
+	}
+	switch mhz := tall(7); {
+	case mhz >= 2400 && mhz < 2500:
+		w.Baand = "2,4 GHz"
+	case mhz >= 5000 && mhz < 5925:
+		w.Baand = "5 GHz"
+	case mhz >= 5925 && mhz < 7200:
+		w.Baand = "6 GHz"
+	}
+	if dbm := int(int32(tall(9))); dbm < 0 && dbm > -120 {
+		w.Dbm = dbm
+	}
+	return w
 }
 
 // wifiKanalBaand finner båndet fra kanalen. ny er sant for Wi-Fi 6 og nyere, som også kan gå på 6 GHz. Der brukes noen av
@@ -234,7 +277,11 @@ func (l *Lokal) veiLokke(ctx context.Context, p pinger, valgt func() (string, bo
 			funnet, sporNr = time.Time{}, 0
 			continue
 		}
-		if time.Since(wifiLest) > 30*time.Second {
+		nytt := wifiEndret.Swap(false)
+		if nytt {
+			glemWifi()
+		}
+		if nytt || time.Since(wifiLest) >= wifiLesHver(int(wifiHver.Load()), false) {
 			wifiLest = time.Now()
 			w := lesWifi()
 			l.mu.Lock()

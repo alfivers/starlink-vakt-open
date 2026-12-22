@@ -26,7 +26,7 @@ const (
 	oppTid     = 8 * time.Second
 	nedBiter   = 25_000_000 // per forespørsel; en ny startes når en blir ferdig, innenfor tiden
 	oppBiter   = 4_000_000
-	minAvstand = time.Hour       // aldri oftere enn én gang i timen
+	minAvstand = time.Hour       // planlagte tester: aldri oftere enn én gang i timen
 	fartMinst  = 3 * time.Second // så lenge må det være målt etter oppvarmingen når testserveren stopper testen
 
 	pingUnderLast = 250 * time.Millisecond
@@ -98,27 +98,36 @@ func (a *App) fartLokke(ctx context.Context) {
 			hoppet = false
 		}
 		ferdigVentet()
-		if s := a.lager.sisteFart(); s != nil && time.Since(time.Unix(s.T, 0)) < minAvstand {
-			continue
+		if planlagt {
+			if s := a.lager.sisteFart(); s != nil && time.Since(time.Unix(s.T, 0)) < minAvstand {
+				continue
+			}
 		}
 		a.mu.Lock()
 		a.status.FartKjorer = true
 		a.mu.Unlock()
 		a.maal.fart.Store(true)
 		a.maal.fartSett.Store(true)
+		fartLive.start()
 		f, err := maalFart(ctx, a.maal)
 		a.maal.fart.Store(false)
 		a.mu.Lock()
 		a.status.FartKjorer = false
 		a.mu.Unlock()
+		select { // et klikk mens testen gikk, skal ikke starte en til
+		case <-a.fartNa:
+		default:
+		}
 		if err != nil {
+			fartLive.ferdig(err)
 			log.Println("Fartstest feilet:", err)
 			nyttForsok = planlagt && !igjen
 			continue
 		}
 		f.AL = a.annenLinje()
 		a.lager.leggTilFart(f)
-		a.bestillSending() // resultatet sendes med en gang
+		fartLive.ferdig(nil) // etter lagringen, så «Lagret» er sant når det vises
+		a.bestillSending()   // resultatet sendes med en gang
 		log.Printf("Fartstest: %.0f ned, %.0f opp, %.0f ms", f.Ned, f.Opp, f.Ping)
 	}
 }
@@ -161,6 +170,7 @@ func maalFart(ctx context.Context, m *Maaler) (Fart, error) {
 	if err != nil {
 		return f, err
 	}
+	fartLive.nedFerdig(ned)
 	opp, ob, po, err := overfor(ctx, false)
 	if err != nil {
 		return f, err
@@ -219,6 +229,7 @@ func overfor(ctx context.Context, ned bool) (mbit float64, totalt int64, lastPin
 	var wg sync.WaitGroup
 	var pinger []float64
 	ferdig := make(chan struct{})
+	go fartLive.folg(ned, &biter, t0, c.Done())
 	// Egne, tette pinger mens linja er full. Målerens pinger hvert femte sekund ga bare et par tall å gå på.
 	go func() {
 		defer close(ferdig)

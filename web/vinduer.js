@@ -71,17 +71,24 @@
     var b = d.brudd, ute = nede && naa.BruddFra ? na - naa.BruddFra : 0, maalt = d.oppe.idag >= 0;
     if (!maalt && !b.antall) sett('brudd', '–', '', 'Kommer etter første minutt med målinger');
     else sett('brudd', String(b.antall), b.antall ? '· ' + tid(b.ute) + ' til sammen' : '', b.antall > 1 ? 'Lengste ' + tid(b.lengste) + ' · siste kl. ' + kl(b.naar[b.naar.length - 1][0]) : b.antall ? 'Kl. ' + kl(b.naar[0][0]) : 'Ingen brudd så langt');
-    var dogn = 86400, P = function (t) { return Math.max(0, Math.min(100, (t - d.midnatt) / dogn * 100)); };
-    strek(R.brudd, !maalt && !b.antall ? [] : [[0, Math.round(P(d.na) * 10) / 10, 'ok']].concat(b.naar.slice(-60).map(function (x) { return [Math.round(P(x[0]) * 100) / 100, Math.max(0.7, Math.round(x[1] / dogn * 10000) / 100), 'rod']; })));
+    var dogn = Math.max(3600, d.na - d.midnatt), P = function (t) { return Math.max(0, Math.min(100, (t - d.midnatt) / dogn * 100)); };
+    // Streken er dagen fra midnatt til nå, med brudd i rødt. Uten brudd sier den ingenting, og da vises den ikke.
+    if (!R.brudd.akse) { R.brudd.akse = el('span', 'vd-akse'); ['Midnatt', 'Rødt er brudd', 'Nå'].forEach(function (x) { R.brudd.akse.appendChild(el('span', '', x)); }); R.brudd.b.insertBefore(R.brudd.akse, R.brudd.m); }
+    R.brudd.x.hidden = R.brudd.akse.hidden = !b.antall;
+    strek(R.brudd, !b.antall ? [] : [[0, 100, 'ok']].concat(b.naar.slice(-60).map(function (x) { return [Math.round(P(x[0]) * 100) / 100, Math.max(0.7, Math.round(x[1] / dogn * 10000) / 100), 'rod']; })));
     var r = d.rolig, rek = r.rekord - r.naa < 120;
     if (nede) sett('rolig', 'Brudd nå', ute > 0 ? '· ' + tid(ute) : '', 'Nettet svarer ikke');
     else sett('rolig', r.naa >= 60 ? tid(r.naa) : '–', '', r.rekord >= 3600 ? rek && r.naa >= 3600 ? 'Det er det lengste de siste 30 dagene' : 'Det lengste de siste 30 dagene er ' + tid(r.rekord) : r.naa >= 60 ? 'Teller videre fra første måling' : 'Kommer etter første minutt med målinger');
+
+    rader('rolig', [['Siste 7 dager', d.brudd7], ['Siste 30 dager', d.brudd30]].filter(function (x) { return x[1]; }).map(function (x) { return [x[0], x[1].antall ? x[1].antall + ' brudd · ' + tid(x[1].ute) : 'Ingen brudd']; }));
 
     // Oppetid og Norge
     var o = d.oppe;
     if (o.idag >= 0) sett('oppe', pst(o.idag), '%', [o.d7 != null ? '7 dager ' + pst(o.d7) + ' %' : '', o.d30 != null ? '30 dager ' + pst(o.d30) + ' %' : ''].filter(Boolean).join(' · '));
     else sett('oppe', '–', '', 'Ikke målt i dag ennå');
     strek(R.oppe, [[0, Math.max(0, o.idag), 'ok']]);
+    var q = d.kval; // kvaliteten i dag, på linja som er i bruk
+    rader('oppe', q && q.min > 0 && q.ping > 0 ? [['Ping i dag', Math.round(q.ping) + ' ms'], ['Jitter i dag', k(q.jit, 1) + ' ms'], ['Pakketap i dag', k(q.tap, q.tap > 0 && q.tap < 0.1 ? 2 : 1) + ' %']] : []);
     var pl = window.vaktPlass;
     R.plass.b.hidden = !sl;
     if (d.annen) sett('plass', '–', '', 'Sammenlignes når trafikken går via Starlink');
@@ -100,6 +107,13 @@
       var dt = new Date(f.t * 1000), midn = new Date(); midn.setHours(0, 0, 0, 0);
       sett('fart', Math.round(f.ned) + ' ↓  ' + Math.round(f.opp) + ' ↑', 'Mbit/s', (dt >= midn ? 'I dag' : midn - dt < 864e5 ? 'I går' : dt.toLocaleDateString('nb-NO', { day: 'numeric', month: 'long' })) + ' kl. ' + kl(f.t));
     } else sett('fart', '–', '', 'Kommer etter første fartstest');
+    var ts = d.tester, rf = [];
+    if (f && ts) {
+      if (ts.n > 1) rf.push(['Vanligvis', Math.round(ts.ned) + ' ↓  ' + Math.round(ts.opp) + ' ↑'], ['Raskeste siste 30 dager', Math.round(ts.topp) + ' Mbit/s']);
+      if (ts.ping > 0) rf.push(['Ping i testen', Math.round(ts.ping) + ' ms']);
+      if (ts.last > 0) rf.push(['Ping når linja er full', Math.round(ts.last) + ' ms']);
+    }
+    rader('fart', rf);
 
     // Akkurat nå
     var kn = nede ? { samtale: 'nei', film: 'nei', spill: 'nei' } : d.klar;
@@ -108,8 +122,16 @@
     var w = l.wifi, under = [];
     if (l.ruter_ms > 0) under.push((l.ruter_ms < 10 ? k(l.ruter_ms, 1) : Math.round(l.ruter_ms)) + ' ms til ruteren');
     if (d.enheter > 0) under.push(d.enheter + (d.enheter === 1 ? ' enhet' : ' enheter') + ' funnet');
-    if (w && w.signal) { if (w.baand) under.unshift(w.baand); sett('hjemme', String(w.signal), '% Wi-Fi-signal', under.join(' · ')); }
+    if (w && w.signal) { if (w.baand) under.unshift(w.baand + (w.fart ? ', ' + w.fart + ' Mbit/s' : '')); sett('hjemme', String(w.signal), '% Wi-Fi-signal', under.join(' · ')); }
     else sett('hjemme', w && w.ukjent ? 'Wi-Fi' : s.lokal_paa === false ? 'Av' : 'Kabel eller ukjent', '', under.join(' · ') || (s.lokal_paa === false ? 'Måling av hjemmenettet er slått av' : 'Ruteren er ikke målt'));
+    var wd = d.wifi || [];
+    if (!R.hjemme.x) graf(R.hjemme, 'vd-soyler vd-wifi');
+    R.hjemme.x.hidden = !(w && w.signal && wd.length > 1);
+    if (!R.hjemme.x.hidden) {
+      var ws = wd.map(function (q) { return q[1]; }).join(), lavest = wd.reduce(function (a, q) { return q[2] < a[2] ? q : a; });
+      if (R.hjemme.gsum !== ws) { R.hjemme.gsum = ws; R.hjemme.x.textContent = ''; wd.forEach(function (q) { var i = el('i', q[1] >= 60 ? 'bla' : q[1] >= 40 ? 'gul' : 'rod'); i.style.height = Math.max(6, q[1]) + '%'; R.hjemme.x.appendChild(i); }); }
+      rader('hjemme', [['Lavest siste døgn', Math.round(lavest[2]) + ' % kl. ' + to(new Date(lavest[0] * 1000).getHours())]]);
+    } else rader('hjemme', []);
     var watt = l.hist && l.hist.watt, kr = d.kr;
     R.antenne.b.hidden = !sl;
     if (dish) sett('antenne', watt > 0 ? String(Math.round(watt)) : '–', watt > 0 ? 'W' + (kr >= 0 ? ' · ' + k(kr, 2) + ' kr i dag' : '') : '', dish.hindring != null ? k(dish.hindring, 1) + ' % av himmelen er hindret' : 'Sikten er ikke målt');
@@ -133,7 +155,17 @@
     var ra = s.sammen && s.sammen.radar, no = ra && ra.norge, hvor = ((ra && ra.fylker) || []).filter(function (x) { return x.brudd > 0; }).map(function (x) { return x.navn; });
     if (no && no.av > 0) sett('norge', no.brudd + ' av ' + no.av, 'hadde brudd', no.brudd ? hvor.slice(0, 3).join(', ') || 'Spredt på fylker med få som måler' : 'Rolig i hele landet');
     else sett('norge', '–', '', s.deler === false ? 'Vises når du deler målingene dine' : 'Kommer når programmet har sendt første gang');
-    var m = d.mnd, mot = m.mot, ra2 = [];
+    var np = [];
+    if (window.vaktMidt > 0 && s.deler !== false) np.push(['Vanlig ping i Norge', Math.round(window.vaktMidt) + ' ms']);
+    if (q && q.ping > 0 && !d.annen) np.push(['Din ping i dag', Math.round(q.ping) + ' ms']);
+    rader('norge', np);
+    var m = d.mnd, mot = m.mot, ra2 = [], dg = m.dager || [];
+    if (!R.mnd.x) graf(R.mnd, 'vd-dager');
+    R.mnd.x.hidden = !dg.length; var dsum = JSON.stringify(dg);
+    if (R.mnd.gsum !== dsum) {
+      R.mnd.gsum = dsum; R.mnd.x.textContent = '';
+      dg.forEach(function (x, i) { var f = el('i', x.b ? 'rod' : x.m ? 'ok' : ''); f.title = i + 1 + '.: ' + (x.b ? x.b + ' brudd' : x.m ? 'ingen brudd' : 'ikke målt'); R.mnd.x.appendChild(f); });
+    }
     if (lv && egen && sl) sett('mnd', gb(lv.mnd_ned + lv.mnd_opp), 'så langt', '');
     else sett('mnd', m.oppe >= 0 ? pst(m.oppe) : '–', m.oppe >= 0 ? '% oppetid' : '', '');
     if (m.oppe >= 0 && lv && egen && sl) ra2.push(['Oppetid', pst(m.oppe) + ' %']);

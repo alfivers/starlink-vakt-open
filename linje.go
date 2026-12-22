@@ -6,6 +6,7 @@ package main
 import (
 	"math"
 	"net/http"
+	"slices"
 	"time"
 )
 
@@ -26,9 +27,12 @@ var linjeFelt = map[string]struct {
 	"ptap": {true, func(m Minutt) (float32, bool) { return m.PD, m.DN }},
 	"jit":  {true, func(m Minutt) (float32, bool) { return m.J, m.N > 0 && (m.A > 0 || m.B > 0) }},
 	"tap":  {true, func(m Minutt) (float32, bool) { return m.L, m.N > 0 }},
+	"wifi": {false, func(m Minutt) (float32, bool) { return float32(m.WS), m.WS > 0 }},
+	"wf":   {false, func(m Minutt) (float32, bool) { return float32(m.WF), m.WF > 0 }},
 }
 
-// linjePunkter gir [tid, verdi, høyeste minutt] for hvert steg som er målt.
+// linjePunkter gir [tid, verdi, høyeste minutt] for hvert steg som er målt. For Wi-Fi er det laveste minuttet som
+// betyr noe, så der er det siste tallet det laveste.
 func linjePunkter(mm []Minutt, felt string, fra, steg int64) [][3]float64 {
 	ut := [][3]float64{}
 	f, ok := linjeFelt[felt]
@@ -44,6 +48,9 @@ func linjePunkter(mm []Minutt, felt string, fra, steg int64) [][3]float64 {
 		var v, topp float64
 		for _, x := range bit {
 			v, topp = v+x, max(topp, x)
+		}
+		if felt == "wifi" || felt == "wf" {
+			topp = slices.Min(bit)
 		}
 		if v /= float64(len(bit)); !f.snitt {
 			v = median(bit)

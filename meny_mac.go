@@ -15,9 +15,24 @@ import (
 )
 
 // Ikon i menylinja på Mac. Det tegnes av et lite skript som kjøres med systemets eget «osascript», så
-// programmet trenger ingen fremmede biblioteker. Programmet skriver tilstanden til en liten fil hvert
-// annet sekund, og skriptet skriver valgene i menyen tilbake som ett ord per linje. Blir fila gammel,
-// er programmet borte, og da fjerner skriptet seg selv.
+// programmet trenger ingen fremmede biblioteker. Programmet skriver tilstanden til en liten fil, og skriptet
+// skriver valgene i menyen tilbake som ett ord per linje. Blir fila gammel, er programmet borte, og da fjerner
+// skriptet seg selv.
+
+// menyHver er hvor ofte ikonet ser etter noe nytt.
+const menyHver = 5 * time.Second
+
+// menyMerke er tilstanden uten pingtallet, som endrer seg hele tiden og ikke er verdt en skriving alene.
+func menyMerke(t string) string {
+	var ut []string
+	for _, l := range strings.Split(t, "\n") {
+		if !strings.HasPrefix(l, "Ping nå: ") {
+			ut = append(ut, l)
+		}
+	}
+	return strings.Join(ut, "\n")
+}
+
 const menySkript = `
 function run(argv) {
   ObjC.import('Cocoa');
@@ -46,7 +61,7 @@ function run(argv) {
       'avslutt:': { types: ['void', ['id']], implementation: function () { si('avslutt'); } },
       'tikk:': { types: ['void', ['id']], implementation: function () {
         var alder = -$.NSFileManager.defaultManager.attributesOfItemAtPathError(fil, null).fileModificationDate.timeIntervalSinceNow;
-        if (!(alder < 30)) { app.terminate(null); return; }
+        if (!(alder < 120)) { app.terminate(null); return; }
         var t = ObjC.unwrap($.NSString.stringWithContentsOfFileEncodingError(fil, 4, null));
         if (!t || t === sist) return;
         sist = t;
@@ -73,7 +88,7 @@ function run(argv) {
   valg('Avslutt (stopper målingen)', 'avslutt:');
   punkt.menu = meny;
   mottaker.performSelectorWithObjectAfterDelay('tikk:', null, 0);
-  $.NSTimer.scheduledTimerWithTimeIntervalTargetSelectorUserInfoRepeats(2, mottaker, 'tikk:', null, true);
+  $.NSTimer.scheduledTimerWithTimeIntervalTargetSelectorUserInfoRepeats(5, mottaker, 'tikk:', null, true);
   si('klar');
   app.run;
 }
@@ -126,7 +141,17 @@ func (a *App) menyTilstand() string {
 // macMeny viser ikonet til programmet avsluttes. Feiler det, måler programmet videre uten ikon.
 func macMeny(ctx context.Context, a *App, adr string) {
 	fil := filepath.Join(a.dir, "meny.txt")
-	skriv := func() { os.WriteFile(fil, []byte(a.menyTilstand()), 0o600) }
+	// Fila skrives bare når noe er nytt, og ellers hvert halve minutt som livstegn til skriptet (0.9.1). Før ble den
+	// skrevet hvert andre sekund, og da fikk disken aldri hvile.
+	var forrige string
+	var skrevet time.Time
+	skriv := func() {
+		if t := a.menyTilstand(); menyMerke(t) != forrige || time.Since(skrevet) >= 30*time.Second {
+			if os.WriteFile(fil, []byte(t), 0o600) == nil {
+				forrige, skrevet = menyMerke(t), time.Now()
+			}
+		}
+	}
 	skriv()
 	defer os.Remove(fil)
 	go func() {
@@ -134,7 +159,7 @@ func macMeny(ctx context.Context, a *App, adr string) {
 			select {
 			case <-ctx.Done():
 				return
-			case <-time.After(2 * time.Second):
+			case <-time.After(menyHver):
 				skriv()
 			}
 		}

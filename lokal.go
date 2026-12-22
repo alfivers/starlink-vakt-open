@@ -649,7 +649,7 @@ func (l *Lokal) dishLokke(ctx context.Context, valgt func() (string, bool), temp
 		if hver, hurtig := tempo(); hurtig {
 			vent = lokalHver
 		} else {
-			vent = time.Duration(max(hver, 10)) * time.Second
+			vent = time.Duration(dishHver(int(antHver.Load()), hver)) * time.Second
 		}
 		levende.fraStatus(s)
 		l.mu.Lock()

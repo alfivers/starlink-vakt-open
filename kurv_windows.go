@@ -178,6 +178,7 @@ type kurv struct {
 	sistAapnet time.Time
 
 	sisteKort  string // kortet i oversikten som siste varsel gjelder
+	sisteNy    int    // og versjonen det gjelder, når det er et varsel om ny versjon
 	feilLogget bool
 	mini       miniVindu
 }
@@ -397,7 +398,12 @@ func (k *kurv) oppdater() {
 	a := k.a
 	// Varsler fra varselLokke (brudd, pakketap, ping, antennen) og om nye versjoner: ett om gangen. Klikk åpner riktig kort.
 	if v, ok := varslene.neste(); ok {
-		k.sisteKort = v.Kort
+		k.sisteKort, k.sisteNy = v.Kort, 0
+		if v.Type == "oppdatering" {
+			a.mu.Lock()
+			k.sisteNy = a.status.NyNr
+			a.mu.Unlock()
+		}
 		k.varsle(v.Tittel, v.Tekst, v.Alvor)
 	}
 
@@ -554,6 +560,10 @@ func kurvMelding(vindu, melding, wparam, lparam uintptr) (svar uintptr) {
 					adr := k.adr
 					if uint32(lparam)&0xffff == ninBallong && k.sisteKort != "" { // trykk på et varsel: gå rett til kortet det gjelder
 						adr += "#" + k.sisteKort
+						if k.sisteNy > 0 { // «Trykk her for å oppdatere nå»
+							k.a.oppdaterFraVarsel(k.sisteNy)
+							k.sisteNy = 0
+						}
 					}
 					aapneNettleser(adr)
 				}

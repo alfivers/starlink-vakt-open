@@ -330,6 +330,66 @@ var vindu struct {
 	regnetM bool
 }
 
+// Kval er kvaliteten i dag: midtverdien av ping og jitter, og snittet av pakketapet. Min er minutter målt.
+type Kval struct {
+	Ping float64 `json:"ping"`
+	Jit  float64 `json:"jit"`
+	Tap  float64 `json:"tap"`
+	Min  int     `json:"min"`
+}
+
+func kvalitetFor(mm []Minutt) Kval {
+	var ping, jit []float64
+	var k Kval
+	for _, m := range mm {
+		if m.N == 0 || m.F { // fartstester sprenger linja, og sier ikke noe om hverdagen
+			continue
+		}
+		k.Min++
+		k.Tap += float64(m.L)
+		if m.A > 0 {
+			ping, jit = append(ping, float64(m.A)), append(jit, float64(m.J))
+		}
+	}
+	if k.Min > 0 {
+		k.Tap /= float64(k.Min)
+	}
+	k.Ping, k.Jit = median(ping), median(jit)
+	return k
+}
+
+// Tester sammenligner fartstestene den siste måneden. Bare tester over samme linje som den siste er med, så VPN og
+// reservelinje ikke blandes med Starlink.
+type Tester struct {
+	N    int     `json:"n"`
+	Ned  float64 `json:"ned"` // midtverdi
+	Opp  float64 `json:"opp"`
+	Topp float64 `json:"topp"` // raskeste ned
+	Ping float64 `json:"ping"` // midtverdi uten last
+	Last float64 `json:"last"` // pingen mens linja var full, i den siste testen
+}
+
+func testeneFor(ff []Fart, na int64) *Tester {
+	if len(ff) == 0 {
+		return nil
+	}
+	siste := ff[len(ff)-1]
+	var ned, opp, ping []float64
+	t := &Tester{Last: float64(max(siste.PNed, siste.POpp))}
+	for _, f := range ff {
+		if f.AL != siste.AL || f.T > na || f.Ned <= 0 {
+			continue
+		}
+		t.N++
+		ned, opp, t.Topp = append(ned, float64(f.Ned)), append(opp, float64(f.Opp)), max(t.Topp, float64(f.Ned))
+		if f.Ping > 0 {
+			ping = append(ping, float64(f.Ping))
+		}
+	}
+	t.Ned, t.Opp, t.Ping = median(ned), median(opp), median(ping)
+	return t
+}
+
 func (a *App) vinduTall(na time.Time) map[string]any {
 	vindu.Lock()
 	defer vindu.Unlock()
@@ -380,12 +440,15 @@ func (a *App) vinduTall(na time.Time) map[string]any {
 		dogn = norgeLager.dogn()
 	}
 	ut := map[string]any{
+		"kval": kvalitetFor(etter(idag)), "tester": testeneFor(a.lager.alleFart(fra30), t),
 		"na": t, "midnatt": idag, "annen": annen, "brudd": bruddTall(bb, idag, t),
+		"brudd7": bruddTall(bb, t-7*86400, t), "brudd30": bruddTall(bb, fra30, t),
 		"rolig": map[string]int64{"naa": naa, "rekord": rekord},
 		"oppe":  map[string]any{"idag": oppetid(etter(idag)), "d7": d7, "d30": d30},
 		"klar":  klarFor(a.lager.alleMinutter(t-15*60), ned, opp), // det du bruker nå, uansett linje
 		"dogn":  dogn, "natt": natt,
-		"mnd": map[string]any{"oppe": mndOppe, "brudd": md.Antall, "ute": md.Ute, "mot": vindu.maaned},
+		"mnd":  map[string]any{"oppe": mndOppe, "brudd": md.Antall, "ute": md.Ute, "mot": vindu.maaned, "dager": dageneFor(mm, bb, na)},
+		"wifi": linjePunkter(etter(t-86400), "wifi", t-86400, 1800),
 	}
 	vindu.l, vindu.nr, vindu.svar = a.lager, t/60, ut
 	return ut
@@ -429,7 +492,8 @@ func (a *App) apiVinduer(w http.ResponseWriter, r *http.Request) {
 		ut["enheter"] = len(enheter.liste)
 		enheter.Unlock()
 	} else if m, ok := ut["mnd"].(map[string]any); ok {
-		ut["mnd"] = map[string]any{"oppe": m["oppe"], "brudd": m["brudd"], "ute": m["ute"]}
+		ut["mnd"] = map[string]any{"oppe": m["oppe"], "brudd": m["brudd"], "ute": m["ute"], "dager": m["dager"]}
+		delete(ut, "wifi")
 	}
 	a.mu.Lock()
 	cfg := a.cfg

@@ -472,7 +472,7 @@ func meshSe(w *Wifi, na int64) {
 
 // apiWifiNaa gir den trådløse forbindelsen akkurat nå, til mesh-kortet og dekningsturen.
 func (a *App) apiWifiNaa(w http.ResponseWriter, _ *http.Request) {
-	wf := lesWifi()
+	wf := lesWifiNaa()
 	na := time.Now().Unix()
 	meshSe(wf, na)
 	mesh.Lock()
@@ -542,7 +542,7 @@ func tolkKanaler(tekst string) []Kanal {
 func (a *App) apiKanaler(w http.ResponseWriter, _ *http.Request, _ []byte) {
 	k := tolkKanaler(wifiNett())
 	egen := 0
-	if wf := lesWifi(); wf != nil {
+	if wf := lesWifiNaa(); wf != nil {
 		egen = wf.Kanal
 	}
 	if len(k) == 0 {

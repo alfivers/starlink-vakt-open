@@ -601,4 +601,5 @@ func swFerdigLogg(for_, etter []Programvare, na int64) (ut []Hendelse) {
 func (a *App) start087() {
 	landet.last(filepath.Join(a.dir, "landet.json"))
 	himmelHist.last(filepath.Join(a.dir, "himmel.json"))
+	a.startJorda(filepath.Join(a.dir, "jorda.json"))
 }
