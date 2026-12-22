@@ -103,7 +103,7 @@ func klarFor(mm []Minutt, ned, opp float64) Klar {
 			ping, jit = append(ping, float64(p)), append(jit, float64(m.J))
 		}
 	}
-	if len(tap) < 5 {
+	if len(tap) == 0 { // ett minutt er nok til et første svar, og det følger med på de neste
 		return Klar{}
 	}
 	var sum float64
@@ -179,17 +179,19 @@ type Dogn struct {
 	Ping []float32 `json:"ping"` // 0 = målt for lite
 	Best int       `json:"best"`
 	Treg int       `json:"treg"`
+	// Timer er hvor mange av døgnets timer som er målt. Norge er sant når tallene er for hele landet, til dine egne er klare.
+	Timer int  `json:"timer"`
+	Norge bool `json:"norge,omitempty"`
 }
 
 func dognet(mm []Minutt) *Dogn {
 	d := &Dogn{Best: -1, Treg: -1}
-	med := 0
 	for h, x := range dogntimer(mm) {
-		if x.N < 60 || x.Ping <= 0 {
+		if x.N < 45 || x.Ping <= 0 {
 			d.Ping = append(d.Ping, 0)
 			continue
 		}
-		med++
+		d.Timer++
 		d.Ping = append(d.Ping, x.Ping)
 		if d.Best < 0 || x.Ping < d.Ping[d.Best] {
 			d.Best = h
@@ -198,7 +200,7 @@ func dognet(mm []Minutt) *Dogn {
 			d.Treg = h
 		}
 	}
-	if med < 6 {
+	if d.Timer < 3 {
 		return nil
 	}
 	return d
@@ -362,15 +364,28 @@ func (a *App) vinduTall(na time.Time) map[string]any {
 	ned, opp, _ := a.linjeKap(t)
 	forste := time.Date(na.Year(), na.Month(), 1, 0, 0, 0, 0, na.Location()).Unix()
 	md := bruddTall(bb, forste, t)
+	mndOppe := oppetid(etter(forste))
+	d7, d30 := sn.oppetid["d7"], sn.oppetid["d30"]
+	// Går trafikken en annen vei enn Starlink, viser vinduene linja som er i bruk, og sier fra om det.
+	_, _, annen := a.lager.linjeNaa(idag, 30)
+	if annen {
+		mm, bb = a.lager.alleMinutter(fra30), a.lager.hvertBrudd(fra30-86400)
+		naa, rekord = roligNaa(mm, bb, fra30, t)
+		d7, d30 = oppetid(etter(t-7*86400)), oppetid(mm)
+	}
 	natt := natta(etter(idag), bb, sw, na)
 	natt.Antenne = len(sw) > 0
+	dogn := dognet(etter(t - 28*86400))
+	if dogn == nil {
+		dogn = norgeLager.dogn()
+	}
 	ut := map[string]any{
-		"na": t, "midnatt": idag, "brudd": bruddTall(bb, idag, t),
+		"na": t, "midnatt": idag, "annen": annen, "brudd": bruddTall(bb, idag, t),
 		"rolig": map[string]int64{"naa": naa, "rekord": rekord},
-		"oppe":  map[string]any{"idag": oppetid(etter(idag)), "d7": sn.oppetid["d7"], "d30": sn.oppetid["d30"]},
-		"klar":  klarFor(etter(t-15*60), ned, opp),
-		"dogn":  dognet(etter(t - 28*86400)), "natt": natt,
-		"mnd": map[string]any{"oppe": oppetid(etter(forste)), "brudd": md.Antall, "ute": md.Ute, "mot": vindu.maaned},
+		"oppe":  map[string]any{"idag": oppetid(etter(idag)), "d7": d7, "d30": d30},
+		"klar":  klarFor(a.lager.alleMinutter(t-15*60), ned, opp), // det du bruker nå, uansett linje
+		"dogn":  dogn, "natt": natt,
+		"mnd": map[string]any{"oppe": mndOppe, "brudd": md.Antall, "ute": md.Ute, "mot": vindu.maaned},
 	}
 	vindu.l, vindu.nr, vindu.svar = a.lager, t/60, ut
 	return ut

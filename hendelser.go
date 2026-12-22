@@ -203,8 +203,8 @@ func (s *overvaker) steg(n tilstand, na int64) []Hendelse {
 		ny("antenne", tittel, tekst, alvor)
 		ut[len(ut)-1].Slag = slag
 	}
-	sov := s.sist != 0 && na-s.sist > 90
-	if sov {
+	sov := s.sist != 0 && na-s.sist > dvaleGrense+5 // runden her går hvert 5. sekund
+	if s.sist != 0 && na-s.sist > 90 {              // en kort lur er ikke verdt en linje i loggen
 		ny("program", "Maskinen sov eller sto stille", "Ingen målinger fra kl. "+kl(s.sist)+" til "+kl(na)+" ("+varselVarighet(int(na-s.sist))+").", false)
 	}
 	s.sist = na
@@ -223,12 +223,12 @@ func (s *overvaker) steg(n tilstand, na int64) []Hendelse {
 		// Maskinen sov mens linja var nede. Bruddet er målt fram til den sovnet, og resten vet vi ikke noe om:
 		// tiden den sov skal ikke stå som nedetid.
 		s.brudd = false
-		ny("brudd", bruddUferdig, "Maskinen sov mens linja var nede. Bruddet er målt fram til den sovnet.", false)
+		ny("brudd", bruddUferdig, "Maskinen sovnet. Var linja borte lenge før det, er bruddet målt fram til da. Noen få sekunder telles ikke som brudd.", false)
 	} else if !n.Brudd && s.brudd && (n.Pause || n.Nettet == "nei") {
 		// Vi måler ikke nå, så vi vet ikke om linja er tilbake. Bruddet avsluttes likevel i loggen, ellers blir
 		// saken stående åpen til neste brudd tar slutt.
 		s.brudd = false
-		t := "Maskinen mistet selv nettet mens linja var nede. Bruddet er målt fram til da."
+		t := "Maskinen mistet selv nettet, for eksempel fordi Wi-Fi ble slått av. Var linja borte lenge før det, er bruddet målt fram til da. Noen få sekunder telles ikke som brudd."
 		if n.Pause {
 			t = "Målingene ble satt på pause mens linja var nede. Bruddet er målt fram til da."
 		}

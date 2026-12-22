@@ -198,6 +198,8 @@ type MonsterSvar struct {
 	Timer [24]int   `json:"timer"` // bruddperioder per klokketime, uten brudd i hjemmenettet
 	Brudd int       `json:"brudd"`
 	Dager int       `json:"dager"`
+	// Tidlig er det som kan sies etter tre timer (0.9.0). Borte når det er målt i en uke.
+	Tidlig *Tidlig `json:"tidlig,omitempty"`
 }
 
 const (

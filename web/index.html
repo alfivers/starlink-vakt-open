@@ -25,6 +25,7 @@
 <script src="mini.js" defer></script>
 <script src="historikk.js" defer></script>
 <script src="sikkerhet.js" defer></script>
+<script src="nytt090.js" defer></script>
 <script src="minip.js" defer></script>
 <script src="levende.js" defer></script>
 <script src="vinduer.js" defer></script>
@@ -50,6 +51,8 @@
     <a href="https://starlink.iversenonline.no/" target="_blank" rel="noopener">Nettsiden vår ↗</a>
     <a href="#tilbakemelding">Send forbedring</a>
     <small id="side-ver"></small>
+    <button type="button" class="side-oppd" id="b-side-oppd">Se etter oppdatering</button>
+    <small id="side-oppd" role="status" hidden></small>
   </span>
 </nav>
 
@@ -223,6 +226,7 @@
       <b class="dom" id="v-status">Starter</b>
       <p class="dom-tekst" id="v-status-u">Første måling kommer straks.</p>
       <p class="liten" id="v-sist"></p>
+      <div class="lv-ip" id="minip" role="group" aria-label="Din offentlige IP-adresse" title="Vises bare på denne maskinen. Sendes ikke til oss." hidden></div>
     </div>
     <div class="spol-hode" id="spol-hode" role="status" hidden><span class="etikett" id="spol-kl"></span><b id="spol-dom"></b><p id="spol-mer"></p></div>
     <div class="lv-kjede" id="lv-kjede" role="group" aria-label="Veien fra PC-en til internett"></div>
@@ -246,11 +250,8 @@
   <div class="lv-maal" id="lv-maal" role="group" aria-label="Målinger nå"></div>
   <div class="vinduer" id="vinduer" role="group" aria-label="I dag, hjemme og i Norge" hidden></div>
   <div class="lv-dypere">
-    <div><div class="lv-hode"><h2 id="lv-tittel">Ping ut på internett</h2><span id="lv-verdi"></span></div><canvas id="lv-graf" role="img" aria-label="Graf over de siste 15 minuttene"></canvas></div>
+    <div><div class="lv-hode"><h2 id="lv-tittel">Ping ut på internett</h2><div class="valg" id="lv-valg" role="group" aria-label="Tidsrom i grafen"><button type="button" data-p="15m" class="paa" aria-pressed="true">15 min</button><button type="button" data-p="1t" aria-pressed="false">Time</button><button type="button" data-p="24t" aria-pressed="false">Døgn</button><button type="button" data-p="7d" aria-pressed="false">7 dager</button><button type="button" data-p="30d" aria-pressed="false">Måned</button></div></div><p class="lv-verdi" id="lv-verdi"></p><canvas id="lv-graf" role="img" aria-label="Graf over de siste 15 minuttene"></canvas></div>
     <div><dl id="lv-fakta"></dl><button type="button" id="lv-videre"></button><p class="liten" id="lv-note"></p></div>
-  </div>
-  <div class="lv-ip" id="minip" title="Vises bare på denne maskinen. Sendes ikke til oss." hidden>
-    <span>Din IP-adresse</span><dl><dt>IPv4</dt><dd id="minip-4"></dd><dt>IPv6</dt><dd id="minip-6"></dd></dl><button type="button" class="lenkeknapp" id="b-minip">Skjul</button>
   </div>
   </div>
 
@@ -384,7 +385,7 @@
     <div class="samtimer" id="monster-graf" role="img"></div>
     <p class="liten" id="monster-liten"></p>
     <details class="hjelp"><summary>Hvordan finner programmet mønstre?</summary>
-      <p>Det ser på brudd, ping, fart og vær de siste 30 dagene og leter etter noe som gjentar seg. Det tar hensyn til når maskinen har vært på, og viser bare det som neppe er tilfeldig. Et mønster er likevel ikke et bevis på årsaken.</p>
+      <p>Det ser på brudd, ping, fart og vær de siste 30 dagene og leter etter noe som gjentar seg. Etter tre timer kommer det første: om hakkene går i fast takt, om de følger satellittbyttene, og hvilken time som var tregest. Ukedager, vær og kveld mot natt trenger flere dager. Det tar hensyn til når maskinen har vært på, og viser bare det som neppe er tilfeldig. Et mønster er likevel ikke et bevis på årsaken.</p>
     </details>
   </div>
 
@@ -399,6 +400,11 @@
     <h2><span id="lokal-tittel">Antennen og hjemmenettet</span></h2>
     <p class="rute-dom" id="vei-dom" role="status" hidden></p>
     <div class="veiliste" id="vei" hidden></div>
+    <div class="wifi-boks" id="wifi-boks" hidden>
+      <div class="wifi-topp"><span id="wifi-tegn"></span><b id="wifi-signal"></b><span id="wifi-dom"></span></div>
+      <dl class="wifi-rader" id="wifi-rader"></dl>
+      <p class="liten" id="wifi-raad"></p>
+    </div>
     <div class="pingdeler" id="pingdeler" hidden>
       <span class="etikett">Hva pingen din består av</span>
       <div class="pd-linje" id="pd-linje"></div>

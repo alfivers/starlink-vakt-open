@@ -110,6 +110,40 @@ func (x *Innsikt) sisteSw() string {
 	return ""
 }
 
+// dogn er pingen i Norge time for time, fra tallene som alt er hentet. Henter ingenting selv.
+func (n *norgeTallene) dogn() *Dogn {
+	n.mu.Lock()
+	raa := n.raa
+	n.mu.Unlock()
+	var t struct {
+		Dogn []struct {
+			T    int     `json:"t"`
+			Ping float32 `json:"ping"`
+		} `json:"dogn"`
+	}
+	if raa == nil || json.Unmarshal(raa, &t) != nil {
+		return nil
+	}
+	d := &Dogn{Ping: make([]float32, 24), Best: -1, Treg: -1, Norge: true}
+	for _, x := range t.Dogn {
+		if x.T < 0 || x.T > 23 || x.Ping <= 0 {
+			continue
+		}
+		d.Ping[x.T] = x.Ping
+		d.Timer++
+		if d.Best < 0 || x.Ping < d.Ping[d.Best] {
+			d.Best = x.T
+		}
+		if d.Treg < 0 || x.Ping > d.Ping[d.Treg] {
+			d.Treg = x.T
+		}
+	}
+	if d.Timer < 12 {
+		return nil
+	}
+	return d
+}
+
 func (a *App) apiNorge(ctx context.Context) http.HandlerFunc {
 	return func(w http.ResponseWriter, _ *http.Request) {
 		if !a.godtatt() { // ingenting hentes fra nettsiden før vilkårene er godtatt
@@ -133,7 +167,11 @@ func (a *App) apiNorge(ctx context.Context) http.HandlerFunc {
 		plan, nett := a.cfg.Plan, a.cfg.Nett
 		a.mu.Unlock()
 		svar := map[string]any{"ok": t.OK, "norge": raa, "starlink": nett == "" || nett == "sl"}
-		if h := a.lager.historikk("30d", 0, na); h != nil && t.Fordeling != nil && (nett == "" || nett == "sl") && h.Sum.Min >= 24*60 {
+		if t.Fordeling != nil && len(t.Fordeling.Ping) >= 3 { // vises til din egen ping er målt lenge nok
+			svar["midt"] = median(append([]float64(nil), t.Fordeling.Ping...))
+		}
+		if h := a.lager.historikk("30d", 0, na); h != nil && t.Fordeling != nil && (nett == "" || nett == "sl") && h.Sum.Min >= tidligMinst {
+			svar["maalt"] = h.Sum.Min
 			min := map[string]*Plass{}
 			if p := plassering(h.Sum.Ping, t.Fordeling.Ping, true); p != nil {
 				min["ping"] = p

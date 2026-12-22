@@ -498,7 +498,7 @@ body.ikke-sl .annet-bare{display:block}
 .lv .helt,.lv .helt.ok,.lv .helt.middels,.lv .helt.bad{display:block;height:570px;min-height:0;margin:0;padding:0;overflow:hidden;background:#04070e;border-color:#ffffff1f}
 .lv .helt.middels{border-color:var(--warnk)}.lv .helt.bad{border-color:var(--badk)}
 .lv-foto{position:absolute;inset:0;overflow:hidden}
-.lv-foto i{position:absolute;inset:-14px -24px;background:url("verden.jpg") right 20%/196% auto no-repeat;animation:lv-glid 80s ease-in-out infinite alternate}
+.lv-foto i{position:absolute;inset:-14px -24px;background:url("verden.jpg") center/cover no-repeat;animation:lv-glid 80s ease-in-out infinite alternate}
 .lv-foto::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#04070eb8 0%,#04070e57 42%,#04070ecc 100%)}
 @keyframes lv-glid{from{transform:translateX(-20px)}to{transform:translateX(20px)}}
 #lv-c{position:absolute;inset:0;width:100%;height:100%}
@@ -512,12 +512,37 @@ body.ikke-sl .annet-bare{display:block}
 .lv-ledd:active:not(:disabled){transform:translateX(-50%)}
 .lv-ledd b{position:absolute;left:50%;top:4px;transform:translateX(-50%);white-space:nowrap;font-size:24px;line-height:30px;font-weight:650;font-variant-numeric:tabular-nums;text-shadow:0 1px 8px #04070e,0 0 3px #04070e}
 .lv-ledd b small{margin-left:3px;font-size:14px;font-weight:500;color:var(--fg2)}
-.lv-ledd span{position:absolute;left:0;right:0;bottom:8px;font-size:14px;line-height:20px;text-shadow:0 1px 6px #04070e,0 0 3px #04070e}
+.lv-ledd em{position:absolute;left:50%;top:127px;transform:translateX(-50%);display:flex;align-items:center;gap:5px;font-style:normal;font-size:12px;line-height:18px;white-space:nowrap;color:var(--fg2);text-shadow:0 1px 6px #04070e,0 0 3px #04070e}
+.lv-ledd em[hidden]{display:none}.lv-ledd em span{position:static;font-size:12px;line-height:18px}
+.lv-baand{padding:0 5px;border:1px solid #ffffff59;border-radius:5px;font-style:normal;line-height:16px;background:#04070e99;color:var(--fg)}
+.streker{display:inline-flex;align-items:flex-end;gap:2px;height:13px}
+.streker u{width:3px;border-radius:1px;background:#ffffff40;text-decoration:none}
+.streker u:nth-child(1){height:4px}.streker u:nth-child(2){height:7px}.streker u:nth-child(3){height:10px}.streker u:nth-child(4){height:13px}
+.streker.godt u.paa{background:var(--ok)}.streker.middels u.paa{background:var(--warn)}.streker.daarlig u.paa{background:var(--bad)}
+.wifi-boks{margin:12px 0;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--panel2)}.wifi-boks[hidden]{display:none}
+.wifi-topp{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.wifi-topp b{font-size:22px;line-height:28px;font-variant-numeric:tabular-nums}
+.wifi-topp .streker{height:26px;gap:3px}.wifi-topp .streker u{width:6px}.wifi-topp .streker u:nth-child(1){height:8px}.wifi-topp .streker u:nth-child(2){height:14px}.wifi-topp .streker u:nth-child(3){height:20px}.wifi-topp .streker u:nth-child(4){height:26px}
+.wifi-rader{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px 18px;margin:12px 0 0}
+.wifi-rader dt{font-size:14px;color:var(--mute)}.wifi-rader dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+.wifi-boks p{margin:10px 0 0}.wifi-boks p:empty{display:none}
+.vd-annen{margin:12px 0 0}
+.lv-hode .valg button{white-space:nowrap}.lv-hode .valg button:disabled{opacity:.4}.lv-verdi{margin:6px 0 0;min-height:20px;color:var(--mute);font-size:14px;line-height:20px;font-variant-numeric:tabular-nums}
+.side-bunn .side-oppd{align-self:flex-start;min-height:32px;margin:2px 0 0 12px;padding:4px 10px;font-size:13px}.side-bunn small[hidden]{display:none}
+.lv-ledd span{position:absolute;left:0;right:0;top:106px;font-size:14px;line-height:20px;text-shadow:0 1px 6px #04070e,0 0 3px #04070e}
 .lv-ledd[aria-pressed=true] span{font-weight:650}
 .lv-ledd.feil b{color:var(--bad)}.lv-ledd.obs b{color:var(--warn)}.lv-ledd.borte{opacity:.5}
 .lv-ledd.venter{opacity:0}
+.lv-ip{margin-top:12px;font-size:14px;line-height:20px}
+.lv-ip[hidden]{display:none}
+.ip-rad{display:flex;gap:10px;margin-bottom:4px}.ip-rad>div{min-width:0}
+.ip-slag{flex:0 0 34px;line-height:24px;color:var(--fg2)}.ip-mangler{line-height:24px;color:var(--fg2)}
+.ip-rad button{display:flex;gap:8px;align-items:baseline;min-height:24px;padding:2px 6px;margin-left:-6px;border:0;border-radius:6px;background:none;color:var(--fg);text-align:left}
+.ip-rad button:hover,.ip-rad button:focus-visible{background:#ffffff1f}
+.ip-rad button span{font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.ip-rad button.ip-navn span{font-size:12px;font-weight:400;color:var(--fg2)}
+.ip-rad button small{flex:none;font-size:12px;font-weight:500;color:var(--acc)}.ip-rad button.kopiert small{color:var(--ok)}
+.ip-rad .lenkeknapp{flex:none;align-self:flex-start;margin:0 0 0 auto;padding:2px 0;font-size:12px}
 .lv-maal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}.lv-maal.fem{grid-template-columns:repeat(5,minmax(0,1fr))} /* Starlink: ni ruter, 3 x 3. Andre nett: fem på rad */
-.lv-maal button{position:relative;display:block;height:94px;padding:11px 14px;text-align:left;background:var(--panel);border-radius:14px;overflow:hidden}
+.lv-maal button{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;height:auto;min-height:94px;padding:11px 14px 32px;text-align:left;background:var(--panel);border-radius:14px;overflow:hidden}
 .lv-maal button[aria-pressed=true]{border-color:var(--acc);background:var(--panel2)}
 .lv-maal span{display:block;font-size:14px;line-height:18px;color:var(--mute);white-space:nowrap}
 .lv-maal b{display:block;font-size:24px;line-height:32px;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -556,11 +581,6 @@ body.ikke-sl .annet-bare{display:block}
 #lv-fakta dt{color:var(--mute)}#lv-fakta dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
 .lv-dypere button{width:100%;margin-top:12px;justify-content:center}
 .lv-dypere .liten{margin:10px 0 0}
-.lv-ip{display:flex;align-items:center;flex-wrap:wrap;gap:4px 18px;margin-top:12px;padding:8px 16px;background:var(--panel);border:1px solid var(--line);border-radius:14px;font-size:14px;color:var(--mute)}
-.lv-ip[hidden]{display:none}
-.lv-ip dl{display:flex;flex-wrap:wrap;gap:4px 8px;margin:0}
-.lv-ip dd{margin:0 10px 0 0;color:var(--fg);font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;user-select:all}
-.lv-ip .lenkeknapp{margin-left:auto}
 @media (max-width:1180px) and (min-width:821px){.lv-ledd b{font-size:20px;line-height:22px}.lv-ledd b small{display:block;margin:0;text-align:center;font-size:12px;line-height:14px}} /* enheten under tallet, ellers kuttes PC-tallet i kanten */
 @media (max-width:820px){
  .lv .helt,.lv .helt.ok,.lv .helt.middels,.lv .helt.bad{height:640px;padding:0}
@@ -568,7 +588,8 @@ body.ikke-sl .annet-bare{display:block}
  .lv .helt-hoved{left:18px;top:16px;width:calc(100% - 36px)}.lv .helt .dom{font-size:32px}.lv .helt-vaer{display:none}
  .lv .helt .handlinger{left:16px;right:16px;bottom:28px;flex-wrap:nowrap;gap:8px}.lv .helt .handlinger button{flex:1;padding:8px 6px;font-size:15px}
  .lv-ledd b{font-size:16px;line-height:17px}.lv-ledd b small{display:block;margin:0;font-size:11px;line-height:12px}.lv-ledd span{font-size:12px}
- .lv-maal,.lv-maal.fem{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.lv-maal .bred,.lv-maal.fem button:nth-child(7){grid-column:1/-1}.lv-maal button{height:88px;padding:10px}.lv-maal span{font-size:12px}.lv-maal i{font-size:11px;line-height:13px}.lv-maal b{font-size:20px}.lv-maal b small{font-size:12px}
+ .lv-maal,.lv-maal.fem{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.lv-maal .bred,.lv-maal.fem button:nth-child(7){grid-column:1/-1}.lv-maal button{min-height:88px;padding:10px 10px 30px}.lv-maal span{font-size:12px}.lv-maal i{font-size:11px;line-height:13px}.lv-maal b{font-size:20px}.lv-maal b small{font-size:12px}
+ .lv-ledd .lv-fart{display:none}.lv-ledd em{gap:3px;font-size:11px}.lv-baand{padding:0 3px}.lv-hode .valg{width:100%}.lv-hode .valg button{flex:1;padding:6px 4px;font-size:13px}
  .lv-dypere{grid-template-columns:minmax(0,1fr);gap:12px;padding:16px}
 }
 @media (prefers-reduced-motion:reduce){.lv-foto i{animation:none}}

@@ -4,6 +4,8 @@ import (
 	"context"
 	"math"
 	"net"
+	"regexp"
+	"strings"
 	"time"
 )
 
@@ -75,9 +77,47 @@ type Wifi struct {
 	Signal int    `json:"signal"`          // prosent
 	Baand  string `json:"baand,omitempty"` // 2,4 GHz eller 5 GHz
 	Kanal  int    `json:"kanal,omitempty"`
-	Fart   int    `json:"fart,omitempty"`   // koblingshastighet, Mbit/s
-	Ukjent bool   `json:"ukjent,omitempty"` // fant ikke ut om det er WiFi eller kabel, eller signalet mangler
-	Punkt  string `json:"punkt,omitempty"`  // de to siste delene av tilgangspunktets adresse, for mesh-bytter
+	Fart   int    `json:"fart,omitempty"`    // koblingshastighet ned til maskinen, Mbit/s
+	FartUt int    `json:"fart_ut,omitempty"` // og fra maskinen til ruteren (0.9.0)
+	Gen    int    `json:"gen,omitempty"`     // Wi-Fi-generasjon, 4 til 7
+	Nektet bool   `json:"nektet,omitempty"`  // Windows lar ikke programmet lese signalet før posisjon er slått på
+	Ukjent bool   `json:"ukjent,omitempty"`  // fant ikke ut om det er WiFi eller kabel, eller signalet mangler
+	Punkt  string `json:"punkt,omitempty"`   // de to siste delene av tilgangspunktets adresse, for mesh-bytter
+}
+
+// wifiKanalBaand finner båndet fra kanalen. ny er sant for Wi-Fi 6 og nyere, som også kan gå på 6 GHz. Der brukes noen av
+// de samme kanalnumrene på flere bånd. Er kanalen tvetydig, er svaret tomt, og da må systemet spørres.
+func wifiKanalBaand(kanal int, ny bool) string {
+	seks := ny && kanal%4 == 1 // 6 GHz: 1, 5, 9 … 233. 5 GHz: 36, 40 … 144 og 149, 153 … 177
+	switch {
+	case kanal < 1 || kanal > 233:
+		return ""
+	case seks && (kanal <= 14 || kanal >= 149 && kanal <= 177):
+		return ""
+	case kanal <= 14:
+		return "2,4 GHz"
+	case seks:
+		return "6 GHz"
+	case kanal >= 32 && kanal <= 177:
+		return "5 GHz"
+	}
+	return ""
+}
+
+var reBaand = regexp.MustCompile(`:\s*(2[.,]4|5|6)\s*GHz\s*$`)
+
+// baandFraTekst leser linja med båndet i svaret fra «netsh wlan show interfaces». Linjer med navnet på nettet hoppes over.
+func baandFraTekst(t string) string {
+	for _, l := range strings.Split(t, "\n") {
+		navn, _, _ := strings.Cut(l, ":")
+		if n := strings.ToLower(navn); strings.Contains(n, "ssid") || strings.Contains(n, "prof") {
+			continue
+		}
+		if m := reBaand.FindStringSubmatch(strings.TrimRight(l, "\r ")); m != nil {
+			return strings.Replace(m[1], ".", ",", 1) + " GHz"
+		}
+	}
+	return ""
 }
 
 // tilkoblingValg er det brukeren kan velge under Innstillinger. Tom = finn selv.

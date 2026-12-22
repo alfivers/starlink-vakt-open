@@ -601,7 +601,11 @@ func (a *App) innsiktRegn(na int64) {
 		trenger = trenger || (!p.Ferdig && p.Fra > 0)
 	}
 	endret := false
-	if gammel := na-innsikt.monsterTid >= 1800; trenger || gammel {
+	hvert := int64(1800)
+	if innsikt.monstre.Dager < 7 { // de første dagene følger teksten med på det som måles
+		hvert = 300
+	}
+	if gammel := na-innsikt.monsterTid >= hvert; trenger || gammel {
 		mm, bb := a.lager.minutter(0), a.lager.alleBrudd(0)
 		if trenger {
 			for_ := slices.Clone(innsikt.Sw)
@@ -611,6 +615,11 @@ func (a *App) innsiktRegn(na int64) {
 		}
 		if gammel {
 			innsikt.monstre, innsikt.monsterTid = finnMonstre(mm, bb, a.lager.alleFart(0), a.lager.alleVaer(0), time.Local), na
+			if innsikt.monstre.Dager < 7 {
+				mm, bb, annen := a.lager.linjeNaa(0, tidligMinst)
+				innsikt.monstre.Tidlig = tidligeMonstre(mm, bb, time.Local)
+				innsikt.monstre.Tidlig.Annen = annen
+			}
 		}
 	}
 	if stormRegn(innsikt.Storm, a.lager, na) {

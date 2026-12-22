@@ -82,7 +82,14 @@
     var tomt = !m || !m.dager; $('monsterkort').hidden = tomt; if (tomt) return;
     var l = m.liste || [], ul = $('monster-rader'), g = $('monster-graf'); ul.textContent = ''; g.textContent = '';
     $('monster-dom').textContent = l.length ? (l.length === 1 ? 'Programmet har funnet ett mønster.' : 'Programmet har funnet ' + l.length + ' mønstre.')
-      : m.dager < 7 ? 'Ingen mønstre ennå. Programmet trenger minst en uke for å se hva som gjentar seg.' : 'Ingen tydelige mønstre. Det som har skjedd, ser tilfeldig ut.';
+      : 'Ingen tydelige mønstre. Det som har skjedd, ser tilfeldig ut.';
+    var e = m.tidlig; // de første dagene: det som kan sies etter tre timer
+    if (e && !l.length) {
+      var m1 = e.min, igjen = 180 - m1;
+      $('monster-dom').textContent = igjen > 0 ? 'Første svar kommer om ' + (igjen >= 60 ? Math.floor(igjen / 60) + ' t ' : '') + igjen % 60 + ' min med målinger.'
+        : 'Så langt: ' + e.tekst + (e.liste.length ? '' : ' Ingenting gjentar seg.');
+    }
+    if (e) l = l.concat(e.liste);
     l.forEach(function (x) {
       var li = rad(ul, x.tittel, '', x.tekst + (x.raad ? ' ' + x.raad : ''));
       if (x.kort && $(x.kort)) { var a = el('a', '', 'Se mer'); a.href = '#' + x.kort; a.setAttribute('aria-label', 'Se mer om: ' + x.tittel); li.children[1].appendChild(a); }
@@ -95,7 +102,7 @@
       b.appendChild(el('small', '', h % 6 ? '' : to(h))); g.appendChild(b);
     });
     g.setAttribute('aria-label', 'Hvor mange ganger brudd har startet i hver time av døgnet');
-    $('monster-liten').textContent = 'Bygger på ' + m.dager + (m.dager === 1 ? ' dag' : ' dager') + '. Linja har falt ut ' + m.brudd + (m.brudd === 1 ? ' gang' : ' ganger') + '. Brudd som kommer tett, telles som ett, og brudd i hjemmenettet er ikke med her.';
+    $('monster-liten').textContent = 'Bygger på ' + m.dager + (m.dager === 1 ? ' dag' : ' dager') + '. Linja har falt ut ' + m.brudd + (m.brudd === 1 ? ' gang' : ' ganger') + '. Brudd som kommer tett, telles som ett, og brudd i hjemmenettet er ikke med her.' + (e && e.annen ? ' Trafikken går ikke ut via Starlink nå, så dette gjelder linja du bruker.' : '') + (e ? ' Mønstre for ukedag, vær og kveld kommer når det er målt i flere dager.' : '');
   }
 
   document.addEventListener('vakt-status', function (e) {

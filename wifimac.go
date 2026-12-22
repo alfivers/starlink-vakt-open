@@ -36,6 +36,16 @@ func tolkWifiMacJSON(b []byte) (w *Wifi, ok bool) {
 				ny.Kanal, _ = strconv.Atoi(strings.Trim(f[0], ","))
 			}
 			ny.Baand = wifiBaand(kanal, ny.Kanal)
+			switch tekstAv(n["spairport_network_phymode"]) {
+			case "802.11n":
+				ny.Gen = 4
+			case "802.11ac":
+				ny.Gen = 5
+			case "802.11ax":
+				ny.Gen = 6
+			case "802.11be":
+				ny.Gen = 7
+			}
 			if f := strings.Fields(tekstAv(n["spairport_signal_noise"])); len(f) > 0 {
 				if dbm, err := strconv.Atoi(f[0]); err == nil && dbm < 0 {
 					ny.Signal = dbmTilProsent(dbm)

@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"net"
 	"os/exec"
+	"sync"
 	"syscall"
 	"time"
 	"unsafe"
@@ -108,29 +109,42 @@ func lesWifi() *Wifi {
 	guid := liste.Forste.Guid
 	var str uint32
 	var k *wKobling
-	if r, _, _ := wQueryInterf.Call(h, uintptr(unsafe.Pointer(&guid)), 7, 0, uintptr(unsafe.Pointer(&str)), uintptr(unsafe.Pointer(&k)), 0); r != 0 || k == nil {
+	if r, _, _ := wQueryInterf.Call(h, uintptr(unsafe.Pointer(&guid)), 7, 0, uintptr(unsafe.Pointer(&str)), uintptr(unsafe.Pointer(&k)), 0); r == 5 {
+		return &Wifi{Ukjent: true, Nektet: true} // ingen tilgang: nyere Windows krever at posisjon er slått på
+	} else if r != 0 || k == nil {
 		return nil
 	}
 	defer wFreeMemory.Call(uintptr(unsafe.Pointer(k)))
 	if uintptr(str) < unsafe.Sizeof(*k) || k.Signal > 100 {
 		return nil
 	}
-	w := &Wifi{Signal: int(k.Signal), Fart: int(k.RxFart / 1000), Punkt: fmt.Sprintf("%02x:%02x", k.Bssid[4], k.Bssid[5])}
+	w := &Wifi{Signal: int(k.Signal), Fart: int(k.RxFart / 1000), FartUt: int(k.TxFart / 1000), Gen: map[uint32]int{7: 4, 8: 5, 10: 6, 11: 7}[k.PhyType], Punkt: fmt.Sprintf("%02x:%02x", k.Bssid[4], k.Bssid[5])}
 	var kanal *uint32
 	if r, _, _ := wQueryInterf.Call(h, uintptr(unsafe.Pointer(&guid)), 8, 0, uintptr(unsafe.Pointer(&str)), uintptr(unsafe.Pointer(&kanal)), 0); r == 0 && kanal != nil {
 		if str >= 4 && *kanal > 0 && *kanal < 234 {
 			w.Kanal = int(*kanal)
-			if w.Kanal <= 14 && k.PhyType >= 10 {
-				w.Baand = "" // Wi-Fi 6 og nyere: lave kanalnumre brukes på både 2,4 og 6 GHz, så vi gjetter ikke
-			} else if w.Kanal <= 14 {
-				w.Baand = "2,4 GHz"
-			} else {
-				w.Baand = "5 GHz"
+			if w.Baand = wifiKanalBaand(w.Kanal, k.PhyType >= 10); w.Baand == "" {
+				w.Baand = spurtBaand(fmt.Sprint(w.Kanal, w.Punkt))
 			}
 		}
 		wFreeMemory.Call(uintptr(unsafe.Pointer(kanal)))
 	}
 	return w
+}
+
+var spurt struct {
+	sync.Mutex
+	nokkel, svar string
+}
+
+// spurtBaand spør Windows om båndet når kanalen alene er tvetydig. Spør bare på nytt når kanalen eller punktet er nytt.
+func spurtBaand(nokkel string) string {
+	spurt.Lock()
+	defer spurt.Unlock()
+	if spurt.nokkel != nokkel {
+		spurt.nokkel, spurt.svar = nokkel, baandFraTekst(stille("netsh", "wlan", "show", "interfaces"))
+	}
+	return spurt.svar
 }
 
 // arpTekst og wifiNett kjører to faste Windows-kommandoer uten vindu. Begge bare leser.

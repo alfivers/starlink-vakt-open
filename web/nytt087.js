@@ -64,7 +64,7 @@
     merk('m-norge', plass && Date.now() - plass.t < 7 * 86400000 && s.deler !== false ? Math.round(plass.p / 10) + ' av 10' : '');
     if (s.godtatt && !s.fraLager && s.deler !== false && Date.now() - plassHentet > 6 * 3600000) { // ferdige samletall, hentes sjelden
       plassHentet = Date.now();
-      les('/api/norge').then(function (d) { var b = d && d.min && d.min.ping && d.min.ping.bedre; if (b == null) return; plass = { p: b, t: Date.now(), n: d.min.ping.antall }; window.vaktPlass = plass; husk('plass', plass); visMeny(); }).catch(function () {});
+      les('/api/norge').then(function (d) { window.vaktMidt = d && d.midt || 0; if (d && !(d.maalt >= 1440)) plassHentet = Date.now() - 5.5 * 3600000; var b = d && d.min && d.min.ping && d.min.ping.bedre; if (b == null) return; plass = { p: b, t: Date.now(), n: d.min.ping.antall, min: d.maalt }; window.vaktPlass = plass; husk('plass', plass); visMeny(); }).catch(function () {});
     }
     $('m-norge').title = 'Pingen din er bedre enn så mange av 10 i Norge';
   }

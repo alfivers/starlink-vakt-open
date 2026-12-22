@@ -132,6 +132,7 @@ type Maaler struct {
 	tredjeOk  atomic.Int64    // når det tredje målet sist svarte (unix-nanosekunder)
 	sendtSek  [2]atomic.Int64 // sekundet hvert mål sist ble pinget i, så den tette målingen ikke pinger det samme en gang til
 	uroTil    atomic.Int64    // etter en tapt ping pinges det tettere til dette tidspunktet (unix-nanosekunder)
+	starter   atomic.Bool     // venter på det første svaret etter oppstart, dvale eller bytte av nett: tapte pinger teller ikke
 	utenNett  atomic.Bool     // maskinen har ikke noe nett (flymodus, kabel ute): ingenting pinges og ingenting telles som brudd
 	forrigeMs [2]float64      // siste svartid per mål, for jitter over minuttskiftet (bare brukt av målerløkken)
 
@@ -200,15 +201,33 @@ func (m *Maaler) kjor(ctx context.Context) {
 			m.lagreMinutt(f.start, f.buf, f.v)
 		}
 	}
+	var start oppstart
+	start.begynn(time.Now()) // rett etter innlogging er ikke Wi-Fi alltid klar
+	m.starter.Store(true)
 	behandle := func(ss []pingSvar) {
 		for _, s := range ss {
+			hopp := start.hopp(s)
+			m.starter.Store(start.venter)
+			if hopp {
+				continue
+			}
 			m.registrer(&s)
 			monster15.legg(s.tid, s.ms)
 			levende.legg(levA+s.maal, s.tid.Unix(), s.ms)
 			lagre(samler.legg(s))
 		}
 	}
-	pauset := false
+	// stans kalles når maskinen selv har stått stille eller byttet nett. Pingene som gikk tapt på vei inn i det, sier
+	// ingenting om linja, og de første etterpå telles ikke før nettet har svart.
+	stans := func(t time.Time) {
+		if !m.avbrytUtenNett() {
+			samler.glemTap()
+		}
+		m.radMin, m.forrigeMs = 0, [2]float64{}
+		start.begynn(t)
+		m.starter.Store(true)
+	}
+	adr, pauset := "", false
 	for {
 		select {
 		case <-ctx.Done():
@@ -221,8 +240,8 @@ func (m *Maaler) kjor(ctx context.Context) {
 			lagre(samler.moden(t))
 			if sistSek > 0 && t.Unix()-sistSek > dvaleGrense {
 				// Maskinen sov: et brudd som pågikk, er bare målt fram til den sovnet. Resten vet vi ikke noe om.
-				m.avbryt(true)
-				m.radMin, m.forrigeMs = 0, [2]float64{}
+				stans(t)
+				nettPaaNytt()
 			}
 			if maalPause.Load() {
 				m.avbryt(!pauset)
@@ -235,15 +254,27 @@ func (m *Maaler) kjor(ctx context.Context) {
 				continue
 			}
 			pauset = false
+			m.mu.Lock()
+			if m.rad > 0 { // en ping uteble: er det maskinen som er koblet fra?
+				nettPaaNytt()
+			}
+			m.mu.Unlock()
 			if !harNett() { // maskinen selv er uten nett: det er ikke et brudd på linja
-				m.avbrytUtenNett() // også for svar som kom inn etterpå
 				if !m.utenNett.Swap(true) {
-					m.radMin, m.forrigeMs = 0, [2]float64{}
+					stans(t)
+				} else {
+					start.begynn(t) // svar som kommer inn etterpå, skal heller ikke telle
 				}
 				sistSek = t.Unix()
 				continue
 			}
 			m.utenNett.Store(false)
+			if ny := egenAdr(); ny != adr { // Wi-Fi til kabel, et annet nett, eller VPN av og på
+				if adr != "" {
+					stans(t)
+				}
+				adr = ny
+			}
 			// Brukeren velger hvor ofte hvert mål pinges (2, 5, 10, 30 eller 60 sekunder). 1.1.1.1 pinges på
 			// starten av hver periode og 8.8.8.8 midt i den, så de aldri går samtidig. Uteblir et svar, pinges det
 			// hvert sekund (annenhver gang mot hvert mål) til linja svarer igjen, så et brudd som er oppdaget, måles
@@ -253,7 +284,7 @@ func (m *Maaler) kjor(ctx context.Context) {
 				hver = 2 // urolig linje: ping tettere i fem minutter, så hakk og brudd måles nøyaktig
 			}
 			m.mu.Lock()
-			hurtig := m.rad > 0
+			hurtig := m.rad > 0 || start.venter // finn raskt ut om nettet er oppe
 			m.mu.Unlock()
 			fra := sistSek + 1
 			if sek-fra > 5 || fra > sek {
@@ -366,7 +397,33 @@ func (m *Maaler) kjor(ctx context.Context) {
 	}
 }
 
-const dvaleGrense = 90 // sekunder uten en eneste runde: maskinen sov
+// dvaleGrense: så mange sekunder uten en eneste runde betyr at maskinen sov eller sto stille. Rundene går hvert sekund
+// også under et brudd, så linja kan ikke være årsaken. Var 90 før 0.9.0, og da kunne en kort lur bli et brudd.
+const dvaleGrense = 10
+
+// oppstartVent er hvor lenge nettet får på seg etter dvale, oppstart eller et bytte av nett. Har det ikke svart da, telles
+// det som vanlig, så et ekte brudd likevel kommer med.
+const oppstartVent = 30 * time.Second
+
+// oppstart holder tapte pinger utenfor til nettet har svart første gang etter at maskinen våknet eller byttet nett.
+type oppstart struct {
+	venter bool
+	fra    time.Time
+}
+
+func (o *oppstart) begynn(t time.Time) { o.venter, o.fra = true, t }
+
+// hopp sier om svaret skal holdes utenfor. Første svar som kommer fram, avslutter ventingen.
+func (o *oppstart) hopp(s pingSvar) bool {
+	if !o.venter {
+		return false
+	}
+	if s.ms > 0 || s.tid.Sub(o.fra) >= oppstartVent {
+		o.venter = false
+		return false
+	}
+	return true
+}
 
 // bruddGlippe: lenger enn dette (sekunder) teller ikke én tapt ping i et brudd. Under et brudd pinges det hvert sekund.
 const bruddGlippe = 5
@@ -482,6 +539,19 @@ func (x *minuttSamler) moden(na time.Time) []ferdigMinutt {
 	return ut
 }
 
+// glemTap fjerner de tapte pingene på slutten: de gikk tapt fordi maskinen selv mistet nettet eller sovnet.
+func (x *minuttSamler) glemTap() {
+	kutt := func(l []pingSvar) []pingSvar {
+		for len(l) > 0 && l[len(l)-1].ms == 0 {
+			l = l[:len(l)-1]
+		}
+		return l
+	}
+	if x.buf = kutt(x.buf); len(x.buf) == 0 && x.gml != nil {
+		x.gml = kutt(x.gml)
+	}
+}
+
 // alt gir det som er samlet, også minuttet som pågår (når målingene stopper).
 func (x *minuttSamler) alt() []ferdigMinutt {
 	ut := x.moden(time.Time{})
@@ -510,11 +580,12 @@ const bruddSikkert = 15
 // avbrytUtenNett brukes når maskinen selv mister nettet (Wi-Fi eller kabel). De første sekundene går pingene tapt
 // uten at linja er nede, så et kort brudd forkastes. Et brudd som alt var bekreftet over lengre tid, er målt og tas
 // vare på fram til siste ping. Ellers ville et ekte brudd forsvunnet når brukeren startet ruteren på nytt.
-func (m *Maaler) avbrytUtenNett() {
+func (m *Maaler) avbrytUtenNett() (tattVare bool) {
 	m.mu.Lock()
 	sikkert := m.bruddFra > 0 && m.tapSist-m.bruddFra >= bruddSikkert
 	m.mu.Unlock()
 	m.avbryt(sikkert)
+	return sikkert
 }
 
 func (m *Maaler) registrer(s *pingSvar) {

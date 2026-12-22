@@ -1031,8 +1031,8 @@
       raad.appendChild(li);
     }
     var w = l.wifi, traadlost = w && (w.baand || s.tilkobling === 'wifi'); // valgt selv under Innstillinger: Wi-Fi uten signal
-    if (w && !w.signal) steg('Denne maskinen', traadlost ? 'Wi-Fi' : 'Ukjent', traadlost ? [w.baand, w.kanal ? 'kanal ' + w.kanal : '', 'signalet er ikke oppgitt'].filter(Boolean).join(' · ') : 'Fant ikke ut om det er Wi-Fi eller kabel');
-    else if (w) steg('Denne maskinen', 'Wi-Fi ' + w.signal + ' %', [w.baand, w.kanal ? 'kanal ' + w.kanal : '', w.fart ? w.fart + ' Mbit/s' : ''].filter(Boolean).join(' · '), G.wifi(w.signal));
+    if (w && !w.signal) steg('Denne maskinen', traadlost ? 'Wi-Fi' : 'Ukjent', traadlost ? [w.baand, w.kanal ? 'kanal ' + w.kanal : '', 'signalet er ikke oppgitt'].filter(Boolean).join(' · ') : w.nektet ? 'Koblet til Wi-Fi, men Windows viser ikke signalet før posisjon er slått på (Innstillinger, Personvern, Posisjon)' : 'Fant ikke ut om det er Wi-Fi eller kabel');
+    else if (w) steg('Denne maskinen', 'Wi-Fi ' + w.signal + ' %', [w.gen ? 'Wi-Fi ' + w.gen : '', w.baand, w.kanal ? 'kanal ' + w.kanal : '', w.fart ? w.fart + ' Mbit/s' : ''].filter(Boolean).join(' · '), G.wifi(w.signal));
     else steg('Denne maskinen', 'Kabel', 'ikke trådløst');
     var forsteDod = null, rutere = 0, deco = false;
     ledd.forEach(function (x) {

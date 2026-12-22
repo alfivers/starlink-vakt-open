@@ -31,6 +31,17 @@ func TestSkalSpoerreIP(t *testing.T) {
 	}
 }
 
+func TestRyddNavn(t *testing.T) {
+	for inn, ut := range map[string]string{
+		"Customer.Oslnnor1.pop.starlinkisp.net.": "customer.oslnnor1.pop.starlinkisp.net",
+		"a_b.eksempel.no":                        "a_b.eksempel.no", "<b>.no": "", "": "", ".": "", "localhost.": "", strings.Repeat("a", 254) + ".no": "",
+	} {
+		if u := ryddNavn(inn); u != ut {
+			t.Errorf("%q ble %q", inn, u)
+		}
+	}
+}
+
 // Adressene skal aldri med i det som sendes, i diagnosen eller i rapporter.
 func TestMinIPBareLokalt(t *testing.T) {
 	ff, _ := os.ReadDir(".")
@@ -40,7 +51,7 @@ func TestMinIPBareLokalt(t *testing.T) {
 			continue
 		}
 		b, _ := os.ReadFile(n)
-		if s := string(b); strings.Contains(s, "minIPNaa") || strings.Contains(s, "lesMinIP") || strings.Contains(s, "spoerMinIP") {
+		if s := string(b); strings.Contains(s, "minIPNaa") || strings.Contains(s, "lesMinIP") || strings.Contains(s, "spoerMinIP") || strings.Contains(s, "ipNavn(") {
 			t.Errorf("%s bruker den offentlige adressen", n)
 		}
 	}

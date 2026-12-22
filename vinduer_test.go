@@ -53,7 +53,7 @@ func TestKlarFor(t *testing.T) {
 	if k := klarFor(god, 0, 0); k.Film != "" || k.Samtale != "ja" {
 		t.Errorf("uten fartstest vet vi ikke om film går: %+v", k)
 	}
-	if k := klarFor(god[:3], 180, 25); k != (Klar{}) {
+	if k := klarFor(god[:0], 180, 25); k != (Klar{}) {
 		t.Errorf("for lite målt: %+v", k)
 	}
 	nede := minutter(0, 600, 0)

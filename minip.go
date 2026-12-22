@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"net"
+	"strings"
 	"sync"
 	"time"
 )
@@ -12,7 +13,9 @@ import (
 type minIP struct {
 	V4 string `json:"v4"`
 	V6 string `json:"v6"`
-	T  int64  `json:"t"` // når de ble sjekket
+	T  int64  `json:"t"`            // når de ble sjekket
+	N4 string `json:"n4,omitempty"` // navnet adressen har i DNS (omvendt oppslag), 0.9.0
+	N6 string `json:"n6,omitempty"`
 }
 
 var (
@@ -60,8 +63,39 @@ func spoerMinIP(ctx context.Context) (v minIP) {
 	if harIPv6() {
 		v.V6 = en("https://[2606:4700:4700::1111]/cdn-cgi/trace", true)
 	}
+	v.N4, v.N6 = ipNavn(ctx, v.V4), ipNavn(ctx, v.V6)
 	v.T = time.Now().Unix()
 	return v
+}
+
+// ipNavn slår opp navnet på adressen i den vanlige navnetjeneren. Adressen sendes ikke noe annet sted.
+func ipNavn(ctx context.Context, ip string) string {
+	if ip == "" {
+		return ""
+	}
+	c, avbryt := context.WithTimeout(ctx, 5*time.Second)
+	defer avbryt()
+	navn, _ := net.DefaultResolver.LookupAddr(c, ip)
+	for _, n := range navn {
+		if n = ryddNavn(n); n != "" {
+			return n
+		}
+	}
+	return ""
+}
+
+// ryddNavn godtar bare vanlige vertsnavn. Den som eier adressen, bestemmer selv hva som står i DNS.
+func ryddNavn(n string) string {
+	n = strings.TrimSuffix(strings.ToLower(n), ".")
+	if len(n) > 253 || !strings.Contains(n, ".") {
+		return ""
+	}
+	for _, c := range n {
+		if (c < 'a' || c > 'z') && (c < '0' || c > '9') && c != '.' && c != '-' && c != '_' {
+			return ""
+		}
+	}
+	return n
 }
 
 // skalSpoerreIP: en gang i timen, og på nytt når et brudd er over, for da kan adressen være byttet.

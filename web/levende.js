@@ -46,19 +46,28 @@
 
   function stum() { return !!(s && s.lokal && s.lokal.ruter_maate === 'stum'); } // ruteren svarer ikke på noen av måtene vi kan måle den på
 
+  // Wi-Fi-en mellom maskinen og ruteren: fire streker for signalet, og båndet
+  function wifi() { var w = s && !s.fraLager && !window.vaktSpol && s.lokal && s.lokal.wifi; return w && w.signal ? w : null; }
+  function wifiFakta() {
+    var w = wifi(); if (!w) return [];
+    return [['Wi-Fi-signal', w.signal + ' %'], ['Bånd', [w.baand || 'Ikke oppgitt', w.kanal ? 'kanal ' + w.kanal : ''].filter(Boolean).join(', ')]].concat(w.fart ? [['Koblingsfart', w.fart + ' Mbit/s']] : []);
+  }
+  function underRuter() { var w = wifi(); return w ? { signal: w.signal, merke: w.baand, tekst: w.fart ? w.fart + ' Mbit/s' : '', tittel: 'Wi-Fi mellom denne maskinen og ruteren: signal ' + w.signal + ' %' + (w.baand ? ', ' + w.baand : '') + (w.fart ? ', koblet til med ' + w.fart + ' Mbit/s' : '') } : null; }
+  function underBakken() { var p = !window.vaktSpol && s && s.status && s.status.pop; return p ? { tekst: p.navn || p.kode, tittel: 'Punktet der linja di går ut på internett' } : null; }
+
   function rettPaa() { return !!(s && s.lokal && s.lokal.ruter_kilde === 'starlink'); } // bypass uten egen ruter: gatewayen er hos Starlink
 
   // ---------- Leddene og målingene ----------
   var LEDD = {
     pc: { i: 0, n: 'PC', f: 'pcn', to: 'pco', d: 0, e: 'Mbit/s', t: 'Trafikk på denne PC-en', knapp: 'Se fartstestene', til: 'k-fart',
       fakta: function () { var w = s && s.lokal && s.lokal.wifi; return [['Laster ned', tx('pcn', 1, 'Mbit/s')], ['Laster opp', tx('pco', 1, 'Mbit/s')], ['Tilkobling', w && w.signal ? 'Wi-Fi, ' + w.signal + ' %' : w && w.ukjent ? 'Wi-Fi' : 'Kabel eller ukjent']]; }, note: 'Bare det denne maskinen sender og mottar.' },
-    rut: { i: 1, n: 'Ruter', f: 'rut', d: 1, e: 'ms', t: 'Svartid til ruteren', knapp: 'Åpne hjemmenettet', til: 'lokalkort',
-      fakta: function () { var v = siste('rut'); if (stum()) return [['Svartid', 'Kan ikke måles'], ['Internett', tx('a', 0, 'ms')]]; if (rettPaa()) return [['Svartid', tx('rut', 0, 'ms')], ['Internett', tx('a', 0, 'ms')]]; return [['Svartid', tx('rut', 1, 'ms')], ['Vurdering', v < 0 ? '–' : v === 0 ? 'Svarer ikke' : v < 10 ? 'Rask' : v < 25 ? 'Grei' : 'Treg']].concat(tall3('rut', 1, 'ms').slice(1)); }, note: function () { return stum() ? 'Ruteren er satt opp til å ikke svare på måling. Det er ikke en feil: nettet går gjennom den. Vi prøver igjen hvert tiende minutt.' : rettPaa() ? 'Maskinen står rett på antennen (bypass). Default gateway er hos Starlink, så turen går om satellitten.' : 'Bare turen hjemme i huset.'; } },
+    rut: { i: 1, under: underRuter, n: 'Ruter', f: 'rut', d: 1, e: 'ms', t: 'Svartid til ruteren', knapp: 'Åpne hjemmenettet', til: 'lokalkort',
+      fakta: function () { var v = siste('rut'); if (stum()) return [['Svartid', 'Kan ikke måles'], ['Internett', tx('a', 0, 'ms')]]; if (rettPaa()) return [['Svartid', tx('rut', 0, 'ms')], ['Internett', tx('a', 0, 'ms')]]; return [['Svartid', tx('rut', 1, 'ms')], ['Vurdering', v < 0 ? '–' : v === 0 ? 'Svarer ikke' : v < 10 ? 'Rask' : v < 25 ? 'Grei' : 'Treg']].concat(tall3('rut', 1, 'ms').slice(1), wifiFakta()); }, note: function () { return stum() ? 'Ruteren er satt opp til å ikke svare på måling. Det er ikke en feil: nettet går gjennom den. Vi prøver igjen hvert tiende minutt.' : rettPaa() ? 'Maskinen står rett på antennen (bypass). Default gateway er hos Starlink, så turen går om satellitten.' : 'Bare turen hjemme i huset.'; } },
     ant: { i: 2, n: 'Antenne', f: 'ned', to: 'opp', d: 0, e: 'Mbit/s', t: 'Trafikk gjennom antennen', knapp: 'Åpne forbruket', til: 'forbrukkort',
       fakta: function () { var d = svar.dish || {}; return [['Ned til huset', tx('ned', 1, 'Mbit/s')], ['Opp fra huset', tx('opp', 1, 'Mbit/s')], ['Strøm', tx('watt', 0, 'W')], ['Hindret', d.hindring != null ? k(d.hindring, 2) + ' %' : '–']]; }, note: 'Alt nettet hele huset bruker, lest fra antennen.' },
     sat: { i: 3, n: 'Satellitt', f: 'km', d: 0, e: 'km', t: 'Satellitten: avstand og svartid', graf: 'pop', ge: 'ms', knapp: 'Åpne satellittkartet', til: 'satkort',
       fakta: function () { var v = siste('km'); return [['Trolig', v < 0 ? '–' : sat.navn], ['Avstand', v < 0 ? '–' : k(v, 0) + ' km'], ['Lyset bruker opp', v < 0 ? '–' : k(v / 299.8, 1) + ' ms'], ['Fart', 'ca. 7,6 km/s']]; }, note: 'Beregnet fra åpne banedata. Antennen forteller ikke hvilken satellitt den bruker.' },
-    bak: { i: 4, n: 'Bakken', f: 'pop', d: 0, e: 'ms', t: 'Svartid til Starlink-punktet', knapp: 'Se hele historikken', til: 'k-ping',
+    bak: { i: 4, under: underBakken, n: 'Bakken', f: 'pop', d: 0, e: 'ms', t: 'Svartid til Starlink-punktet', knapp: 'Se hele historikken', til: 'k-ping',
       fakta: function () { var p = s && s.status && s.status.pop; return tall3('pop', 0, 'ms').concat([['Pakketap', tx('ptap', 0, '%')], ['Punkt', p ? p.navn || p.kode : '–']]).slice(0, 5); }, note: 'Fra antennen, opp til satellitten og ned igjen. Målt av antennen selv.' },
     net: { i: 5, n: 'Internett', f: 'a', d: 0, e: 'ms', t: 'Ping ut på internett', knapp: 'Se hele historikken', til: 'k-ping',
       fakta: function () { return [['Cloudflare', tx('a', 0, 'ms')], ['Google', tx('b', 0, 'ms')], ['vg.no', tx('v', 0, 'ms')]]; }, note: 'Målt med ping fra denne maskinen.' }
@@ -120,6 +129,7 @@
       t.appendChild(document.createTextNode('–')); t.appendChild(el('small', l.e)); b.appendChild(t); b.appendChild(el('span', l.n));
       b.addEventListener('click', function () { velg(l); });
       b.addEventListener('pointerenter', function () { over = l; }); b.addEventListener('pointerleave', function () { over = null; });
+      if (l.under) { l.u = el('em'); l.u.hidden = true; l.usum = ''; b.appendChild(l.u); }
       boks.appendChild(b); l.b = b; l.v = t.firstChild; l.enhet = t.lastChild;
     });
     MAAL.forEach(function (m) { m.b.hidden = !!m.slBare && !sl; });
@@ -127,6 +137,17 @@
     maalOpp();
   }
   function velg(x) { valgt = x; peker = null; detaljer(); graf(1); if (ro) tegn(performance.now()); }
+
+  function visUnder() {
+    kjede.forEach(function (l) {
+      if (!l.under) return;
+      var x = l.under(), sum = JSON.stringify(x); if (l.usum === sum) return; l.usum = sum;
+      l.u.textContent = ''; l.u.hidden = !x; l.b.title = x ? x.tittel : ''; if (!x) return;
+      if (x.signal) l.u.appendChild(window.vaktStreker(x.signal));
+      if (x.merke) l.u.appendChild(el('i', x.merke, 'lv-baand'));
+      if (x.tekst) l.u.appendChild(el('span', x.tekst, x.signal ? 'lv-fart' : ''));
+    });
+  }
 
   // ---------- Hvor på veien stopper det? ----------
   function finnBrudd() {
@@ -153,12 +174,14 @@
   // ---------- Scenen ----------
   var c = $('lv-c'), g = c.getContext('2d'), W = 0, Hh = 0, P = [], start = 0, forrige = 0, synlig = true;
   function maalOpp() {
-    var r = Math.min(devicePixelRatio || 1, 2); W = c.clientWidth; Hh = c.clientHeight; if (!W) return;
-    c.width = Math.round(W * r); c.height = Math.round(Hh * r); g.setTransform(r, 0, 0, r, 0, 0);
+    var r = Math.min(devicePixelRatio || 1, 2); W = c.clientWidth; if (!W) return;
     smal = matchMedia('(max-width:820px)').matches; // samme grense som i style.css
-    var y = smal ? 452 : 404, pl;
-    hodeB = hodeBunn(); // på smal skjerm står teksten øverst i full bredde. Satellitten legges under den, også når teksten er lang.
-    var sy = Math.max(232, Math.min(330, hodeB + 92));
+    // Teksten står øverst, og leddene under den. Er teksten lang, flyttes leddene ned og bildet blir høyere.
+    hodeB = hodeBunn();
+    var sy = Math.max(232, hodeB + 92), y0 = smal ? 452 : 404, y = Math.max(y0, smal ? sy + 122 : hodeB + 80), pl;
+    c.parentNode.style.height = y > y0 ? (smal ? 640 : 570) + y - y0 + 'px' : ''; Hh = c.clientHeight;
+    c.width = Math.round(W * r); c.height = Math.round(Hh * r); g.setTransform(r, 0, 0, r, 0, 0);
+
     if (sl) pl = smal ? [[.085, y], [.25, y + 8], [.415, y - 6], [.58, sy], [.755, y - 6], [.915, y + 4]] : [[.075, y + 14], [.225, y + 22], [.375, y], [.565, 158], [.765, y - 8], [.925, y + 10]];
     else pl = smal ? [[.14, y], [.5, y - 60], [.86, y]] : [[.14, y], [.5, y - 40], [.86, y - 8]];
     P = pl.map(function (p) { return { x: p[0] * W, y: p[1] }; });
@@ -316,6 +339,7 @@
   }
   function graf(andel) {
     var kv = $('lv-graf'), h = kv.clientHeight, l = lerret(kv, h); if (!l) return;
+    if (periode !== '15m') { grafLang(l.x, l.w, h); return; }
     var x = l.x, w = l.w, f = valgt.graf || valgt.f, e = valgt.ge || valgt.e, d = valgt.graf ? 0 : valgt.d, v = H[f], v2 = valgt.to ? H[valgt.to] : null, bunn = h - 22, v0 = 40, mx = f === 'tap' ? 4 : 1, i;
     for (i = 0; i < N; i++) mx = Math.max(mx, v[i], v2 ? v2[i] : 0);
     var steg = [1, 2, 5, 10, 25, 50, 100, 250, 500, 1000, 2500].filter(function (q) { return mx / q <= 4; })[0] || 5000, topp = Math.ceil(mx / steg) * steg;
@@ -341,7 +365,81 @@
   $('lv-graf').addEventListener('pointermove', function (e) { peker = e.offsetX; graf(1); });
   $('lv-graf').addEventListener('pointerleave', function () { peker = null; graf(1); });
 
+  // ---------- Tidsrommet i den store grafen ----------
+  var periode = '15m', lang = {}, langHenter = '', LANG = { '15m': 0, '1t': 1, '24t': 1, '7d': 1, '30d': 1 }, PNAVN = { '15m': 'de siste 15 minuttene', '1t': 'den siste timen', '24t': 'det siste døgnet', '7d': 'de siste 7 dagene', '30d': 'den siste måneden' };
+  function langFelt() { var f = valgt.graf || valgt.f; return f === 'opp' ? 'ned' : f; }
+  function kanVise(p) { var f = langFelt(); return p === '15m' || !/^(pcn|pco|km|watt)$/.test(f) && !(f === 'ned' && p === '1t'); }
+  function hentLang() {
+    if (periode === '15m' || !kanVise(periode) || document.hidden || !c.offsetParent) return;
+    var n = langFelt() + '|' + periode, g0 = lang[n]; if (langHenter === n || g0 && Date.now() - g0.hentet < (periode === '1t' ? 30000 : 120000)) return;
+    langHenter = n;
+    fetch('/api/linje?f=' + langFelt() + '&p=' + periode, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (d) { d.hentet = Date.now(); lang[n] = d; }).catch(function () { lang[n] = g0 || { ok: false }; lang[n].hentet = Date.now() - 100000; })
+      .then(function () { if (langHenter === n) langHenter = ''; graf(1); });
+  }
+  function visValg() {
+    if (!kanVise(periode)) periode = '15m';
+    Array.prototype.forEach.call($('lv-valg').children, function (b) {
+      var p = b.getAttribute('data-p'), kan = kanVise(p), paa = p === periode; b.disabled = !kan; b.title = kan ? '' : 'Dette lagres ikke så lenge';
+      b.classList.toggle('paa', paa); b.setAttribute('aria-pressed', paa);
+    });
+    $('lv-graf').setAttribute('aria-label', 'Graf over ' + PNAVN[periode]);
+  }
+  Array.prototype.forEach.call($('lv-valg').children, function (b) { b.addEventListener('click', function () { periode = b.getAttribute('data-p'); peker = null; visValg(); hentLang(); graf(1); }); });
+  function tidTekst(t, full) {
+    var d = new Date(t * 1000), kl = d.toLocaleTimeString('nb-NO', { hour: '2-digit', minute: '2-digit' });
+    if (periode === '1t' || periode === '24t') return kl;
+    return d.toLocaleDateString('nb-NO', { day: 'numeric', month: 'short' }) + (full ? ' kl. ' + kl : '');
+  }
+  function grafLang(x, w, h) {
+    var d = lang[langFelt() + '|' + periode], v0 = 40, bunn = h - 22, p = d && d.p || [], trafikk = langFelt() === 'ned', e = trafikk ? 'Mbit/s' : valgt.ge || valgt.e, f = valgt.graf || valgt.f, bytt = f === 'opp', mx = f === 'tap' ? 4 : 1, i;
+    if (!d) { x.fillStyle = stil.mute; x.font = '14px system-ui,sans-serif'; x.fillText('Henter …', v0, h / 2); sett($('lv-verdi'), ''); return; }
+    if (!d.ok) { sett($('lv-verdi'), 'Fikk ikke hentet tallene.'); return; }
+    // Punktene er [tid, verdi, høyeste minutt], og for trafikk [tid, ned, opp, høyeste sekund]
+    var V = function (q) { return trafikk ? q[bytt ? 2 : 1] : q[1]; }, V2 = function (q) { return q[bytt ? 1 : 2]; };
+    // Én enkelt topp får ikke trykke resten av grafen flat: høyden følger de vanlige tallene, og toppene kuttes i kanten.
+    var alle = p.map(function (q) { return trafikk ? Math.max(q[1], q[2]) : q[2]; }).sort(function (a, b) { return a - b; }), maksV = p.reduce(function (m, q) { return Math.max(m, V(q)); }, 0);
+    if (alle.length) mx = Math.max(mx, maksV, Math.min(alle[alle.length - 1], alle[Math.floor(alle.length * 0.95)] * 1.3));
+    var steg = [1, 2, 5, 10, 25, 50, 100, 250, 500, 1000, 2500].filter(function (q) { return mx / q <= 4; })[0] || 5000, topp = Math.ceil(mx / steg) * steg;
+    var X = function (t) { return v0 + Math.max(0, Math.min(1, (t - d.fra) / (d.til - d.fra))) * (w - v0 - 5); }, Y = function (y) { return bunn - Math.min(1, y / topp) * (bunn - 10); };
+    x.font = '12px system-ui,sans-serif'; x.fillStyle = stil.mute; x.strokeStyle = stil.line; x.lineWidth = 1; x.textAlign = 'right';
+    for (var y = 0; y <= topp; y += steg) { x.beginPath(); x.moveTo(v0, Y(y)); x.lineTo(w, Y(y)); x.stroke(); x.fillText(y, v0 - 8, Y(y) + 4); }
+    var deler = w < 460 ? 2 : 4;
+    for (i = 0; i < deler; i++) { x.textAlign = i ? 'center' : 'left'; x.fillText(tidTekst(d.fra + (d.til - d.fra) * i / deler), X(d.fra + (d.til - d.fra) * i / deler), h - 4); } x.textAlign = 'right'; x.fillText('Nå', w, h - 4);
+    var farge = valgt.farge ? stil[valgt.farge] : stil.a;
+    function linje(hent, strek, fyll) {
+      var bit = [];
+      function ferdig() {
+        if (bit.length === 1) { x.fillStyle = strek; x.beginPath(); x.arc(bit[0][0], bit[0][1], 2, 0, PI2); x.fill(); }
+        if (bit.length > 1) {
+          x.beginPath(); bit.forEach(function (q, j) { if (j) x.lineTo(q[0], q[1]); else x.moveTo(q[0], q[1]); }); x.strokeStyle = strek; x.lineWidth = 1.8; x.lineJoin = 'round'; x.stroke();
+          if (fyll) { x.lineTo(bit[bit.length - 1][0], bunn); x.lineTo(bit[0][0], bunn); x.globalAlpha = 0.15; x.fillStyle = strek; x.fill(); x.globalAlpha = 1; }
+        }
+        bit = [];
+      }
+      p.forEach(function (q, j) { if (j && q[0] - p[j - 1][0] > d.steg * 1.5) ferdig(); bit.push([X(q[0] + d.steg / 2), Y(hent(q))]); }); ferdig();
+    }
+    if (!trafikk) { x.fillStyle = farge; x.globalAlpha = 0.28; var br2 = Math.max(1, (w - v0 - 5) * d.steg / (d.til - d.fra) - 1); p.forEach(function (q) { var a = Y(q[2]), b = Y(q[1]); if (b - a > 0.5) x.fillRect(X(q[0] + d.steg / 2) - br2 / 2, a, br2, b - a); }); x.globalAlpha = 1; }
+    else if (valgt.to) linje(V2, stil.opp, false);
+    linje(V, farge, true);
+    x.fillStyle = stil.bad; (d.brudd || []).forEach(function (b) { x.fillRect(X(b[0]), bunn - 7, Math.max(2, X(b[0] + b[1]) - X(b[0])), 7); });
+    var tekst;
+    if (!p.length) tekst = 'Ikke målt i dette tidsrommet ennå.';
+    else {
+      var so = p.map(V).sort(function (a, b) { return a - b; }), mest = Math.max.apply(null, p.map(function (q) { return q[trafikk ? 3 : 2]; })), n = (d.brudd || []).length;
+      tekst = trafikk ? (valgt.to ? 'Blå er ned, lilla er opp. ' : '') + 'Snitt per time. Høyeste sekund ' + k(mest, 0) + ' Mbit/s' : 'Vanligvis ' + k(so[so.length >> 1], valgt.d) + ' ' + e + ', høyeste minutt ' + k(mest, valgt.d) + ' ' + e + (n ? ' · ' + n + ' brudd i rødt' : '');
+      var dekket = d.til - p[0][0]; if (dekket < (d.til - d.fra) * 0.8) tekst += ' · målt fra ' + tidTekst(p[0][0], true);
+    }
+    if (peker != null && p.length) {
+      var best = p[0]; p.forEach(function (q) { if (Math.abs(X(q[0] + d.steg / 2) - peker) < Math.abs(X(best[0] + d.steg / 2) - peker)) best = q; });
+      var px = X(best[0] + d.steg / 2); x.globalAlpha = 0.5; x.strokeStyle = stil.fg; x.beginPath(); x.moveTo(px, 6); x.lineTo(px, bunn); x.stroke(); x.globalAlpha = 1; x.fillStyle = stil.fg; x.beginPath(); x.arc(px, Y(V(best)), 4.5, 0, PI2); x.fill();
+      tekst = (/^(1t|24t)$/.test(periode) ? 'Kl. ' : '') + tidTekst(best[0], true) + ': ' + k(V(best), trafikk ? 1 : valgt.d) + ' ' + e + (trafikk ? (valgt.to ? ' ned, ' + k(V2(best), 1) + ' opp' : '') : d.steg > 60 ? ', høyeste minutt ' + k(best[2], valgt.d) : '');
+    }
+    sett($('lv-verdi'), tekst);
+  }
+
   function detaljer() {
+    visUnder(); visValg(); hentLang();
     kjede.concat(MAAL).forEach(function (l) { l.b.setAttribute('aria-pressed', l === valgt ? 'true' : 'false'); });
     sett($('lv-tittel'), valgt.t); sett($('lv-videre'), valgt.knapp); sett($('lv-note'), typeof valgt.note === 'function' ? valgt.note() : valgt.note);
     var d = $('lv-fakta'), r = valgt.fakta();
@@ -387,7 +485,7 @@
     var forste = !s; s = ny; token = nokkel || token;
     var st = s.status || {}, nett = st.nett || s.nett || 'sl', erSl = nett === 'sl' || !!(s.lokal && s.lokal.dish);
     if (erSl !== sl) { sl = erSl; byggKjede(); detaljer(); }
-    else if (smal && c.offsetParent && Math.abs(hodeBunn() - hodeB) > 4) maalOpp(); // teksten øverst har fått flere eller færre linjer
+    else if (c.offsetParent && Math.abs(hodeBunn() - hodeB) > 4) maalOpp(); // teksten øverst har fått flere eller færre linjer
     finnBrudd(); $('b-hurtigfart').disabled = !!st.fart_kjorer || !s.kan_endre || !!s.pause;
     $('b-skjul').hidden = !(s.kan_endre && s.klokke && s.klokke.kan); // «Legg ved klokka»
     lastSatellitt();

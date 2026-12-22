@@ -286,7 +286,7 @@ func (a *App) levendeLokke(ctx context.Context) {
 			return
 		}
 		sek := na.Unix()
-		if maalPause.Load() || !harNett() || batteriSpar.Load() && sek%5 != 0 {
+		if maalPause.Load() || !harNett() || a.maal.starter.Load() || batteriSpar.Load() && sek%5 != 0 {
 			continue
 		}
 		p, metode := a.maal.pingeren()

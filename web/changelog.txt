@@ -1,5 +1,26 @@
 Starlink-vakt: hva som er nytt, nyeste øverst.
 
+## 0.9.0 (22. desember 2026)
+- Rettet: slår du av Wi-Fi, bytter nett eller lar maskinen sove, skal det ikke lenger telle som brudd eller pakketap.
+- IP-adressen din ligger nå øverst på forsiden, både IPv4 og IPv6, med navnet adressen har på nettet. Ett trykk kopierer den. Den vises bare på maskinen din og sendes ikke til oss.
+- Velg tidsrom i den store grafen: 15 minutter, time, døgn, 7 dager eller måned. Brudd er merket med rødt.
+- Er du på Wi-Fi, viser ruteren på forsiden signalet, om du er på 2,4, 5 eller 6 GHz, og farten på koblingen. «Bakken» viser hvor linja går ut på internett, for eksempel Stockholm.
+- «Nettet mitt» har fått mer om Wi-Fi: signal, bånd, kanal, type og fart, og et råd når det er noe å hente.
+- Vinduene på forsiden fylles nå etter noen minutter. Går trafikken utenom Starlink, for eksempel med VPN, vises tallene for linja du bruker.
+- «Mønstre i linja di» gir et første svar etter tre timer, ikke etter en uke.
+- «Se etter oppdatering» ligger nå ved versjonsnummeret nederst i menyen.
+- Hele bakgrunnsbildet på forsiden er tilbake.
+- Rettet: grafen gikk over teksten «leses direkte fra antennen din».
+
+## For nerder: 0.9.0
+- Etter oppstart, dvale og bytte av nett teller pingen først når det første svaret har kommet, eller etter 30 sekunder. Et ekte brudd som varer, kommer altså fortsatt med.
+- Programmet spør maskinens egen rutetabell om det finnes en vei ut. Virtuelle nettkort uten vei ut teller ikke som nett.
+- Et brudd på minst 15 sekunder som var i gang før maskinen mistet nettet, tas vare på.
+- Grafen bruker midtverdien for ping og snittet for jitter og pakketap, i steg på 1, 5, 30 og 120 minutter. Det svake bak kurven er det høyeste minuttet. Trafikken lagres time for time, så den vises fra ett døgn og oppover.
+- Mønstrene etter tre timer: hakk i fast takt, hakk ved satellittbytter, gjentatt hindring, og hvilken time som hadde høyest ping. Ukedag, vær og kveld trenger fortsatt flere dager.
+- Målinger fra VPN eller en annen linje blandes ikke med Starlink, og deles ikke som Starlink-tall.
+- Wi-Fi 6 GHz ble før vist som 5 GHz på Windows. Det er rettet. Wi-Fi-tallene blir på maskinen.
+
 ## 0.8.10 (22. desember 2026)
 - Seks nye vinduer på forsiden: brudd og oppetid i dag, data mot i går, hva linja er klar for, hjemmenettet, antennen, været, døgnet, natta, Norge og måneden. Trykk på en ting for å se mer.
 - «Antenne ned», «Antenne opp» og «Data i dag» sier nå tydelig at de viser akkurat nå, lest rett fra antennen din.

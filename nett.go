@@ -3,12 +3,14 @@ package main
 import (
 	"context"
 	"crypto/tls"
+	"errors"
 	"fmt"
 	"math"
 	"net"
 	"sort"
 	"sync"
 	"sync/atomic"
+	"syscall"
 	"time"
 )
 
@@ -17,10 +19,51 @@ import (
 
 // harNett sier om maskinen har et nettverkskort som er oppe og har en vanlig IPv4-adresse. Er svaret nei (flymodus,
 // kabel ute, Wi-Fi av), er det maskinen som er frakoblet, ikke linja som er nede. Svaret huskes i fem sekunder.
+//
+// Et kort er ikke nok (0.9.0): virtuelle kort (Hyper-V, Docker, VirtualBox) er oppe også når Wi-Fi er av. Derfor må
+// maskinen også ha en vei ut mot internett.
 var (
 	nettSjekket atomic.Int64
 	nettOppe    atomic.Bool
+	nettAdr     atomic.Value // adressen maskinen selv bruker ut (string). Skrives aldri og sendes aldri
 )
+
+// nettPaaNytt gjør at neste harNett ser etter på nytt. Brukes når en ping uteblir, så Wi-Fi av ikke rekker å bli et brudd.
+func nettPaaNytt() { nettSjekket.Store(0) }
+
+// egenAdr er adressen maskinen bruker ut mot internett. Den bytter når maskinen går over på et annet nett eller en VPN.
+func egenAdr() string {
+	s, _ := nettAdr.Load().(string)
+	return s
+}
+
+// veiUt spør operativsystemet hvilken vei trafikken til internett ville gått. Det sendes ingenting: en UDP-kobling er
+// bare et oppslag i rutetabellen.
+func veiUt() (adr string, finnes bool) {
+	c, err := net.Dial("udp4", "1.1.1.1:53")
+	if err != nil {
+		return "", !ingenVei(err)
+	}
+	defer c.Close()
+	if u, ok := c.LocalAddr().(*net.UDPAddr); ok {
+		return u.IP.String(), true
+	}
+	return "", true
+}
+
+// ingenVei er sann bare når systemet selv sier at det ikke finnes noen vei ut. Ved andre feil vet vi ikke, og måler som før.
+func ingenVei(err error) bool {
+	var nr syscall.Errno
+	if !errors.As(err, &nr) {
+		return false
+	}
+	switch nr {
+	case syscall.ENETUNREACH, syscall.EHOSTUNREACH, syscall.ENETDOWN, syscall.EADDRNOTAVAIL,
+		10049, 10050, 10051, 10065: // de samme fire i Windows (WSAEADDRNOTAVAIL, WSAENETDOWN, WSAENETUNREACH, WSAEHOSTUNREACH)
+		return true
+	}
+	return false
+}
 
 func harNett() bool {
 	na := time.Now().UnixNano()
@@ -29,6 +72,12 @@ func harNett() bool {
 	}
 	nettSjekket.Store(na)
 	oppe := finnesNett()
+	if oppe {
+		var adr string
+		if adr, oppe = veiUt(); adr != "" {
+			nettAdr.Store(adr)
+		}
+	}
 	nettOppe.Store(oppe)
 	return oppe
 }
