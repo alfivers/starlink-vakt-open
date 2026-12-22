@@ -244,7 +244,7 @@
   var KORTNAVN = { handlinger: 'Hurtigknapper', 'f-status': 'Linja nå', flisene: 'Nøkkeltall', sakstatus: 'Åpne saker', verktoyflis: 'Verktøyknapper', ukegrafer: 'Ping gjennom uka' }; // faste navn går foran overskriften i kortet
   function kortNavn(k) { var h = k.querySelector('h2'); return KORTNAVN[k.id] || (h ? h.textContent : k.id); }
   var standard = kortListe().map(function (k) { return k.id; });
-  var FANER = { oversikt: 'Nå', saker: 'Saker', nettet: 'Nettet mitt', historikk: 'Historikk', verktoy: 'Verktøy' };
+  var FANER = { oversikt: 'Nå', saker: 'Saker', nettet: 'Nettet mitt', historikk: 'Historikk', norge: 'Norge Rundt', verktoy: 'Verktøy' };
   function ordne(rekke) {
     var forelder = $('oversikt'), alle = kortListe();
     Object.keys(FANER).forEach(function (f) {

@@ -46,23 +46,45 @@ $trans = Node 'Translation' ([byte[]](0x09, 0x04, 0xB0, 0x04)) 4 0 @()
 $vfi = Node 'VarFileInfo' $null 0 1 (, $trans)
 $vi = Node 'VS_VERSION_INFO' $fast 52 0 @($sfi, $vfi)
 
+# Programikonet (cmd/ikon.ico) legges inn som ressurs, så fila får logo i Start-menyen, Utforsker og på oppgavelinja.
+$iko = [System.IO.File]::ReadAllBytes((Join-Path $PSScriptRoot 'ikon.ico'))
+$ikoAnt = [BitConverter]::ToUInt16($iko, 4)
+$bilder = @(); $gm = New-Object System.IO.MemoryStream; $gw = New-Object System.IO.BinaryWriter($gm)
+$gw.Write([uint16]0); $gw.Write([uint16]1); $gw.Write([uint16]$ikoAnt)
+for ($i = 0; $i -lt $ikoAnt; $i++) {
+  $p = 6 + 16 * $i; $len = [BitConverter]::ToUInt32($iko, $p + 8); $off = [BitConverter]::ToUInt32($iko, $p + 12)
+  $d = New-Object byte[] $len; [Array]::Copy($iko, $off, $d, 0, $len); $bilder += , $d
+  $gw.Write($iko, $p, 12); $gw.Write([uint16]($i + 1)) # samme oppføring som i .ico, men med ressursnummer i stedet for filposisjon
+}
+$gw.Flush(); $gruppe = $gm.ToArray()
+
 function Skriv([string]$fil, [uint16]$maskin, [uint16]$relType) {
+  # Ressurstreet: type 3 (ikonbilder), 14 (ikongruppe) og 16 (versjon) > navn > språk 0x0409 > data
+  $typer = @(@(3, $bilder), @(14, @(, $gruppe)), @(16, @(, $vi)))
+  $blader = 0; foreach ($t in $typer) { $blader += $t[1].Count }
+  $navnPos = 16 + 8 * $typer.Count                        # der navnekatalogene starter
+  $sprakPos = $navnPos + 16 * $typer.Count + 8 * $blader  # der språkkatalogene starter
+  $oppfPos = $sprakPos + 24 * $blader                     # der dataoppføringene starter
+  $dataPos = $oppfPos + 16 * $blader
   $r = New-Object System.IO.MemoryStream
   $w = New-Object System.IO.BinaryWriter($r)
-  # Ressurstreet: type 16 (versjon) > navn 1 > språk 0x0409 > data
-  $w.Write([uint32]0); $w.Write([uint32]0); $w.Write([uint32]0); $w.Write([uint16]0); $w.Write([uint16]1); $w.Write([uint32]16); $w.Write([uint32](2147483648 + 24))
-  $w.Write([uint32]0); $w.Write([uint32]0); $w.Write([uint32]0); $w.Write([uint16]0); $w.Write([uint16]1); $w.Write([uint32]1); $w.Write([uint32](2147483648 + 48))
-  $w.Write([uint32]0); $w.Write([uint32]0); $w.Write([uint32]0); $w.Write([uint16]0); $w.Write([uint16]1); $w.Write([uint32]1033); $w.Write([uint32]72)
-  $w.Write([uint32]88); $w.Write([uint32]$vi.Length); $w.Write([uint32]0); $w.Write([uint32]0)
-  $w.Write($vi); $w.Flush(); Pad4 $r
+  $hode = { param($ant) $w.Write([uint32]0); $w.Write([uint32]0); $w.Write([uint32]0); $w.Write([uint16]0); $w.Write([uint16]$ant) }
+  & $hode $typer.Count
+  $np = $navnPos; foreach ($t in $typer) { $w.Write([uint32]$t[0]); $w.Write([uint32](2147483648 + $np)); $np += 16 + 8 * $t[1].Count }
+  $b = 0; foreach ($t in $typer) { & $hode $t[1].Count; for ($i = 0; $i -lt $t[1].Count; $i++) { $w.Write([uint32]($i + 1)); $w.Write([uint32](2147483648 + $sprakPos + 24 * $b)); $b++ } }
+  for ($b = 0; $b -lt $blader; $b++) { & $hode 1; $w.Write([uint32]1033); $w.Write([uint32]($oppfPos + 16 * $b)) }
+  $dp = $dataPos; $flytt = @(); $b = 0
+  foreach ($t in $typer) { foreach ($d in $t[1]) { $flytt += $oppfPos + 16 * $b; $w.Write([uint32]$dp); $w.Write([uint32]$d.Length); $w.Write([uint32]0); $w.Write([uint32]0); $dp += [int]([math]::Ceiling($d.Length / 4) * 4); $b++ } }
+  foreach ($t in $typer) { foreach ($d in $t[1]) { $w.Write([byte[]]$d); $w.Flush(); Pad4 $r } }
+  $w.Flush()
   $rsrc = $r.ToArray(); $S = $rsrc.Length
   $f = New-Object System.IO.MemoryStream
   $o = New-Object System.IO.BinaryWriter($f)
-  $symPtr = 60 + $S + 10
+  $symPtr = 60 + $S + 10 * $flytt.Count
   $o.Write([uint16]$maskin); $o.Write([uint16]1); $o.Write([uint32]0); $o.Write([uint32]$symPtr); $o.Write([uint32]1); $o.Write([uint16]0); $o.Write([uint16]0)
-  $o.Write([byte[]][char[]]'.rsrc'); $o.Write([byte[]](0, 0, 0)); $o.Write([uint32]0); $o.Write([uint32]0); $o.Write([uint32]$S); $o.Write([uint32]60); $o.Write([uint32](60 + $S)); $o.Write([uint32]0); $o.Write([uint16]1); $o.Write([uint16]0); $o.Write([uint32]3221225536)
+  $o.Write([byte[]][char[]]'.rsrc'); $o.Write([byte[]](0, 0, 0)); $o.Write([uint32]0); $o.Write([uint32]0); $o.Write([uint32]$S); $o.Write([uint32]60); $o.Write([uint32](60 + $S)); $o.Write([uint32]0); $o.Write([uint16]$flytt.Count); $o.Write([uint16]0); $o.Write([uint32]3221225536)
   $o.Write($rsrc)
-  $o.Write([uint32]72); $o.Write([uint32]0); $o.Write([uint16]$relType) # flytting av dataadressen
+  foreach ($p in $flytt) { $o.Write([uint32]$p); $o.Write([uint32]0); $o.Write([uint16]$relType) } # flytting av hver dataadresse
   $o.Write([byte[]][char[]]'$R000000'); $o.Write([uint32]0); $o.Write([uint16]1); $o.Write([uint16]0); $o.Write([byte]3); $o.Write([byte]0)
   $o.Write([uint32]4)
   $o.Flush()

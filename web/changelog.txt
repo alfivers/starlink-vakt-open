@@ -1,5 +1,18 @@
 Starlink-vakt: hva som er nytt, nyeste øverst.
 
+## 0.8.6 (ikke sluppet ennå)
+- Nytt: fanen «Norge Rundt». Se hvordan Starlink har det i Norge, målt døgnet rundt av alle som deler målingene sine: om vind, regn og skyer gir flere brudd, når på døgnet nettet svarer raskest, hvilke døgn som var urolige, og om det hakker når noen laster ned.
+- «Plasseringen din»: se om linja di er bedre eller dårligere enn de andre på ping, nedlasting og oppetid.
+- Ikonet ved klokka har fått en satellitt inni. Fargen viser fortsatt status: grønn, gul eller rød.
+- Programmet har fått logo i Start-menyen, på oppgavelinja og i Utforsker på Windows.
+- Deler du antennedata, følger nå også programvareversjonen til antennen med. Da kan vi vise om en ny versjon fra Starlink gjør linja bedre eller dårligere.
+
+## For nerder: 0.8.6
+- Norge Rundt henter bare ferdige samletall. Ingenting om maskinen din sendes for å hente dem, og plasseringen regnes ut på din egen PC.
+- Rader med for få målinger vises dempet med «for lite data» i stedet for et tall.
+- Ikonet ved klokka tegnes med 16 delpunkter per punkt, så kantene er myke også i 16 x 16.
+- Windows-fila har nå ikonressurser (16 til 256 punkter) ved siden av versjonsinformasjonen.
+
 ## 0.8.5 (21. desember 2026)
 - Nytt: «Finn ut hvorfor nettet er tregt» under Verktøy. Svar på fire spørsmål, og få vite hva som er bra, hva som er greit, hva som ikke er bra, og hva du bør gjøre først.
 - Vil du ha en grundigere analyse, kan du sende rapporten til oss og få svar på e-post. Du ser hele rapporten før den sendes, og ingenting sendes uten at du krysser av.

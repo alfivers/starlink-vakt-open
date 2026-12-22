@@ -139,6 +139,7 @@ type rapport struct {
 	Naa      *naaTall  `json:"naa,omitempty"`  // linja akkurat nå, så en ny bruker synes hos oss med en gang
 	AutoOppd bool      `json:"ao"`             // automatisk oppdatering er slått på
 	OppdFeil bool      `json:"of,omitempty"`   // siste forsøk på å installere en ny versjon feilet (ja eller nei, aldri feilteksten)
+	FW       string    `json:"fw,omitempty"`   // antennens programvareversjon, bare når brukeren deler antennedata (fra 0.8.6)
 	Timer    []Time    `json:"timer"`
 	Fart     []Fart    `json:"fart"`
 }
@@ -438,6 +439,7 @@ func (a *App) send(ctx context.Context) error {
 		Ver: versjon, OS: osNavn(), Metode: a.maal.hentMetode(), Samtykke: a.cfg.Godtatt, Vilkar: a.cfg.VilkarNr, Timer: tt, Fart: ff}
 	r.PingHver = pingHver
 	r.AutoOppd, r.OppdFeil = a.cfg.AutoOppdater, a.status.OppdFeil
+	delMer := a.cfg.DelMer == delMerJa
 	r.Nett = a.cfg.Nett
 	if r.Nett == "" {
 		r.Nett = "sl"
@@ -446,6 +448,9 @@ func (a *App) send(ctx context.Context) error {
 		r.Sted = []float64{a.cfg.Lat, a.cfg.Lon}
 	}
 	a.mu.Unlock()
+	if delMer { // etter at låsen er sluppet: innsikten har sin egen lås
+		r.FW = innsikt.sisteSw()
+	}
 	r.Naa = regnNaa(a.lager.minutter(time.Now().Unix()-3600), brudd, naa, s.Delt)
 	body, _ := json.Marshal(r)
 	for len(body) > 60000 && len(r.Timer) > 1 { // serveren tar imot 64 kB: del opp heller enn å bli avvist

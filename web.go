@@ -61,6 +61,7 @@ func (a *App) startWeb(ctx context.Context) error {
 	})
 	mux.HandleFunc("/api/status", a.apiStatus)
 	mux.HandleFunc("/api/levende", a.apiLevende(ctx))
+	mux.HandleFunc("/api/norge", a.apiNorge(ctx))
 	mux.HandleFunc("/api/enkel", a.apiEnkel)
 	mux.HandleFunc("/api/sno", a.apiSno)
 	mux.HandleFunc("/api/innsikt", a.apiInnsikt)

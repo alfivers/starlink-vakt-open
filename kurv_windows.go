@@ -6,6 +6,7 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"math"
 	"runtime"
 	"strings"
 	"sync/atomic"
@@ -209,26 +210,64 @@ func iLyn(x, y float64) bool {
 	return inne
 }
 
-// lagIkon tegner en fylt sirkel i den gitte fargen (32 x 32 punkter), eventuelt med et lyn, og gjør den til et ikon.
+// iSatellitt sier om punktet ligger inne i den lille satellitten midt i ikonet: en kropp med to solcellepanel
+// på skrå, og en antenne som peker ned mot bakken.
+func iSatellitt(x, y float64) bool {
+	dx, dy := x-15.5, y-15.5
+	u, v := (dx-dy)*0.7071, (dx+dy)*0.7071 // u langs panelene (nede til venstre mot oppe til høyre), v på tvers
+	au, av := math.Abs(u), math.Abs(v)
+	switch {
+	case au <= 3.4 && av <= 3.4: // kroppen
+		return true
+	case au > 5 && au <= 11.2 && av <= 2.9: // panelene
+		return true
+	case au <= 5 && av <= 0.9: // festet mellom kropp og panel
+		return true
+	case v > 3.4 && v <= 6.2 && au <= 0.9: // antennestaget
+		return true
+	}
+	return (u*u + (v-7.4)*(v-7.4)) <= 1.9*1.9 // antennen
+}
+
+// ikonPunkt gir fargen (rød, grønn, blå) og dekningen i ett punkt av ikonet: satellitt eller lyn i hvitt,
+// statusfargen rundt, og en mørk kant ytterst så ikonet synes på både lys og mørk oppgavelinje.
+func ikonPunkt(x, y float64, r, g, b byte, lyn bool) (byte, byte, byte, bool) {
+	dx, dy := x-15.5, y-15.5
+	d := dx*dx + dy*dy
+	switch {
+	case d > 15.5*15.5:
+		return 0, 0, 0, false
+	case d > 13.4*13.4:
+		return 14, 18, 24, true
+	case lyn && iLyn(x, y): // hvitt lyn: varmen på antennen er på
+		return 255, 255, 255, true
+	case !lyn && iSatellitt(x, y):
+		return 255, 255, 255, true
+	}
+	return r, g, b, true
+}
+
+// lagIkon tegner ikonet ved klokka (32 x 32 punkter): en sirkel i statusfargen med en satellitt inni, eller et lyn
+// når antennen varmer. Hvert punkt regnes ut fra 16 delpunkter, så kantene blir myke også i liten størrelse.
 func lagIkon(r, g, b byte, lyn bool) uintptr {
 	const n = 32
 	px := make([]byte, n*n*4)
 	maske := make([]byte, n*n/8)
 	for y := 0; y < n; y++ {
 		for x := 0; x < n; x++ {
-			dx, dy := float64(x)-15.5, float64(y)-15.5
-			d := dx*dx + dy*dy
-			i := (y*n + x) * 4
-			switch {
-			case lyn && iLyn(float64(x), float64(y)): // hvitt lyn: varmen på antennen er på
-				px[i], px[i+1], px[i+2], px[i+3] = 255, 255, 255, 255
-			case d <= 11*11: // selve fargen
-				px[i], px[i+1], px[i+2], px[i+3] = b, g, r, 255
-			case d <= 14*14: // mørk kant, så ikonet synes på både lys og mørk oppgavelinje
-				px[i], px[i+1], px[i+2], px[i+3] = 24, 18, 14, 255
-			default: // utenfor sirkelen: gjennomsiktig også der alfakanalen ikke brukes
-				maske[y*4+x/8] |= 0x80 >> (x % 8)
+			var sr, sg, sb, dekket int
+			for k := 0; k < 16; k++ {
+				pr, pg, pb, inne := ikonPunkt(float64(x)-0.375+0.25*float64(k%4), float64(y)-0.375+0.25*float64(k/4), r, g, b, lyn)
+				if inne {
+					sr, sg, sb, dekket = sr+int(pr), sg+int(pg), sb+int(pb), dekket+1
+				}
 			}
+			i := (y*n + x) * 4
+			if dekket == 0 { // utenfor sirkelen: gjennomsiktig også der alfakanalen ikke brukes
+				maske[y*4+x/8] |= 0x80 >> (x % 8)
+				continue
+			}
+			px[i], px[i+1], px[i+2], px[i+3] = byte(sb/dekket), byte(sg/dekket), byte(sr/dekket), byte(255*dekket/16)
 		}
 	}
 	hFarge, _, _ := kCreateBitmap.Call(n, n, 1, 32, uintptr(unsafe.Pointer(&px[0])))

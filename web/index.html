@@ -20,6 +20,7 @@
 <script src="minip.js" defer></script>
 <script src="levende.js" defer></script>
 <script src="undersok.js" defer></script>
+<script src="norge.js" defer></script>
 </head>
 <body>
 <header class="topp">
@@ -31,6 +32,7 @@
   <a href="#sakerkort" data-fane="saker"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM9 12l2 2 4-4M9 18h6"/></svg><span data-kort="Saker">Saker</span><em id="sak-antall" hidden></em></a>
   <a href="#lokalkort" data-fane="nettet"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9a15 15 0 0 1 20 0M5 13a10 10 0 0 1 14 0M8.5 16.5a5 5 0 0 1 7 0M12 20h.01"/></svg><span data-kort="Nettet">Nettet mitt</span></a>
   <a href="#statkort" data-fane="historikk"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V4M4 20h16M7 15l4-5 3 3 5-7"/></svg><span data-kort="Historikk">Historikk</span></a>
+  <a href="#norgekort" data-fane="norge"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/></svg><span data-kort="Norge">Norge Rundt</span></a>
   <a href="#verktoyflis" data-fane="verktoy"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 7a4 4 0 0 0 5 5l-9 9-4-4 9-9zM14 7l3-3"/></svg><span data-kort="Verktøy">Verktøy</span></a>
   <a href="#innstillinger" data-fane="innstillinger"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4"/></svg><span data-kort="Oppsett">Innstillinger</span></a>
   <button type="button" class="side-sok" id="b-sok">Søk <kbd>Ctrl K</kbd></button>
@@ -114,7 +116,7 @@
     <ul>
       <li><b>Sendes om deg:</b> postnummer, hva slags nett du har, og abonnement og antenne (på Starlink, hvis du oppgir dem). Stedet du eventuelt velger på kartet (en rute på ca. 3 x 5 km).</li>
       <li><b>Sendes om linja:</b> ping (mot 1.1.1.1, 8.8.8.8 og vg.no), jitter, pakketap, brudd og fartstester per time, og svartiden til ruteren din (bare tallet).</li>
-      <li><b>Sendes fra antennen:</b> det Starlink-antennen selv melder: hindring, antennens egen ping, årsaken til brudd, antall GPS-satellitter, hvor mange grader den peker feil og hvor mye den smelter snø.</li>
+      <li><b>Sendes fra antennen:</b> det Starlink-antennen selv melder: hindring, antennens egen ping, årsaken til brudd, antall GPS-satellitter, hvor mange grader den peker feil, hvor mye den smelter snø og hvilken programvareversjon antennen kjører.</li>
       <li><b>Sendes om programmet:</b> programversjon, operativsystem, ping-metode, hvor ofte du pinger, om automatisk oppdatering er på og om siste oppdatering feilet, når du godtok dette og hvilken utgave av vilkårene, og en tilfeldig enhets-ID og en hemmelig nøkkel som programmet lager. Nøkkelen viser at sendingen kommer fra din enhet.</li>
       <li><b>Sendes ikke:</b> navn, e-post, adresse, filer eller annet fra maskinen din. Heller ikke adressen til ruteren, serienummeret til antennen eller nøyaktig posisjon. IP-adressen brukes bare i øyeblikket til å se om du er på Starlink og hvilket Starlink-punkt linja går gjennom, og lagres ikke i databasen (bare en grov kode på fire tegn som er lik for titusenvis av adresser, mot juks i statistikken).</li>
       <li><b>Legges til hos oss:</b> været der du er (fra Meteorologisk institutt) og romvær (fra NOAA). Det hentes av serveren vår, ikke av programmet.</li>
@@ -179,7 +181,7 @@
 
   <div class="kort" id="delmerkort" data-side="oversikt" hidden>
     <h2>Vil du dele tre tall til?</h2>
-    <p>Vi lager statistikk for Nord-, Midt- og Sør-Norge: hvor mange GPS-satellitter antennene ser, hvor mange grader de peker feil, og hvor mye de smelter snø. Det er bare tallene. Posisjonen og retningen til antennen din sendes aldri.</p>
+    <p>Vi lager statistikk for Nord-, Midt- og Sør-Norge: hvor mange GPS-satellitter antennene ser, hvor mange grader de peker feil, hvor mye de smelter snø, og hvilken programvareversjon antennene kjører. Det er bare tallene. Posisjonen og retningen til antennen din sendes aldri.</p>
     <div class="knapper"><button class="pri" type="button" id="b-delmer-ja">Ja, del dem</button><button type="button" id="b-delmer-nei">Nei takk</button></div>
     <p class="liten" id="delmer-feil" role="status">Du kan ombestemme deg under Innstillinger, Deling og personvern.</p>
   </div>
@@ -510,6 +512,12 @@
       <p><b>Nettleien</b> er satt til 45 øre per kWh hvis du ikke har skrevet inn din egen. Prisområde og nettleie endrer du under Innstillinger.</p>
       <p>Timeprisene hentes fra starlink.iversenonline.no én gang i døgnet. Kilde: <a href="https://www.hvakosterstrommen.no" target="_blank" rel="noopener">Hva koster strømmen.no</a>. Tallene blir på maskinen din.</p>
     </details>
+  </div>
+
+  <div class="kort" id="norgekort" data-side="norge">
+    <div class="korthode"><h2>Norge Rundt</h2></div>
+    <p class="liten">Slik har Starlink det i Norge, målt døgnet rundt av dere som bruker Starlink-vakt: vær mot brudd, døgnrytme, rolige og urolige døgn, og hvor linja di ligger blant de andre.</p>
+    <div id="norge-inn"><p class="liten">Henter tallene …</p></div>
   </div>
 
   <div class="kort" id="statkort" data-side="historikk">
@@ -865,7 +873,7 @@
       <summary><span class="g-navn">Deling og personvern</span><span class="g-naa" id="is-deling"></span></summary>
       <div class="g-inn">
         <label class="kryss"><input type="checkbox" id="i-deler"> <span>Send sammendrag uten navn til starlink.iversenonline.no (anbefalt). Uten kryss brukes programmet bare lokalt og ingenting sendes. Slår du på deling senere, sendes bare målinger fra da av.</span></label>
-        <label class="kryss"><input type="checkbox" id="i-delmer"> <span>Ta med antall GPS-satellitter, hvor mange grader antennen peker feil og hvor mye den smelter snø. Lagres med en gang.</span></label>
+        <label class="kryss"><input type="checkbox" id="i-delmer"> <span>Ta med antall GPS-satellitter, hvor mange grader antennen peker feil, hvor mye den smelter snø og hvilken programvareversjon den kjører. Lagres med en gang.</span></label>
         <div class="knapper"><button type="button" id="i-sendt">Se hva som ble sendt sist</button><span class="liten">Viser siste sending, akkurat slik den gikk ut.</span></div>
         <pre class="sendt" id="sendt-tekst" hidden tabindex="0"></pre>
         <p class="liten">Enhets-ID: <code id="i-id">–</code>. Oppgi den hvis du vil be oss slette dataene dine på e-post (post@iversenonline.no) og ikke har programmet lenger.</p>
