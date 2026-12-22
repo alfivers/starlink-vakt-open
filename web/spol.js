@@ -73,12 +73,32 @@
       spiller = setInterval(function () { if (document.hidden) return; skyv.value = Math.min(MIN, +skyv.value + 4); vis(); }, 110); vis();
     }).catch(feil);
   });
-  // Merkene på linja: bruddene det siste døgnet.
+  // Merkene på linja: bruddene det siste døgnet. Et trykk viser hva som skjedde (0.9.1).
+  var valgt = 0, alle = [];
   function merker() {
-    var b = $('spol-merker'); b.textContent = ''; if (!serie) return;
-    var til = Date.now() / 1000;
-    (serie.alle_brudd || []).forEach(function (x) { if (x.s < til - 86400) return; var m = el('i'); m.style.left = 100 * (1 - (til - x.s) / 86400) + '%'; m.style.width = Math.max(0.35, 100 * x.d / 86400) + '%'; b.appendChild(m); });
+    var b = $('spol-merker'); if (!serie) { b.textContent = ''; return; }
+    var til = Date.now() / 1000, fokus = b.contains(document.activeElement) ? document.activeElement.getAttribute('data-s') : null; b.textContent = '';
+    alle = (serie.alle_brudd || []).filter(function (x) { return x.s >= til - 86400; });
+    alle.forEach(function (x) {
+      var m = el('button'), i = el('i'); m.type = 'button'; m.setAttribute('data-s', x.s); m.setAttribute('aria-pressed', String(x.s === valgt));
+      m.title = 'Brudd kl. ' + kl(x.s) + ', ' + varighet(x.d) + (AARSAK[x.k] ? ', trolig ' + AARSAK[x.k] : '') + '. Trykk for å se hva som skjedde.'; m.setAttribute('aria-label', m.title);
+      m.style.left = 100 * (1 - (til - x.s) / 86400) + '%'; m.style.width = Math.max(0.35, 100 * x.d / 86400) + '%';
+      m.addEventListener('click', function () { visEtt(x.s); }); m.appendChild(i); b.appendChild(m);
+      if (fokus === String(x.s)) m.focus({ preventScroll: true });
+    });
   }
+  function visEtt(s0) {
+    var nr = -1; alle.forEach(function (x, i) { if (x.s === s0) nr = i; }); if (nr < 0) return;
+    valgt = s0; $('spol-brudd').hidden = false; window.vaktVisEttBrudd($('spol-detalj'), alle[nr]);
+    $('spol-nr').textContent = 'Brudd ' + (nr + 1) + ' av ' + alle.length + ' det siste døgnet';
+    $('spol-forrige').disabled = nr === 0; $('spol-neste').disabled = nr === alle.length - 1;
+    $('spol-detalj').querySelector('.lukk').addEventListener('click', function () { var m = $('spol-merker').querySelector('[data-s="' + valgt + '"]'); valgt = 0; $('spol-brudd').hidden = true; merk(); if (m) m.focus({ preventScroll: true }); });
+    merk();
+  }
+  function merk() { Array.prototype.forEach.call($('spol-merker').children, function (m) { m.setAttribute('aria-pressed', String(m.getAttribute('data-s') === String(valgt))); }); }
+  function bla(d) { var nr = -1; alle.forEach(function (x, i) { if (x.s === valgt) nr = i; }); if (alle[nr + d]) visEtt(alle[nr + d].s); }
+  $('spol-forrige').addEventListener('click', function () { bla(-1); });
+  $('spol-neste').addEventListener('click', function () { bla(1); });
 
   // ---------- Bruddvisning: minuttene før, under og etter ----------
   function svg(n, a, tx) { var e = document.createElementNS(SVG, n); Object.keys(a || {}).forEach(function (x) { e.setAttribute(x, a[x]); }); if (tx != null) e.textContent = tx; return e; }
@@ -119,6 +139,13 @@
       var v = vaerOrd(vaerVed(d.vaer, r[2])); if (v) c.appendChild(el('span', '', v)); tb.appendChild(c);
     });
     plass.appendChild(tb);
+    // Det antennen selv skrev i loggen sin mens nettet var borte. Klokka kan avvike litt, så et minutt på hver side er med.
+    var egne = d.antenne.filter(function (x) { return x.s < b.s + b.d + 60 && x.s + x.d > b.s - 60; }), navn = window.vaktKodeNavn || {};
+    if (egne.length) {
+      plass.appendChild(el('p', '', 'Dette sier antennens egen logg:')); var ul = el('ul', 'bl-logg');
+      egne.slice(0, 8).forEach(function (x) { ul.appendChild(el('li', '', 'Kl. ' + kl(x.s) + ': ' + (navn[x.kd] || 'utfall uten oppgitt årsak') + ', ' + k(x.d) + ' sek' + (x.sw ? ', mens den byttet satellitt' : ''))); });
+      if (egne.length > 8) ul.appendChild(el('li', '', 'og ' + (egne.length - 8) + ' til')); plass.appendChild(ul);
+    } else if (s && s.lokal && s.lokal.dish) plass.appendChild(el('p', 'liten', 'Antennens egen logg viser ingen utfall akkurat da.'));
     var bytter = d.antenne.filter(function (x) { return x.sw; }).length;
     if (d.antenne.length) plass.appendChild(el('p', 'liten', 'Antennen førte ' + d.antenne.length + (d.antenne.length === 1 ? ' utfall' : ' utfall') + ' i tidsrommet (prikkene).' + (bytter ? ' ' + bytter + ' av dem kom mens den byttet satellitt (gul prikk).' : '')));
     var land = null; d.land.forEach(function (x) { if (!land || Math.abs(x.t - b.s) < Math.abs(land.t - b.s)) land = x; });

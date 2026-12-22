@@ -568,6 +568,8 @@
       if (serie) visBrudd();
     });
   });
+  function visEttBrudd(boks, b) { visDetalj(boks, 'Bruddet ' + tid(b.s, true), bruddForklaring(b)); merknadSkjema(boks, b); window.vaktBruddlinje(boks, b); }
+  window.vaktVisEttBrudd = visEttBrudd; window.vaktKodeNavn = kodeNavn; // de røde prikkene på forsiden (spol.js)
   function visBrudd() {
     var bb = (serie.alle_brudd || []).slice().reverse(), tb = $('t-brudd'), sum = 0;
     if (bruddSort === 'lengde') bb.sort(function (a, b) { return b.d - a.d; });
@@ -582,7 +584,7 @@
       if (b.kd) k.title = kodeNavn[b.kd] ? kodeNavn[b.kd] + ' (' + b.kd + ')' : b.kd;
       tr.appendChild(a); tr.appendChild(c); tr.appendChild(k); tr.appendChild(w); tb.appendChild(tr);
       tr.className = 'trykk'; tr.tabIndex = 0; tr.setAttribute('role', 'button'); tr.title = 'Trykk for å se hva som skjedde';
-      var vis = function () { visDetalj($('brudd-detalj'), 'Bruddet ' + tid(b.s, true), bruddForklaring(b)); merknadSkjema($('brudd-detalj'), b); window.vaktBruddlinje($('brudd-detalj'), b); };
+      var vis = function () { visEttBrudd($('brudd-detalj'), b); };
       tr.addEventListener('click', vis); tr.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); vis(); } });
     });
   }

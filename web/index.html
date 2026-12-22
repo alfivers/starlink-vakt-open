@@ -266,8 +266,12 @@
   </div>
   <div class="spol">
     <button type="button" id="spol-spill">Spill av døgnet</button>
-    <div class="spol-bane"><div class="spol-merker" id="spol-merker" aria-hidden="true"></div><input type="range" id="spol-tid" min="0" max="1440" step="1" value="1440" aria-label="Spol tilbake i det siste døgnet" aria-valuetext="Nå"><div class="spol-tekst" aria-hidden="true"><span>24 timer siden</span><span>12 timer siden</span><span>Nå</span></div></div>
+    <div class="spol-bane"><div class="spol-merker" id="spol-merker" role="group" aria-label="Brudd det siste døgnet"></div><input type="range" id="spol-tid" min="0" max="1440" step="1" value="1440" aria-label="Spol tilbake i det siste døgnet" aria-valuetext="Nå"><div class="spol-tekst" aria-hidden="true"><span>24 timer siden</span><span>12 timer siden</span><span>Nå</span></div></div>
     <button type="button" id="spol-naa" hidden>Tilbake til nå</button>
+  </div>
+  <div class="spol-brudd" id="spol-brudd" role="region" aria-label="Om bruddet" hidden>
+    <div class="spol-bla"><span id="spol-nr" role="status"></span><button type="button" id="spol-forrige">Forrige</button><button type="button" id="spol-neste">Neste</button></div>
+    <div class="detalj" id="spol-detalj"></div>
   </div>
   <div class="lv-maal" id="lv-maal" role="group" aria-label="Målinger nå"></div>
   <div class="vinduer" id="vinduer" role="group" aria-label="I dag, hjemme og i Norge" hidden></div>

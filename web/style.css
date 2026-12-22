@@ -788,7 +788,17 @@ dialog#us-boks{width:min(720px,94vw)}
 .spol{display:flex;align-items:center;gap:16px;margin-top:12px;padding:12px 16px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
 .spol button{flex:none}.spol-bane{position:relative;flex:1;min-width:0}
 .spol input[type=range]{display:block;width:100%;min-height:28px;margin:0;padding:0;accent-color:var(--acc)}
-.spol-merker{position:absolute;left:8px;right:8px;top:0;height:4px}.spol-merker i{position:absolute;top:0;height:4px;min-width:3px;border-radius:2px;background:var(--bad)}
+.spol-bane{padding-top:18px}
+.spol-merker{position:absolute;left:8px;right:8px;top:0;height:24px}
+.spol-merker button{position:absolute;top:0;display:block;height:24px;min-height:24px;min-width:0;padding:0;border:0;background:none;overflow:visible}
+.spol-merker button::before{content:"";position:absolute;top:-6px;bottom:0;left:50%;width:max(100%,28px);transform:translateX(-50%)}
+.spol-merker i{position:absolute;top:6px;left:50%;width:max(100%,10px);height:10px;transform:translateX(-50%);border-radius:5px;background:var(--bad)}
+.spol-merker button:hover i,.spol-merker button[aria-pressed="true"] i{box-shadow:0 0 0 3px var(--panel),0 0 0 5px var(--bad)}
+.spol-merker button:focus-visible{outline:0}.spol-merker button:focus-visible i{outline:2px solid var(--fg);outline-offset:3px}
+.spol-brudd{margin-top:10px;padding:12px 16px 16px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
+.spol-bla{display:flex;align-items:center;gap:8px}.spol-bla span{margin-right:auto;color:var(--mute);font-size:14px}
+.spol-bla button:disabled{opacity:.45;cursor:default}
+.bl-logg{margin:4px 0 8px;padding-left:20px}
 .spol-tekst{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
 .spol-hode{position:absolute;left:26px;top:22px;z-index:1;max-width:46%}
 .spol-hode[hidden]{display:none}.spol-hode b{display:block;font-size:42px;line-height:1.1;text-shadow:0 1px 10px #04070e}.spol-hode p{margin:6px 0 0;text-shadow:0 1px 6px #04070e}

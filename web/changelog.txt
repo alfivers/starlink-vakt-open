@@ -10,6 +10,7 @@ Starlink-vakt: hva som er nytt, nyeste øverst.
 - Wi-Fi-signalet skrives ned hvert minutt, og «Nettet mitt» viser det over et døgn, en uke eller en måned. Loggen blir på maskinen din.
 - «Norge Rundt» er bygget om, med Norge akkurat nå øverst og fem temaer. Nytt er hva som tar ned nettet, hvor trafikken går ut, opplasting, sikten til antennene, Wi-Fi og ping til resten av verden.
 - Programmet spør om du vil dele litt mer til «Norge Rundt»: kabel eller Wi-Fi, bånd, avrundet signal og fart, og siste «Ping jorda rundt». Ingenting av det sendes før du har sagt ja.
+- De røde prikkene på tidslinja på forsiden kan trykkes på. Da ser du hva som skjedde, minuttene rundt, og hva antennens egen logg sier.
 - Nytt varsel når Wi-Fi er svakt og koblingen under 100 Mbit/s i ti minutter. Høyst ett i døgnet.
 - Bytter PC-en nett, for eksempel fra jobb til hjem, hentes IP-adressen på nytt med en gang. Før kunne den gamle bli stående i opptil en time.
 - «Ping jorda rundt» ligger nå på forsiden, med kart og 14 steder. Målingene huskes, og Historikk viser hva som er vanlig til hvert sted.
