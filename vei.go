@@ -151,6 +151,8 @@ func byggVei(gw net.IP, spor []net.IP, starlink bool) []Ledd {
 	for i, ip := range ips {
 		l := Ledd{Adr: ip.String(), Merke: merkeFor(ip)}
 		switch {
+		case i == 0 && deltAdresse(ip):
+			l.Navn = "Starlinks nett (default gateway)"
 		case starlink && ip.Equal(slRuter):
 			l.Navn = "Starlink-ruteren"
 		case l.Merke != "":
@@ -165,7 +167,9 @@ func byggVei(gw net.IP, spor []net.IP, starlink bool) []Ledd {
 	if starlink {
 		ut = append(ut, Ledd{Navn: "Starlink-antennen", Adr: dishIP})
 		// Første punkt i Starlinks eget nett, på den andre siden av satellitten. Vises først når det har svart.
-		ut = append(ut, Ledd{Navn: "Starlinks nett (første punkt)", Adr: starlinkPunkt})
+		if gw.String() != starlinkPunkt {
+			ut = append(ut, Ledd{Navn: "Starlinks nett (første punkt)", Adr: starlinkPunkt})
+		}
 	}
 	return ut
 }

@@ -145,6 +145,10 @@ func (a *App) startWeb(ctx context.Context) error {
 	})
 	mux.HandleFunc("/api/hendelser/tom", a.endring(func(w http.ResponseWriter, r *http.Request, _ []byte) {
 		hendelser.toem()
+		a.mu.Lock()
+		a.cfg.LoggTomt = time.Now().Unix()
+		a.mu.Unlock()
+		a.lagre()
 		svarJSON(w, map[string]any{"ok": true})
 	}))
 	mux.HandleFunc("/api/dns-sjekk", a.endring(func(w http.ResponseWriter, r *http.Request, _ []byte) {
@@ -161,7 +165,14 @@ func (a *App) startWeb(ctx context.Context) error {
 		svarJSON(w, map[string]any{"ok": true, "pause": in.Pause})
 	}))
 	mux.HandleFunc("/api/skjul", a.endring(func(w http.ResponseWriter, _ *http.Request, _ []byte) {
-		svarJSON(w, map[string]any{"ok": skjulVindu()})
+		ok := skjulVindu()
+		a.mu.Lock()
+		mini := !a.cfg.MiniAv
+		a.mu.Unlock()
+		if ok && mini { // også «Legg ved klokka» gir minivinduet
+			aapneMini()
+		}
+		svarJSON(w, map[string]any{"ok": ok})
 	}))
 	mux.HandleFunc("/api/mini-data", a.apiMiniData)
 	mux.HandleFunc("/api/mini", a.endring(func(w http.ResponseWriter, _ *http.Request, _ []byte) {

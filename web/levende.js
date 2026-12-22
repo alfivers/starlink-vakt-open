@@ -46,12 +46,14 @@
 
   function stum() { return !!(s && s.lokal && s.lokal.ruter_maate === 'stum'); } // ruteren svarer ikke på noen av måtene vi kan måle den på
 
+  function rettPaa() { return !!(s && s.lokal && s.lokal.ruter_kilde === 'starlink'); } // bypass uten egen ruter: gatewayen er hos Starlink
+
   // ---------- Leddene og målingene ----------
   var LEDD = {
     pc: { i: 0, n: 'PC', f: 'pcn', to: 'pco', d: 0, e: 'Mbit/s', t: 'Trafikk på denne PC-en', knapp: 'Se fartstestene', til: 'k-fart',
       fakta: function () { var w = s && s.lokal && s.lokal.wifi; return [['Laster ned', tx('pcn', 1, 'Mbit/s')], ['Laster opp', tx('pco', 1, 'Mbit/s')], ['Tilkobling', w && w.signal ? 'Wi-Fi, ' + w.signal + ' %' : w && w.ukjent ? 'Wi-Fi' : 'Kabel eller ukjent']]; }, note: 'Bare det denne maskinen sender og mottar.' },
     rut: { i: 1, n: 'Ruter', f: 'rut', d: 1, e: 'ms', t: 'Svartid til ruteren', knapp: 'Åpne hjemmenettet', til: 'lokalkort',
-      fakta: function () { var v = siste('rut'); if (stum()) return [['Svartid', 'Kan ikke måles'], ['Internett', tx('a', 0, 'ms')]]; return [['Svartid', tx('rut', 1, 'ms')], ['Vurdering', v < 0 ? '–' : v === 0 ? 'Svarer ikke' : v < 10 ? 'Rask' : v < 25 ? 'Grei' : 'Treg']].concat(tall3('rut', 1, 'ms').slice(1)); }, note: function () { return stum() ? 'Ruteren er satt opp til å ikke svare på måling. Det er ikke en feil: nettet går gjennom den. Vi prøver igjen hvert tiende minutt.' : 'Bare turen hjemme i huset.'; } },
+      fakta: function () { var v = siste('rut'); if (stum()) return [['Svartid', 'Kan ikke måles'], ['Internett', tx('a', 0, 'ms')]]; if (rettPaa()) return [['Svartid', tx('rut', 0, 'ms')], ['Internett', tx('a', 0, 'ms')]]; return [['Svartid', tx('rut', 1, 'ms')], ['Vurdering', v < 0 ? '–' : v === 0 ? 'Svarer ikke' : v < 10 ? 'Rask' : v < 25 ? 'Grei' : 'Treg']].concat(tall3('rut', 1, 'ms').slice(1)); }, note: function () { return stum() ? 'Ruteren er satt opp til å ikke svare på måling. Det er ikke en feil: nettet går gjennom den. Vi prøver igjen hvert tiende minutt.' : rettPaa() ? 'Maskinen står rett på antennen (bypass). Default gateway er hos Starlink, så turen går om satellitten.' : 'Bare turen hjemme i huset.'; } },
     ant: { i: 2, n: 'Antenne', f: 'ned', to: 'opp', d: 0, e: 'Mbit/s', t: 'Trafikk gjennom antennen', knapp: 'Åpne forbruket', til: 'forbrukkort',
       fakta: function () { var d = svar.dish || {}; return [['Ned til huset', tx('ned', 1, 'Mbit/s')], ['Opp fra huset', tx('opp', 1, 'Mbit/s')], ['Strøm', tx('watt', 0, 'W')], ['Hindret', d.hindring != null ? k(d.hindring, 2) + ' %' : '–']]; }, note: 'Alt nettet hele huset bruker, lest fra antennen.' },
     sat: { i: 3, n: 'Satellitt', f: 'km', d: 0, e: 'km', t: 'Satellitten: avstand og svartid', graf: 'pop', ge: 'ms', knapp: 'Åpne satellittkartet', til: 'satkort',

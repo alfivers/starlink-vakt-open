@@ -70,13 +70,15 @@ func (a *App) apiSpol(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	trafikk := []ForbrukTid{}
-	forbruket.mu.Lock()
-	for _, t := range forbruket.Timer {
-		if innenfor(t.T, fra-3600, til) {
-			trafikk = append(trafikk, t)
+	if fraMaskinen(r) { // forbruket er stengt for andre på hjemmenettet, slik som i /api/forbruk
+		forbruket.mu.Lock()
+		for _, t := range forbruket.Timer {
+			if innenfor(t.T, fra-3600, til) {
+				trafikk = append(trafikk, t)
+			}
 		}
+		forbruket.mu.Unlock()
 	}
-	forbruket.mu.Unlock()
 	ant := []DishBrudd{}
 	if h := a.lokal.status().Hist; h != nil {
 		for _, b := range h.Brudd {
@@ -282,12 +284,15 @@ func fortell(x fortellInn, na time.Time) []string {
 	return append(ut, s3)
 }
 
-func (a *App) apiFortelling(w http.ResponseWriter, _ *http.Request) {
+func (a *App) apiFortelling(w http.ResponseWriter, r *http.Request) {
 	na := time.Now()
 	fra := midnatt(na).AddDate(0, 0, -1).Unix()
-	forbruket.mu.Lock()
-	timer := slices.Clone(forbruket.Timer)
-	forbruket.mu.Unlock()
+	var timer []ForbrukTid
+	if fraMaskinen(r) {
+		forbruket.mu.Lock()
+		timer = slices.Clone(forbruket.Timer)
+		forbruket.mu.Unlock()
+	}
 	ss := fortell(fortellInn{a.lager.minutter(fra), a.lager.alleBrudd(fra), a.lager.alleVaer(fra - 3600), timer}, na)
 	if ss == nil {
 		ss = []string{}

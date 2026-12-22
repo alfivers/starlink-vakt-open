@@ -42,7 +42,7 @@
     function p(ok, navn, tekst) { ut.push([ok, navn, tekst]); }
     var ping = n.A > 0 ? n.A : n.B;
     p(!n.Brudd && ping > 0 && ping < 100, 'Internett', n.Brudd ? 'Brudd akkurat nå' : ping > 0 ? 'Svarer på ' + Math.round(ping) + ' ms' : 'Ingen svar på siste ping');
-    if (l.ruter && l.ruter_maate !== 'stum') p(l.ruter_ms > 0 && l.ruter_ms < 20, 'Ruteren', l.ruter_ms > 0 ? 'Svarer på ' + tall(l.ruter_ms) + ' ms' : 'Svarer ikke');
+    if (l.ruter && l.ruter_maate !== 'stum') p(l.ruter_ms > 0 && l.ruter_ms < (l.ruter_kilde === 'starlink' ? 100 : 20), 'Ruteren', l.ruter_ms > 0 ? 'Svarer på ' + tall(l.ruter_ms) + ' ms' : 'Svarer ikke');
     if (w && !w.ukjent) p(w.signal >= 60, 'Wi-Fi', 'Signal ' + w.signal + ' %' + (w.baand ? ' på ' + w.baand : ''));
     if (d) {
       var alvor = (d.varsler || []).filter(function (v) { return !/heating|power_save|install/.test(v); });

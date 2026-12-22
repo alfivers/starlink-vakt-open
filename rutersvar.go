@@ -21,7 +21,8 @@ const (
 	maateStum      = "stum"
 	ruterForsok    = 3                // pinger uten svar på rad før de andre måtene prøves
 	ruterMistet    = 60               // det samme når ruteren har svart før
-	stumProvIgjen  = 10 * time.Minute // en stum ruter prøves igjen så ofte
+	stumProvIgjen  = 10 * time.Minute // en stum ruter prøves igjen på alle måter så ofte
+	stumPing       = 30 * time.Second // og med én vanlig ping så ofte: nettet eller VPN-en kan være byttet
 	ruterMaateProv = 3                // hver måte må svare minst to av så mange ganger
 )
 
@@ -33,6 +34,7 @@ type ruterSvar struct {
 	svart bool
 	tapt  int // uten svar på rad
 	provd time.Time
+	pinga time.Time // siste enkle ping mens ruteren er stum
 	leter bool
 }
 
@@ -45,8 +47,22 @@ func (l *Lokal) maalRuter(p pinger, ip net.IP, seq uint16, uteSvarer bool) (d ti
 			l.rsvar.leter = true
 			go l.finnMaate(p, ip)
 		}
+		prov := uteSvarer && !l.rsvar.leter && time.Since(l.rsvar.pinga) > stumPing
+		if prov {
+			l.rsvar.pinga = time.Now()
+		}
 		l.mu.Unlock()
-		return 0, false, false
+		if !prov {
+			return 0, false, false
+		}
+		d, err := pingLokal(p, ip, seq)
+		l.mu.Lock()
+		defer l.mu.Unlock()
+		if err != nil || !ip.Equal(l.ruter) || l.rsvar.maate != maateStum {
+			return 0, false, false
+		}
+		l.rsvar = ruterSvar{maate: "ping", svart: true}
+		return d, true, true
 	}
 	l.mu.Unlock()
 	d, err := ruterEtter(maate, p, ip, seq)

@@ -441,16 +441,32 @@ func ruterAdresse(s string) net.IP {
 	return ip
 }
 
-// finnRuter velger adressen: den brukeren har skrevet, ellers maskinens standard gateway (hvis den er
-// en privat adresse), ellers Starlink-ruterens vanlige adresse hvis den svarer.
+// kildeStarlink: maskinen står rett på antennen (bypass uten egen ruter), og default gateway er hos Starlink.
+const kildeStarlink = "starlink"
+
+// deltAdresse sier om adressen er i 100.64.0.0/10, som Starlink bruker mellom antennen og internett (CGNAT).
+func deltAdresse(ip net.IP) bool {
+	v4 := ip.To4()
+	return v4 != nil && v4[0] == 100 && v4[1]&0xC0 == 64
+}
+
+// finnRuter velger adressen. Ruteren er alltid maskinens default gateway, også med Starlink-ruteren i bypass. Den
+// lagrede adressen er fra da programmet ble satt opp og kan være gammel, så den brukes bare når ingen gateway finnes.
 func finnRuter(valgt string, p pinger) (net.IP, string) {
-	if ip := ruterAdresse(valgt); ip != nil {
-		return ip, "valgt"
-	}
-	if gw := standardGateway(); gw != nil {
+	return velgRuter(standardGateway(), valgt, p)
+}
+
+func velgRuter(gw net.IP, valgt string, p pinger) (net.IP, string) {
+	if gw != nil {
 		if ip := ruterAdresse(gw.String()); ip != nil && ip.String() != dishIP {
 			return ip, "funnet"
 		}
+		if deltAdresse(gw) {
+			return gw.To4(), kildeStarlink
+		}
+	}
+	if ip := ruterAdresse(valgt); ip != nil {
+		return ip, "valgt"
 	}
 	if ip := ruterAdresse(standardRuter); ip != nil {
 		if _, err := pingLokal(p, ip, 1); err == nil {
@@ -744,6 +760,8 @@ func (l *Lokal) aarsak(fra, til int64) (k, kd string) {
 	switch {
 	case n == 0:
 		return "", ""
+	case tapt*2 > n && l.ruterKilde == kildeStarlink:
+		return "nett", "" // gatewayen er på den andre siden av satellitten, ikke hjemme
 	case tapt*2 > n:
 		return "lokal", ""
 	default:
@@ -761,6 +779,9 @@ func (l *Lokal) minuttTall(start int64) (r, rl, h, pp, pd float32, harR, harD bo
 	var ms []float64
 	n, tapt := 0, 0
 	for _, p := range l.rp {
+		if l.ruterKilde == kildeStarlink { // turen om satellitten skal ikke regnes som hjemmenettet
+			break
+		}
 		if p.t < start || p.t >= start+60 {
 			continue
 		}

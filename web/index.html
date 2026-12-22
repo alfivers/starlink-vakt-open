@@ -430,7 +430,7 @@
       <p><b>Antennens egen bruddlogg:</b> antennen fører sin egen liste over brudd. Programmet setter den ved siden av sin egen. Ser bare programmet et brudd, hadde antennen kontakt med Starlink, og feilen lå i hjemmenettet eller lenger ute på internett. Antennen teller også hakk på under 3 sekunder, som programmet ikke regner som brudd.</p>
       <p><b>Strømforbruk:</b> hva antennen trekker, i snitt de siste minuttene. Det stiger når den smelter snø.</p>
       <p><b>Bare lesing:</b> programmet spør antennen om status, historikk og hindringskart. Det kan ikke starte den på nytt, parkere den eller endre innstillinger. Posisjon og serienummer leses ikke. Har du Starlink-ruteren, spør programmet den på samme måte om status, historikk og Starlinks egen hendelseslogg. Den offentlige IP-adressen, navn på nett og passord leses ikke ut. Hindringskartet og alt fra ruteren blir på maskinen din. Deler du målingene, sendes bare tallene som står under «Se hva som ble sendt sist».</p>
-      <p class="nerd-bare">Nerd: antennen leses med get_status (hvert 10. sekund), get_history og dish_get_obstruction_map (hvert 5. minutt) over gRPC på 192.168.100.1:9200. Alle tre er bare lesing. Starlink-ruteren leses med get_status hvert 30. sekund og get_history hvert 5. minutt på 192.168.1.1:9000. Svarer den ikke, prøver programmet sjeldnere. Ruteren er maskinens standard gateway hvis du ikke har skrevet en annen. Har du egen ruter uten rute til 192.168.100.1, finner ikke programmet antennen. Serienummeret til antennen leses ikke.</p>
+      <p class="nerd-bare">Nerd: antennen leses med get_status (hvert 10. sekund), get_history og dish_get_obstruction_map (hvert 5. minutt) over gRPC på 192.168.100.1:9200. Alle tre er bare lesing. Starlink-ruteren leses med get_status hvert 30. sekund og get_history hvert 5. minutt på 192.168.1.1:9000. Svarer den ikke, prøver programmet sjeldnere. Ruteren er alltid maskinens default gateway. Har du egen ruter uten rute til 192.168.100.1, finner ikke programmet antennen. Serienummeret til antennen leses ikke.</p>
       </div>
     </details>
   </div>
@@ -962,7 +962,7 @@
           <label>Ruterens adresse <input id="i-ruter" inputmode="decimal" maxlength="15" autocomplete="off" spellcheck="false" placeholder="Finnes automatisk"></label>
           <label>Tilkobling <select id="i-tilkobling"><option value="">Finn selv</option><option value="kabel">Kabel</option><option value="wifi">Wi-Fi</option></select></label>
         </div>
-        <p class="liten">Starlink-ruteren har vanligvis 192.168.1.1. Har du egen ruter, kan du skrive adressen dens her. La feltet stå tomt, så finner programmet den selv. Bare adresser på hjemmenettet godtas, og adressen sendes aldri videre.</p>
+        <p class="liten">Starlink-ruteren har vanligvis 192.168.1.1. Programmet pinger alltid maskinens default gateway, også når Starlink-ruteren står i bypass. Adressen her brukes bare når programmet ikke finner den selv. Bare adresser på hjemmenettet godtas, og adressen sendes aldri videre.</p>
         <p class="liten">Kjører programmet i en virtuell maskin eller container, ser det ikke det trådløse kortet og viser «Kabel». Velg da tilkoblingen selv.</p>
         <div class="knapper"><button type="button" id="i-pause">Sett målingene på pause</button><span class="liten">Stopper både ping og fartstester. Pausen oppheves når programmet starter på nytt.</span></div>
       </div>
@@ -989,8 +989,8 @@
       <div class="g-inn">
         <label class="kryss"><input type="checkbox" id="i-auto"> <span>Oppdater automatisk (anbefalt). Programmet installerer bare versjoner signert av starlink.iversenonline.no, og bytter bare sin egen programfil. Uten kryss får du beskjed og velger selv.</span></label>
         <label class="kryss"><input type="checkbox" id="i-autostart"> <span>Start Starlink-vakt automatisk når maskinen starter.</span></label>
-        <label class="kryss" id="i-mini-rad" hidden><input type="checkbox" id="i-mini"> <span>Vis minivinduet når jeg minimerer Starlink-vakt. Det ligger øverst på skjermen, og et klikk på det åpner det store vinduet igjen.</span></label>
-        <label class="kryss" id="i-klokke-rad" hidden><input type="checkbox" id="i-klokke"> <span>Legg vinduet ved klokka når jeg minimerer det, i stedet for på oppgavelinja. Klikk på ikonet for å åpne det igjen. Da vises ikke minivinduet.</span></label>
+        <label class="kryss" id="i-mini-rad" hidden><input type="checkbox" id="i-mini"> <span>Vis minivinduet når jeg minimerer Starlink-vakt eller legger det ved klokka. Det ligger øverst på skjermen. Trykk «Oppskaler» for å åpne hele programmet igjen.</span></label>
+        <label class="kryss" id="i-klokke-rad" hidden><input type="checkbox" id="i-klokke"> <span>Legg vinduet ved klokka når jeg minimerer det, i stedet for på oppgavelinja. Klikk på ikonet for å åpne det igjen.</span></label>
         <label class="kryss"><input type="checkbox" id="i-lan"> <span>Vis oversikten for andre på hjemmenettet (bare lesing). Krever omstart.</span></label>
         <div class="knapper"><button type="button" id="b-oppdater">Se etter oppdatering</button><button type="button" id="b-avslutt">Avslutt programmet</button></div>
         <p class="liten" id="v-oppd"></p>

@@ -32,7 +32,10 @@ const (
 
 type kRute struct{ V, T, H, B int32 } // venstre, topp, høyre, bunn
 
-var miniOnsket atomic.Bool // «Minivindu» er trykket i oversikten
+var (
+	miniOnsket atomic.Bool  // «Minivindu» er trykket i oversikten
+	visAapnet  atomic.Int64 // når visVindu sist åpnet et nytt vindu (unix)
+)
 
 type miniVindu struct {
 	vakt     miniVakt
@@ -58,7 +61,9 @@ func visVindu() bool {
 	}
 	v := oversiktsVinduer()
 	if len(v) == 0 {
-		aapneNettleser(kurven.adr)
+		if na := time.Now().Unix(); na-visAapnet.Swap(na) > 5 { // et dobbelttrykk skal ikke gi to vinduer
+			aapneNettleser(kurven.adr)
+		}
 		return true
 	}
 	kPostMessage.Call(v[0], wmSysKommando, scGjenopprett, 0)
@@ -67,7 +72,7 @@ func visVindu() bool {
 
 func (k *kurv) seMini() {
 	k.a.mu.Lock()
-	paa, rute := !k.a.cfg.MiniAv && !k.a.cfg.MinimerKlokke, k.a.cfg.MiniRute
+	paa, rute := !k.a.cfg.MiniAv, k.a.cfg.MiniRute
 	k.a.mu.Unlock()
 	hoved, mini := oversiktsVinduer(), miniVinduer()
 	minimert := 0
@@ -104,15 +109,23 @@ func (k *kurv) seMini() {
 		return
 	}
 	h := mini[0]
+	if r, _, _ := kIsZoomed.Call(h); r != 0 {
+		// Firkanten «Maksimer» i tittellinja betyr «vis hele programmet». Minivinduet settes først tilbake til
+		// vanlig størrelse, ellers husker Edge at det var stort. Er det nettopp åpnet, er det bare Edge som husket feil.
+		kPostMessage.Call(h, wmSysKommando, scGjenopprett, 0)
+		if h == k.mini.plassert {
+			visVindu()
+			kPostMessage.Call(h, wmClose, 0, 0)
+			k.mini.hvil = time.Now().Add(2 * time.Second)
+		}
+		return
+	}
 	if h != k.mini.plassert {
 		k.mini.plassert = h
 		plasserMini(h, rute)
 		return
 	}
 	if r, _, _ := kIsIconic.Call(h); r != 0 {
-		return
-	}
-	if r, _, _ := kIsZoomed.Call(h); r != 0 {
 		return
 	}
 	var r kRute

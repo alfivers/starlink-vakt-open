@@ -39,7 +39,7 @@ type Logg struct {
 	fil string
 	l   []Hendelse
 
-	tomt int64 // når brukeren sist tømte loggen
+	tomt int64 // når brukeren sist tømte loggen (også i innstillingene, så det huskes etter omstart)
 }
 
 var hendelser = &Logg{}
@@ -80,6 +80,13 @@ func (g *Logg) leggInn(x []Hendelse, sorter bool) {
 			skrivTrygt(g.fil, b)
 		}
 	}
+}
+
+// husk setter når loggen sist ble tømt, slik det står i innstillingene fra forrige kjøring.
+func (g *Logg) husk(tomt int64) {
+	g.mu.Lock()
+	g.tomt = max(g.tomt, tomt)
+	g.mu.Unlock()
 }
 
 func (g *Logg) alle() []Hendelse {
@@ -393,6 +400,10 @@ func (a *App) les() tilstand {
 // vakthold fører hendelsesloggen, og melder fra ved klokka når varmen på antennen går på eller av.
 func (a *App) vakthold(ctx context.Context) {
 	hendelser.last(filepath.Join(a.dir, "hendelser.json"))
+	a.mu.Lock()
+	tomt := a.cfg.LoggTomt
+	a.mu.Unlock()
+	hendelser.husk(tomt)
 	for _, h := range a.startLogg {
 		hendelser.legg(h)
 	}

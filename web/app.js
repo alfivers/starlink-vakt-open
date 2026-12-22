@@ -355,12 +355,12 @@
   function visLokal(s) {
     var l = s.lokal || {}, boks = $('lokal'); boks.textContent = '';
     if (!l.paa) { var p = document.createElement('p'); p.className = 'liten'; p.textContent = 'Måling av hjemmenettet er slått av. Du kan slå den på under Innstillinger.'; boks.appendChild(p); return; }
-    var kilde = { valgt: 'adressen du har skrevet inn', funnet: 'funnet automatisk', standard: 'Starlink-ruterens vanlige adresse' }[l.ruter_kilde] || '';
+    var kilde = { valgt: 'adressen du har skrevet inn', funnet: 'funnet automatisk', standard: 'Starlink-ruterens vanlige adresse', starlink: 'default gateway hos Starlink (bypass)' }[l.ruter_kilde] || '';
     if (l.vei && l.vei.length) { /* ruteren vises i veien ut, over */ }
     else if (!l.ruter) lokalRad(boks, 'Ruteren', 'Ikke funnet', 'Skriv inn adressen under Innstillinger', 'middels');
     else if (l.ruter_maate === 'stum') lokalRad(boks, 'Ruteren', 'Svarer ikke på måling', l.ruter + ' · ' + kilde + ' · satt opp til å ikke svare, og det er ikke en feil');
     else if (!l.ruter_tid) lokalRad(boks, 'Ruteren', 'Måler …', l.ruter + ' · ' + kilde);
-    else if (l.ruter_ms > 0) lokalRad(boks, 'Ruteren', ms(l.ruter_ms), l.ruter + ' · ' + kilde + (l.ruter_ms > 30 ? ' · tregt svar, sjekk Wi-Fi' : ''), G.ruter(l.ruter_ms));
+    else if (l.ruter_ms > 0) lokalRad(boks, 'Ruteren', ms(l.ruter_ms), l.ruter + ' · ' + kilde + (l.ruter_ms > 30 && l.ruter_kilde !== 'starlink' ? ' · tregt svar, sjekk Wi-Fi' : ''), (l.ruter_kilde === 'starlink' ? G.ping : G.ruter)(l.ruter_ms));
     else lokalRad(boks, 'Ruteren', 'Svarer ikke', l.ruter + ' · ' + kilde, 'daarlig');
     settTekst('lokal-tittel', annetNett(s) ? 'Hjemmenettet' : 'Antennen og hjemmenettet'); if ($('f-pop')) $('f-pop').hidden = annetNett(s);
     if (annetNett(s)) return; // antennen finnes bare på Starlink

@@ -74,8 +74,24 @@ if ($status) {
     Sjekk 'og det lille lukkes' (Vent 10 { (Vindu 'Starlink-vakt mini') -eq [IntPtr]::Zero })
     $v = Invoke-RestMethod 'http://127.0.0.1:8790/api/mini' -Method Post -Headers $h -Body '{}'
     Sjekk 'knappen «Minivindu»' ($v.ok -and (Vent 20 { (Vindu 'Starlink-vakt mini') -ne [IntPtr]::Zero -and [W.M]::IsIconic($stor) })) "[$($v.ok)]"
-    $null = [W.M]::PostMessageW((Vindu 'Starlink-vakt mini'), 0x0010, [IntPtr]::Zero, [IntPtr]::Zero); Start-Sleep 3
+    Start-Sleep 3
+    $null = [W.M]::PostMessageW((Vindu 'Starlink-vakt mini'), 0x0112, [IntPtr]0xF030, [IntPtr]::Zero)
+    Sjekk 'firkanten i minivinduet åpner hele programmet' (Vent 10 { -not [W.M]::IsIconic($stor) })
+    Sjekk 'og minivinduet lukkes' (Vent 10 { (Vindu 'Starlink-vakt mini') -eq [IntPtr]::Zero })
+    Start-Sleep 3
+    $null = [W.M]::PostMessageW($stor, 0x0112, [IntPtr]0xF020, [IntPtr]::Zero)
+    Sjekk 'minivinduet kommer igjen etterpå' (Vent 20 { (Vindu 'Starlink-vakt mini') -ne [IntPtr]::Zero })
+    Start-Sleep 3
+    $lite = Vindu 'Starlink-vakt mini'; $null = [W.M]::GetWindowRect($lite, [ref]$r)
+    Sjekk 'og er fortsatt lite' ([W.M]::IsIconic($stor) -and ($r.H - $r.V) -le 400) "[$($r.H - $r.V) x $($r.B - $r.T)]"
+    $null = [W.M]::PostMessageW($lite, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero); Start-Sleep 3
     Sjekk 'lukket minivindu holder seg lukket' ((Vindu 'Starlink-vakt mini') -eq [IntPtr]::Zero)
+    $null = Invoke-RestMethod 'http://127.0.0.1:8790/api/vis' -Method Post -Headers $h -Body '{}'; Start-Sleep 3
+    $v = Invoke-RestMethod 'http://127.0.0.1:8790/api/skjul' -Method Post -Headers $h -Body '{}'
+    Sjekk '«Legg ved klokka» gir minivinduet' ($v.ok -and (Vent 20 { (Vindu 'Starlink-vakt mini') -ne [IntPtr]::Zero -and (Vindu 'Starlink-vakt') -eq [IntPtr]::Zero }))
+    Start-Sleep 3
+    $v = Invoke-RestMethod 'http://127.0.0.1:8790/api/vis' -Method Post -Headers $h -Body '{}'
+    Sjekk 'og «Oppskaler» åpner programmet derfra' ($v.ok -and (Vent 20 { (Vindu 'Starlink-vakt') -ne [IntPtr]::Zero }) -and (Vent 10 { (Vindu 'Starlink-vakt mini') -eq [IntPtr]::Zero }))
   }
 
   "Venter på målinger, fartstest og sending ..."

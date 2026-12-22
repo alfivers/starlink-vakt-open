@@ -27,13 +27,13 @@
       g.setAttribute('viewBox', '0 0 24 24'); g.setAttribute('aria-hidden', 'true'); g.setAttribute('class', 'mt-' + tegn); p.setAttribute('d', TEGN[tegn]); g.appendChild(p);
       f.title = navn; legg(f, g, el('span', 'sr-only', navn + ': '), el('b')); f.hidden = true; f.tegn = p; f.verdi = f.lastChild; return f;
     }
-    var boks = el('div', 'mini'), prikk = el('i'), dom = el('b', '', 'Henter …'), aapne = el('button', 'mini-aapne', 'Åpne'),
+    var boks = el('div', 'mini'), prikk = el('i'), dom = el('b', '', 'Henter …'), aapne = el('button', 'mini-aapne', 'Oppskaler'),
       hode = legg(el('div', 'mini-hode'), prikk, dom, aapne),
       vTit = el('b'), vTx = el('p'), vOg = el('small'), viktig = legg(el('div', 'mini-viktig'), vTit, vTx, vOg),
       pi = el('strong', '', '–'), piE = el('small', '', 'ms'), ned = el('span'), opp = el('span'), enhet = el('small', '', 'Mbit/s'), tall = legg(el('div', 'mini-tall'), legg(el('span'), pi, piE), ned, legg(el('span'), opp, enhet)),
       kv = el('canvas'), varme = felt('varme', 'Snøsmelting'), strom = felt('strom', 'Strømmen antennen bruker'), ute = felt('ute', 'Ute nå'),
       ant = legg(el('div', 'mini-ant'), varme, strom, ute), tap = el('span'), jit = el('span'), brudd = el('span'), bunn = legg(el('div', 'mini-bunn'), tap, jit, brudd);
-    aapne.type = 'button'; aapne.title = 'Åpne Starlink-vakt'; viktig.hidden = true; viktig.setAttribute('role', 'status'); dom.setAttribute('role', 'status'); kv.setAttribute('role', 'img');
+    aapne.type = 'button'; aapne.title = 'Åpne hele Starlink-vakt igjen'; viktig.hidden = true; viktig.setAttribute('role', 'status'); dom.setAttribute('role', 'status'); kv.setAttribute('role', 'img');
     legg(boks, hode, viktig, tall, kv, ant, bunn); d.body.textContent = ''; d.body.className = 'mini-kropp'; d.body.appendChild(boks); d.title = 'Starlink-vakt mini';
 
     // Hele vinduet kan trykkes på. Knappen er der for den som bruker tastaturet.

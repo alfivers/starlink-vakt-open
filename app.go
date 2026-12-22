@@ -60,6 +60,7 @@ type Config struct {
 	MinimerKlokke  bool    `json:"minimer_klokke,omitempty"` // minimerer man vinduet, forsvinner det fra oppgavelinja (Windows)
 	SkjultVist     bool    `json:"skjult_vist,omitempty"`    // beskjeden om hvor programmet ble av, er vist
 	MiniAv         bool    `json:"mini_av,omitempty"`        // ikke vis minivinduet når oversikten minimeres (Windows)
+	LoggTomt       int64   `json:"logg_tomt,omitempty"`      // når brukeren sist tømte «Alt som har skjedd» (unix)
 	UndersokSendt  int64   `json:"undersok_sendt,omitempty"` // når en undersøkelse sist ble sendt (unix): høyst én i døgnet, se undersok.go
 	Hook           string  `json:"hook,omitempty"`           // lenken til Discord eller Slack. Vises og logges aldri, se hook.go
 	HookPaa        bool    `json:"hook_paa,omitempty"`       // brukeren har slått den på
