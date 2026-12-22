@@ -90,7 +90,10 @@ func (a *App) menyTilstand() string {
 		if beste <= 0 || (n.B > 0 && n.B < beste) {
 			beste = n.B
 		}
+		stans := a.stansTekst()
 		switch {
+		case stans != "":
+			linjer = append(linjer, stans)
 		case n.Tid == 0 || time.Now().Unix()-n.Tid > 150:
 			linjer = append(linjer, "Starter målingen …")
 		case n.Brudd:

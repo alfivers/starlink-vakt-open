@@ -391,11 +391,15 @@ func (l *Lager) historikk(periode string, n int, naa time.Time) *Historikk {
 		}
 	} else {
 		l.hverMinutt(naa, fra, til, func(m Minutt) {
+			// Minuttet legges rett inn i hver samling. Å slå sammen samlinger koster 501 ruter hver gang, og
+			// 30 dager er 43 000 minutter.
 			t := time.Unix(m.T, 0)
-			var s samling
-			s.leggTil(m)
-			legg(midnatt(t), t.Hour(), &s)
-			hent(ruter, m.T/def.rute*def.rute).slaaSammen(&s)
+			d := midnatt(t)
+			alt.leggTil(m)
+			timer[t.Hour()].leggTil(m)
+			uke[(int(d.Weekday())+6)%7].leggTil(m)
+			hent(dager, d.Unix()).leggTil(m)
+			hent(ruter, m.T/def.rute*def.rute).leggTil(m)
 			maaltNaa.legg(m.T, m.T+60, roligGlippe)
 		})
 		l.hverMinutt(naa, fra-lengde, fra, func(m Minutt) {

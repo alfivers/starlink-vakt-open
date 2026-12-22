@@ -13,12 +13,42 @@ import (
 	"time"
 )
 
-const norgeAlder = 30 * 60 // sekunder mellom hver henting
+const (
+	norgeAlder = 30 * 60 // sekunder mellom hver henting
+	norgeRo    = 2 * 60  // sekunder før det prøves igjen når nettsiden ikke svarte
+)
 
-var norgeLager struct {
-	sync.Mutex
-	raa json.RawMessage
-	tid int64
+// norgeTallene er svaret som ble hentet sist. Låsen holdes bare et øyeblikk, aldri mens det hentes.
+type norgeTallene struct {
+	mu     sync.Mutex
+	raa    json.RawMessage
+	tid    int64 // når tallene ble hentet
+	feilet int64 // når hentingen sist gikk galt
+	henter bool
+}
+
+var norgeLager norgeTallene
+
+// les gir tallene, og henter nye når de er gamle. Er noen alt i gang med å hente, eller gikk det nettopp galt,
+// gis det vi har (tomt hvis det ikke er noe).
+func (n *norgeTallene) les(na int64, hent func() ([]byte, error)) json.RawMessage {
+	n.mu.Lock()
+	if n.henter || (n.raa != nil && na-n.tid < norgeAlder) || (n.feilet != 0 && na-n.feilet < norgeRo) {
+		defer n.mu.Unlock()
+		return n.raa
+	}
+	n.henter = true
+	n.mu.Unlock()
+	b, err := hent()
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	n.henter = false
+	if err == nil && json.Valid(b) {
+		n.raa, n.tid, n.feilet = b, na, 0
+	} else {
+		n.feilet = na
+	}
+	return n.raa
 }
 
 // norgeTall er den delen av svaret programmet selv regner på. Resten vises som det kommer.
@@ -64,6 +94,10 @@ func plassering(min float64, alle []float64, lavtErBra bool) *Plass {
 	return &Plass{Min: min, Bedre: int(100*(daarligere+like/2)/float64(len(s)) + 0.5), Midt: midt, Antall: len(s)}
 }
 
+// delerFW: programvareversjonen sendes bare når brukeren har sagt ja til nettopp den. De som sa ja til å dele
+// antennedata før 0.8.6, sa ikke ja til versjonen, og blir spurt.
+func (c *Config) delerFW() bool { return c.DelMer == delMerJa && c.DelFW == delMerJa }
+
 var fwMonster = regexp.MustCompile(`^[0-9A-Za-z._\-]{4,48}$`)
 
 // sisteSw er programvaren antennen kjører nå, eller tom tekst når den ikke er kjent eller ser rar ut.
@@ -78,22 +112,20 @@ func (x *Innsikt) sisteSw() string {
 
 func (a *App) apiNorge(ctx context.Context) http.HandlerFunc {
 	return func(w http.ResponseWriter, _ *http.Request) {
-		na := time.Now()
-		norgeLager.Lock()
-		if norgeLager.raa == nil || na.Unix()-norgeLager.tid >= norgeAlder {
-			c, avbryt := context.WithTimeout(ctx, 20*time.Second)
-			raw, err := hent(c, nettsted+"/vakt.php?norge=1", 256<<10)
-			avbryt()
-			if err == nil && json.Valid(raw) {
-				norgeLager.raa, norgeLager.tid = raw, na.Unix()
-			} else if norgeLager.raa == nil {
-				norgeLager.Unlock()
-				svarJSON(w, map[string]any{"ok": false})
-				return
-			}
+		if !a.godtatt() { // ingenting hentes fra nettsiden før vilkårene er godtatt
+			svarJSON(w, map[string]any{"ok": false})
+			return
 		}
-		raa := norgeLager.raa
-		norgeLager.Unlock()
+		na := time.Now()
+		raa := norgeLager.les(na.Unix(), func() ([]byte, error) {
+			c, avbryt := context.WithTimeout(ctx, 20*time.Second)
+			defer avbryt()
+			return hent(c, nettsted+"/vakt.php?norge=1", 256<<10)
+		})
+		if raa == nil {
+			svarJSON(w, map[string]any{"ok": false})
+			return
+		}
 
 		var t norgeTall
 		_ = json.Unmarshal(raa, &t)

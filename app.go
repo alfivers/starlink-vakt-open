@@ -22,6 +22,7 @@ type Config struct {
 	Godtatt        string  `json:"godtatt,omitempty"`  // tidspunkt brukeren godtok vilkårene
 	IkkeDel        bool    `json:"ikke_del,omitempty"` // brukeren har valgt «bare lokalt»: ingenting sendes til starlink.iversenonline.no
 	DelMer         int     `json:"del_mer,omitempty"`  // del GPS-antall, avvik i retning og snøsmelting: 0 = ikke spurt, 1 = ja, 2 = nei
+	DelFW          int     `json:"del_fw,omitempty"`   // del programvareversjonen til antennen (0.8.6), et eget ja: 0 = ikke spurt, 1 = ja, 2 = nei
 	VilkarNr       int     `json:"vilkar_nr,omitempty"`
 	ID             string  `json:"id"`
 	Nokkel         string  `json:"nokkel"`             // tom i fila når nøkkelen ligger i nøkkellageret, se nokkel.go
@@ -305,6 +306,17 @@ func rundSted(lat, lon float64) (float64, float64) {
 	}
 	r := func(x float64) float64 { return math.Round(math.Round(x/stedRute)*stedRute*100) / 100 }
 	return r(lat), r(lon)
+}
+
+// stansTekst sier hvorfor det ikke måles akkurat nå, til ikonet. Tom når målingene går som de skal.
+func (a *App) stansTekst() string {
+	switch {
+	case maalPause.Load():
+		return "Målingene står på pause"
+	case a.maal.utenNett.Load():
+		return "Maskinen er uten nett"
+	}
+	return ""
 }
 
 // kurvOppetid gir linja «Oppe i dag: 99,98 %» og siste brudd, til hurtigvisningen på ikonet ved klokka.

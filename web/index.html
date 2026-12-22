@@ -180,10 +180,17 @@
   </div>
 
   <div class="kort" id="delmerkort" data-side="oversikt" hidden>
-    <h2>Vil du dele tre tall til?</h2>
-    <p>Vi lager statistikk for Nord-, Midt- og Sør-Norge: hvor mange GPS-satellitter antennene ser, hvor mange grader de peker feil, hvor mye de smelter snø, og hvilken programvareversjon antennene kjører. Det er bare tallene. Posisjonen og retningen til antennen din sendes aldri.</p>
+    <h2>Vil du dele litt mer fra antennen?</h2>
+    <p>Vi lager statistikk for Nord-, Midt- og Sør-Norge: hvor mange GPS-satellitter antennene ser, hvor mange grader de peker feil, hvor mye de smelter snø, og hvilken programvareversjon de kjører. Posisjonen og retningen til antennen din sendes aldri.</p>
     <div class="knapper"><button class="pri" type="button" id="b-delmer-ja">Ja, del dem</button><button type="button" id="b-delmer-nei">Nei takk</button></div>
     <p class="liten" id="delmer-feil" role="status">Du kan ombestemme deg under Innstillinger, Deling og personvern.</p>
+  </div>
+
+  <div class="kort" id="fwkort" data-side="oversikt" hidden>
+    <h2>Vil du også dele programvareversjonen til antennen?</h2>
+    <p>Da kan vi vise om en ny versjon fra Starlink gjør linja bedre eller dårligere. Bare versjonsnummeret sendes, sammen med det du alt deler.</p>
+    <div class="knapper"><button class="pri" type="button" id="b-fw-ja">Ja, del den</button><button type="button" id="b-fw-nei">Nei takk</button></div>
+    <p class="liten" id="fw-feil" role="status">Du kan ombestemme deg under Innstillinger, Deling og personvern.</p>
   </div>
 
   <div class="kort" id="krasjkort" data-side="oversikt" hidden>
@@ -873,7 +880,8 @@
       <summary><span class="g-navn">Deling og personvern</span><span class="g-naa" id="is-deling"></span></summary>
       <div class="g-inn">
         <label class="kryss"><input type="checkbox" id="i-deler"> <span>Send sammendrag uten navn til starlink.iversenonline.no (anbefalt). Uten kryss brukes programmet bare lokalt og ingenting sendes. Slår du på deling senere, sendes bare målinger fra da av.</span></label>
-        <label class="kryss"><input type="checkbox" id="i-delmer"> <span>Ta med antall GPS-satellitter, hvor mange grader antennen peker feil, hvor mye den smelter snø og hvilken programvareversjon den kjører. Lagres med en gang.</span></label>
+        <label class="kryss"><input type="checkbox" id="i-delmer"> <span>Ta med antall GPS-satellitter, hvor mange grader antennen peker feil og hvor mye den smelter snø. Lagres med en gang.</span></label>
+        <label class="kryss"><input type="checkbox" id="i-delfw"> <span>Ta også med programvareversjonen til antennen. Lagres med en gang.</span></label>
         <div class="knapper"><button type="button" id="i-sendt">Se hva som ble sendt sist</button><span class="liten">Viser siste sending, akkurat slik den gikk ut.</span></div>
         <pre class="sendt" id="sendt-tekst" hidden tabindex="0"></pre>
         <p class="liten">Enhets-ID: <code id="i-id">–</code>. Oppgi den hvis du vil be oss slette dataene dine på e-post (post@iversenonline.no) og ikke har programmet lenger.</p>

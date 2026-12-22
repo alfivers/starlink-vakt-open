@@ -702,6 +702,9 @@
       $('delmerkort').hidden = !(s.del_mer === 0 && s.kan_endre && s.deler !== false && (s.nett || 'sl') === 'sl');
       if (document.activeElement !== $('i-delmer')) $('i-delmer').checked = s.del_mer === 1;
       $('i-delmer').disabled = s.deler === false || !s.kan_endre;
+      $('fwkort').hidden = !(s.del_mer === 1 && s.del_fw === 0 && s.kan_endre && s.deler !== false && (s.nett || 'sl') === 'sl');
+      if (document.activeElement !== $('i-delfw')) $('i-delfw').checked = s.del_mer === 1 && s.del_fw === 1;
+      $('i-delfw').disabled = s.deler === false || !s.kan_endre || s.del_mer !== 1;
       var nv = $('nyversjon');
       if (st.ny_nr && s.kan_endre) { // om kortet vises nå eller i morgen, avgjøres i nytt082.js
         venterNr = st.ny_nr;
@@ -1194,8 +1197,19 @@
       $('i-delmer').checked = ja; $('delmerkort').hidden = true;
     }).catch(function (e) { $('i-delmer').checked = !!status && status.del_mer === 1; $(feil).textContent = e.message; });
   }
-  $('b-delmer-ja').addEventListener('click', function () { delMer(true, 'delmer-feil'); });
+  function delFW(ja, feil) {
+    return post('/api/innstillinger', { del_fw: ja }).then(function (r) {
+      if (r && r.ok === false) throw new Error(r.why || 'Klarte ikke å lagre valget.');
+      if (status) status.del_fw = ja ? 1 : 2;
+      $('i-delfw').checked = ja; $('fwkort').hidden = true;
+    }).catch(function (e) { $('i-delfw').checked = !!status && status.del_fw === 1; $(feil).textContent = e.message; });
+  }
+  // Kortet nevner også programvareversjonen, så svaret gjelder begge.
+  $('b-delmer-ja').addEventListener('click', function () { delMer(true, 'delmer-feil').then(function () { if (status && status.del_mer === 1) delFW(true, 'delmer-feil'); }); });
   $('b-delmer-nei').addEventListener('click', function () { delMer(false, 'delmer-feil'); });
+  $('b-fw-ja').addEventListener('click', function () { delFW(true, 'fw-feil'); });
+  $('b-fw-nei').addEventListener('click', function () { delFW(false, 'fw-feil'); });
+  $('i-delfw').addEventListener('change', function () { delFW(this.checked, 'i-feil'); });
   $('i-delmer').addEventListener('change', function () { delMer(this.checked, 'i-feil'); });
   $('i-autostart').addEventListener('change', function () {
     var paa = this.checked, boks = this;

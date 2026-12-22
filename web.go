@@ -419,7 +419,7 @@ func (a *App) apiStatus(w http.ResponseWriter, r *http.Request) {
 	}
 	ut := map[string]any{
 		"versjon": versjon, "os": osNavn(), "godtatt": cfg.Godtatt != "" && cfg.VilkarNr >= vilkarNr,
-		"postnr": cfg.Postnr, "nett": cfg.Nett, "plan": cfg.Plan, "kit": cfg.Kit, "fart_hver": cfg.FartHver, "auto_oppdater": cfg.AutoOppdater, "deler": !cfg.IkkeDel, "del_mer": cfg.DelMer, "pause": maalPause.Load(),
+		"postnr": cfg.Postnr, "nett": cfg.Nett, "plan": cfg.Plan, "kit": cfg.Kit, "fart_hver": cfg.FartHver, "auto_oppdater": cfg.AutoOppdater, "deler": !cfg.IkkeDel, "del_mer": cfg.DelMer, "del_fw": cfg.DelFW, "pause": maalPause.Load(),
 		"lan": cfg.LAN, "status": st, "naa": naa, "lokal_paa": !cfg.LokalAv,
 		"oppetid":    sn.oppetid,
 		"siste_fart": a.lager.sisteFart(), "fart7": sn.fart7, "egen7": sn.egen7, "sammen": sam, "kan_endre": fraMaskinen(r),
@@ -595,6 +595,8 @@ func samle(mm []Minutt, lengde int64) []Minutt {
 func (a *App) apiEksport(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
 	w.Header().Set("Content-Disposition", `attachment; filename="starlink-vakt.csv"`)
+	// Et helt år er titalls megabyte. Den vanlige fristen på 30 sekunder kunne kuttet fila på en treg maskin.
+	_ = http.NewResponseController(w).SetWriteDeadline(time.Now().Add(10 * time.Minute))
 	fmt.Fprintln(w, csvBOM+"tid;ping_1111_ms;ping_8888_ms;p95_ms;jitter_ms;tap_prosent;brudd_sek;pinger;ping_vg_ms;fartstest;ruter_ms;ruter_tap_prosent;hindring_prosent;antenne_ping_ms;antenne_tap_prosent;hakk;sene_svar;tap_1111_prosent;tap_8888_prosent;dns_ms;tls_vg_ms;verste_ms;ipv4_ms;ipv6_ms;annen_linje")
 	a.lager.hverLagret(func(m Minutt) { // alt som er lagret, ikke bare måneden som ligger i minnet
 		linje := fmt.Sprintf("%s;%.1f;%.1f;%.1f;%.1f;%.1f;%d;%d;%.1f;%t;%.1f;%.1f;%.2f;%.1f;%.1f;%d;%d;%.1f;%.1f;%.0f;%.0f;%.1f;%.1f;%.1f;%t\n", time.Unix(m.T, 0).Format("2006-01-02 15:04"), m.A, m.B, m.X, m.J, m.L, m.O, m.N, m.V, m.F, m.R, m.RL, m.H, m.PP, m.PD, m.K, m.S, m.LA, m.LB, m.D, m.TL, m.Mx, m.I4, m.I6, m.AL)
@@ -628,6 +630,7 @@ type innst struct {
 	Sted         *[]float64 `json:"sted"`          // [lat, lon] fra kartet, eller tom liste for å fjerne
 	Deler        *bool      `json:"deler"`         // send anonyme sammendrag til starlink.iversenonline.no (av = bare lokalt)
 	DelMer       *bool      `json:"del_mer"`       // ta med GPS-antall, avvik i retning og snøsmelting i det som deles
+	DelFW        *bool      `json:"del_fw"`        // ta med programvareversjonen til antennen
 	Behold       *int       `json:"behold"`        // dager målingene lagres
 	FartSmart    *bool      `json:"fart_smart"`    // vent med planlagte fartstester når linja er i bruk
 	Batteri      *bool      `json:"batteri"`       // mål sjeldnere på batteri
@@ -774,6 +777,12 @@ func (a *App) bruk(b []byte) (bool, string) {
 			a.cfg.DelMer = delMerJa
 		}
 	}
+	if in.DelFW != nil {
+		a.cfg.DelFW = delMerNei
+		if *in.DelFW {
+			a.cfg.DelFW = delMerJa
+		}
+	}
 	if in.FartSmart != nil {
 		a.cfg.FartSmartAv = !*in.FartSmart
 	}
@@ -845,7 +854,7 @@ func (a *App) apiGodta(w http.ResponseWriter, r *http.Request, b []byte) {
 	a.mu.Lock()
 	a.cfg.IkkeDel = !in.Deling
 	if in.Deling {
-		a.cfg.DelMer = delMerJa // teksten i veiviseren nevner GPS-antall, avvik og snøsmelting
+		a.cfg.DelMer, a.cfg.DelFW = delMerJa, delMerJa // teksten i veiviseren nevner GPS-antall, avvik, snøsmelting og programvareversjon
 	}
 	a.cfg.Godtatt = time.Now().Format(time.RFC3339)
 	a.cfg.VilkarNr = vilkarNr

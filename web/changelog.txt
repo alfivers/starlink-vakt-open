@@ -6,10 +6,15 @@ Starlink-vakt: hva som er nytt, nyeste øverst.
 - Ikonet ved klokka har fått en satellitt inni. Fargen viser fortsatt status: grønn, gul eller rød.
 - Programmet har fått logo i Start-menyen, på oppgavelinja og i Utforsker på Windows.
 - Pingingen er gått over: når vinduet er åpent, sendes det ikke lenger to pinger til samme mål rett etter hverandre, heller ikke når linja er urolig.
-- Deler du antennedata, følger nå også programvareversjonen til antennen med. Da kan vi vise om en ny versjon fra Starlink gjør linja bedre eller dårligere.
+- Store vinduer brukes bedre: innholdet blir bredere og står midt i vinduet.
+- Ikonet ved klokka sier nå fra når målingene står på pause, eller når maskinen er uten nett. Før sto det «Starter målingen …».
+- Du kan nå dele programvareversjonen til antennen. Deler du antennedata fra før, blir du spurt først. Da kan vi vise om en ny versjon fra Starlink gjør linja bedre eller dårligere.
 
 ## For nerder: 0.8.6
 - Norge Rundt henter bare ferdige samletall. Ingenting om maskinen din sendes for å hente dem, og plasseringen regnes ut på din egen PC.
+- Svarer ikke nettsiden, venter Norge Rundt to minutter før neste forsøk. Ingenting hentes før vilkårene er godtatt.
+- Historikken for uke og måned legger hvert minutt rett inn i samlingene, i stedet for å slå sammen 501 pingruter fem ganger per minutt. Det sparer mest på en Raspberry Pi.
+- Eksporten til fil har fått ti minutter på seg, så et helt år kommer med også på en treg maskin.
 - Rader med for få målinger vises dempet med «for lite data» i stedet for et tall.
 - Ikonet ved klokka tegnes med 16 delpunkter per punkt, så kantene er myke også i 16 x 16.
 - Hver ping har sin faste plass i sekundet (0, 120, 230, 330, 430, 500, 660, 740 og 830 ms). Navneoppslaget for vg.no er flyttet fra 150 til 430 ms, der ingen ping går.

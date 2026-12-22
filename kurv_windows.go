@@ -410,7 +410,10 @@ func (k *kurv) oppdater() {
 		if beste <= 0 || (n.B > 0 && n.B < beste) {
 			beste = n.B
 		}
+		stans := a.stansTekst()
 		switch {
+		case stans != "":
+			linjer = append(linjer, stans)
 		case gammel:
 			linjer = append(linjer, "Starter målingen …")
 		case n.Brudd:
