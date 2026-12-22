@@ -331,7 +331,10 @@ func TestEksportGirAltSomErLagret(t *testing.T) {
 	if len(linjer) != 6 { // overskrift og fem minutter
 		t.Fatalf("eksporten har %d linjer, ventet 6", len(linjer))
 	}
-	if !strings.HasPrefix(linjer[1], na.AddDate(0, 0, -200).Format("2006-01-02 15:04")+";40,0;41,0;") || !strings.HasSuffix(strings.TrimSpace(linjer[4]), ";true") {
+	if !strings.HasPrefix(linjer[1], na.AddDate(0, 0, -200).Format("2006-01-02 15:04")+";40,0;41,0;") || !strings.HasSuffix(strings.TrimSpace(linjer[4]), ";true;0;0") {
 		t.Errorf("første og nest siste linje: %q / %q", linjer[1], linjer[4])
+	}
+	if o, r := strings.Count(linjer[0], ";"), strings.Count(linjer[1], ";"); o != r {
+		t.Errorf("overskriften har %d skilletegn, radene %d", o, r)
 	}
 }
