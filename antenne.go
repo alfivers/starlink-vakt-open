@@ -77,6 +77,50 @@ func tolkEkstra(s *DishStatus, nr, wt int, v uint64, d []byte) {
 		}
 	case 1018:
 		s.SignalOk = wt == 0 && v != 0
+	case 1019: // ready_states: bare det som er klart, sendes
+		if wt == 2 {
+			k := &DishKlar{}
+			pbLes(d, func(nr, wt int, v uint64, _ []byte) {
+				if wt != 0 {
+					return
+				}
+				switch nr {
+				case 2:
+					k.Scp = v != 0
+				case 4:
+					k.Xphy = v != 0
+				case 5:
+					k.Aap = v != 0
+				case 6:
+					k.Rf = v != 0
+				}
+			})
+			s.Klar = k
+		}
+	case 1028: // initialization_duration_seconds
+		if wt == 2 {
+			var t DishStart
+			pbLes(d, func(nr, wt int, v uint64, _ []byte) {
+				if wt != 0 || v > 86400 {
+					return
+				}
+				switch nr {
+				case 5:
+					t.Svar = int(v)
+				case 6:
+					t.Gps = int(v)
+				case 7:
+					t.Nett = int(v)
+				case 9:
+					t.Rf = int(v)
+				case 10:
+					t.Stabil = int(v)
+				}
+			})
+			if t != (DishStart{}) {
+				s.Start = &t
+			}
+		}
 	case 1021:
 		if wt == 0 && s.Oppd == "" {
 			s.Oppd = dishOppd[v]
@@ -190,6 +234,23 @@ func tolkOppstart(d []byte) string {
 		}
 	})
 	return ut
+}
+
+// DishKlar er delene antennen selv melder klare. Starlink har ikke forklart hva SCP, XPHY og AAP står for.
+type DishKlar struct {
+	Rf   bool `json:"rf"`
+	Scp  bool `json:"scp"`
+	Xphy bool `json:"xphy"`
+	Aap  bool `json:"aap"`
+}
+
+// DishStart er sekundene det tok fra antennen startet til hvert steg var klart, sist gang den startet.
+type DishStart struct {
+	Rf     int `json:"rf,omitempty"`
+	Gps    int `json:"gps,omitempty"`
+	Nett   int `json:"nett,omitempty"`   // kom inn på Starlink-nettet
+	Svar   int `json:"svar,omitempty"`   // første svar fra Starlink-punktet
+	Stabil int `json:"stabil,omitempty"` // stabil forbindelse
 }
 
 // DishBatteri finnes bare på antenner med batteri.

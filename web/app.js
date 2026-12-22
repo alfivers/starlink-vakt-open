@@ -276,11 +276,13 @@
     }
   }
   // Dom i klartekst for «Linja nå».
-  function karakterPing(p) { return !(p > 0) ? null : p < 40 ? ['godt', 'rask'] : p < 80 ? ['middels', 'grei'] : ['daarlig', 'treg']; }
+  var G = window.vaktGrense;
+  function karakterPing(p) { return p > 0 ? [G.ping(p)] : null; }
   function siste(min) {
-    var p = (serie && serie.punkter) || [], fra = Date.now() / 1000 - min * 60, l = 0, n = 0, j = 0;
-    p.forEach(function (m) { if (m.t >= fra) { l += m.l; j += m.j; n++; } });
-    return n ? { tap: l / n, jitter: j / n } : null;
+    var p = (serie && serie.punkter) || [], fra = Date.now() / 1000 - min * 60, l = 0, n = 0, j = 0, a = [];
+    p.forEach(function (m) { if (m.t >= fra) { l += m.l; j += m.j; n++; if (m.a > 0 || m.b > 0) a.push(m.a > 0 ? m.a : m.b); } });
+    a.sort(function (x, y) { return x - y; });
+    return n ? { tap: l / n, jitter: j / n, ping: a.length ? a[a.length >> 1] : 0 } : null;
   }
   function visDom(s) {
     var n = s.naa || {}, st = s.status || {}, fl = $('f-scene');
@@ -292,13 +294,13 @@
     if (gammel) { fl.className = 'helt'; settTekst('v-status', 'Starter'); settTekst('v-status-u', 'Første måling kommer om noen sekunder.'); return; }
     if (n.Brudd) { fl.className = 'helt bad'; settTekst('v-status', 'Brudd nå'); settTekst('v-status-u', 'Ingen svar fra nettet siden ' + tid(n.BruddFra) + '. ' + (annetNett(s) && n.Aarsak !== 'lokal' ? 'Ligger feilen utenfor huset, er det leverandøren som må rette den. Sjekk at boksen deres har strøm, og start den på nytt hvis det varer.' : bruddRaad[n.Aarsak] || 'Sjekk at antennen har strøm og fri sikt mot himmelen.') + (n.Aarsak === 'lokal' || annetNett(s) ? '' : ' Er det bare deg? Se fra mobilen: starlink.iversenonline.no/bare-meg.html')); return; }
     if (st.fart_kjorer) { fl.className = 'helt ok'; settTekst('v-status', 'Tester farten'); settTekst('v-status-u', 'Det tar omtrent et halvt minutt. Følg tallene over ringene.'); return; }
-    var p = n.A > 0 ? n.A : n.B, k = karakterPing(p), s15 = siste(15), tap = s15 ? s15.tap : 0;
+    // Fargen følger det siste kvarteret, ikke én enkelt ping: én treg eller tapt ping er helt vanlig.
+    var s15 = siste(15), tap = s15 ? s15.tap : 0, p = s15 && s15.ping || (n.A > 0 ? n.A : n.B), k = karakterPing(p);
     if (!k) { fl.className = 'helt middels'; settTekst('v-status', 'Ujevn'); settTekst('v-status-u', 'Noen pinger kommer ikke fram akkurat nå.'); return; }
-    var nivaa = k[0];
-    if (tap >= 2 && nivaa === 'godt') nivaa = 'middels';
-    if (tap >= 5) nivaa = 'daarlig';
+    var nivaa = G.verst(k[0], G.tapKort(tap));
     var ord = { godt: 'Linja er god', middels: 'Linja er grei', daarlig: 'Linja er treg' }[nivaa];
-    var tekst = 'Pingen er ' + Math.round(p) + ' ms, ' + (nivaa === 'godt' ? 'som er bra for videosamtaler, strømming og spill.' : nivaa === 'middels' ? 'som holder til det meste, men kan merkes i spill.' : 'og du kan merke det i samtaler og spill.');
+    var tekst = 'Pingen er ' + Math.round(p) + ' ms' + (nivaa === 'godt' ? '. Det er vanlig på Starlink og bra for videosamtaler, strømming og spill.' : nivaa === 'middels' ? '. Linja holder til det meste, men er litt dårligere enn vanlig.' : '. Du kan merke det i samtaler og spill.');
+    if (annetNett(s) && nivaa === 'godt') tekst = 'Pingen er ' + Math.round(p) + ' ms. Det er bra for videosamtaler, strømming og spill.';
     if (tap >= 0.5) tekst += ' Siste kvarter forsvant ' + komma(tap) + ' % av pakkene.';
     fl.className = 'helt ' + (nivaa === 'godt' ? 'ok' : nivaa === 'daarlig' ? 'bad' : nivaa);
     settTekst('v-status', ord); settTekst('v-status-u', tekst);
@@ -366,7 +368,7 @@
     if (l.vei && l.vei.length) { /* ruteren vises i veien ut, over */ }
     else if (!l.ruter) lokalRad(boks, 'Ruteren', 'Ikke funnet', 'Skriv inn adressen under Innstillinger', 'middels');
     else if (!l.ruter_tid) lokalRad(boks, 'Ruteren', 'Måler …', l.ruter + ' · ' + kilde);
-    else if (l.ruter_ms > 0) lokalRad(boks, 'Ruteren', ms(l.ruter_ms), l.ruter + ' · ' + kilde + (l.ruter_ms > 30 ? ' · tregt svar, sjekk Wi-Fi' : ''), l.ruter_ms <= 10 ? 'godt' : l.ruter_ms <= 30 ? 'middels' : 'daarlig');
+    else if (l.ruter_ms > 0) lokalRad(boks, 'Ruteren', ms(l.ruter_ms), l.ruter + ' · ' + kilde + (l.ruter_ms > 30 ? ' · tregt svar, sjekk Wi-Fi' : ''), G.ruter(l.ruter_ms));
     else lokalRad(boks, 'Ruteren', 'Svarer ikke', l.ruter + ' · ' + kilde, 'daarlig');
     settTekst('lokal-tittel', annetNett(s) ? 'Hjemmenettet' : 'Antennen og hjemmenettet'); if ($('f-pop')) $('f-pop').hidden = annetNett(s);
     if (annetNett(s)) return; // antennen finnes bare på Starlink
@@ -375,7 +377,11 @@
     if (d.sperre) lokalRad(boks, 'Antennen', 'Sperret', sperreNavn[d.sperre] || d.sperre, 'daarlig');
     else if (d.aarsak) lokalRad(boks, 'Antennen', 'Ikke på nett', (kodeNavn[d.aarsak] || d.aarsak) + (nerd ? ' (' + d.aarsak + ')' : ''), 'daarlig');
     else lokalRad(boks, 'Antennen', 'På nett', (d.oppe ? 'Har stått på i ' + oppetidTekst(d.oppe) : '') + (d.oppstart ? ' · sist startet: ' + d.oppstart : ''), 'godt');
-    lokalRad(boks, 'Hindring', komma(d.hindring, d.hindring < 1 ? 2 : 1) + ' %', (d.hindret_naa ? 'Sikten er hindret akkurat nå' : d.hindring < 0.5 ? 'Fri sikt' : d.hindring < 2 ? 'Litt i veien' : 'Mye i veien, vurder å flytte antennen') + (d.hindr_sek > 0 && d.hindr_mellom > 0 ? ' · typisk ' + varighet(Math.round(d.hindr_sek)) + ' hver gang, ' + varighet(d.hindr_mellom) + ' mellom' : ''), d.hindret_naa || d.hindring >= 2 ? 'daarlig' : d.hindring >= 0.5 ? 'middels' : 'godt');
+    if (d.klar) {
+      var ikkeKlar = [['rf', 'RF'], ['scp', 'SCP'], ['xphy', 'XPHY'], ['aap', 'AAP']].filter(function (x) { return !d.klar[x[0]]; }).map(function (x) { return x[1]; });
+      lokalRad(boks, 'Selvsjekk', ikkeKlar.length ? 'Ikke alt er klart' : 'Alt klart', (ikkeKlar.length ? 'Ikke klar: ' + ikkeKlar.join(', ') + (d.aarsak ? '' : ', men antennen har kontakt') : 'Radioen og de andre delene i antennen er klare') + (d.start && d.start.stabil > 0 ? ' · stabil ' + varighet(d.start.stabil) + ' etter sist oppstart' : ''), ikkeKlar.length ? (d.aarsak ? 'middels' : '') : 'godt');
+    }
+    lokalRad(boks, 'Hindring', komma(d.hindring, d.hindring < 1 ? 2 : 1) + ' %', (d.hindret_naa ? 'Sikten er hindret akkurat nå' : { godt: 'Fri sikt', middels: 'Litt i veien', daarlig: 'Mye i veien, vurder å flytte antennen' }[G.hindring(d.hindring)]) + (d.hindr_sek > 0 && d.hindr_mellom > 0 ? ' · typisk ' + varighet(Math.round(d.hindr_sek)) + ' hver gang, ' + varighet(d.hindr_mellom) + ' mellom' : ''), G.verst(G.hindring(d.hindring), d.hindret_naa ? 'middels' : 'godt'));
     lokalRad(boks, 'Antennens egen ping', ms(d.pop_ping), 'Til Starlink-punktet' + (d.pop_tap > 0 ? ' · ' + komma(d.pop_tap) + ' % tap' : ''), (karakterPing(d.pop_ping) || [''])[0]);
     if (nerd) lokalRad(boks, 'Trafikk nå', komma(d.ned) + ' / ' + komma(d.opp), 'Mbit/s ned/opp' + (d.hw ? ' · ' + d.hw : '') + (d.sw ? ' · ' + d.sw : ''));
     visAntenneMer(boks, d, l.hist);
@@ -399,7 +405,7 @@
     // Testen kjenner bare Cloudflares filter. Andre kan filtrere på sin egen måte, så der sier vi ikke «av».
     var kjent = d.filter || cf || d.hvem === 'google';
     lokalRad(boks, 'Skadevarefilter', d.filter ? 'På' : kjent ? 'Av' : 'Ukjent', d.filter ? 'Kjente skadevare-sider sperres' : kjent ? 'Kjente skadevare-sider sperres ikke' : 'Kan ikke måles for denne navnetjeneren', d.filter ? 'godt' : kjent ? 'middels' : '');
-    if (d.ms > 0) lokalRad(boks, 'Svartid', ms(d.ms), d.cf_ms > 0 ? 'Cloudflare 1.1.1.2 direkte: ' + ms(d.cf_ms) : '', d.ms <= 40 ? 'godt' : d.ms <= 100 ? 'middels' : 'daarlig');
+    if (d.ms > 0) lokalRad(boks, 'Svartid', ms(d.ms), d.cf_ms > 0 ? 'Cloudflare 1.1.1.2 direkte: ' + ms(d.cf_ms) : '', G.dns(d.ms));
     if (d.v6) lokalRad(boks, 'IPv6', d.v6 === 'virker' ? 'Virker' : 'Svarer ikke', 'Oppslag over IPv6 mot Cloudflare');
     var raad, ferdig = cf && d.filter, tregere = d.ms > 0 && d.cf_ms > 0 && d.ms > d.cf_ms * 1.5 && d.ms - d.cf_ms > 15;
     if (ferdig) raad = 'Du bruker Cloudflare med skadevarefilter. Det er det vi anbefaler. Du trenger ikke gjøre noe.';
@@ -460,7 +466,7 @@
       if (m.korte) u += ' · ' + m.korte + ' korte hakk under 3 sek';
       if (m.bare_egne) u += ' · ' + m.bare_egne + ' så bare programmet (antennen hadde kontakt, så feilen lå et annet sted)';
       if (m.bare_ant) u += ' · ' + m.bare_ant + ' så bare antennen';
-      lokalRad(boks, 'Antennens egen bruddlogg', m.antenne + ' brudd', u, m.antenne || m.egne ? 'middels' : 'godt');
+      lokalRad(boks, 'Antennens egen bruddlogg', m.antenne + ' brudd', u, m.antenne || m.egne ? '' : 'godt');
     }
     var mer = $('ant-mer'), inn = $('ant-mer-inn'); if (!mer) return;
     inn.textContent = '';
@@ -677,14 +683,14 @@
 
       var e7 = s.egen7;
       if (e7) {
-        var stab = e7.jitter < 15 && e7.tap < 1 ? ['godt', 'Stabil'] : e7.jitter < 30 && e7.tap < 3 ? ['middels', 'Litt ujevn'] : ['daarlig', 'Ujevn'];
-        settTekst('v-stab', stab[1]); fargeTall('v-stab', stab[0]);
+        var stab = G.verst(G.jitter(e7.jitter), G.tap(e7.tap));
+        settTekst('v-stab', { godt: 'Stabil', middels: 'Litt ujevn', daarlig: 'Ujevn' }[stab]); fargeTall('v-stab', stab);
         settTekst('v-stab-u', 'Jitter ' + komma(e7.jitter) + ' ms · tap ' + komma(e7.tap, 2) + ' %' + (nerd ? ' · median ping ' + ms(e7.ping) : ''));
       }
 
       var o = s.oppetid || {};
       settTekst('v-o1', o.d1 != null ? o.d1.toFixed(2).replace('.', ',') + ' %' : '–');
-      fargeTall('v-o1', o.d1 == null ? '' : o.d1 >= 99.9 ? 'godt' : o.d1 >= 99 ? 'middels' : 'daarlig');
+      fargeTall('v-o1', o.d1 == null ? '' : G.oppetid(o.d1));
       settTekst('v-o7', (o.d7 != null ? '7 d: ' + o.d7.toFixed(2).replace('.', ',') + ' %' : '') + (o.d30 != null ? ' · 30 d: ' + o.d30.toFixed(2).replace('.', ',') + ' %' : ''));
       var f = s.siste_fart;
       settTekst('v-fart', f ? Math.round(f.ned) + ' / ' + Math.round(f.opp) : '–');
@@ -784,6 +790,7 @@
   function naermest(liste, t, maks) { var best = null, d = maks; (liste || []).forEach(function (m) { var dd = Math.abs(m.t - t); if (dd <= d) { d = dd; best = m; } }); return best; }
   function vaerVed(t) { var h = Math.floor(t / 3600) * 3600, funnet = null; ((serie && (serie.vaer30 || serie.vaer)) || []).forEach(function (x) { if (x.t === h) funnet = x; }); return funnet; }
   function vaerLinje(x) { return x ? 'Vær: ' + [vaerTekst(x.sym), x.temp != null ? komma(x.temp) + ' °C' : '', x.nedbor > 0 ? komma(x.nedbor) + ' mm nedbør' : '', x.vind != null ? Math.round(x.vind) + ' m/s vind' : ''].filter(Boolean).join(', ') : ''; }
+  window.vaktVaer = function (t) { return vaerLinje(vaerVed(t)).replace('Vær: ', ''); }; // brukes av hendelsene i mer.js
   function bruddI(t0, t1) { return ((serie && serie.alle_brudd) || []).filter(function (b) { return b.s < t1 && b.s + b.d > t0; }); }
   function minuttLinjer(t) {
     var steg = steglengde(), m = naermest(serie.punkter, t - steg / 2, steg * 1.5);
@@ -880,9 +887,9 @@
     felt.forEach(function (f) { bruddI(f.t, f.t + lengde).forEach(function (b) { f.o += Math.min(b.s + b.d, f.t + lengde) - Math.max(b.s, f.t); }); });
     boks.textContent = '';
     felt.forEach(function (f) {
-      var tap = f.n ? f.l / f.n : 0, kl = f.o > 0 ? 'bad' : !f.n ? 'tom' : (tap >= 2 || f.k > 0) ? 'warn' : 'ok';
+      var tap = f.n ? f.l / f.n : 0, kl = f.o > 0.01 * lengde ? 'bad' : f.o > 0 ? 'warn' : !f.n ? 'tom' : (tap >= 3 || f.k >= 3) ? 'warn' : 'ok'; // over 1 % borte er under de 99 % Starlink oppgir
       var b = document.createElement('button'); b.type = 'button'; b.className = 'tl ' + kl;
-      var hva = kl === 'bad' ? 'brudd' : kl === 'tom' ? 'ingen måling' : kl === 'warn' ? 'ujevnt' : 'i orden';
+      var hva = kl === 'bad' ? 'brudd' : f.o > 0 ? 'kort brudd' : kl === 'tom' ? 'ingen måling' : kl === 'warn' ? 'ujevnt' : 'i orden';
       b.title = tid(f.t) + ': ' + hva; b.setAttribute('aria-label', 'Klokka ' + tid(f.t) + ', ' + hva);
       b.addEventListener('click', function () {
         var linjer = [], bb = bruddI(f.t, f.t + lengde);
@@ -1033,7 +1040,7 @@
     }
     var w = l.wifi, traadlost = w && (w.baand || s.tilkobling === 'wifi'); // valgt selv under Innstillinger: Wi-Fi uten signal
     if (w && !w.signal) steg('Denne maskinen', traadlost ? 'Wi-Fi' : 'Ukjent', traadlost ? [w.baand, w.kanal ? 'kanal ' + w.kanal : '', 'signalet er ikke oppgitt'].filter(Boolean).join(' · ') : 'Fant ikke ut om det er Wi-Fi eller kabel');
-    else if (w) steg('Denne maskinen', 'Wi-Fi ' + w.signal + ' %', [w.baand, w.kanal ? 'kanal ' + w.kanal : '', w.fart ? w.fart + ' Mbit/s' : ''].filter(Boolean).join(' · '), w.signal >= 70 ? 'godt' : w.signal >= 50 ? 'middels' : 'daarlig');
+    else if (w) steg('Denne maskinen', 'Wi-Fi ' + w.signal + ' %', [w.baand, w.kanal ? 'kanal ' + w.kanal : '', w.fart ? w.fart + ' Mbit/s' : ''].filter(Boolean).join(' · '), G.wifi(w.signal));
     else steg('Denne maskinen', 'Kabel', 'ikke trådløst');
     var forsteDod = null, rutere = 0, deco = false;
     ledd.forEach(function (x) {
@@ -1042,7 +1049,7 @@
       if (x.merke === 'TP-Link Deco') deco = true;
       var rom = /^Starlinks nett/.test(x.navn), under = x.adr + (x.merke ? ' · ser ut som ' + x.merke : '') + (x.n >= 5 && (nerd || x.tap >= 1) ? ' · tap ' + komma(x.tap, x.tap && x.tap < 10 ? 1 : 0) + ' %' : '') + (x.n >= 5 && x.tap < 100 && (nerd || x.jitter >= 15) ? ' · jitter ' + komma(x.jitter) + ' ms' : '');
       if (!x.tid) steg(x.navn, 'Måler …', under);
-      else if (x.ms > 0) steg(x.navn, ms(x.ms), under, x.ms <= (rom ? 60 : 10) ? 'godt' : x.ms <= (rom ? 100 : 30) ? 'middels' : 'daarlig');
+      else if (x.ms > 0) steg(x.navn, ms(x.ms), under, rom ? G.ping(x.ms) : G.ruter(x.ms));
       else if (rom && !n.Brudd) steg(x.navn, 'Svarer ikke', under + ' · vanlig hos Starlink, ikke en feil'); // utenfor huset, og nettet virker: ingen feil hos deg
       else { steg(x.navn, 'Svarer ikke', under, 'daarlig'); if (!forsteDod) forsteDod = x; }
     });

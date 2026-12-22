@@ -124,10 +124,14 @@ func (a *App) startWeb(ctx context.Context) error {
 		if r.URL.Query().Get("csv") != "" {
 			w.Header().Set("Content-Type", "text/csv; charset=utf-8")
 			w.Header().Set("Content-Disposition", `attachment; filename="starlink-vakt-logg.csv"`)
-			fmt.Fprintln(w, csvBOM+"tid;gruppe;hendelse;forklaring")
+			fmt.Fprintln(w, csvBOM+"tid;gruppe;hendelse;forklaring;tall")
 			ren := strings.NewReplacer(";", ",", "\n", " ", "\r", " ")
 			for _, h := range hendelser.alle() {
-				fmt.Fprintf(w, "%s;%s;%s;%s\n", time.Unix(h.T, 0).Format("2006-01-02 15:04:05"), h.Gruppe, ren.Replace(h.Tittel), ren.Replace(h.Tekst))
+				var tall []string
+				for _, x := range h.Tall {
+					tall = append(tall, x[0]+": "+x[1])
+				}
+				fmt.Fprintf(w, "%s;%s;%s;%s;%s\n", time.Unix(h.T, 0).Format("2006-01-02 15:04:05"), h.Gruppe, ren.Replace(h.Tittel), ren.Replace(h.Tekst), ren.Replace(strings.Join(tall, " | ")))
 			}
 			return
 		}

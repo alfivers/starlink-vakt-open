@@ -11,6 +11,7 @@ package main
 //     akkurat denne linja de siste sju dagene, med faste gulv (100 ms ping og 50 ms jitter).
 //     Gulvene bygger på 5 400 hastighetstester på Starlink: halvparten har jitter under 11 ms, 19 av 20 under 44 ms.
 //   - Antennen (ny programvare, fartsgrense, treg kabel): høyst én gang i døgnet hver.
+//   - Andre hendelser fra antennen (anthendelser.go): den samme høyst én gang i timen, og høyst 8 i døgnet til sammen.
 //   - Morgenoppsummering: én gang om morgenen, bare hvis noe skjedde i natt.
 //   - Ny versjon når automatisk oppdatering er av: med en gang, etter ett og to døgn, så hver tredje dag.
 //   - Ingenting de første tre minuttene etter start, når målingene står på pause, eller under «ikke forstyrr».
@@ -119,6 +120,9 @@ func varselRo(typ string) (gruppe string, ro int64) {
 	case "varme_paa", "varme_av":
 		return typ, 60 * 60
 	}
+	if strings.HasPrefix(typ, antVarselForan) { // hendelser fra antennen (anthendelser.go)
+		return typ, 3600
+	}
 	return typ, 24 * 3600 // antennen: ny programvare, fartsgrense, kabel
 }
 
@@ -176,10 +180,13 @@ func (v *Varsler) leggTil(x Varsel, paa bool, na int64) bool {
 		return false
 	}
 	x.T = na
-	vist, kval, dogn := 0, 0, 0
+	vist, kval, dogn, ant := 0, 0, 0, 0
 	for _, g := range v.logg {
 		if g.Vist && g.T > na-86400 {
 			dogn++
+			if strings.HasPrefix(g.Type, antVarselForan) {
+				ant++
+			}
 		}
 		if g.Vist && g.T > na-3600 {
 			vist++
@@ -196,7 +203,8 @@ func (v *Varsler) leggTil(x Varsel, paa bool, na int64) bool {
 	} else {
 		tak -= varselSpart
 	}
-	x.Vist = paa && na >= v.stilleTil && dogn < tak && vist < maksTime && (gruppe != "kvalitet" || kval < kvalMaksDogn)
+	x.Vist = paa && na >= v.stilleTil && dogn < tak && vist < maksTime && (gruppe != "kvalitet" || kval < kvalMaksDogn) &&
+		(!strings.HasPrefix(gruppe, antVarselForan) || ant < antVarselMaksDgn)
 	if x.Vist || !paa {
 		v.sist[gruppe] = na // vist, eller slått av av brukeren: da gjelder hele roen
 	} else {
@@ -529,9 +537,9 @@ func (a *App) varselLokke(ctx context.Context) {
 		if na/3600 != hindringTime { // en gang i timen holder: hindringen øker over dager
 			hindringTime = na / 3600
 			if t := hindringOker(a.lager.minutter(na-8*86400), na); t != "" {
-				v := Varsel{Type: "hindring", Tittel: "Mer i veien for antennen enn før", Tekst: t, Kort: "lokalkort"}
+				v := Varsel{Type: "hindring", Tittel: "Mer i veien for antennen enn før", Tekst: t, Kort: hendelseKort(na)}
 				if a.meld(v) {
-					hendelser.legg(Hendelse{T: na, Gruppe: "antenne", Tittel: v.Tittel, Tekst: v.Tekst, Alvor: true})
+					a.loggMedTall(Hendelse{T: na, Gruppe: "antenne", Tittel: v.Tittel, Tekst: v.Tekst, Alvor: true, Slag: v.Type})
 				}
 			}
 		}

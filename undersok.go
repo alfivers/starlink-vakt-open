@@ -109,8 +109,17 @@ type undersokTall struct {
 	BruktOk                      bool
 	FartNed, FartOpp             float64 // median av fartstestene siste 7 dager
 	FartN                        int
+	Plan                         string
 	DnsMs                        float64
 	antenneIkkeLest, lokalSlaaAv bool
+}
+
+// fartNedre er den laveste farten ned Starlink oppgir for abonnementet, i Mbit/s (Starlink Specifications, desember 2026).
+func fartNedre(plan string) float64 {
+	if plan == "roam" {
+		return 65
+	}
+	return 80
 }
 
 // ---------- Rensing ----------
@@ -338,7 +347,7 @@ func (a *App) byggUndersok(ctx context.Context, svar undersokSvar, naa time.Time
 	cfg := a.cfg
 	a.mu.Unlock()
 	starlink := cfg.Nett == "" || cfg.Nett == "sl"
-	tt := undersokTall{Svar: svar, Starlink: starlink, lokalSlaaAv: cfg.LokalAv}
+	tt := undersokTall{Svar: svar, Starlink: starlink, lokalSlaaAv: cfg.LokalAv, Plan: cfg.Plan}
 
 	// Det som må leses nå, leses samtidig.
 	var pc undersokPC
@@ -1002,13 +1011,13 @@ func undersokDommen(t undersokTall) undersokDom {
 			bra("Pakketapet er %s %% i snitt det siste døgnet.", uN(t.Tap, 2))
 		}
 		switch {
-		case t.Jitter >= 30:
-			ikke("Jitteren er %s ms i snitt. Over 30 ms gir hakk i lyd og bilde.", uN(t.Jitter, 0))
+		case t.Jitter > 50: // grensene er de samme som i web/grenser.js
+			ikke("Jitteren er %s ms i snitt. Så mye gir hakk i lyd og bilde.", uN(t.Jitter, 0))
 			urolig = true
-		case t.Jitter >= 15:
-			greit("Jitteren er %s ms i snitt (under 15 ms er godt).", uN(t.Jitter, 0))
+		case t.Jitter > 30:
+			greit("Jitteren er %s ms i snitt. Det er mer enn vanlig på Starlink (opp til 30 ms) og kan gi hakk i lyd og bilde.", uN(t.Jitter, 0))
 		default:
-			bra("Jitteren er %s ms i snitt (under 15 ms er godt).", uN(t.Jitter, 1))
+			bra("Jitteren er %s ms i snitt (opp til 30 ms er vanlig på Starlink).", uN(t.Jitter, 1))
 		}
 		switch {
 		case t.Ping <= 0:
@@ -1016,7 +1025,7 @@ func undersokDommen(t undersokTall) undersokDom {
 			ikke("Pingen er %s ms (median). Over 100 ms merkes i spill og møter.", uN(t.Ping, 0))
 			urolig = true
 		case t.Ping > 60:
-			greit("Pingen er %s ms (median).", uN(t.Ping, 0))
+			greit("Pingen er %s ms (median). Starlink oppgir 25–60 ms.", uN(t.Ping, 0))
 		default:
 			bra("Pingen er %s ms (median).", uN(t.Ping, 0))
 		}
@@ -1104,8 +1113,8 @@ func undersokDommen(t undersokTall) undersokDom {
 		case t.FartNed < 25:
 			ikke("%s Under 25 Mbit/s blir det trangt for video i høy oppløsning.", tekst)
 			urolig = true
-		case t.FartNed < 100:
-			greit("%s", tekst)
+		case t.FartNed < fartNedre(t.Plan):
+			greit("%s Starlink oppgir minst %s Mbit/s ned, men farten er lavere når mange bruker nettet.", tekst, uN(fartNedre(t.Plan), 0))
 		default:
 			bra("%s", tekst)
 		}

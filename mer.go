@@ -182,7 +182,9 @@ func (a *App) nettLokke(ctx context.Context) {
 		}
 		a.mu.Unlock()
 		for _, v := range byttet(&f, ip, pop, navn) {
-			hendelser.legg(Hendelse{T: time.Now().Unix(), Gruppe: "nett", Tittel: v.Tittel, Tekst: v.Tekst})
+			t := time.Now().Unix()
+			v.Kort = hendelseKort(t)
+			a.loggMedTall(Hendelse{T: t, Gruppe: "nett", Tittel: v.Tittel, Tekst: v.Tekst, Slag: v.Type})
 			a.meld(v)
 		}
 		if f != forr {

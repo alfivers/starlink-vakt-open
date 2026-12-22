@@ -6,6 +6,7 @@
 <title>Starlink-vakt</title>
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="style.css">
+<script src="grenser.js" defer></script>
 <script src="app.js" defer></script>
 <script src="mer.js" defer></script>
 <script src="nytt.js" defer></script>
@@ -15,6 +16,7 @@
 <script src="nytt079.js" defer></script>
 <script src="nytt081.js" defer></script>
 <script src="nytt082.js" defer></script>
+<script src="nytt086.js" defer></script>
 <script src="historikk.js" defer></script>
 <script src="sikkerhet.js" defer></script>
 <script src="minip.js" defer></script>
@@ -299,6 +301,7 @@
     <div class="flis" id="f-trafikk" hidden><span class="etikett">Forbruk nå</span><b id="v-trafikk">–</b><small>Mbit/s ned / opp, fra antennen</small></div>
 
     <div class="flis" id="f-retn" hidden><span class="etikett">Antennens retning</span><b id="v-retn">–</b><small id="v-retn-u"></small><a href="#justerkort" aria-label="Se mer om retningen til antennen">Se mer</a></div>
+    <div class="flis" id="f-selv" hidden><span class="etikett">Antennens selvsjekk</span><b id="v-selv">–</b><small id="v-selv-u"></small><a href="#selvkort" aria-label="Se mer om selvsjekken i antennen">Se mer</a></div>
     <div class="flis"><span class="etikett">Oppetid siste døgn</span><b id="v-o1">–</b><small id="v-o7"></small></div>
     <div class="flis"><span class="etikett">Stabilitet, 7 dager</span><b id="v-stab">–</b><small id="v-stab-u"></small></div>
     <div class="flis"><span class="etikett">Siste fartstest</span><b id="v-fart">–</b><small id="v-fart-u"></small></div>
@@ -332,7 +335,7 @@
     <h2>Det siste døgnet</h2>
     <div class="tidslinje" id="tidslinje" role="group" aria-label="Det siste døgnet, kvarter for kvarter"></div>
     <div class="tl-akse" id="tl-akse" aria-hidden="true"></div>
-    <p class="liten" id="tl-tekst">Grønt er i orden, gult er pakketap eller hakk, rødt er brudd, grått er uten måling. Trykk på et felt for å se hva som skjedde.</p>
+    <p class="liten" id="tl-tekst">Grønt er som vanlig på Starlink, gult er flere hakk, merkbart pakketap eller et kort brudd, rødt er brudd på over ni sekunder, grått er uten måling. Trykk på et felt for å se hva som skjedde.</p>
     <div class="detalj" id="tl-detalj" hidden></div>
   </div>
 
@@ -352,7 +355,7 @@
     <div class="korthode"><h2>Oppetid dag for dag</h2>
       <div class="valg" id="dagvalg" role="group" aria-label="Periode"><button type="button" data-d="30" class="paa">30 d</button><button type="button" data-d="90">90 d</button></div></div>
     <div class="dagstripe" id="dagstripe" role="group" aria-label="Ett felt per dag"></div>
-    <p class="liten" id="dag-tekst">Grønt er minst 99,9 % oppetid, gult minst 99 %, rødt under det, grått er uten måling.</p>
+    <p class="liten" id="dag-tekst">Grønt er minst 99,5 % oppetid, som er vanlig. Gult er minst 99 %, som er det Starlink oppgir. Rødt er under det, grått er uten måling.</p>
   </div>
 
   <div class="kort" id="lokalkort" data-side="nettet">
@@ -505,6 +508,23 @@
     <ul class="sjekkliste" id="helse-liste"></ul>
   </div>
 
+  <div class="kort sl-bare" id="selvkort" data-side="nettet" hidden>
+    <h2>Antennens selvsjekk</h2>
+    <p class="tall" id="selv-dom"></p>
+    <p id="selv-raad"></p>
+    <ul class="sjekkliste" id="selv-deler"></ul>
+    <div id="selv-startboks" hidden><h3>Slik kom den på nett sist den startet</h3><ul class="talliste" id="selv-start"></ul></div>
+    <h3>Om antennen</h3>
+    <ul class="talliste" id="selv-om"></ul>
+    <details class="hjelp"><summary>Hva betyr dette?</summary>
+      <p><b>Radio (RF)</b> er senderen og mottakeren mot satellittene. Er den ikke klar, har du ikke nett.</p>
+      <p><b>SCP, XPHY og AAP</b> er navn på deler inne i antennen. Starlink har ikke forklart dem offentlig, så vi gjetter ikke. Det nyttige er om alle er klare.</p>
+      <p><b>Oppstarten</b> viser hvor lang tid hvert steg tok fra antennen fikk strøm. Tar GPS lang tid, er det ofte noe over antennen. Tar «Stabil forbindelse» lang tid, kan sikten være dårlig.</p>
+      <p><b>API-versjon</b> er versjonen av grensesnittet programmet leser antennen gjennom. <b>Land</b> er landet antennen er satt opp for. Ingen av dem sier noe om kvaliteten på linja.</p>
+      <p><b>Temperatur:</b> antennen oppgir ikke grader, bare om den er for varm. <b>Serienummeret (ID)</b> leser vi bevisst ikke: det kan knyttes til deg og hjelper ikke med å finne feil. Du finner det i Starlink-appen. Ingenting i dette kortet sendes fra maskinen.</p>
+    </details>
+  </div>
+
   <div class="kort sl-bare" id="stromkort" data-side="nettet" hidden>
     <h2>Strømkostnad for antennen</h2>
     <div class="lokal" id="strom"></div>
@@ -561,7 +581,7 @@
     <div class="forklaring" id="ping-lag"><button type="button" class="lag" data-lag="a" aria-pressed="true"><i class="pk a"></i>1.1.1.1</button><button type="button" class="lag" data-lag="b" aria-pressed="true"><i class="pk b"></i>8.8.8.8</button><button type="button" class="lag" data-lag="v" aria-pressed="true"><i class="pk v"></i>vg.no</button><button type="button" class="lag" data-lag="x" aria-pressed="true"><i class="pk x"></i>spredning</button><button type="button" class="lag" data-lag="t" aria-pressed="true"><i class="pk t"></i>topper</button><button type="button" class="lag" data-lag="n" aria-pressed="true"><i class="pk n"></i>vanlig for deg</button> <i class="pk o"></i>brudd</div>
     <p class="liten" id="hakk-tekst"></p>
     <details class="hjelp"><summary>Hva betyr dette?</summary>
-      <p><b>Ping</b> er hvor lang tid en liten pakke bruker fram og tilbake, målt i millisekunder (ms). Lavere er bedre. Under 40 ms er veldig bra for Starlink, 40–80 ms er greit, og over 100 ms merkes i spill og videosamtaler.</p>
+      <p><b>Ping</b> er hvor lang tid en liten pakke bruker fram og tilbake, målt i millisekunder (ms). Lavere er bedre. Starlink oppgir 25–60 ms, og det er grønt her. 60–100 ms er tregere enn vanlig, og over 100 ms merkes i spill og videosamtaler.</p>
       <p><b>Hakk</b> er én eller to pinger på rad uten svar. Det er for kort til å regnes som brudd. <b>Sene svar</b> kom fram, men for sent til å være til nytte, og telles ikke som pakketap. Svarer ingen av målene, spør vi et tredje (9.9.9.9) før det regnes som brudd, og etter en tapt ping pinger vi tettere i fem minutter. Er maskinen selv uten nett, telles det ikke som brudd på linja.</p>
       <p>Vi pinger tre steder: Cloudflare (1.1.1.1) og Google (8.8.8.8) annenhver gang, og vg.no for å se veien til en norsk tjeneste. Du velger selv hvor ofte under Innstillinger (standard er hvert 5. sekund per mål). Pingene sendes aldri samtidig, og uteblir et svar, måles det hvert sekund til linja er tilbake. Med sjelden ping kan helt korte brudd mellom to pinger gå ubemerket. Det lyse båndet viser de verste 5 % av pingene, altså toppene du kan merke. Røde felt er brudd. Hold pekeren over grafen, eller trykk på den, så ser du tidspunktet og tallene akkurat der: ping, jitter, tap, ruteren og været.</p>
       <p><b>Topper</b> er de tregeste enkeltpingene. En pil øverst betyr at pingen var høyere enn grafen viser. <b>Vanlig for deg</b> er det grønne feltet: åtte av ti målinger på samme klokkeslett de siste 28 dagene ligger der. Er strekene over feltet, er linja tregere enn den pleier.</p>
@@ -589,7 +609,7 @@
     <canvas id="c-jitter" height="180"></canvas>
     <p class="forklaring"><i class="pk j"></i>jitter (ms) <i class="pk l"></i>pakketap (%)</p>
     <details class="hjelp"><summary>Hva betyr dette?</summary>
-      <p><b>Jitter</b> er hvor mye pingen hopper opp og ned. Lav jitter gjør at samtaler og spill føles jevne. Under 15 ms er bra.</p>
+      <p><b>Jitter</b> er hvor mye pingen hopper opp og ned. Lav jitter gjør at samtaler og spill føles jevne. Under 15 ms er svært bra, og opp til 30 ms er vanlig på Starlink. Over 30 ms kan gi hakk.</p>
       <p><b>Pakketap</b> er pakker som aldri kommer fram. Litt er vanlig på Starlink når satellittene bytter. Over 1–2 % merkes som hakking.</p>
       <p class="nerd-bare">Nerd: jitter er snittet av endringen fra én ping til neste mot samme mål. Pakketap er andelen pinger uten svar innen 1,5 sekunder.</p>
     </details>
@@ -793,7 +813,7 @@
       <div class="valg" id="loggfilter" role="group" aria-label="Vis"><button type="button" data-g="" class="paa">Alt</button><button type="button" data-g="brudd">Brudd</button><button type="button" data-g="antenne">Antenne</button><button type="button" data-g="nett">Nett</button><button type="button" data-g="kvalitet">Kvalitet</button><button type="button" data-g="program">Program</button></div></div>
     <ul class="logg" id="loggliste" tabindex="0"></ul>
     <div class="knapper"><button type="button" id="logg-mer" hidden>Vis flere</button><a class="knapp" href="/api/hendelser?csv=1" download>Last ned loggen</a><button type="button" id="logg-tom">Tøm loggen</button></div>
-    <p class="forklar liten">Brudd, antennen, varme, hjemmenettet, navnetjener, IP-adresse, fartstester og programmet, samlet på ett sted. Loggen ligger bare på maskinen din, i inntil 90 dager.</p>
+    <p class="forklar liten">Brudd, antennen, varme, hjemmenettet, navnetjener, IP-adresse, fartstester og programmet, samlet på ett sted. Trykk «Se mer» for hva det betyr, tallene da det skjedde, været og hva annet som skjedde rundt samme tid. Loggen ligger bare på maskinen din, i inntil 90 dager.</p>
   </div>
 
   <div class="kort" id="samkort" data-side="oversikt"><h2>Sammenlignet med andre</h2><p id="sam-dom" hidden></p>
@@ -924,7 +944,7 @@
       <div class="g-inn">
         <label class="kryss"><input type="checkbox" id="i-varsel"> <span>Vis varsler ved klokka (anbefalt). Brudd på minst 30 sekunder varsles, høyst ett hvert kvarter. Til sammen høyst 20 varsler i døgnet.</span></label>
         <label class="kryss"><input type="checkbox" id="i-varsel-kval"> <span>Pakketap, høy ping og ujevn ping (jitter). Måles mot det som er normalt på linja di. Ett varsel per urolig periode, høyst 4 i døgnet.</span></label>
-        <label class="kryss"><input type="checkbox" id="i-varsel-ant"> <span>Meldinger fra antennen: ny programvare er klar, Starlink har begrenset farten, eller kabelen går sakte. Høyst én gang i døgnet hver.</span></label>
+        <label class="kryss"><input type="checkbox" id="i-varsel-ant"> <span>Hendelser fra antennen: omstart, ny programvare, varme, kabel, GPS, signal, noe i veien, fartsgrense, ny offentlig IP-adresse og alt annet den melder. Høyst åtte i døgnet, og ikke det samme to ganger på en time. På Windows kan du trykke på varselet for å se hendelsen.</span></label>
         <label class="kryss"><input type="checkbox" id="i-varsel-morgen"> <span>Oppsummering om morgenen, bare hvis noe skjedde i natt.</span></label>
         <label class="kryss"><input type="checkbox" id="i-varsel-vaer"> <span>Vær: farevarsler om vind, snø og lyn fra Meteorologisk institutt, mye snø på vei og kraftig solstorm. For farevarslene spør programmet instituttet om stedet ditt, omtrentlig hvis du ikke har lagt inn adressen.</span></label>
         <p class="liten">Varslene lages på maskinen din og sendes ingen steder.</p>

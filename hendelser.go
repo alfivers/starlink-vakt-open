@@ -28,6 +28,9 @@ type Hendelse struct {
 	Tittel string `json:"tittel"`
 	Tekst  string `json:"tekst,omitempty"`
 	Alvor  bool   `json:"alvor,omitempty"`
+	Slag   string `json:"slag,omitempty"` // hva slags hendelse fra antennen (se anthendelser.go)
+	Raad   string `json:"raad,omitempty"` // hva det betyr, og hva man bør gjøre
+	Tall   []Tall `json:"tall,omitempty"` // det vi visste om linja og antennen akkurat da
 }
 
 type Logg struct {
@@ -114,6 +117,10 @@ type tilstand struct {
 	Pause    bool
 	FartT    int64
 	Fart     string
+
+	// Fra antennen (dishTilstand). Tomt eller 0 = vet ikke, «-» = ingenting.
+	Oppd, Strup, Gps, Svakt, Sperre, Smelting, Stromspar string
+	Kabel                                                int
 }
 
 type felt struct {
@@ -174,6 +181,10 @@ func (s *overvaker) steg(n tilstand, na int64) []Hendelse {
 	ny := func(gruppe, tittel, tekst string, alvor bool) {
 		ut = append(ut, Hendelse{T: na, Gruppe: gruppe, Tittel: tittel, Tekst: tekst, Alvor: alvor})
 	}
+	ant := func(slag, tittel, tekst string, alvor bool) {
+		ny("antenne", tittel, tekst, alvor)
+		ut[len(ut)-1].Slag = slag
+	}
 	sov := s.sist != 0 && na-s.sist > 90
 	if sov {
 		ny("program", "Maskinen sov eller sto stille", "Ingen målinger fra kl. "+kl(s.sist)+" til "+kl(na)+" ("+varselVarighet(int(na-s.sist))+").", false)
@@ -232,28 +243,28 @@ func (s *overvaker) steg(n tilstand, na int64) []Hendelse {
 
 	if _, b := s.skift("antenne", n.Antenne, 6); b {
 		if n.Antenne == "nei" {
-			ny("antenne", "Fikk ikke kontakt med antennen", "Programmet får ikke svar fra antennen. Sjekk at den har strøm og at kabelen sitter.", true)
+			ant("kontakt", "Fikk ikke kontakt med antennen", "Programmet får ikke svar fra antennen. Sjekk at den har strøm og at kabelen sitter.", true)
 		} else {
-			ny("antenne", "Kontakt med antennen igjen", "", false)
+			ant("kontakt_ok", "Kontakt med antennen igjen", "", false)
 		}
 	}
 	if n.HarDish {
 		if g, b := s.skift("grunn", n.Grunn, 1); b {
 			if n.Grunn != "-" {
-				ny("antenne", "Antennen er ikke på nett", "Antennen oppgir: "+n.Grunn+".", true)
+				ant("grunn", "Antennen er ikke på nett", "Antennen oppgir: "+n.Grunn+".", true)
 			} else {
-				ny("antenne", "Antennen er på nett igjen", "Før: "+g+".", false)
+				ant("grunn_ok", "Antennen er på nett igjen", "Før: "+g+".", false)
 			}
 		}
 		if g, b := s.skift("sw", n.Sw, 1); b {
-			ny("antenne", "Ny programvare i antennen", "Fra "+g+" til "+n.Sw+".", false)
+			ant("sw", "Ny programvare i antennen", "Fra "+g+" til "+n.Sw+".", false)
 		}
 		if s.oppe > 0 && n.Oppe > 0 && n.Oppe < s.oppe {
 			t := ""
 			if n.Oppstart != "" {
 				t = "Årsak: " + n.Oppstart + "."
 			}
-			ny("antenne", "Antennen startet på nytt", t, false)
+			ant("omstart", "Antennen startet på nytt", t, false)
 		}
 		if n.Oppe > 0 {
 			s.oppe = n.Oppe
@@ -261,15 +272,16 @@ func (s *overvaker) steg(n tilstand, na int64) []Hendelse {
 		if s.harDish {
 			for _, v := range n.Varsler {
 				if v != "is_heating" && !slices.Contains(s.varsler, v) {
-					ny("antenne", "Antennen melder: "+antenneTekst(v), "", false)
+					ant(v, "Antennen melder: "+antenneTekst(v), "", false)
 				}
 			}
 			for _, v := range s.varsler {
 				if v != "is_heating" && !slices.Contains(n.Varsler, v) {
-					ny("antenne", "Ikke lenger: "+antenneTekst(v), "", false)
+					ant(v+"_ok", "Ikke lenger: "+antenneTekst(v), "", false)
 				}
 			}
 		}
+		s.antenneSkift(n, ant)
 		s.harDish, s.varsler = true, append(s.varsler[:0], n.Varsler...)
 	}
 
@@ -350,6 +362,7 @@ func (a *App) les() tilstand {
 			t.Grunn = d.Aarsak
 		}
 		t.Varsler, t.Sw, t.Oppe, t.Oppstart = d.Varsler, d.Sw, d.Oppe, d.Oppstart
+		dishTilstand(&t, d)
 	} else if l.DishFeil != "" {
 		t.Antenne = "nei"
 	}
@@ -393,14 +406,19 @@ func (a *App) vakthold(ctx context.Context) {
 		na = time.Now().Unix()
 		n := a.les()
 		ut := s.steg(n, na)
+		varsler := antVarsler(ut, n.Brudd)
 		if paa, endret := s.varmeSkift(a.lokal.varmer()); endret && n.HarDish {
-			v := Varsel{Type: "varme_av", Tittel: "Varmen på antennen er av", Tekst: "Antennen har sluttet å smelte snø og bruker vanlig strøm igjen.", Kort: "stromkort"}
+			v := Varsel{Type: "varme_av", Tittel: "Varmen på antennen er av", Tekst: "Antennen har sluttet å smelte snø og bruker vanlig strøm igjen.", Kort: hendelseKort(na)}
 			if paa {
-				v = Varsel{Type: "varme_paa", Tittel: "Varmen på antennen er på", Tekst: "Antennen smelter snø eller is. Den bruker mer strøm så lenge det varer.", Kort: "stromkort"}
+				v = Varsel{Type: "varme_paa", Tittel: "Varmen på antennen er på", Tekst: "Antennen smelter snø eller is. Den bruker mer strøm så lenge det varer.", Kort: hendelseKort(na)}
 			}
-			ut = append(ut, Hendelse{T: na, Gruppe: "antenne", Tittel: v.Tittel, Tekst: v.Tekst})
+			ut = append(ut, Hendelse{T: na, Gruppe: "antenne", Tittel: v.Tittel, Tekst: v.Tekst, Slag: v.Type})
+			varsler = append(varsler, v)
+		}
+		medTall(ut, a.hendelseTall)
+		hendelser.legg(ut...)
+		for _, v := range varsler { // etter at hendelsen er lagret, så et raskt trykk finner den
 			a.meld(v)
 		}
-		hendelser.legg(ut...)
 	}
 }

@@ -172,9 +172,9 @@
     if (d) {
       gruppe('Antennen', 'målt');
       var innst = { auto: 'Innstilling: automatisk', paa: 'Innstilling: alltid på', av: 'Slått av i Starlink-appen' }[d.smelting] || '';
-      flis('Snøsmelting', varmer ? 'Varmer nå' : 'Av nå', innst, varmer ? 'middels' : d.smelting === 'av' ? 'daarlig' : '', { ikon: varmer ? 'varme' : 'sno' });
+      flis('Snøsmelting', varmer ? 'Varmer nå' : 'Av nå', innst, !varmer && d.smelting === 'av' ? 'middels' : '', { ikon: varmer ? 'varme' : 'sno' });
       if (h.watt > 0) flis('Strøm', Math.round(h.watt) + ' W', 'Siste kvarter' + (h.watt_maks > h.watt ? ', topp ' + Math.round(h.watt_maks) + ' W' : '') + (st.watt_uten > 0 ? ' · uten varme ca. ' + Math.round(st.watt_uten) + ' W' : ''), '', { ikon: 'strom', graf: 'watt' });
-      flis('Sikt', d.hindret_naa ? 'Noe i veien' : 'Fri nå', d.hindring != null ? 'Hindret ' + tall(d.hindring, 2) + ' % av tiden' : '', d.hindret_naa ? 'daarlig' : '', { ikon: 'sikt' });
+      flis('Sikt', d.hindret_naa ? 'Noe i veien' : 'Fri nå', d.hindring != null ? 'Hindret ' + tall(d.hindring, 2) + ' % av tiden' : '', d.hindret_naa ? 'middels' : '', { ikon: 'sikt' });
       if (d.signal > 0) flis('Signal', Math.round(d.signal) + ' %', d.signal_lavt ? 'Lavt over tid' : 'Antennens eget mål', d.signal_lavt ? 'daarlig' : '', { ring: d.signal });
       flis('Trafikk', tall(d.ned || 0) + ' / ' + tall(d.opp || 0), 'Mbit/s ned / opp akkurat nå', '', { ikon: 'trafikk', graf: 'ned', graf2: 'opp' });
       if (d.pop_ping > 0) flis('Til Starlink-punktet', Math.round(d.pop_ping) + ' ms', 'Antennens egen ping' + (d.pop_tap > 0 ? ' · ' + tall(d.pop_tap) + ' % tap' : ''), '', { ikon: 'parabol', graf: 'pop' });
@@ -190,7 +190,7 @@
 
     gruppe('Linja', 'målt');
     if (naa.A > 0) flis('Ping', Math.round(naa.A) + ' ms', 'Siste måling mot 1.1.1.1', '', { ikon: 'puls', graf: 'a' });
-    if (p) { flis('Jitter', tall(p.j || 0) + ' ms', 'Siste minutt', '', { ikon: 'bolge', graf: 'jit' }); flis('Pakketap', tall(p.l || 0) + ' %', 'Siste minutt', p.l >= 1 ? 'middels' : '', { ikon: 'tap' }); if (p.rn && p.r > 0) flis('Ruteren', tall(p.r) + ' ms', 'Svartid hjemme', '', { ikon: 'ruter' }); }
+    if (p) { flis('Jitter', tall(p.j || 0) + ' ms', 'Siste minutt', '', { ikon: 'bolge', graf: 'jit' }); flis('Pakketap', tall(p.l || 0) + ' %', 'Siste minutt', '', { ikon: 'tap' }); if (p.rn && p.r > 0) flis('Ruteren', tall(p.r) + ' ms', 'Svartid hjemme', '', { ikon: 'ruter' }); }
     var pop = s.status && s.status.pop;
     if (pop) flis('Ut på nettet i', pop.navn || pop.kode, '', '', { ikon: 'sted' });
 

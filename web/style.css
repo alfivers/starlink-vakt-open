@@ -255,6 +255,14 @@ details.mer .lokal{margin-top:10px}
 .logg li div{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}
 .logg li div span{color:var(--mute);font-size:14px}
 .logg li.alvor b{color:var(--bad)}
+.logg li.valgt{background:rgba(120,170,255,.09);border-radius:8px}
+.hend-mer{margin-top:4px}
+.hend-mer summary{cursor:pointer;color:var(--acc);font-size:14px;min-height:28px;display:inline-flex;align-items:center}
+.hend-inn p{margin:4px 0 8px;font-size:14px}
+.hend-inn h4{margin:10px 0 2px;font-size:13px;color:var(--mute);font-weight:600}
+.talliste{list-style:none;margin:0;padding:0}
+.logg .talliste li,.talliste li{display:flex;gap:14px;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--line);font-size:14px}
+.talliste b{font-weight:600;flex:0 0 auto;max-width:55%;overflow-wrap:normal}.talliste span{color:var(--mute);text-align:right;overflow-wrap:anywhere}
 .merkelapp{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:1px 8px;text-align:center;color:var(--mute)}
 .g-brudd{border-color:var(--badk)}.g-antenne{border-color:var(--up)}.g-nett{border-color:var(--acc)}.g-kvalitet{border-color:var(--warnk)}
 @media (max-width:620px){.logg li{grid-template-columns:auto auto;justify-content:start}.logg li div{grid-column:1/-1}}

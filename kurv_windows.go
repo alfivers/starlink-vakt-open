@@ -420,13 +420,10 @@ func (k *kurv) oppdater() {
 			farge = 3
 			linjer = append(linjer, "Brudd siden kl. "+time.Unix(n.BruddFra, 0).Format("15:04:05"))
 		case beste > 0:
-			farge = 1
-			if beste >= 100 {
-				farge = 2
-			}
+			farge = 1 // én treg eller tapt ping er vanlig. Gult kommer under, når det varer
 			linjer = append(linjer, fmt.Sprintf("Ping nå: %.0f ms", beste))
 		default:
-			farge = 2
+			farge = 1
 			linjer = append(linjer, "Ingen svar på siste ping")
 		}
 		if time.Since(k.oppetidT) > 30*time.Second {

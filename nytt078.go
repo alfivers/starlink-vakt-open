@@ -576,9 +576,9 @@ func (a *App) innsiktLokke(ctx context.Context) {
 		if runde++; runde%30 == 0 {
 			a.innsiktRegn(t.Unix())
 			if n, tekst := innsikt.kabelNaa(t); n == "bad" {
-				v := Varsel{Type: "kabel_veksler", Tittel: "Kabelen til antennen er ustabil", Tekst: tekst, Kort: "kabelkort"}
+				v := Varsel{Type: "kabel_veksler", Tittel: "Kabelen til antennen er ustabil", Tekst: tekst, Kort: hendelseKort(t.Unix())}
 				if a.meld(v) {
-					hendelser.legg(Hendelse{T: t.Unix(), Gruppe: "antenne", Tittel: v.Tittel, Tekst: v.Tekst, Alvor: true})
+					a.loggMedTall(Hendelse{T: t.Unix(), Gruppe: "antenne", Tittel: v.Tittel, Tekst: v.Tekst, Alvor: true, Slag: v.Type})
 				}
 			}
 		}

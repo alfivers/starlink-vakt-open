@@ -3,6 +3,11 @@ Starlink-vakt: hva som er nytt, nyeste øverst.
 ## 0.8.6 (ikke sluppet ennå)
 - Nytt: fanen «Norge Rundt». Se hvordan Starlink har det i Norge, målt døgnet rundt av alle som deler målingene sine: om vind, regn og skyer gir flere brudd, når på døgnet nettet svarer raskest, hvilke døgn som var urolige, og om det hakker når noen laster ned.
 - «Plasseringen din»: se om linja di er bedre eller dårligere enn de andre på ping, nedlasting og oppetid.
+- Hendelser fra antennen spretter nå opp ved klokka: omstart, ny programvare, varme, kabel, GPS, signal, fartsgrense, ny offentlig IP-adresse og alt annet den melder. På Windows åpner et trykk hendelsen i programmet.
+- «Alt som har skjedd» har fått «Se mer»: hva hendelsen betyr, tallene da det skjedde, været og hva annet som skjedde rundt samme tid.
+- Riktigere farger. Grønt betyr nå «som vanlig på Starlink», etter det Starlink selv oppgir og det vi har målt i Norge. Før ble helt vanlige linjer gule.
+- Ikonet ved klokka blir ikke lenger gult av én enkelt treg eller tapt ping, bare når det varer.
+- Nytt kort under «Nettet mitt»: «Antennens selvsjekk» viser om delene i antennen er klare, hvor lang tid den brukte på å komme på nett, og hva det betyr. Et kort svar står også på forsiden.
 - Ikonet ved klokka har fått en satellitt inni. Fargen viser fortsatt status: grønn, gul eller rød.
 - Programmet har fått logo i Start-menyen, på oppgavelinja og i Utforsker på Windows.
 - Pingingen er gått over: når vinduet er åpent, sendes det ikke lenger to pinger til samme mål rett etter hverandre, heller ikke når linja er urolig.
@@ -12,6 +17,11 @@ Starlink-vakt: hva som er nytt, nyeste øverst.
 
 ## For nerder: 0.8.6
 - Norge Rundt henter bare ferdige samletall. Ingenting om maskinen din sendes for å hente dem, og plasseringen regnes ut på din egen PC.
+- Grensene for grønt og gult: ping 60/100 ms (før 40/80), jitter 30/50 ms (før 15/30), oppetid 99,5/99 % (før 99,9/99), hindring 1/2 % (før 0,5/2), ruteren 15/30 ms (før 10/30), DNS 60/100 ms (før 40/100), Wi-Fi 60/40 % (før 70/50).
+- Grunnlaget: Starlink oppgir 25–60 ms ping på land og minst 99 % tilgjengelighet. I målingene fra Starlink-vakt ligger 96 av 100 timer under 60 ms ping, 96 av 100 under 30 ms jitter og 95 av 100 under 1 % pakketap. Over halvparten av timene har mer enn 15 ms jitter, så den gamle grensen var feil for Starlink.
+- Fartstestene i «Finn ut hvorfor nettet er tregt» måles mot det Starlink oppgir for abonnementet: minst 80 Mbit/s for bolig og 65 for roam.
+- Hendelsene fra antennen: høyst åtte varsler i døgnet, samme slag høyst én gang i timen, og flere samtidig slås sammen til ett. Strømsparing om natta og korte avbrudd står bare i loggen. IP-adressen skrives aldri i loggen.
+- Selvsjekken leser feltene ready_states og initialization_duration_seconds fra antennen. Serienummeret leses fortsatt ikke.
 - Svarer ikke nettsiden, venter Norge Rundt to minutter før neste forsøk. Ingenting hentes før vilkårene er godtatt.
 - Historikken for uke og måned legger hvert minutt rett inn i samlingene, i stedet for å slå sammen 501 pingruter fem ganger per minutt. Det sparer mest på en Raspberry Pi.
 - Eksporten til fil har fått ti minutter på seg, så et helt år kommer med også på en treg maskin.

@@ -47,7 +47,7 @@
     if (d) {
       var alvor = (d.varsler || []).filter(function (v) { return !/heating|power_save|install/.test(v); });
       p(!alvor.length && !d.aarsak, 'Antennen', d.aarsak ? 'Melder: ' + d.aarsak : alvor.length ? 'Har meldinger, se «Antennen og hjemmenettet»' : 'Ingen feil');
-      p(d.hindring < 0.5, 'Fri sikt', 'Hindret ' + tall(d.hindring, 2) + ' % av tiden');
+      p(window.vaktGrense.hindring(d.hindring) === 'godt', 'Fri sikt', 'Hindret ' + tall(d.hindring, 2) + ' % av tiden');
       if (d.kabel) p(d.kabel >= 1000, 'Kabel til ruteren', d.kabel + ' Mbit/s');
     } else if (l.dish_feil) p(false, 'Antennen', l.dish_feil);
     return ut;
@@ -73,7 +73,7 @@
       $('just-hindr-u').textContent = d.hindret_naa ? 'Noe står i veien nå' : 'Fritt akkurat nå';
     }
     var h = [[!!d.gps_ok, 'GPS', (d.gps_sat || 0) + ' satellitter'], [!d.signal_lavt, 'Signal', d.signal_lavt ? 'Har vært lavt lenge' : d.signal ? Math.round(d.signal) + ' %' : 'Normalt'],
-      [d.hindring < 0.5, 'Fri sikt', 'Hindret ' + tall(d.hindring, 2) + ' %'], [!(d.varsler || []).some(function (v) { return /thermal/.test(v); }), 'Temperatur', (d.varsler || []).some(function (v) { return /thermal/.test(v); }) ? 'For varm' : 'Normal']];
+      [window.vaktGrense.hindring(d.hindring) === 'godt', 'Fri sikt', 'Hindret ' + tall(d.hindring, 2) + ' %'], [!(d.varsler || []).some(function (v) { return /thermal/.test(v); }), 'Temperatur', (d.varsler || []).some(function (v) { return /thermal/.test(v); }) ? 'For varm' : 'Normal']];
     if (d.kabel) h.push([d.kabel >= 1000, 'Kabel', d.kabel + ' Mbit/s']);
     if (d.oppe != null) h.push([d.oppe > 3600, 'Siden sist omstart', d.oppe > 86400 ? Math.floor(d.oppe / 86400) + ' døgn' : d.oppe < 3600 ? 'under 1 time' : d.oppe < 7200 ? '1 time' : Math.floor(d.oppe / 3600) + ' timer']);
     var ok = h.filter(function (x) { return x[0]; }).length;
@@ -194,7 +194,7 @@
   function visDekning() {
     var l = husket('dekning', []), ul = $('dek-rader'); ul.textContent = '';
     l.slice().sort(function (a, b) { return b.signal - a.signal; }).forEach(function (r) {
-      rad(ul, r.rom, r.signal + ' %', (r.signal >= 70 ? 'God dekning' : r.signal >= 45 ? 'Brukbar' : 'Svak') + (r.ms > 0 ? ', ruteren svarer på ' + tall(r.ms) + ' ms' : '') + (r.punkt ? ', ' + punktNavn(r.punkt) : ''));
+      rad(ul, r.rom, r.signal + ' %', { godt: 'God dekning', middels: 'Brukbar', daarlig: 'Svak' }[window.vaktGrense.wifi(r.signal)] + (r.ms > 0 ? ', ruteren svarer på ' + tall(r.ms) + ' ms' : '') + (r.punkt ? ', ' + punktNavn(r.punkt) : ''));
     });
   }
   $('b-dek').addEventListener('click', function () {
@@ -227,11 +227,11 @@
     var r = d.res; if (!r) return;
     var t = Object.keys(r.sentre).map(function (id) { return [r.navn[id] || id, r.sentre[id]]; }).sort(function (a, b) { return (a[1] || 1e9) - (b[1] || 1e9); });
     var best = t.length && t[0][1] ? t[0][1] : 0;
-    var god = best > 0 && best < 70 && r.jitter < 15 && r.tap < 1, grei = best > 0 && best < 120 && r.jitter < 30 && r.tap < 3;
+    var god = best > 0 && best < 70 && r.jitter < 30 && r.tap < 1, grei = best > 0 && best < 120 && r.jitter < 50 && r.tap < 3;
     $('spill-dom').textContent = god ? 'Klar for spill.' : grei ? 'Spillbart, men ikke perfekt.' : 'Dårlig akkurat nå.';
     var ul = $('spill-rader'); ul.textContent = '';
     t.forEach(function (x) { rad(ul, x[0], x[1] ? Math.round(x[1]) + ' ms' : 'fikk ikke svar'); });
-    rad(ul, 'Jitter', tall(r.jitter) + ' ms', 'under 15 ms er bra'); rad(ul, 'Tap', tall(r.tap) + ' %');
+    rad(ul, 'Jitter', tall(r.jitter) + ' ms', 'opp til 30 ms er vanlig på Starlink'); rad(ul, 'Tap', tall(r.tap) + ' %');
     rad(ul, 'Åpning for spill (NAT)', r.nat === 'aapen' ? 'Trolig grei' : r.nat === 'streng' ? 'Streng' : 'Ukjent', r.nat === 'streng' ? 'Noen spill og talechat kan slite.' : '');
     if (spillVenter) { spillVenter = false; toast('Spilltesten er ferdig'); }
   }

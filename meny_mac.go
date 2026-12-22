@@ -101,12 +101,15 @@ func (a *App) menyTilstand() string {
 			linjer = append(linjer, "Brudd siden kl. "+time.Unix(n.BruddFra, 0).Format("15:04:05"))
 		case beste > 0:
 			farge = "gronn"
-			if beste >= 100 || varslene.aktivNaa() != "" {
+			if varslene.aktivNaa() != "" { // én treg eller tapt ping er vanlig. Gult er når det varer
 				farge = "gul"
 			}
 			linjer = append(linjer, fmt.Sprintf("Ping nå: %.0f ms", beste))
 		default:
-			farge = "gul"
+			farge = "gronn"
+			if varslene.aktivNaa() != "" {
+				farge = "gul"
+			}
 			linjer = append(linjer, "Ingen svar på siste ping")
 		}
 		if t := varslene.aktivNaa(); t != "" {

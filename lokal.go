@@ -80,6 +80,13 @@ type DishStatus struct {
 	Stromspar    bool         `json:"stromspar,omitempty"` // strømsparing om natta er slått på
 	Batteri      *DishBatteri `json:"batteri,omitempty"`
 	Luke         float32      `json:"luke,omitempty"` // sekunder til første ledige sendeluke
+
+	// Selvsjekken (0.8.6). Serienummeret (id) leses fortsatt ikke.
+	Land    string     `json:"land,omitempty"`    // landkoden antennen er satt opp med
+	Api     int        `json:"api,omitempty"`     // versjonen av grensesnittet i antennen
+	Starter int        `json:"starter,omitempty"` // hvor mange ganger antennen har startet
+	Klar    *DishKlar  `json:"klar,omitempty"`    // hvilke deler antennen melder klare
+	Start   *DishStart `json:"start,omitempty"`   // sekunder fra oppstart til hvert steg var klart
 }
 
 var dishAarsaker = map[uint64]string{0: "UNKNOWN", 1: "BOOTING", 2: "STOWED", 3: "THERMAL_SHUTDOWN", 4: "NO_SCHEDULE", 5: "NO_SATS",
@@ -188,6 +195,8 @@ func tolkDishSvar(b []byte) (s DishStatus, ok bool) {
 	if !pbLes(b, func(nr, wt int, v uint64, d []byte) {
 		if nr == 2004 && wt == 2 { // Response.dish_get_status
 			status = d
+		} else if nr == 3 && wt == 0 && v < 1e6 {
+			s.Api = int(v)
 		}
 	}) || status == nil {
 		return s, false
@@ -198,6 +207,9 @@ func tolkDishSvar(b []byte) (s DishStatus, ok bool) {
 		case 1: // device_info. Felt 1 (id, serienummeret) leses bevisst ikke.
 			if wt == 2 {
 				pbLes(d, func(nr, wt int, v uint64, d []byte) {
+					if nr == 8 && wt == 0 && v < 1e6 {
+						s.Starter = int(v)
+					}
 					if wt != 2 {
 						return
 					}
@@ -205,6 +217,8 @@ func tolkDishSvar(b []byte) (s DishStatus, ok bool) {
 						s.Hw = renTekst(d)
 					} else if nr == 3 {
 						s.Sw = renTekst(d)
+					} else if nr == 4 && len(d) == 2 {
+						s.Land = renTekst(d)
 					} else if nr == 1001 {
 						s.Oppstart = tolkOppstart(d)
 					}

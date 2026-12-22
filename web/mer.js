@@ -26,6 +26,7 @@
   }
   // Lenker som «#k-brudd» (fra varsler og menyen) åpner fanen elementet ligger i.
   function gaaTil(hash, rull) {
+    var hend = /^#hendelse-(\d{9,11})$/.exec(hash || ''); if (hend) { visHendelse(+hend[1]); return true; }
     var m = hash && document.getElementById(hash.slice(1)), ramme = m && m.closest('[data-side]');
     if (!ramme) return false;
     visFane(ramme.getAttribute('data-side'), false);
@@ -65,9 +66,42 @@
   $('nytt-lukk').addEventListener('click', function () { if (boks.close) boks.close(); else boks.removeAttribute('open'); });
 
   // ---------- Alt som har skjedd ----------
-  var logg = [], filter = '', vis = 40, loggNokkel = '';
+  var logg = [], filter = '', vis = 40, loggNokkel = '', aapne = {}, maal = 0;
+  if (/^#hendelse-\d{9,11}$/.test(location.hash)) visHendelse(+location.hash.slice(10)); // åpnet fra et varsel
+  // Et trykk på et varsel åpner hendelsen i listen, også når loggen ikke er hentet ennå.
+  function visHendelse(t) {
+    maal = t; loggNokkel = '';
+    if (fane !== 'historikk') visFane('historikk', false); else hentLogg();
+    if (logg && logg.length) tegnLogg();
+  }
+  function hendelseId(h) { return h.t + ':' + h.tittel; }
+  function visMer(h) {
+    var d = el('details', 'hend-mer'), inne = el('div', 'hend-inn'), id = hendelseId(h); d.appendChild(el('summary', '', 'Se mer'));
+    d.open = !!aapne[id]; d.addEventListener('toggle', function () { if (d.open) aapne[id] = true; else delete aapne[id]; });
+    if (h.raad) inne.appendChild(el('p', '', h.raad));
+    var rader = (h.tall || []).slice(), v = window.vaktVaer && window.vaktVaer(h.t); if (v) rader.push(['Været', v]);
+    if (rader.length) {
+      inne.appendChild(el('h4', '', 'Da det skjedde')); var ul = el('ul', 'talliste');
+      rader.forEach(function (x) { var li = el('li'); li.appendChild(el('b', '', x[0])); li.appendChild(el('span', '', x[1])); ul.appendChild(li); });
+      inne.appendChild(ul);
+    }
+    var naer = logg.filter(function (x) { return x !== h && Math.abs(x.t - h.t) <= 900; });
+    if (naer.length) {
+      inne.appendChild(el('h4', '', 'Skjedde også rundt da')); var nl = el('ul', 'talliste');
+      naer.slice(0, 8).forEach(function (x) { var li = el('li'); li.appendChild(el('b', '', klokke(x.t))); li.appendChild(el('span', '', x.tittel)); nl.appendChild(li); });
+      inne.appendChild(nl);
+    }
+    d.appendChild(inne); return d;
+  }
   var gruppeNavn = { brudd: 'Brudd', antenne: 'Antenne', nett: 'Nett', kvalitet: 'Kvalitet', program: 'Program' };
   function tegnLogg() {
+    if (maal) {
+      var plass = -1; logg.forEach(function (h, i) { if (plass < 0 && h.t === maal) plass = i; });
+      if (plass >= 0) {
+        filter = ''; velg('#loggfilter button', document.querySelector('#loggfilter button[data-g=""]')); vis = Math.max(vis, logg.length - plass + 5); loggNokkel = '';
+        logg.forEach(function (h) { if (h.t === maal) aapne[hendelseId(h)] = true; });
+      }
+    }
     var ul = $('loggliste'), rader = logg.filter(function (h) { return !filter || h.g === filter; });
     var nokkel = filter + ':' + vis + ':' + logg.length + ':' + (logg.length ? logg[logg.length - 1].t : 0); if (nokkel === loggNokkel) return; loggNokkel = nokkel;
     ul.textContent = '';
@@ -77,9 +111,17 @@
       li.appendChild(el('time', 'etikett', klokke(h.t, true)));
       li.appendChild(el('span', 'merkelapp g-' + h.g, gruppeNavn[h.g] || h.g));
       var t = el('div'); t.appendChild(el('b', '', h.tittel)); if (h.tekst) t.appendChild(el('span', '', h.tekst));
+      if (h.raad || (h.tall && h.tall.length)) t.appendChild(visMer(h));
+      if (maal && h.t === maal) li.classList.add('valgt');
       li.appendChild(t); ul.appendChild(li);
     });
     $('logg-mer').hidden = rader.length <= vis;
+    var vist = maal && (ul.querySelector('.valgt') || (logg.length ? $('loggkort') : null)); // er hendelsen slettet, vises loggen
+    if (vist) { // grafene over tegnes etterpå og flytter listen, så vi går dit flere ganger til brukeren selv tar over
+      maal = 0; var rort = false, stopp = function () { rort = true; };
+      ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(function (n) { window.addEventListener(n, stopp, { once: true, passive: true }); });
+      [80, 600, 1500, 3000].forEach(function (v) { setTimeout(function () { if (!rort && fane === 'historikk') vist.scrollIntoView({ block: vist.id === 'loggkort' ? 'start' : 'center', behavior: 'instant' }); }, v); });
+    }
   }
   function hentLogg() {
     if (!s || !s.godtatt || s.fraLager) return;
@@ -116,7 +158,7 @@
       var d = per[n], pst = d && d.min ? Math.max(0, 100 - 100 * d.brudd / (d.min * 60)) : null;
       var tekst = dato.toLocaleDateString('nb-NO', { weekday: 'short', day: 'numeric', month: 'short' }) + ': ' +
         (pst == null ? 'ingen måling' : 'oppetid ' + tall(pst, 2) + ' % · uten nett ' + varighet(d.brudd) + ' · pakketap ' + tall(d.tap, 2) + ' % · målt ' + tall(d.min / 60) + ' t');
-      var k = el('button', 'tl ' + (pst == null ? 'tom' : pst >= 99.9 ? 'ok' : pst >= 99 ? 'warn' : 'bad'));
+      var k = el('button', 'tl ' + (pst == null ? 'tom' : { godt: 'ok', middels: 'warn', daarlig: 'bad' }[window.vaktGrense.oppetid(pst)]));
       k.type = 'button'; k.title = tekst; k.setAttribute('aria-label', tekst);
       k.addEventListener('click', (function (t) { return function () { $('dag-tekst').textContent = t; }; })(tekst));
       b.appendChild(k);
@@ -154,7 +196,7 @@
     var galt = [];
     if (p > 100) galt.push('høy ping');
     if (jit > 30) galt.push('ujevn ping');
-    if (tap > 1) galt.push('pakketap');
+    if (tap > 2) galt.push('pakketap');
     if (opp > 0 && opp < 3) galt.push('lite opplasting');
     var daarlig = p > 200 || jit > 50 || tap > 5 || (opp > 0 && opp < 1.5);
     dom.textContent = daarlig ? 'Vent litt: samtalen vil trolig hakke' : galt.length ? 'Går, men kan hakke' : 'Ja, linja holder fint';
