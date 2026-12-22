@@ -596,6 +596,7 @@ body.ikke-sl .annet-bare{display:block}
 .lv-maal em{display:flex;align-items:center;gap:6px;font-style:normal;font-size:12px;line-height:18px;color:var(--mute);white-space:nowrap}.lv-maal em[hidden]{display:none}
 .lv-maal em span{font-size:12px;line-height:18px}.lv-maal em .streker{display:inline-flex}.lv-maal em .lv-baand{display:inline-block;font-size:12px;line-height:16px;color:var(--fg)}
 .lv-maal canvas{position:absolute;left:0;bottom:0;height:28px}
+.lv-maal .hel{grid-column:1/-1}.lv-maal .hel em{flex-wrap:wrap;white-space:normal}.lv-maal .hel[hidden]{display:none}
 .lv-maal i{display:block;font-style:normal;font-size:12px;line-height:18px;font-weight:400;color:var(--mute)}.lv-maal i[hidden]{display:none}
 /* Vinduene under målingene (0.8.10) */
 .vinduer{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}

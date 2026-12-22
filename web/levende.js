@@ -10,7 +10,7 @@
   var F = { acc: '56,189,248', opp: '167,139,250', warn: '255,183,77', bad: '255,107,104' };
   var FELT = ['ned', 'opp', 'pcn', 'pco', 'rut', 'watt', 'pop', 'ptap', 'a', 'b', 'v']; // samme rekkefølge som i levende.go, etter tiden
   var H = {}, slutt = 0, rev = 0, svar = {}, s = null, token = '', sat = null, vis = {}, sl = true;
-  FELT.concat('jit', 'tap').forEach(function (f) { H[f] = new Array(N).fill(-1); }); // -1 = ikke målt, 0 = ikke svar (ping)
+  FELT.concat('jit', 'tap', 'wifi').forEach(function (f) { H[f] = new Array(N).fill(-1); }); // -1 = ikke målt, 0 = ikke svar (ping)
   function k(x, d) { return x.toFixed(d).replace('.', ','); }
   function el(t, tx, kl) { var e = document.createElement(t); if (tx != null) e.textContent = tx; if (kl) e.className = kl; return e; }
   function gb(x) { return x >= 1e12 ? k(x / 1e12, 2) + ' TB' : x >= 1e9 ? k(x / 1e9, 1) + ' GB' : Math.round(x / 1e6) + ' MB'; }
@@ -33,7 +33,21 @@
     return -1;
   }
   function brukt(retn) { var d = svar.data, v = d ? d['brukt_' + retn] : -1; return v >= 0 ? v : -1; }
+  // Egen rute for Wi-Fi (0.9.2): alt programmet får lest om koblingen mellom maskinen og ruteren.
+  function wifiDetalj() {
+    var w = wifi(); if (!w) return null;
+    var d = [w.kanal ? 'kanal ' + w.kanal : '', w.gen ? 'Wi-Fi ' + w.gen : '', w.fart ? w.fart + ' Mbit/s ned' : '', w.fart_ut ? w.fart_ut + ' Mbit/s opp' : '', w.dbm ? '\u2212' + -w.dbm + ' dBm' : ''].filter(Boolean).join(' · ');
+    return { signal: w.signal, merke: w.baand, tekst: d, tittel: 'Wi-Fi mellom denne maskinen og ruteren' };
+  }
+  function wifiAlt() {
+    var w = wifi(); if (!w) return [['Wi-Fi', 'Ikke i bruk nå']];
+    var r = [['Signal', w.signal + ' %'], ['Bånd', w.baand || 'Ikke oppgitt'], ['Kanal', w.kanal ? String(w.kanal) : 'Ikke oppgitt'], ['Type', w.gen ? 'Wi-Fi ' + w.gen : 'Ikke oppgitt'], ['Koblingsfart ned', w.fart ? w.fart + ' Mbit/s' : 'Ikke oppgitt']];
+    if (w.fart_ut) r.push(['Koblingsfart opp', w.fart_ut + ' Mbit/s']);
+    if (w.dbm) r.push(['Signalstyrke', '\u2212' + -w.dbm + ' dBm']);
+    return r;
+  }
   function siste(f) {
+    if (f === 'wifi') { var wf = wifi(); return wf ? wf.signal : -1; }
     if (window.vaktSpol) return window.vaktSpol.verdi(f); // forsiden er spolt tilbake
     if (f === 'km') return sat && Date.now() - sat.tid < 60000 ? sat.km : -1;
     if (f === 'data') return svar.data && svar.data.ned + svar.data.opp > 0 ? svar.data.ned + svar.data.opp : -1;
@@ -52,7 +66,6 @@
     var w = wifi(); if (!w) return [];
     return [['Wi-Fi-signal', w.signal + ' %'], ['Bånd', [w.baand || 'Ikke oppgitt', w.kanal ? 'kanal ' + w.kanal : ''].filter(Boolean).join(', ')]].concat(w.fart ? [['Koblingsfart', w.fart + ' Mbit/s']] : []);
   }
-  function wifiLinje() { var w = wifi(); return w ? { signal: w.signal, merke: w.baand, tekst: w.fart ? w.fart + ' Mbit/s' : '', tittel: 'Wi-Fi mellom denne maskinen og ruteren: signal ' + w.signal + ' %' + (w.baand ? ', ' + w.baand : '') + (w.fart ? ', koblet til med ' + w.fart + ' Mbit/s' : '') } : null; }
   function fraAntennen() { return !window.vaktSpol && s && !s.fraLager && siste('ned') >= 0; }
   function merkeAntenne() { return fraAntennen() ? { merke: 'Direkte fra antennen', tekst: '', tittel: 'Leses rett fra Starlink-antennen din flere ganger i minuttet' } : null; }
 
@@ -88,7 +101,7 @@
   var MAAL = [
     { n: 'Antenne ned akkurat nå', ns: 'Antenne ned', u: 'hele huset, ikke bare denne PC-en', under: merkeAntenne, f: 'ned', d: 1, e: 'Mbit/s', slBare: true, t: 'Ned gjennom antennen', knapp: 'Åpne forbruket', til: 'forbrukkort', fakta: trafikk('ned', 'Lastet ned'), note: 'Det hele huset laster ned akkurat nå, lest fra antennen hvert sekund.' },
     { n: 'Antenne opp akkurat nå', ns: 'Antenne opp', u: 'hele huset, ikke bare denne PC-en', under: merkeAntenne, f: 'opp', farge: 'opp', d: 1, e: 'Mbit/s', slBare: true, t: 'Opp gjennom antennen', knapp: 'Åpne forbruket', til: 'forbrukkort', fakta: trafikk('opp', 'Sendt opp'), note: 'Det hele huset sender akkurat nå: videosamtaler, sikkerhetskopi og bilder til skyen.' },
-    { n: 'Ping Cloudflare', under: wifiLinje, f: 'a', d: 0, e: 'ms', t: 'Ping til Cloudflare (1.1.1.1)', knapp: HIST, til: 'k-ping', fakta: ping('a', 'a'), note: 'Svartiden til en av verdens største nettjenester. Lavere er bedre.' },
+    { n: 'Ping Cloudflare', f: 'a', d: 0, e: 'ms', t: 'Ping til Cloudflare (1.1.1.1)', knapp: HIST, til: 'k-ping', fakta: ping('a', 'a'), note: 'Svartiden til en av verdens største nettjenester. Lavere er bedre.' },
     { n: 'Ping Google', f: 'b', d: 0, e: 'ms', t: 'Ping til Google (8.8.8.8)', knapp: HIST, til: 'k-ping', fakta: ping('b', 'b'), note: 'Er bare én av de tre treg, ligger det trolig hos dem, ikke på linja di.' },
     { n: 'Ping vg.no', f: 'v', d: 0, e: 'ms', t: 'Ping til vg.no', knapp: HIST, til: 'k-ping', fakta: ping('v', 'v'), note: 'Svartiden til en norsk nettside.' },
     { n: 'Jitter', f: 'jit', d: 1, e: 'ms', t: 'Jitter', knapp: HIST, til: 'jitterkort', fakta: function () { return tall3('jit', 1, 'ms'); }, note: 'Hvor mye pingen hopper. Under 15 ms er bra for samtaler og spill.' },
@@ -110,12 +123,14 @@
         var n = brukt('ned'), o = brukt('opp'), b = window.vaktBrukt || {};
         if (n < 0) return 'Kommer etter første fartstest. Tallet viser hvor mye av linja dere bruker på det meste.';
         return 'På det meste brukte dere ' + k(n, 0) + ' % av linja ned' + (o < 0 ? '' : ' og ' + k(o, 0) + ' % opp') + ' siste døgn. Regnet mot medianen av fartstestene siste uke' + (b.kap_ned > 0 && b.kap_opp > 0 ? ' (' + k(b.kap_ned, 0) + ' ned, ' + k(b.kap_opp, 0) + ' opp)' : '') + '. Under 50 % har linja god plass. Over 80 % fyller dere den, og da er det forbruket som gir treghet.';
-      } }
+      } },
+    { n: 'Wi-Fi-signal', ns: 'Wi-Fi-signal', u: 'mellom denne maskinen og ruteren', under: wifiDetalj, vis: function () { return !!wifi(); }, kl: 'hel', f: 'wifi', d: 0, e: '%', t: 'Wi-Fi-signal', knapp: 'Åpne Nettet mitt', til: 'lokalkort', fakta: wifiAlt,
+      note: 'Signalet mellom denne maskinen og ruteren. Over 60 % er godt. Svakt Wi-Fi gir lav fart og hakking, selv om linja er bra.' }
   ];
 
   var kjede = [], valgt = LEDD.net, over = null, peker = null, br = 99, brFarge = F.bad, obs = false, smal = false, hodeB = 0;
   MAAL.forEach(function (m) {
-    var b = el('button', null, m.bred ? 'bred' : ''), v = el('b'), kv = el('canvas'); b.type = 'button';
+    var b = el('button', null, m.kl || (m.bred ? 'bred' : '')), v = el('b'), kv = el('canvas'); b.type = 'button';
     m.navn = document.createTextNode(m.n); m.un = m.u ? el('i', m.u) : null; var sp = el('span'); sp.appendChild(m.navn); b.appendChild(sp); v.appendChild(document.createTextNode('–')); v.appendChild(el('small', m.e)); b.appendChild(v); if (m.un) b.appendChild(m.un);
     if (m.under) { m.b = b; m.u = el('em'); m.u.hidden = true; m.usum = ''; b.appendChild(m.u); } // Wi-Fi-en du måler over
     b.appendChild(kv);
@@ -142,6 +157,7 @@
   function velg(x) { valgt = x; peker = null; detaljer(); graf(1); if (ro) tegn(performance.now()); }
 
   function visUnder() {
+    MAAL.forEach(function (m) { if (m.vis) { m.b.hidden = !m.vis(); if (m.b.hidden && valgt === m) valgt = LEDD.net; } });
     kjede.concat(MAAL).forEach(function (l) {
       if (!l.under) return;
       var x = l.under(), sum = JSON.stringify(x); if (l.usum === sum) return; l.usum = sum;
@@ -466,6 +482,8 @@
     if (flytt < 0 || flytt >= N || r.rev !== rev) { FELT.forEach(function (f) { H[f].fill(-1); }); }
     else if (flytt) FELT.forEach(function (f) { H[f].splice(0, flytt); while (H[f].length < N) H[f].push(-1); });
     slutt = r.na; rev = r.rev; svar = r; window.vaktData = r.data || null;
+    if (flytt < 0 || flytt >= N) H.wifi.fill(-1); else if (flytt) { H.wifi.splice(0, flytt); while (H.wifi.length < N) H.wifi.push(-1); }
+    var wn = wifi(); H.wifi[N - 1] = wn ? wn.signal : -1;
     (r.p || []).forEach(function (p) { var i = N - 1 - (slutt - p[0]); if (i >= 0 && i < N) FELT.forEach(function (f, j) { H[f][i] = p[j + 1]; }); });
     // Jitter: snittet av hoppene mellom pinger på rad siste 20 sekunder eller siste sju pinger. Pakketap: siste minutt.
     var hopp = [], forr = { a: -1, b: -1 }, sendt = [], i, j;

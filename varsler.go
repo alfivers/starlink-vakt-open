@@ -602,7 +602,7 @@ func wifiVarsel(mm []Minutt, na int64) *Varsel {
 	if len(signal) < 8 {
 		return nil
 	}
-	return &Varsel{Type: "wifi_svak", Tittel: "Svakt Wi-Fi på denne maskinen", Tekst: fmt.Sprintf("Signalet er %.0f %% og koblingen til ruteren %.0f Mbit/s. Det er Wi-Fi som bremser, ikke Starlink. Flytt deg nærmere ruteren, eller bruk kabel.", median(signal), median(fart)), Kort: "lokalkort"}
+	return &Varsel{Type: "wifi_svak", Tittel: "Svakt Wi-Fi på denne maskinen", Tekst: fmt.Sprintf("Signalet er %.0f %% og koblingen til ruteren %.0f Mbit/s. Det er Wi-Fi som bremser, ikke linja. Flytt deg nærmere ruteren, eller bruk kabel.", median(signal), median(fart)), Kort: "lokalkort"}
 }
 
 // linjaSvarer: maskinen har nett, og en ping har svart de siste sekundene.
