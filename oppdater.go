@@ -230,6 +230,53 @@ func hent(ctx context.Context, url string, maks int64) ([]byte, error) {
 	return b, nil
 }
 
+// Programfila er på rundt 15 MB. På en treg linje tar det minutter, så nedlastingen har ingen kort frist slik de små
+// forespørslene har. Den gis opp først når det ikke har kommet noe på filStille, eller etter filFrist i alt.
+var (
+	filKlient = &http.Client{Transport: sendKlient.Transport, CheckRedirect: sendKlient.CheckRedirect}
+	filStille = 45 * time.Second
+	filFrist  = 30 * time.Minute
+)
+
+func hentFil(ctx context.Context, url string, str int64) ([]byte, error) {
+	c, stopp := context.WithTimeout(ctx, filFrist)
+	defer stopp()
+	vakt := time.AfterFunc(filStille, stopp)
+	defer vakt.Stop()
+	req, err := http.NewRequestWithContext(c, "GET", url, nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("User-Agent", "starlink-vakt/"+versjon)
+	req.Header.Set("Cache-Control", "no-cache")
+	res, err := filKlient.Do(req)
+	if err != nil {
+		return nil, errors.New("fikk ikke kontakt med starlink.iversenonline.no")
+	}
+	defer res.Body.Close()
+	if res.StatusCode != 200 {
+		return nil, fmt.Errorf("serveren svarte %d", res.StatusCode)
+	}
+	b := bytes.NewBuffer(make([]byte, 0, str+1))
+	del := make([]byte, 64<<10)
+	for {
+		n, err := res.Body.Read(del)
+		if n > 0 {
+			vakt.Reset(filStille)
+			b.Write(del[:n])
+			if int64(b.Len()) > str {
+				return nil, errors.New("fila er større enn den skal være")
+			}
+		}
+		if err == io.EOF {
+			return b.Bytes(), nil
+		}
+		if err != nil {
+			return nil, fmt.Errorf("nedlastingen stoppet etter %.1f av %.1f MB", float64(b.Len())/1e6, float64(str)/1e6)
+		}
+	}
+}
+
 func hentManifest(ctx context.Context) (*manifest, error) {
 	pub, err := hex.DecodeString(offentligNokkel)
 	if err != nil || len(pub) != ed25519.PublicKeySize {
@@ -300,7 +347,7 @@ func installer(ctx context.Context, m *manifest) error {
 	if f.Str <= 0 || f.Str > maksFil || strings.ContainsAny(f.Navn, `/\:`) || strings.Contains(f.Navn, "..") {
 		return errors.New("ugyldig fil i manifestet")
 	}
-	b, err := hent(ctx, oppdAdresse+f.Navn, maksFil)
+	b, err := hentFil(ctx, oppdAdresse+f.Navn, f.Str)
 	if err != nil {
 		return err
 	}

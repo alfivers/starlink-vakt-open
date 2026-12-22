@@ -1,5 +1,12 @@
 Starlink-vakt: hva som er nytt, nyeste øverst.
 
+## 0.8.8 (22. desember 2026)
+- Rettet: på en treg linje ga programmet opp nedlastingen av nye versjoner etter 25 sekunder. Nå får den tiden den trenger.
+
+## For nerder: 0.8.8
+- Fila er på rundt 15 MB, så den gamle fristen krevde omtrent 5 Mbit/s. Nå gir programmet opp først når det ikke har kommet noe på 45 sekunder, eller etter 30 minutter i alt.
+- Signatur, størrelse, kontrollsum og utgiver sjekkes som før, før den nye versjonen får starte.
+
 ## 0.8.7 (22. desember 2026)
 - Nytt: «Spill av døgnet» på forsiden. Dra i linja og se vær, ping, trafikk og brudd slik de var det siste døgnet.
 - Forsiden lever mer: himmelen følger klokka, og snøen legger seg på bakken når det har snødd.
