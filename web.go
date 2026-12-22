@@ -165,14 +165,10 @@ func (a *App) startWeb(ctx context.Context) error {
 		svarJSON(w, map[string]any{"ok": true, "pause": in.Pause})
 	}))
 	mux.HandleFunc("/api/skjul", a.endring(func(w http.ResponseWriter, _ *http.Request, _ []byte) {
-		ok := skjulVindu()
 		a.mu.Lock()
 		mini := !a.cfg.MiniAv
 		a.mu.Unlock()
-		if ok && mini { // også «Legg ved klokka» gir minivinduet
-			aapneMini()
-		}
-		svarJSON(w, map[string]any{"ok": ok})
+		svarJSON(w, map[string]any{"ok": mini && skjulMedMini() || skjulVindu()}) // også «Legg ved klokka» gir minivinduet
 	}))
 	mux.HandleFunc("/api/mini-data", a.apiMiniData)
 	mux.HandleFunc("/api/mini", a.endring(func(w http.ResponseWriter, _ *http.Request, _ []byte) {

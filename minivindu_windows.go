@@ -34,6 +34,7 @@ type kRute struct{ V, T, H, B int32 } // venstre, topp, høyre, bunn
 
 var (
 	miniOnsket atomic.Bool  // «Minivindu» er trykket i oversikten
+	skjulEtter atomic.Bool  // «Legg ved klokka»: lukk oversikten når minivinduet er oppe
 	visAapnet  atomic.Int64 // når visVindu sist åpnet et nytt vindu (unix)
 )
 
@@ -41,6 +42,12 @@ type miniVindu struct {
 	vakt     miniVakt
 	plassert uintptr   // vinduet som er lagt på plass
 	hvil     time.Time // til vinduet har rukket å åpne seg etter et trykk på knappen
+	startet  time.Time // når Edge sist ble bedt om å åpne det
+}
+
+// venter er sant mens minivinduet er på vei opp. Lukkes det siste Edge-vinduet da, avslutter Edge og tar det med seg.
+func (m *miniVindu) venter() bool {
+	return time.Since(m.startet) < 10*time.Second && len(miniVinduer()) == 0
 }
 
 func miniVinduer() []uintptr { return edgeVinduer("Starlink-vakt mini") }
@@ -54,11 +61,21 @@ func aapneMini() bool {
 	return true
 }
 
+// skjulMedMini legger programmet ved klokka: først minivinduet opp, så lukkes oversikten (se seMinimert).
+func skjulMedMini() bool {
+	if len(oversiktsVinduer()) == 0 || !aapneMini() {
+		return false
+	}
+	skjulEtter.Store(true)
+	return true
+}
+
 // visVindu henter fram oversikten igjen, eller åpner en ny når den er lukket.
 func visVindu() bool {
 	if !ikonOppe.Load() {
 		return false
 	}
+	skjulEtter.Store(false)
 	v := oversiktsVinduer()
 	if len(v) == 0 {
 		if na := time.Now().Unix(); na-visAapnet.Swap(na) > 5 { // et dobbelttrykk skal ikke gi to vinduer
@@ -84,6 +101,7 @@ func (k *kurv) seMini() {
 	if miniOnsket.Swap(false) {
 		if len(mini) == 0 {
 			startMini(k.adr)
+			k.mini.startet = time.Now()
 		}
 		for _, h := range hoved {
 			kPostMessage.Call(h, wmSysKommando, scMinimer, 0)
@@ -94,6 +112,7 @@ func (k *kurv) seMini() {
 		aapne, lukk := k.mini.vakt.steg(len(hoved), minimert, len(mini) > 0, paa)
 		if aapne {
 			startMini(k.adr)
+			k.mini.startet = time.Now()
 		}
 		if lukk {
 			for _, h := range mini {
@@ -113,10 +132,8 @@ func (k *kurv) seMini() {
 		// Firkanten «Maksimer» i tittellinja betyr «vis hele programmet». Minivinduet settes først tilbake til
 		// vanlig størrelse, ellers husker Edge at det var stort. Er det nettopp åpnet, er det bare Edge som husket feil.
 		kPostMessage.Call(h, wmSysKommando, scGjenopprett, 0)
-		if h == k.mini.plassert {
+		if h == k.mini.plassert { // det lukkes av seg selv når oversikten er framme, ikke før
 			visVindu()
-			kPostMessage.Call(h, wmClose, 0, 0)
-			k.mini.hvil = time.Now().Add(2 * time.Second)
 		}
 		return
 	}

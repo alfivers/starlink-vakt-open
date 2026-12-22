@@ -91,7 +91,13 @@ if ($status) {
     Sjekk '«Legg ved klokka» gir minivinduet' ($v.ok -and (Vent 20 { (Vindu 'Starlink-vakt mini') -ne [IntPtr]::Zero -and (Vindu 'Starlink-vakt') -eq [IntPtr]::Zero }))
     Start-Sleep 3
     $v = Invoke-RestMethod 'http://127.0.0.1:8790/api/vis' -Method Post -Headers $h -Body '{}'
-    Sjekk 'og «Oppskaler» åpner programmet derfra' ($v.ok -and (Vent 20 { (Vindu 'Starlink-vakt') -ne [IntPtr]::Zero }) -and (Vent 10 { (Vindu 'Starlink-vakt mini') -eq [IntPtr]::Zero }))
+    Sjekk 'og «Oppskaler» åpner programmet derfra' ($v.ok -and (Vent 20 { (Vindu 'Starlink-vakt') -ne [IntPtr]::Zero -and -not [W.M]::IsIconic((Vindu 'Starlink-vakt')) }) -and (Vent 10 { (Vindu 'Starlink-vakt mini') -eq [IntPtr]::Zero }))
+    Start-Sleep 6
+    $null = Invoke-RestMethod 'http://127.0.0.1:8790/api/skjul' -Method Post -Headers $h -Body '{}'
+    Sjekk '«Legg ved klokka» en gang til' (Vent 20 { (Vindu 'Starlink-vakt mini') -ne [IntPtr]::Zero -and (Vindu 'Starlink-vakt') -eq [IntPtr]::Zero })
+    Start-Sleep 3
+    $null = [W.M]::PostMessageW((Vindu 'Starlink-vakt mini'), 0x0112, [IntPtr]0xF030, [IntPtr]::Zero)
+    Sjekk 'og firkanten åpner programmet derfra' ((Vent 20 { (Vindu 'Starlink-vakt') -ne [IntPtr]::Zero -and -not [W.M]::IsIconic((Vindu 'Starlink-vakt')) }) -and (Vent 10 { (Vindu 'Starlink-vakt mini') -eq [IntPtr]::Zero }))
   }
 
   "Venter på målinger, fartstest og sending ..."

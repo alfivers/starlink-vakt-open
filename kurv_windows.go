@@ -635,9 +635,10 @@ func (k *kurv) seMinimert() {
 	k.a.mu.Lock()
 	paa, vist := k.a.cfg.MinimerKlokke, k.a.cfg.SkjultVist
 	k.a.mu.Unlock()
-	if paa && k.lagtTil {
+	if skjul := skjulEtter.Load(); (paa || skjul) && k.lagtTil && !k.mini.venter() {
+		skjulEtter.Store(false)
 		for _, h := range oversiktsVinduer() {
-			if r, _, _ := kIsIconic.Call(h); r != 0 {
+			if r, _, _ := kIsIconic.Call(h); r != 0 || skjul {
 				kPostMessage.Call(h, wmClose, 0, 0)
 				nettoppSkjult.Store(true)
 			}
