@@ -184,8 +184,9 @@ func sideIChrome(profil string) (string, bool) {
 func main() {
 	fra := flag.String("fra", "", "taggen til den gamle versjonen")
 	flag.Parse()
-	if os.Getenv("GITHUB_ACTIONS") != "true" || *fra == "" {
-		fmt.Println("Kjøres bare av GitHub Actions, med -fra <tagg>. På en vanlig maskin ville den rørt programmet som er installert der.")
+	// Testmaskiner hos GitHub (GITHUB_ACTIONS) eller Codemagic (CM_BUILD_ID): de kastes etter kjøringen.
+	if (os.Getenv("GITHUB_ACTIONS") != "true" && os.Getenv("CM_BUILD_ID") == "") || *fra == "" {
+		fmt.Println("Kjøres bare på testmaskiner hos GitHub eller Codemagic, med -fra <tagg>. På en vanlig maskin ville den rørt programmet som er installert der.")
 		os.Exit(2)
 	}
 	tmp, err := os.MkdirTemp("", "oppgradering")

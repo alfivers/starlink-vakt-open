@@ -1,0 +1,59 @@
+# Mac-testene hos Codemagic, som reserve når GitHub ikke har ledige Mac-maskiner.
+# Samme innhold som .github/workflows/mac-test.yml og Mac-delen av oppgradering-test.yml.
+# Startes ved å legge koden på grenen «mactest» (eller for hånd i Codemagic), så gratisminuttene ikke brukes opp.
+workflows:
+  mac-test:
+    name: Mac-test
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: 'mactest'
+          include: true
+          source: true
+    scripts:
+      - name: Installer Go og PowerShell
+        script: |
+          set -e
+          brew install go
+          brew install --cask powershell
+          go version
+          pwsh -Version
+      - name: Bygg og pakk som utgivelsen
+        script: |
+          set -e
+          export CGO_ENABLED=0 GOOS=darwin GOTOOLCHAIN=auto
+          mkdir -p ut
+          for a in arm64 amd64; do
+            GOARCH=$a go vet ./...
+            GOARCH=$a go build -trimpath -buildvcs=false -ldflags "-s -w -X main.versjon=0.0.0-ci -X main.versjonNr=9999" -o "ut/starlink-vakt-darwin-$a" .
+          done
+          pwsh ./cmd/mac-pakke.ps1 -Binar ut/starlink-vakt-darwin-arm64 -Intel ut/starlink-vakt-darwin-amd64 -Ut ut/Starlink-vakt-mac.zip -Versjon 0.0.0 -Nr 9999
+      - name: Enhetstester på Mac
+        script: |
+          set -e
+          export GOTOOLCHAIN=auto
+          go test ./...
+      - name: Kjør fra start til slutt
+        script: |
+          set -e
+          pwsh ./cmd/ci-mac.ps1 -Zip ut/Starlink-vakt-mac.zip -Arch arm64
+      - name: Oppgradering fra 0.8.10
+        script: |
+          set -e
+          export GOTOOLCHAIN=auto
+          git fetch --depth 1 origin "refs/tags/v0.8.10:refs/tags/v0.8.10"
+          go run ./cmd/oppgradering -fra v0.8.10
+      - name: Oppgradering fra 0.9.0
+        script: |
+          set -e
+          # Samme maskin som forrige steg: fjern alt det la igjen, så denne starter som en ny maskin.
+          pkill -x starlink-vakt || true
+          for p in "$HOME"/Library/LaunchAgents/*tarlink*vakt*.plist; do [ -f "$p" ] && { launchctl unload "$p" 2>/dev/null || true; rm -f "$p"; }; done
+          rm -rf "$HOME/Applications/Starlink-vakt.app" "$HOME/Library/Application Support/Starlink-vakt"
+          sleep 2
+          export GOTOOLCHAIN=auto
+          git fetch --depth 1 origin "refs/tags/v0.9.0:refs/tags/v0.9.0"
+          go run ./cmd/oppgradering -fra v0.9.0
