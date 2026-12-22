@@ -50,6 +50,7 @@ Personvern og hva som sendes er beskrevet på <https://starlink.iversenonline.no
 | `ruterdata.go` | tall fra Starlink-ruteren og Starlinks egen hendelseslogg. Bare lesing, og ingenting sendes |
 | `hook.go` | melding til din egen kanal i Discord eller Slack etter et brudd. Av til du slår den på. Går rett fra maskinen din, ikke innom oss |
 | `nytt087.go` | spoling, fortelling, månedsrapport og kart over himmelen dag for dag. Regnes ut og lagres lokalt |
+| `minivindu*.go` | minivinduet: når det kommer og går, og hva som er viktig nok til å vises der |
 | `levende.go` | den levende forsiden: ett tall per sekund for det siste kvarteret. Måler tett bare mens vinduet er åpent på maskinen selv. Lagres ikke og sendes aldri |
 | `reserve.go` | ser om linja går ut et annet sted enn Starlink (4G/5G-reserve, mobildeling, VPN). Slår opp navnet på den offentlige adressen hos din egen navnetjener. Bare lokalt |
 | `merker.go` | merker du setter når du endrer noe, med før og etter. Sendes aldri |

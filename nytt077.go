@@ -173,23 +173,24 @@ func (a *App) mittSted() (lat, lon float64, navn string) {
 	return 0, 0, ""
 }
 
-func hentFare(ctx context.Context, lat, lon float64, na int64) []Fare {
+// ok er usann når hentingen ikke gikk. Da gjelder de forrige varslene til de går ut.
+func hentFare(ctx context.Context, lat, lon float64, na int64) (l []Fare, ok bool) {
 	c, avbryt := context.WithTimeout(ctx, 15*time.Second)
 	defer avbryt()
 	req, err := http.NewRequestWithContext(c, "GET", fmt.Sprintf("%s?lang=no&lat=%.2f&lon=%.2f", fareAdresse, lat, lon), nil)
 	if err != nil {
-		return nil
+		return nil, false
 	}
 	req.Header.Set("User-Agent", "starlink-vakt/"+versjon+" "+nettsted) // MET krever at programmet sier hvem det er
 	res, err := sendKlient.Do(req)
 	if err != nil {
-		return nil
+		return nil, false
 	}
 	defer res.Body.Close()
 	if res.StatusCode != http.StatusOK && res.StatusCode != http.StatusNonAuthoritativeInfo {
-		return nil
+		return nil, false
 	}
-	return tolkFare(res.Body, na)
+	return tolkFare(res.Body, na), true
 }
 
 // vaerVarselLokke ser etter vær som er verdt å varsle om, hvert 20. minutt.
@@ -205,13 +206,19 @@ func (a *App) vaerVarselLokke(ctx context.Context) {
 		a.mu.Lock()
 		av := a.cfg.VarselAv || a.cfg.VarselVaerAv
 		a.mu.Unlock()
+		if av {
+			settFarer(nil)
+		}
 		if av || !a.godtatt() || !harNett() {
 			continue
 		}
 		na := time.Now().Unix()
 		lat, lon, sted := a.mittSted()
 		if lat != 0 {
-			ff := hentFare(ctx, lat, lon, na)
+			ff, ok := hentFare(ctx, lat, lon, na)
+			if ok {
+				settFarer(ff)
+			}
 			for _, f := range ff {
 				a.meld(fareVarsel(f, sted, na))
 			}

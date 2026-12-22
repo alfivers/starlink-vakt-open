@@ -179,6 +179,7 @@ type kurv struct {
 
 	sisteKort  string // kortet i oversikten som siste varsel gjelder
 	feilLogget bool
+	mini       miniVindu
 }
 
 var kurvFerdig = make(chan struct{}) // lukkes når ikonet er fjernet
@@ -602,21 +603,8 @@ func kurvMelding(vindu, melding, wparam, lparam uintptr) (svar uintptr) {
 
 const kanSkjules = true
 
-// oversiktsVinduer finner programmets egne vinduer: Edge sitt appvindu med nøyaktig denne tittelen. En vanlig
-// nettleserfane har nettlesernavnet bak tittelen, og blir ikke rørt.
-func oversiktsVinduer() (ut []uintptr) {
-	klasse, _ := syscall.UTF16PtrFromString("Chrome_WidgetWin_1")
-	tittel, _ := syscall.UTF16PtrFromString("Starlink-vakt")
-	var h uintptr
-	for range 20 {
-		h, _, _ = kFindWindowEx.Call(0, h, uintptr(unsafe.Pointer(klasse)), uintptr(unsafe.Pointer(tittel)))
-		if h == 0 {
-			return ut
-		}
-		ut = append(ut, h)
-	}
-	return ut
-}
+// oversiktsVinduer finner programmets egne vinduer.
+func oversiktsVinduer() []uintptr { return edgeVinduer("Starlink-vakt") }
 
 var (
 	nettoppSkjult atomic.Bool
@@ -643,6 +631,7 @@ func skjulVindu() bool {
 // seMinimert flytter et minimert vindu fra oppgavelinja til ikonet, når brukeren har valgt det, og sier første gang
 // hvor programmet ble av.
 func (k *kurv) seMinimert() {
+	k.seMini()
 	k.a.mu.Lock()
 	paa, vist := k.a.cfg.MinimerKlokke, k.a.cfg.SkjultVist
 	k.a.mu.Unlock()

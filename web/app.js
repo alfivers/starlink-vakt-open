@@ -278,32 +278,23 @@
   // Dom i klartekst for «Linja nå».
   var G = window.vaktGrense;
   function karakterPing(p) { return p > 0 ? [G.ping(p)] : null; }
-  function siste(min) {
-    var p = (serie && serie.punkter) || [], fra = Date.now() / 1000 - min * 60, l = 0, n = 0, j = 0, a = [];
-    p.forEach(function (m) { if (m.t >= fra) { l += m.l; j += m.j; n++; if (m.a > 0 || m.b > 0) a.push(m.a > 0 ? m.a : m.b); } });
-    a.sort(function (x, y) { return x - y; });
-    return n ? { tap: l / n, jitter: j / n, ping: a.length ? a[a.length >> 1] : 0 } : null;
-  }
   function visDom(s) {
-    var n = s.naa || {}, st = s.status || {}, fl = $('f-scene');
-    var gammel = !n.Tid || Date.now() / 1000 - n.Tid > 2 * (s.ping_hver || 5) + 5;
+    var n = s.naa || {}, st = s.status || {}, fl = $('f-scene'), L = window.vaktLinje(s, serie && serie.punkter);
     var sek = n.Tid ? Math.max(0, Math.round(Date.now() / 1000 - n.Tid)) : null;
     settTekst('v-sist', sek == null ? '' : 'Siste måling for ' + sek + ' sek siden' + (st.fart_kjorer ? ' · fartstest pågår' : '') + (nerd ? ' · metode ' + (st.ping_metode || '?') : ''));
-    if (s.pause) { fl.className = 'helt'; settTekst('v-status', 'Satt på pause'); settTekst('v-status-u', 'Målingene står stille. Trykk «Start alle målinger» for å sette dem i gang igjen.'); return; }
-    if (s.dom && s.dom.uten_nett) { fl.className = 'helt middels'; settTekst('v-status', 'Maskinen er uten nett'); settTekst('v-status-u', 'Denne maskinen har ingen nettverksforbindelse. Sjekk Wi-Fi eller kabel. Det regnes ikke som brudd på linja.'); return; }
-    if (gammel) { fl.className = 'helt'; settTekst('v-status', 'Starter'); settTekst('v-status-u', 'Første måling kommer om noen sekunder.'); return; }
-    if (n.Brudd) { fl.className = 'helt bad'; settTekst('v-status', 'Brudd nå'); settTekst('v-status-u', 'Ingen svar fra nettet siden ' + tid(n.BruddFra) + '. ' + (annetNett(s) && n.Aarsak !== 'lokal' ? 'Ligger feilen utenfor huset, er det leverandøren som må rette den. Sjekk at boksen deres har strøm, og start den på nytt hvis det varer.' : bruddRaad[n.Aarsak] || 'Sjekk at antennen har strøm og fri sikt mot himmelen.') + (n.Aarsak === 'lokal' || annetNett(s) ? '' : ' Er det bare deg? Se fra mobilen: starlink.iversenonline.no/bare-meg.html')); return; }
-    if (st.fart_kjorer) { fl.className = 'helt ok'; settTekst('v-status', 'Tester farten'); settTekst('v-status-u', 'Det tar omtrent et halvt minutt. Følg tallene over ringene.'); return; }
-    // Fargen følger det siste kvarteret, ikke én enkelt ping: én treg eller tapt ping er helt vanlig.
-    var s15 = siste(15), tap = s15 ? s15.tap : 0, p = s15 && s15.ping || (n.A > 0 ? n.A : n.B), k = karakterPing(p);
-    if (!k) { fl.className = 'helt middels'; settTekst('v-status', 'Ujevn'); settTekst('v-status-u', 'Noen pinger kommer ikke fram akkurat nå.'); return; }
-    var nivaa = G.verst(k[0], G.tapKort(tap));
-    var ord = { godt: 'Linja er god', middels: 'Linja er grei', daarlig: 'Linja er treg' }[nivaa];
+    settTekst('v-status', L.ord);
+    if (L.slag === 'pause') { fl.className = 'helt'; settTekst('v-status-u', 'Målingene står stille. Trykk «Start alle målinger» for å sette dem i gang igjen.'); return; }
+    if (L.slag === 'utennett') { fl.className = 'helt middels'; settTekst('v-status-u', 'Denne maskinen har ingen nettverksforbindelse. Sjekk Wi-Fi eller kabel. Det regnes ikke som brudd på linja.'); return; }
+    if (L.slag === 'starter') { fl.className = 'helt'; settTekst('v-status-u', 'Første måling kommer om noen sekunder.'); return; }
+    if (L.slag === 'brudd') { fl.className = 'helt bad'; settTekst('v-status-u', 'Ingen svar fra nettet siden ' + tid(n.BruddFra) + '. ' + (annetNett(s) && n.Aarsak !== 'lokal' ? 'Ligger feilen utenfor huset, er det leverandøren som må rette den. Sjekk at boksen deres har strøm, og start den på nytt hvis det varer.' : bruddRaad[n.Aarsak] || 'Sjekk at antennen har strøm og fri sikt mot himmelen.') + (n.Aarsak === 'lokal' || annetNett(s) ? '' : ' Er det bare deg? Se fra mobilen: starlink.iversenonline.no/bare-meg.html')); return; }
+    if (L.slag === 'test') { fl.className = 'helt ok'; settTekst('v-status-u', 'Det tar omtrent et halvt minutt. Følg tallene over ringene.'); return; }
+    if (L.slag === 'ujevn') { fl.className = 'helt middels'; settTekst('v-status-u', 'Noen pinger kommer ikke fram akkurat nå.'); return; }
+    var nivaa = L.niva, p = L.ping, tap = L.tap;
     var tekst = 'Pingen er ' + Math.round(p) + ' ms' + (nivaa === 'godt' ? '. Det er vanlig på Starlink og bra for videosamtaler, strømming og spill.' : nivaa === 'middels' ? '. Linja holder til det meste, men er litt dårligere enn vanlig.' : '. Du kan merke det i samtaler og spill.');
     if (annetNett(s) && nivaa === 'godt') tekst = 'Pingen er ' + Math.round(p) + ' ms. Det er bra for videosamtaler, strømming og spill.';
     if (tap >= 0.5) tekst += ' Siste kvarter forsvant ' + komma(tap) + ' % av pakkene.';
     fl.className = 'helt ' + (nivaa === 'godt' ? 'ok' : nivaa === 'daarlig' ? 'bad' : nivaa);
-    settTekst('v-status', ord); settTekst('v-status-u', tekst);
+    settTekst('v-status-u', tekst);
   }
   // ---------- Årsak til brudd, antennen og ruteren ----------
   var aarsakNavn = { hindring: 'Hindring foran antennen', nett: 'Starlink-nettet', antenne: 'Antennen selv', lokal: 'Hjemmenettet', ute: 'Utenfor huset' };
@@ -741,7 +732,7 @@
         $('i-postnr').value = s.postnr || ''; $('i-plan').value = s.plan || ''; $('i-kit').value = s.kit || '';
         $('i-fart').value = String(s.fart_hver); $('i-auto').checked = s.auto_oppdater; $('i-deler').checked = s.deler !== false; $('i-lan').checked = s.lan; $('i-autostart').checked = s.autostart;
         $('i-ping').value = String(s.ping_hver || 5); $('i-ruter').value = s.ruter || ''; $('i-tilkobling').value = s.tilkobling || ''; $('i-fart-tak').value = String(s.fart_tak || 0); $('i-lokal').checked = s.lokal_paa != null ? !!s.lokal_paa : !!(s.lokal && s.lokal.paa);
-        $('i-behold').value = String(s.behold || 400); beholdNaa = s.behold || 400; $('i-fart-smart').checked = s.fart_smart !== false; $('i-batteri').checked = !s.batteri || s.batteri.paa !== false; $('i-klokke').checked = !!(s.klokke && s.klokke.paa); $('i-klokke-rad').hidden = !(s.klokke && s.klokke.kan);
+        $('i-behold').value = String(s.behold || 400); beholdNaa = s.behold || 400; $('i-fart-smart').checked = s.fart_smart !== false; $('i-batteri').checked = !s.batteri || s.batteri.paa !== false; $('i-klokke').checked = !!(s.klokke && s.klokke.paa); $('i-klokke-rad').hidden = !(s.klokke && s.klokke.kan); $('i-mini').checked = !s.mini || s.mini.paa !== false; $('i-mini-rad').hidden = !(s.mini && s.mini.kan);
         valgtSted = s.sted && s.sted.length === 2 ? s.sted : null; stedEndret = false; visSted();
         $('i-strom-sone').value = s.strom_sone || ''; $('i-strom-nett').value = s.strom_nett == null ? 45 : s.strom_nett;
         var vs = s.varsel || {}; $('i-varsel').checked = vs.paa !== false; $('i-varsel-kval').checked = vs.kval !== false; $('i-varsel-ant').checked = vs.ant !== false; $('i-varsel-morgen').checked = vs.morgen !== false; $('i-varsel-vaer').checked = vs.vaer !== false;
@@ -1186,7 +1177,7 @@
     var behold = parseInt($('i-behold').value, 10);
     if (behold < beholdNaa && !confirm('Målinger som er eldre enn du har valgt, blir slettet for godt. Vil du fortsette?')) return;
     var data = { deler: $('i-deler').checked, postnr: $('i-postnr').value.trim(), plan: $('i-plan').value, kit: $('i-kit').value, fart_hver: parseInt($('i-fart').value, 10), auto_oppdater: $('i-auto').checked, lan: $('i-lan').checked, ping_hver: parseInt($('i-ping').value, 10), ruter: $('i-ruter').value.trim(), tilkobling: $('i-tilkobling').value, fart_tak: parseInt($('i-fart-tak').value, 10), lokal: $('i-lokal').checked, varsel: $('i-varsel').checked, varsel_kval: $('i-varsel-kval').checked, varsel_ant: $('i-varsel-ant').checked, varsel_morgen: $('i-varsel-morgen').checked, varsel_vaer: $('i-varsel-vaer').checked, strom_sone: $('i-strom-sone').value, strom_nett: Math.max(0, Math.min(300, parseInt($('i-strom-nett').value, 10) || 0)) };
-    data.behold = behold; data.fart_smart = $('i-fart-smart').checked; data.batteri = $('i-batteri').checked; data.klokke = $('i-klokke').checked;
+    data.behold = behold; data.fart_smart = $('i-fart-smart').checked; data.batteri = $('i-batteri').checked; data.klokke = $('i-klokke').checked; data.mini = $('i-mini').checked;
     if (stedEndret) data.sted = valgtSted || [];
     post('/api/innstillinger', data).then(function (r) {
       if (!r.ok) {

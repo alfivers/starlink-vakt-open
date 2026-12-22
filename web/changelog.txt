@@ -5,7 +5,8 @@ Starlink-vakt: hva som er nytt, nyeste øverst.
 - Forsiden lever mer: himmelen følger klokka, og snøen legger seg på bakken når det har snødd.
 - Menyen viser pingen, Wi-Fi-signalet og hvordan du ligger an i Norge. «Nettet mitt» er delt i Antennen, Hjemmenettet og Vinter.
 - Fest kortene du bruker mest: trykk på stjernen, så ligger de øverst under «Nå».
-- «Minivindu»: status, ping og fart i et lite vindu som kan ligge øverst på skjermen.
+- «Minivindu»: minimerer du programmet på Windows, legger det seg som et lite vindu nede til høyre. Der ser du ping, trafikk, strøm, snøsmelting og temperaturen ute. Klikk på det for å åpne det store igjen. På Mac og Linux åpner du det med knappen øverst.
+- Minivinduet sier fra når noe skjer: brudd og hvor feilen ligger, storm, snø, kraftig vind, varsler fra antennen, reservelinje og solstorm. Du kan slå det av under Innstillinger.
 - Trykk på et brudd, og se minuttene før, under og etter: ping, antennen, pakketap og været.
 - «Linja di siden i går» forteller i vanlige setninger hvordan det siste døgnet har vært.
 - «Månedsrapport» under Historikk: oppetid, ping, tap, fart og hver dag i måneden, mot måneden før.
@@ -24,6 +25,7 @@ Starlink-vakt: hva som er nytt, nyeste øverst.
 - Starlink-ruteren leses med get_status hvert 30. sekund og get_history hvert 5. minutt. Begge er bare lesing. Offentlig IP-adresse, serienummer og navn på nett ligger i svaret, men leses ikke ut. Feltene er ikke dokumentert av Starlink og kan mangle hos deg. Da vises ikke tallet.
 - Meldingen til Discord eller Slack går rett fra maskinen din, med tid, varighet og trolig årsak. Lenken lagres lokalt og vises ikke igjen.
 - Kartene i «Antennens øyne» og fylkestallene lagres på maskinen. Ingenting nytt sendes til oss.
+- Minivinduet er et eget Edge-vindu som henter tallene fra programmet på maskinen din. Farevarslene hentes hvert 20. minutt, slik som før. Det husker plass og størrelse. Statusen regnes ut av den samme regelen som på forsiden.
 - Satellittbyttet er regnet ut fra klokka: Starlink fordeler på nytt på sekund 12, 27, 42 og 57. Navnet er regnet ut fra banedata.
 
 ## 0.8.6 (22. desember 2026)

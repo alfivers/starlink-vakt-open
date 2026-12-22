@@ -33,7 +33,7 @@
 <body>
 <header class="topp">
   <a class="merke" href="https://starlink.iversenonline.no/" target="_blank" rel="noopener"><img src="icon.svg" alt="" width="32" height="32"><span><b>Starlink-vakt</b><small>fra starlink.iversenonline.no</small></span></a>
-  <span class="topp-h"><button type="button" class="nerdknapp oppd-klar" id="b-oppd-klar" hidden>Oppdatering klar</button><button type="button" class="nerdknapp" id="b-nytt" aria-haspopup="dialog">Change log</button><button type="button" class="nerdknapp" id="b-mini" title="Et lite vindu med status, ping og fart, som kan ligge øverst på skjermen">Minivindu</button><button type="button" class="nerdknapp" id="b-skjul" title="Lukker vinduet. Programmet måler videre, og ligger som et ikon ved klokka." hidden>Legg ved klokka</button><button class="nerdknapp" id="b-nerd" aria-pressed="false" title="Vis flere tekniske detaljer">Nerdemodus</button><button type="button" class="nerdknapp" id="b-pause" hidden>Pause alle målinger</button><span class="pille" id="statuspille">Starter …</span></span>
+  <span class="topp-h"><button type="button" class="nerdknapp oppd-klar" id="b-oppd-klar" hidden>Oppdatering klar</button><button type="button" class="nerdknapp" id="b-nytt" aria-haspopup="dialog">Change log</button><button type="button" class="nerdknapp" id="b-mini" title="Et lite vindu med ping, fart, antennen og været, øverst på skjermen. Det viktigste dukker opp av seg selv.">Minivindu</button><button type="button" class="nerdknapp" id="b-skjul" title="Lukker vinduet. Programmet måler videre, og ligger som et ikon ved klokka." hidden>Legg ved klokka</button><button class="nerdknapp" id="b-nerd" aria-pressed="false" title="Vis flere tekniske detaljer">Nerdemodus</button><button type="button" class="nerdknapp" id="b-pause" hidden>Pause alle målinger</button><span class="pille" id="statuspille">Starter …</span></span>
 </header>
 <nav class="side" id="sidemeny" aria-label="Meny" hidden>
   <a href="#f-status" class="paa" data-fane="oversikt"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span data-kort="Nå">Nå</span><em class="maaltall" id="m-naa" hidden></em></a>
@@ -989,7 +989,8 @@
       <div class="g-inn">
         <label class="kryss"><input type="checkbox" id="i-auto"> <span>Oppdater automatisk (anbefalt). Programmet installerer bare versjoner signert av starlink.iversenonline.no, og bytter bare sin egen programfil. Uten kryss får du beskjed og velger selv.</span></label>
         <label class="kryss"><input type="checkbox" id="i-autostart"> <span>Start Starlink-vakt automatisk når maskinen starter.</span></label>
-        <label class="kryss" id="i-klokke-rad" hidden><input type="checkbox" id="i-klokke"> <span>Legg vinduet ved klokka når jeg minimerer det, i stedet for på oppgavelinja. Klikk på ikonet for å åpne det igjen.</span></label>
+        <label class="kryss" id="i-mini-rad" hidden><input type="checkbox" id="i-mini"> <span>Vis minivinduet når jeg minimerer Starlink-vakt. Det ligger øverst på skjermen, og et klikk på det åpner det store vinduet igjen.</span></label>
+        <label class="kryss" id="i-klokke-rad" hidden><input type="checkbox" id="i-klokke"> <span>Legg vinduet ved klokka når jeg minimerer det, i stedet for på oppgavelinja. Klikk på ikonet for å åpne det igjen. Da vises ikke minivinduet.</span></label>
         <label class="kryss"><input type="checkbox" id="i-lan"> <span>Vis oversikten for andre på hjemmenettet (bare lesing). Krever omstart.</span></label>
         <div class="knapper"><button type="button" id="b-oppdater">Se etter oppdatering</button><button type="button" id="b-avslutt">Avslutt programmet</button></div>
         <p class="liten" id="v-oppd"></p>

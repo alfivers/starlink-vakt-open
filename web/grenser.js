@@ -19,3 +19,24 @@ window.vaktGrense = (function () {
     verst: function (a, b) { var r = ['godt', 'middels', 'daarlig']; return r[Math.max(r.indexOf(a), r.indexOf(b))]; }
   };
 })();
+// Snittet av de siste minuttene: tap, jitter og typisk ping.
+window.vaktSiste = function (punkter, min) {
+  var fra = Date.now() / 1000 - min * 60, l = 0, n = 0, j = 0, a = [];
+  (punkter || []).forEach(function (m) { if (m.t >= fra) { l += m.l; j += m.j; n++; if (m.a > 0 || m.b > 0) a.push(m.a > 0 ? m.a : m.b); } });
+  a.sort(function (x, y) { return x - y; });
+  return n ? { tap: l / n, jitter: j / n, ping: a.length ? a[a.length >> 1] : 0 } : null;
+};
+// Hvordan linja er nå. Forsiden og minivinduet (0.8.7) bruker den samme, så de alltid sier det samme.
+// Fargen følger det siste kvarteret, ikke én enkelt ping: én treg eller tapt ping er helt vanlig.
+window.vaktLinje = function (s, punkter) {
+  var G = window.vaktGrense, n = s.naa || {};
+  if (s.pause) return { slag: 'pause', ord: 'Satt på pause' };
+  if (s.dom && s.dom.uten_nett) return { slag: 'utennett', ord: 'Maskinen er uten nett' };
+  if (!n.Tid || Date.now() / 1000 - n.Tid > 2 * (s.ping_hver || 5) + 5) return { slag: 'starter', ord: 'Starter' };
+  if (n.Brudd) return { slag: 'brudd', ord: 'Brudd nå' };
+  if (s.status && s.status.fart_kjorer) return { slag: 'test', ord: 'Tester farten' };
+  var k = window.vaktSiste(punkter, 15), tap = k ? k.tap : 0, p = k && k.ping || (n.A > 0 ? n.A : n.B);
+  if (!(p > 0)) return { slag: 'ujevn', ord: 'Ujevn' };
+  var niva = G.verst(G.ping(p), G.tapKort(tap));
+  return { slag: 'maalt', niva: niva, ping: p, tap: tap, ord: { godt: 'Linja er god', middels: 'Linja er grei', daarlig: 'Linja er treg' }[niva] };
+};

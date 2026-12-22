@@ -163,6 +163,13 @@ func (a *App) startWeb(ctx context.Context) error {
 	mux.HandleFunc("/api/skjul", a.endring(func(w http.ResponseWriter, _ *http.Request, _ []byte) {
 		svarJSON(w, map[string]any{"ok": skjulVindu()})
 	}))
+	mux.HandleFunc("/api/mini-data", a.apiMiniData)
+	mux.HandleFunc("/api/mini", a.endring(func(w http.ResponseWriter, _ *http.Request, _ []byte) {
+		svarJSON(w, map[string]any{"ok": aapneMini()})
+	}))
+	mux.HandleFunc("/api/vis", a.endring(func(w http.ResponseWriter, _ *http.Request, _ []byte) {
+		svarJSON(w, map[string]any{"ok": visVindu()})
+	}))
 	mux.HandleFunc("/api/fart-naa", a.endring(func(w http.ResponseWriter, r *http.Request, _ []byte) {
 		select {
 		case a.fartNa <- struct{}{}:
@@ -442,6 +449,7 @@ func (a *App) apiStatus(w http.ResponseWriter, r *http.Request) {
 	ut["behold"], ut["fart_smart"] = a.lager.beholdNaa(), !cfg.FartSmartAv
 	ut["batteri"] = map[string]bool{"paa": !cfg.BatteriAv, "sparer": batteriSpar.Load()}
 	ut["klokke"] = map[string]bool{"kan": kanSkjules, "paa": cfg.MinimerKlokke}
+	ut["mini"] = map[string]bool{"kan": kanSkjules, "paa": !cfg.MiniAv}
 	ut["dom"] = a.dom(t)
 	ut["uker"] = a.ukene(t)
 	if fraMaskinen(r) {
@@ -646,6 +654,7 @@ type innst struct {
 	FartSmart    *bool      `json:"fart_smart"`    // vent med planlagte fartstester når linja er i bruk
 	Batteri      *bool      `json:"batteri"`       // mål sjeldnere på batteri
 	Klokke       *bool      `json:"klokke"`        // legg vinduet ved klokka når det minimeres
+	Mini         *bool      `json:"mini"`          // vis minivinduet når det minimeres
 }
 
 func (a *App) bruk(b []byte) (bool, string) {
@@ -799,6 +808,9 @@ func (a *App) bruk(b []byte) (bool, string) {
 	}
 	if in.Klokke != nil {
 		a.cfg.MinimerKlokke = *in.Klokke
+	}
+	if in.Mini != nil {
+		a.cfg.MiniAv = !*in.Mini
 	}
 	if in.Batteri != nil {
 		if a.cfg.BatteriAv = !*in.Batteri; a.cfg.BatteriAv {

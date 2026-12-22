@@ -15,3 +15,5 @@ func visFeil(tekst string)                             {}
 const kanSkjules = false // bare Windows har vinduet og ikonet ved klokka
 
 func skjulVindu() bool { return false }
+func aapneMini() bool  { return false } // minivinduet åpnes av nettleseren
+func visVindu() bool   { return false }

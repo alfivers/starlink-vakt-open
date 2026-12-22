@@ -45,6 +45,39 @@ if ($status) {
   Add-Type -Namespace W -Name U -MemberDefinition '[DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr FindWindowW(string k, string n);'
   Sjekk 'ikonvinduet finnes' ([W.U]::FindWindowW('StarlinkVaktKurv', [NullString]::Value) -ne [IntPtr]::Zero)
 
+  # Minivinduet: minimer oversikten, og se at det lille vinduet kommer øverst, at «Åpne» henter fram det store, og at det lille da lukkes.
+  Add-Type -Namespace W -Name M -MemberDefinition @'
+[DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr FindWindowW(string k, string n);
+[DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
+[DllImport("user32.dll")] public static extern bool PostMessageW(IntPtr h, uint m, IntPtr w, IntPtr l);
+[DllImport("user32.dll")] public static extern int GetWindowLongW(IntPtr h, int n);
+[StructLayout(LayoutKind.Sequential)] public struct R { public int V, T, H, B; }
+[DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out R r);
+'@
+  function Vindu($navn) { [W.M]::FindWindowW('Chrome_WidgetWin_1', $navn) }
+  function Vent($sek, $proeve) { foreach ($j in 1..($sek * 4)) { if (& $proeve) { return $true }; Start-Sleep -Milliseconds 250 }; return $false }
+  $null = Vent 20 { (Vindu 'Starlink-vakt') -ne [IntPtr]::Zero }
+  $stor = Vindu 'Starlink-vakt'
+  if ($stor -eq [IntPtr]::Zero) { "::warning::Minivinduet er IKKE prøvd: Edge åpnet ikke noe vindu på testmaskinen." }
+  else {
+    Start-Sleep 2
+    $null = [W.M]::PostMessageW($stor, 0x0112, [IntPtr]0xF020, [IntPtr]::Zero)
+    Sjekk 'minivinduet kommer når oversikten minimeres' (Vent 20 { (Vindu 'Starlink-vakt mini') -ne [IntPtr]::Zero })
+    Start-Sleep 2
+    $lite = Vindu 'Starlink-vakt mini'; $r = New-Object W.M+R; $null = [W.M]::GetWindowRect($lite, [ref]$r)
+    Sjekk 'minivinduet ligger øverst' (([W.M]::GetWindowLongW($lite, -20) -band 8) -eq 8)
+    Sjekk 'minivinduet er lite' (($r.H - $r.V) -le 400 -and ($r.B - $r.T) -le 330 -and ($r.H - $r.V) -ge 200) "[$($r.H - $r.V) x $($r.B - $r.T) ved $($r.V),$($r.T)]"
+    $md = Invoke-RestMethod 'http://127.0.0.1:8790/api/mini-data' -TimeoutSec 5
+    Sjekk 'tallene til minivinduet' ($null -ne $md.punkter -and $null -ne $md.viktig) "[$(($md.PSObject.Properties.Name) -join ', ')]"
+    $v = Invoke-RestMethod 'http://127.0.0.1:8790/api/vis' -Method Post -Headers $h -Body '{}'
+    Sjekk 'et klikk åpner det store vinduet' ($v.ok -and (Vent 10 { -not [W.M]::IsIconic($stor) })) "[$($v.ok)]"
+    Sjekk 'og det lille lukkes' (Vent 10 { (Vindu 'Starlink-vakt mini') -eq [IntPtr]::Zero })
+    $v = Invoke-RestMethod 'http://127.0.0.1:8790/api/mini' -Method Post -Headers $h -Body '{}'
+    Sjekk 'knappen «Minivindu»' ($v.ok -and (Vent 20 { (Vindu 'Starlink-vakt mini') -ne [IntPtr]::Zero -and [W.M]::IsIconic($stor) })) "[$($v.ok)]"
+    $null = [W.M]::PostMessageW((Vindu 'Starlink-vakt mini'), 0x0010, [IntPtr]::Zero, [IntPtr]::Zero); Start-Sleep 3
+    Sjekk 'lukket minivindu holder seg lukket' ((Vindu 'Starlink-vakt mini') -eq [IntPtr]::Zero)
+  }
+
   "Venter på målinger, fartstest og sending ..."
   $s2 = $null
   foreach ($i in 1..11) { Start-Sleep 10; $s2 = Invoke-RestMethod "http://127.0.0.1:8790/api/status" -TimeoutSec 5 }

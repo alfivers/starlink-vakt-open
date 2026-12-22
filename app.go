@@ -59,9 +59,12 @@ type Config struct {
 	BatteriAv      bool    `json:"batteri_av,omitempty"`     // mål like ofte på batteri
 	MinimerKlokke  bool    `json:"minimer_klokke,omitempty"` // minimerer man vinduet, forsvinner det fra oppgavelinja (Windows)
 	SkjultVist     bool    `json:"skjult_vist,omitempty"`    // beskjeden om hvor programmet ble av, er vist
+	MiniAv         bool    `json:"mini_av,omitempty"`        // ikke vis minivinduet når oversikten minimeres (Windows)
 	UndersokSendt  int64   `json:"undersok_sendt,omitempty"` // når en undersøkelse sist ble sendt (unix): høyst én i døgnet, se undersok.go
 	Hook           string  `json:"hook,omitempty"`           // lenken til Discord eller Slack. Vises og logges aldri, se hook.go
 	HookPaa        bool    `json:"hook_paa,omitempty"`       // brukeren har slått den på
+
+	MiniRute [4]int32 `json:"mini_rute,omitzero"` // hvor minivinduet lå sist: venstre, topp, høyre, bunn
 
 	OppdVarsel OppdVarsel `json:"oppd_varsel,omitzero"` // påminnelser om ny versjon, se oppdvarsel.go
 }

@@ -52,6 +52,8 @@ func xmlTekst(s string) string {
 const kanSkjules = false // på Mac ligger programmet i menylinja, og vinduet er en vanlig nettleser
 
 func skjulVindu() bool { return false }
+func aapneMini() bool  { return false } // minivinduet åpnes av nettleseren
+func visVindu() bool   { return false }
 
 type macPinger struct{}
 

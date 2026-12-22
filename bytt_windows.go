@@ -63,18 +63,28 @@ func startPaaNytt() {
 // aapneNettleser viser oversikten i et eget vindu uten adresselinje (Edge følger med Windows 10 og 11), så det
 // ser ut som et vanlig program. Finnes ikke Edge, åpnes standardnettleseren.
 func aapneNettleser(url string) {
+	if !edgeApp(url, "--window-size=1280,900") {
+		aapneLenke(url)
+	}
+}
+
+// edgeFil gir stien til Edge, eller tom tekst når den ikke er installert.
+func edgeFil() string {
 	for _, rot := range []string{os.Getenv("ProgramFiles(x86)"), os.Getenv("ProgramFiles"), os.Getenv("LocalAppData")} {
 		if rot == "" {
 			continue
 		}
 		edge := filepath.Join(rot, "Microsoft", "Edge", "Application", "msedge.exe")
 		if st, err := os.Stat(edge); err == nil && !st.IsDir() {
-			if exec.Command(edge, "--app="+url, "--window-size=1280,900", "--no-first-run").Start() == nil {
-				return
-			}
+			return edge
 		}
 	}
-	aapneLenke(url)
+	return ""
+}
+
+func edgeApp(url, storrelse string) bool {
+	edge := edgeFil()
+	return edge != "" && exec.Command(edge, "--app="+url, storrelse, "--no-first-run").Start() == nil
 }
 
 // aapneLenke bruker den nettleseren brukeren selv har valgt som standard.
