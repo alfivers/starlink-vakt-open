@@ -91,6 +91,12 @@ type App struct {
 	token   string // tilfeldig for hver kjøring: må følge med alle endringer fra oversikten
 	avslutt context.CancelFunc
 
+	huskMu   sync.Mutex // mellomlager for tunge tall oversikten spør om ofte (se iKo og langvarig)
+	koMin    int64
+	koSist   int
+	langMin  int64
+	langSist string
+
 	mu           sync.Mutex
 	cfg          Config
 	maal         *Maaler

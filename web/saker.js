@@ -115,7 +115,7 @@
     var norge = s.sammen && s.sammen.norge;
     if (norge && norge.n) rad('Hele Norge', norge.n + ' deler målinger' + (norge.ping > 0 ? ' · typisk ping ' + Math.round(norge.ping) + ' ms' : ''));
     l.slice().sort(function (a, b) { return b.brudd / b.av - a.brudd / a.av; }).forEach(function (f) {
-      var uvaer = f.vaer && f.vaer !== 'tort' && f.brudd * 3 >= f.av, li = el('li', uvaer ? 'uvaer' : '');
+      var uvaer = f.vaer && f.vaer !== 'tort' && f.brudd * 3 >= f.av, li = el('li', (uvaer ? 'uvaer ' : '') + 'v-' + (VAER[f.vaer] ? f.vaer : 'tort'));
       li.appendChild(el('b', '', f.navn)); li.appendChild(el('span', '', f.brudd + ' av ' + f.av + ' har hatt brudd' + (VAER[f.vaer] ? ' · ' + VAER[f.vaer] : '')));
       ul.appendChild(li);
     });

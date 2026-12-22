@@ -144,25 +144,15 @@
   $('b-fwnytt').addEventListener('click', function () { til('swkort'); });
 
   // ---------- Uvær på vei ----------
-  var PLASS = { 'Finnmark': [5, 1], 'Troms': [4, 1], 'Nordland': [3, 2], 'Trøndelag': [3, 3], 'Møre og Romsdal': [2, 4], 'Innlandet': [3, 4], 'Vestland': [1, 5], 'Buskerud': [2, 5], 'Oslo': [3, 5], 'Akershus': [4, 5], 'Rogaland': [1, 6], 'Telemark': [2, 6], 'Vestfold': [3, 6], 'Østfold': [4, 6], 'Agder': [2, 7] };
   var VORD = { tort: 'opphold', regn: 'regn', sno: 'snø', vind: 'sterk vind' }, bilder = [], landHentet = 0;
-  Object.keys(PLASS).forEach(function (n) { var d = el('div', 'lk'); d.style.gridColumn = PLASS[n][0]; d.style.gridRow = PLASS[n][1]; d.setAttribute('data-f', n); d.appendChild(el('b', '', n)); d.appendChild(el('small', '', '')); $('landkart').appendChild(d); });
+  // Kartet er tatt bort (eieren ville ikke ha det). Fylkene står i lista «Siste time», og her står bare hvor det er uvær.
   function visLand() {
-    var v = $('uvaer-tid'), b = bilder[+v.value], ved = {}, siste = +v.value === bilder.length - 1; ((b && b.f) || []).forEach(function (f) { ved[f.navn] = f; });
-    Array.prototype.forEach.call($('landkart').children, function (d) {
-      var f = ved[d.getAttribute('data-f')]; d.className = 'lk' + (f ? ' ' + (f.vaer || 'tort') + (f.brudd * 3 >= f.av ? ' brudd' : '') : ' tom');
-      d.lastChild.textContent = f ? f.brudd + ' av ' + f.av : ''; d.title = f ? f.navn + ': ' + f.brudd + ' av ' + f.av + ' har hatt brudd' + (VORD[f.vaer] ? ', ' + VORD[f.vaer] : '') : d.getAttribute('data-f') + ': for lite data';
-    });
-    $('uvaer-tidboks').hidden = bilder.length < 2;
-    if (b) { var t = 'Kl. ' + kl(b.t) + (siste ? ' (nyeste)' : ''); $('uvaer-kl').textContent = t; v.setAttribute('aria-valuetext', t); }
-    var ute = ((b && b.f) || []).filter(function (f) { return f.vaer && f.vaer !== 'tort'; });
-    $('uvaer-land').textContent = !bilder.length ? 'Kartet fylles når nok andre deler målinger. For lite data nå.' : ute.length ? 'Uvær målt i ' + ute.map(function (f) { return f.navn + ' (' + VORD[f.vaer] + ', ' + f.brudd + ' av ' + f.av + ' med brudd)'; }).join(', ') + '.' : 'Ingen av fylkene vi har nok målinger fra, melder uvær.';
-    $('landkart').setAttribute('aria-label', 'Fylkene i Norge. ' + $('uvaer-land').textContent);
+    var b = bilder[bilder.length - 1], ute = ((b && b.f) || []).filter(function (f) { return f.vaer && f.vaer !== 'tort'; });
+    $('uvaer-land').textContent = !bilder.length ? 'For få deler målinger til å si noe om resten av landet nå.' : ute.length ? 'Uvær målt i ' + ute.map(function (f) { return f.navn + ' (' + VORD[f.vaer] + ', ' + f.brudd + ' av ' + f.av + ' med brudd)'; }).join(', ') + '.' : 'Ingen av fylkene vi har nok målinger fra, melder uvær.';
   }
-  $('uvaer-tid').addEventListener('input', visLand);
   function hentLand() {
     landHentet = Date.now();
-    les('/api/landet').then(function (d) { var v = $('uvaer-tid'), sist = +v.value >= bilder.length - 1; bilder = (d && d.bilder) || []; v.max = Math.max(0, bilder.length - 1); if (sist) v.value = v.max; visLand(); }).catch(function () {});
+    les('/api/landet').then(function (d) { bilder = (d && d.bilder) || []; visLand(); }).catch(function () {});
   }
   function visVarsel() {
     var l = ((s.mitt && s.mitt.timer) || []).filter(function (x) { return x.t * 1000 > Date.now() - 3600000; }).slice(0, 12), u = null;

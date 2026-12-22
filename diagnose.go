@@ -328,6 +328,22 @@ func antenneRaad(d *DishStatus) []string {
 
 // langvarig sier fra når linja har vært dårlig tre døgn på rad: da er det verdt å kontakte leverandøren.
 func (a *App) langvarig(t int64) string {
+	// Regnes høyst én gang i minuttet: tre døgn med minutter kopieres for hvert kall.
+	a.huskMu.Lock()
+	if a.langMin == t/60 {
+		s := a.langSist
+		a.huskMu.Unlock()
+		return s
+	}
+	a.huskMu.Unlock()
+	s := a.langvarigRegn(t)
+	a.huskMu.Lock()
+	a.langMin, a.langSist = t/60, s
+	a.huskMu.Unlock()
+	return s
+}
+
+func (a *App) langvarigRegn(t int64) string {
 	daarlige := 0
 	for d := int64(0); d < 3; d++ {
 		var brudd, n int

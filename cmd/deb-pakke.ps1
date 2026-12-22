@@ -44,7 +44,7 @@ if [ ! -x "$mappe/starlink-vakt" ]; then
 fi
 "$mappe/starlink-vakt" -kode
 if "$mappe/starlink-vakt" -autostart; then
-  systemctl --user restart starlink-vakt.service
+  systemctl --user restart starlink-vakt.service || echo "Fikk ikke startet tjenesten. Logg inn direkte som denne brukeren (ikke med su), eller start programmet selv: $mappe/starlink-vakt -ikke-aapne"
 else
   echo "Maskinen har ikke systemd. Start programmet selv: $mappe/starlink-vakt -ikke-aapne"
 fi

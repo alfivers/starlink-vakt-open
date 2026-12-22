@@ -233,6 +233,9 @@ func (m *Maaler) kjor(ctx context.Context) {
 	for {
 		select {
 		case <-ctx.Done():
+			// Et brudd som pågår når programmet stopper (avslutning, omstart, oppdatering), er målt fram til siste
+			// tapte ping. Uten dette forsvant det fra loggen, typisk når brukeren startet på nytt fordi nettet var nede.
+			m.avbryt(true)
 			lagre(samler.alt())
 			return
 		case <-tick:
@@ -576,6 +579,14 @@ func (m *Maaler) avbryt(taVare bool) {
 	m.rad, m.bruddFra = 0, 0
 }
 
+// Ett dødt mål: minst så mange pinger mot hvert mål i minuttet, tap over doedtMaalTap prosent mot det ene og
+// under friskMaalTap mot det andre.
+const (
+	doedtMaalMin = 5
+	doedtMaalTap = 90
+	friskMaalTap = 10
+)
+
 // bruddSikkert: har et brudd vart så lenge (sekunder) mens maskinen selv hadde nett, er det linja som var nede.
 const bruddSikkert = 15
 
@@ -757,6 +768,15 @@ func sammendrag(buf []pingSvar, rad int, forrigeInn *[2]float64) (Minutt, int) {
 	}
 	if nMaal[1] > 0 {
 		mn.LB = float32(100 * float64(tMaal[1]) / float64(nMaal[1]))
+	}
+	// Svarer det ene målet nesten aldri mens det andre svarer nesten alltid, er det målet som er borte (sperret,
+	// nede eller kapret av ruteren), ikke linja. Da gjelder tapet mot det friske målet, så ingen får falskt varsel.
+	if nMaal[0] >= doedtMaalMin && nMaal[1] >= doedtMaalMin {
+		if mn.LA >= doedtMaalTap && mn.LB <= friskMaalTap {
+			mn.L = mn.LB
+		} else if mn.LB >= doedtMaalTap && mn.LA <= friskMaalTap {
+			mn.L = mn.LA
+		}
 	}
 	mn.A = float32(median(per[0]))
 	mn.B = float32(median(per[1]))

@@ -9,7 +9,25 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
+	"time"
 )
+
+// Skrivefeil (full eller skrivebeskyttet disk) var tause: minuttet lå i minnet og forsvant ved omstart. Nå logges
+// den første feilen hver time, og oversikten sier fra så lenge feilen er fersk.
+var skriveFeilSist, skriveFeilLogget atomic.Int64
+
+func meldSkrivefeil(p string, err error) {
+	na := time.Now().Unix()
+	skriveFeilSist.Store(na)
+	if na-skriveFeilLogget.Load() >= 3600 {
+		skriveFeilLogget.Store(na)
+		log.Printf("Fikk ikke skrevet %s: %v. Er disken full eller skrivebeskyttet?", filepath.Base(p), err)
+	}
+}
+
+// skrivefeilNaa: har en skriving feilet de siste ti minuttene?
+func skrivefeilNaa() bool { return time.Now().Unix()-skriveFeilSist.Load() < 600 }
 
 var (
 	skrivLaas   sync.Mutex
@@ -45,12 +63,17 @@ func ryddData(dir string) {
 
 // skrivTrygt skriver hele filen på nytt uten at den kan bli halvferdig: først til en midlertidig fil som tvinges
 // ned på disken, så byttes den inn. Går strømmen midt i, står den forrige utgaven der fortsatt.
-func skrivTrygt(p string, b []byte) error {
+func skrivTrygt(p string, b []byte) (err error) {
 	skrivLaas.Lock()
 	defer skrivLaas.Unlock()
 	if skrivStengt {
 		return errors.New("alt er slettet")
 	}
+	defer func() {
+		if err != nil {
+			meldSkrivefeil(p, err)
+		}
+	}()
 	tmp := p + ".tmp"
 	f, err := os.OpenFile(tmp, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
 	if err != nil {

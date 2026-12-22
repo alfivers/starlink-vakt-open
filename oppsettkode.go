@@ -82,6 +82,10 @@ func (o *oppsettKode) prov(kode string) (string, bool) {
 	}
 	if subtle.ConstantTimeCompare([]byte(kode), []byte(riktig)) != 1 {
 		o.feil++
+		if o.feil >= kodeForsok {
+			// Koden er brukt opp. Fila slettes, så en omstart av programmet ikke gir fem nye forsøk på samme kode.
+			os.Remove(o.fil)
+		}
 		return "", false
 	}
 	// Riktig kode gir en ny halvtime til å fullføre veiviseren, så den ikke utløper mens brukeren leser vilkårene (0.9.2).

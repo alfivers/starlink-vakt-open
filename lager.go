@@ -139,6 +139,7 @@ func leggTilLinje(p string, v any) {
 	}
 	fh, err := os.OpenFile(p, os.O_CREATE|os.O_RDWR|os.O_APPEND, 0o600)
 	if err != nil {
+		meldSkrivefeil(p, err)
 		return
 	}
 	if st, err := fh.Stat(); err == nil && st.Size() > 0 {
@@ -147,8 +148,13 @@ func leggTilLinje(p string, v any) {
 			b = append([]byte{'\n'}, b...) // forrige linje ble avbrutt: ikke ødelegg denne også
 		}
 	}
-	fh.Write(append(b, '\n'))
-	fh.Close()
+	_, err = fh.Write(append(b, '\n'))
+	if e := fh.Close(); err == nil {
+		err = e
+	}
+	if err != nil {
+		meldSkrivefeil(p, err)
+	}
 }
 
 func (l *Lager) leggTilMinutt(m Minutt) {
@@ -180,7 +186,9 @@ func (l *Lager) leggTilMinutt(m Minutt) {
 		i++
 	}
 	if i > 0 {
-		l.min = append([]Minutt(nil), l.min[i:]...)
+		// Bare vinduet flyttes. Før ble hele lista (rundt 45 000 minutter) kopiert hvert minutt etter 31 dagers drift.
+		// Plassen foran frigjøres neste gang append må utvide lista. Leserne får alltid egne kopier.
+		l.min = l.min[i:]
 	}
 	l.mu.Unlock()
 }

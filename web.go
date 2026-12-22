@@ -88,13 +88,13 @@ func (a *App) startWeb(ctx context.Context) error {
 	mux.HandleFunc("/api/jorda", a.apiJorda)
 	mux.HandleFunc("/api/jorda/start", a.endring(a.apiJordaStart))
 	mux.HandleFunc("/api/kobletest", a.endring(a.apiKobletest))
-	mux.HandleFunc("/api/serie", a.apiSerie)
-	mux.HandleFunc("/api/historikk", a.apiHistorikk)
+	mux.HandleFunc("/api/serie", tungForAndre(a.apiSerie))
+	mux.HandleFunc("/api/historikk", tungForAndre(a.apiHistorikk))
 	mux.HandleFunc("/api/brudd-merknad", a.endring(a.apiMerknad))
 	mux.HandleFunc("/api/merke", a.endring(a.apiMerke))
 	mux.HandleFunc("/api/krasj", bareMaskinen(a.apiKrasj))
 	mux.HandleFunc("/api/krasj/svar", a.endring(a.apiKrasjSvar))
-	mux.HandleFunc("/api/eksport.csv", a.apiEksport)
+	mux.HandleFunc("/api/eksport.csv", tungForAndre(a.apiEksport))
 	mux.HandleFunc("/api/apne", a.endring(a.apiApne))
 	mux.HandleFunc("/api/adresse", a.godtaTilgang(a.apiAdresse))
 	mittVaer.last(a.dir)
@@ -274,6 +274,26 @@ func bareMaskinen(f http.HandlerFunc) http.HandlerFunc {
 	}
 }
 
+// tungeKall begrenser de tunge lesekallene (flere uker med minutter per kall) fra andre på hjemmenettet til to om
+// gangen, så ingen enhet der kan holde en liten maskin opptatt og forstyrre målingene. Maskinen selv er ikke begrenset.
+var tungeKall = make(chan struct{}, 2)
+
+func tungForAndre(h http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if !fraMaskinen(r) {
+			select {
+			case tungeKall <- struct{}{}:
+				defer func() { <-tungeKall }()
+			default:
+				w.Header().Set("Retry-After", "5")
+				http.Error(w, "Opptatt. Prøv igjen om litt.", http.StatusTooManyRequests)
+				return
+			}
+		}
+		h(w, r)
+	}
+}
+
 // forAndre er det andre på hjemmenettet får se: tallene, uten adressene i nettet.
 func (l LokalStatus) forAndre() LokalStatus {
 	l.Ruter = ""
@@ -285,6 +305,11 @@ func (l LokalStatus) forAndre() LokalStatus {
 		w := *l.Wifi
 		w.Punkt = ""
 		l.Wifi = &w
+	}
+	if l.Dish != nil { // trafikken akkurat nå er det samme som forbruket: bare på maskinen selv, som i /api/levende
+		d := *l.Dish
+		d.Ned, d.Opp = 0, 0
+		l.Dish = &d
 	}
 	return l
 }
@@ -459,7 +484,7 @@ func (a *App) apiStatus(w http.ResponseWriter, r *http.Request) {
 		"lan": cfg.LAN, "status": st, "naa": naa, "lokal_paa": !cfg.LokalAv,
 		"oppetid":    sn.oppetid,
 		"siste_fart": a.lager.sisteFart(), "fart7": sn.fart7, "egen7": sn.egen7, "sammen": sam, "kan_endre": fraMaskinen(r),
-		"autostart": harAutostart(), "pris_nytt": a.hentPrisNytt(), "trenger_kode": !fraMaskinen(r) && a.oppsettAktiv(), "id": cfg.ID, "punkt": pkt, "ko_timer": a.iKo(t),
+		"skrivefeil": skrivefeilNaa(), "autostart": harAutostart(), "pris_nytt": a.hentPrisNytt(), "trenger_kode": !fraMaskinen(r) && a.oppsettAktiv(), "id": cfg.ID, "punkt": pkt, "ko_timer": a.iKo(t),
 		"ruter": cfg.Ruter, "tilkobling": cfg.Tilkobling, "fart_tak": cfg.FartTak, "ant_hver": cfg.AntHver, "wifi_hver": cfg.WifiHver, "eget": egetForbruk(), "brukt_mb": bruktMB(a.lager.alleFart(maanedStart(time.Now()))), "kobletest": a.kobleStatus(), "lokal": a.lokalMedSml(), "sted": sted, "ping_hver": cfg.PingHver,
 		"dns": dnsSist.status(), "varsler": varslene.status(), "strom": a.stromStatus(cfg), "strom_sone": cfg.StromSone, "strom_nett": cfg.StromNett,
 		"varsel": map[string]bool{"paa": !cfg.VarselAv, "kval": !cfg.VarselKvalAv, "ant": !cfg.VarselAntAv, "morgen": !cfg.VarselMorgenAv, "vaer": !cfg.VarselVaerAv},
@@ -1020,6 +1045,22 @@ func (a *App) apiAutostart(w http.ResponseWriter, r *http.Request, b []byte) {
 
 // iKo teller ferdige timer som ennå ikke er bekreftet mottatt av serveren (de ligger trygt her til de er sendt).
 func (a *App) iKo(t int64) int {
+	// Regnes høyst én gang i minuttet: oversikten spør annethvert sekund, og svaret endrer seg bare hver time.
+	a.huskMu.Lock()
+	if a.koMin == t/60 {
+		n := a.koSist
+		a.huskMu.Unlock()
+		return n
+	}
+	a.huskMu.Unlock()
+	n := a.iKoRegn(t)
+	a.huskMu.Lock()
+	a.koMin, a.koSist = t/60, n
+	a.huskMu.Unlock()
+	return n
+}
+
+func (a *App) iKoRegn(t int64) int {
 	s := a.lesSendt()
 	fra := max(s.Time+3600, t-koDager*24*3600)
 	n := 0
@@ -1091,6 +1132,14 @@ func (a *App) sendMelding(ctx context.Context, tekst, epost, vedlegg string) (bo
 			hvorfor = "Du har sendt flere meldinger på kort tid. Prøv igjen om en time."
 		}
 		return false, hvorfor
+	}
+	// Nå finnes det noe hos oss under denne ID-en, også når deling er av. «Slett alt» må da spørre serveren.
+	a.mu.Lock()
+	forste := !a.cfg.HarSendt
+	a.cfg.HarSendt = true
+	a.mu.Unlock()
+	if forste {
+		a.lagre()
 	}
 	return true, ""
 }

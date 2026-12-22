@@ -322,8 +322,14 @@ func hentManifest(ctx context.Context) (*manifest, error) {
 	if err != nil {
 		return nil, err
 	}
+	return sjekkManifest(ed25519.PublicKey(pub), raw, sigHex)
+}
+
+// sjekkManifest er selve kontrollen av en hentet versjonsfil: signatur, riktig program, utløp og at den ikke er
+// eldre enn en vi alt har sett. Skilt ut fra hentingen så hver avvisning kan prøves i testene (0.9.3).
+func sjekkManifest(pub ed25519.PublicKey, raw, sigHex []byte) (*manifest, error) {
 	sig, err := hex.DecodeString(strings.TrimSpace(string(sigHex)))
-	if err != nil || !ed25519.Verify(ed25519.PublicKey(pub), raw, sig) {
+	if err != nil || !ed25519.Verify(pub, raw, sig) {
 		return nil, errors.New("signaturen på oppdateringen stemmer ikke. Den blir ikke installert")
 	}
 	var m manifest

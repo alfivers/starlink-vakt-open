@@ -74,7 +74,7 @@
 <dialog id="us-boks" aria-labelledby="us-boks-tittel">
   <div class="korthode"><h2 id="us-boks-tittel">Få en grundigere analyse på e-post</h2><button type="button" id="us-lukk">Lukk</button></div>
   <div id="us-sendskjema">
-    <p class="liten">Vi ser nøyere på rapporten og svarer på e-post innen et par dager. Under ser du alt som blir sendt. Ingenting sendes før du trykker på knappen.</p>
+    <p class="liten">Vi ser nøyere på rapporten og svarer på e-post innen et par dager. Under ser du rapporten som blir sendt. Den sendes sammen med e-postadressen, enhets-ID-en, programversjonen og operativsystemet. Ingenting sendes før du trykker på knappen.</p>
     <details><summary>Se hele rapporten</summary><pre class="diagtekst" id="us-rapport" tabindex="0"></pre></details>
     <label class="blokk">E-postadressen din <input id="us-epost" type="email" maxlength="120" autocomplete="email"></label>
     <label class="kryss"><input type="checkbox" id="us-samtykke"> <span>Jeg vil sende rapporten over og e-postadressen min til Starlink i Norge. En KI (Claude fra Anthropic) leser rapporten og skriver svaret. Rapporten og adressen lagres i inntil ett år.</span></label>
@@ -143,7 +143,7 @@
     </ul>
     </details>
     <label class="kryss"><input type="checkbox" id="g-deling" checked> Ja, send sammendrag uten navn til starlink.iversenonline.no (anbefalt).</label>
-    <p class="liten">Tar du bort krysset, virker alt som før, men bare lokalt på maskinen din. Ingenting sendes da, og du blir ikke med i den felles statistikken. Du kan ombestemme deg under Innstillinger.</p>
+    <p class="liten">Tar du bort krysset, virker alt som før, men bare lokalt på maskinen din. Ingen målinger sendes da, og du blir ikke med i den felles statistikken. Programmet ser fortsatt etter nye versjoner og henter tallene for hele Norge. Du kan ombestemme deg under Innstillinger.</p>
     <h2>Om linja di</h2>
     <div class="skjema">
       <label>Postnummer der du bor <input id="g-postnr" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="postal-code" placeholder="f.eks. 3189"></label>
@@ -355,6 +355,11 @@
     <div class="knapper"><button type="button" id="b-vinter">Sjekket for i vinter</button></div>
   </div>
 
+  <div class="kort" id="skrivekort" data-side="oversikt" hidden>
+    <h2>Får ikke lagret målingene</h2>
+    <p>Programmet får ikke skrevet til disken. Den kan være full eller skrivebeskyttet. Målingene vises her, men blir borte når programmet starter på nytt.</p>
+  </div>
+
   <div class="kort" id="sakstatus" data-side="oversikt">
     <div class="korthode"><h2>Åpne saker</h2><button type="button" id="b-alle-saker">Alle saker</button></div>
     <ul class="sakkort" id="sak-kort"></ul>
@@ -363,17 +368,17 @@
 
   <div class="kort" id="radarkort" data-side="oversikt">
     <h2>Uværsradar</h2>
-    <p class="liten">Brudd og vær den siste timen: dine egne tall, Norge samlet og fylkene vi har nok målinger fra. Dette viser hva som skjer nå, ikke et varsel.</p>
-    <ul class="radarrader" id="radar-rader"></ul>
-    <p class="liten" id="radar-tom">Kommer etter første sending.</p>
+    <p class="liten">Brudd og vær den siste timen. Dette viser hva som skjer nå, ikke et varsel.</p>
     <div class="uvaer-del">
-      <div class="landkart" id="landkart" role="img" aria-label="Fylkene i Norge med vær og brudd"></div>
+      <div>
+        <h3>Siste time</h3>
+        <ul class="radarrader" id="radar-rader"></ul>
+        <p class="liten" id="radar-tom">Kommer etter første sending.</p>
+      </div>
       <div>
         <h3>Uvær på vei</h3>
         <p id="uvaer-egen"></p>
         <p id="uvaer-land"></p>
-        <label class="blokk" id="uvaer-tidboks" hidden><span id="uvaer-kl"></span><input type="range" id="uvaer-tid" min="0" max="0" step="1" value="0" aria-label="Se fylkene bakover i tid"></label>
-        <p class="kartnokkel"><span class="lk-tort">Opphold</span><span class="lk-regn">Regn</span><span class="lk-sno">Snø</span><span class="lk-vind">Sterk vind</span><span class="lk-brudd">Minst én av tre har hatt brudd</span><span class="lk-tom">For lite data</span></p>
       </div>
     </div>
   </div>
@@ -464,7 +469,7 @@
       <div class="lokal" id="srut-rader"></div>
       <h3 id="srut-taptittel">Pakketap den siste timen</h3>
       <div class="srut-tap" id="srut-tap"></div>
-      <p class="liten">Tallene kommer fra Starlink-ruteren selv. Den måler hvert ledd og tre steder på internett hele tiden, også når maskinen din står på trådløst.</p>
+      <p class="liten">Tallene kommer fra Starlink-ruteren selv. Den måler hvert ledd og tre steder på internett hele tiden, også når maskinen din står på Wi-Fi.</p>
     </div>
     <details class="hjelp mer" id="ant-mer" hidden><summary>Mer om antennen</summary>
       <div class="lokal" id="ant-mer-inn"></div>
@@ -499,7 +504,7 @@
   <div class="kort" id="ruterkort" data-side="nettet">
     <h2>Hvem bruker mest?</h2>
     <p class="liten">Prøveutgave: ikke testet mot alle rutere. Virker ikke overalt.</p>
-    <div class="knapper"><button type="button" id="b-klienter">Spør Starlink-ruteren</button><button type="button" id="b-upnp">Les ruterens teller</button></div>
+    <div class="knapper"><button type="button" id="b-klienter">Spør Starlink-ruteren</button><button type="button" id="b-upnp">Les hvor mye ruteren har talt</button></div>
     <p class="liten" id="rk-status" role="status"></p>
     <ul class="koblerader" id="rk-rader"></ul>
   </div>
@@ -1047,7 +1052,7 @@
           <summary><span class="g-tekst"><span class="g-navn">Discord eller Slack</span><span class="g-naa" id="is-hook">Av</span></span></summary>
           <div>
             <p class="liten">Få en melding i din egen kanal når nettet har vært borte i minst 30 sekunder. Den sendes når linja er tilbake.</p>
-            <label class="blokk">Webhook-lenken fra Discord eller Slack <input type="url" id="hook-lenke" autocomplete="off" spellcheck="false" placeholder="https://discord.com/api/webhooks/…"></label>
+            <label class="blokk">Lenken du får fra Discord eller Slack (webhook) <input type="url" id="hook-lenke" autocomplete="off" spellcheck="false" placeholder="https://discord.com/api/webhooks/…"></label>
             <div class="knapper"><button type="button" class="pri" id="b-hook-paa">Slå på</button><button type="button" id="b-hook-prov" hidden>Send prøvemelding</button><button type="button" id="b-hook-av" hidden>Slå av og glem lenken</button></div>
             <p class="liten" id="hook-status" role="status"></p>
             <p class="liten">Meldingen går rett fra maskinen din til tjenesten du velger, ikke innom oss. Den inneholder når bruddet var, hvor lenge det varte og trolig årsak. Aldri sted, adresse eller navn på nettet. Høyst 20 i døgnet. Lenken lagres bare på maskinen din, og vises ikke igjen her.</p>
@@ -1084,7 +1089,7 @@
         <div class="rad"><span><b>Se hva som ble sendt</b><small><span id="i-delt"></span>Akkurat slik det gikk ut.</small></span><button type="button" id="i-sendt">Vis</button></div>
         <pre class="sendt" id="sendt-tekst" hidden tabindex="0"></pre>
         <div class="rad"><span><b>Enhets-ID</b><small>Oppgi den på e-post til post@iversenonline.no hvis du vil ha dataene slettet og ikke har programmet lenger.</small></span><code id="i-id">–</code></div>
-        <details class="farlig"><summary>Slett dataene mine og avslutt</summary>
+        <details class="farlig"><summary>Slett alt og avslutt</summary>
           <p>Sletter alt vi har lagret fra denne enheten på starlink.iversenonline.no, og alle målingene her. Programmet avslutter etterpå, og du kan slette programfila.</p>
           <button class="fare" id="b-slett">Slett alt og avslutt</button>
         </details>
@@ -1111,14 +1116,14 @@
       <summary><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 7a4 4 0 0 0 5 5l-9 9-4-4 9-9zM14 7l3-3"/></svg><span class="g-tekst"><span class="g-navn">Avansert</span><span class="g-naa">Ruter, lagring, eksport og diagnose</span></span></summary>
       <div class="g-inn">
         <label class="rad"><span><b>Ta vare på målingene</b><small>Et døgn tar omtrent 0,3 MB. Velger du kortere tid enn før, slettes det som er eldre.</small></span><select id="i-behold"><option value="31">1 måned</option><option value="90">3 måneder</option><option value="180">6 måneder</option><option value="400">13 måneder (standard)</option><option value="1100">3 år</option></select></label>
-        <label class="rad"><span><b>Ruterens adresse</b><small>Finnes av seg selv. Programmet pinger alltid maskinens default gateway, også når Starlink-ruteren står i bypass. Adressen her brukes bare når den ikke finnes. Den sendes aldri videre.</small></span><input id="i-ruter" inputmode="decimal" maxlength="15" autocomplete="off" spellcheck="false" placeholder="Automatisk"></label>
+        <label class="rad"><span><b>Ruterens adresse</b><small>Finnes av seg selv. Programmet pinger alltid ruteren maskinen din bruker (default gateway), også når Starlink-ruteren bare slipper trafikken gjennom (bypass). Adressen her brukes bare når den ikke finnes. Den sendes aldri videre.</small></span><input id="i-ruter" inputmode="decimal" maxlength="15" autocomplete="off" spellcheck="false" placeholder="Automatisk"></label>
         <label class="rad"><span><b>Tilkobling</b><small>Velg selv hvis programmet kjører i en virtuell maskin.</small></span><select id="i-tilkobling"><option value="">Finn selv</option><option value="kabel">Kabel</option><option value="wifi">Wi-Fi</option></select></label>
         <label class="rad"><span><b>Vis oversikten på hjemmenettet</b><small>Andre hjemme kan se, men ikke endre. Krever omstart.</small></span><input type="checkbox" role="switch" id="i-lan"></label>
         <div class="rad"><span><b>Diagnose</b><small id="diag-ok">En kort tekst du kan lime inn til Starlink-support. Ingenting sendes.</small></span><button type="button" id="i-diagnose">Kopier</button></div>
         <div class="rad"><span><b>Eksport</b><small>Alle målingene i et regneark, eller grafen som bilde.</small></span><span class="rad-knapper"><a class="knapp" href="/api/eksport.csv" download>Last ned CSV</a><button type="button" id="b-bilde">Lagre bilde</button></span></div>
         <details class="under">
           <summary><span class="g-tekst"><span class="g-navn">Home Assistant og lignende</span></span></summary>
-          <div><p class="liten">Noen få tall ligger som JSON på <a href="/api/enkel" target="_blank" rel="noopener">/api/enkel</a> (bare lesing). Kjører Home Assistant på en annen maskin, må du slå på «Vis oversikten på hjemmenettet» og bruke IP-adressen til denne maskinen. Eksempel:</p>
+          <div><p class="liten">Noen få tall kan leses av andre programmer (som JSON) på <a href="/api/enkel" target="_blank" rel="noopener">/api/enkel</a> (bare lesing). Kjører Home Assistant på en annen maskin, må du slå på «Vis oversikten på hjemmenettet» og bruke IP-adressen til denne maskinen. Eksempel:</p>
         <pre class="sendt" tabindex="0">sensor:
   - platform: rest
     name: Starlink ping

@@ -72,7 +72,15 @@ Personvern og hva som sendes er beskrevet på <https://starlink.iversenonline.no
 | `pubkey.go` | offentlig signeringsnøkkel (ikke hemmelig) |
 | `diagnose.go`, `varsel_mac.go` | tekst brukeren kan kopiere til support, og varsler på Mac |
 | `cmd/mkres.ps1` | versjonsinformasjon (produktnavn og versjon) som bygges inn i Windows-fila |
-| `cmd/*.ps1`, `.github/workflows` | automatiske tester på ekte Windows- og Mac-maskiner hos GitHub |
+| `saker.go` | sakene: det programmet har funnet, og hva du har gjort med det. Bare lokalt |
+| `undersok.go`, `undersok_*.go` | «Finn ut hvorfor nettet er tregt»: rapporten som lages lokalt, og som bare sendes hvis du ber om det |
+| `oppsettkode.go` | engangskoden for oppsett fra en annen maskin på hjemmenettet (`-kode`) |
+| `historikk.go` | tallene til Historikk-siden |
+| `hjemme.go` | leter på hjemmenettet når du selv ber om det. Svarene blir på maskinen |
+| `pi.sh` | installasjon på Raspberry Pi og Linux med én linje |
+| `cmd/deb-pakke.ps1`, `cmd/mac-pakke.ps1` | lager .deb-pakken og Mac-appen (krever PowerShell 7) |
+| `cmd/oppgradering` | test som installerer en eldre versjon og lar den oppdatere seg selv |
+| `cmd/*.ps1`, `.github/workflows` | automatiske tester på ekte Windows-, Linux- og Mac-maskiner hos GitHub, også oppgradering fra eldre versjoner |
 
 ## Bygge selv
 Krever Go (se `go.mod`). Ingen andre avhengigheter.
@@ -84,6 +92,30 @@ go build -trimpath -ldflags "-s -w -X main.versjon=0.0.0-lokal -X main.versjonNr
 ```
 
 Selvbygde programmer kan ikke oppdatere seg fra oss, fordi de ikke er signert med vår nøkkel, og det er meningen.
+
+## Kjøre og prøve lokalt
+Start programfila. Oversikten åpnes på `http://127.0.0.1:8790`. Vil du prøve uten å røre en installasjon du alt har, bruker du egen mappe og port:
+
+```
+./starlink-vakt -mappe /tmp/vakt-prove -port 8795 -ikke-aapne
+```
+
+| Valg | Hva det gjør |
+|---|---|
+| `-port N` | port for oversikten (standard 8790) |
+| `-mappe STI` | mappe for data (standard: mappen `data` ved siden av programmet) |
+| `-ikke-aapne` | ikke åpne nettleseren ved oppstart |
+| `-kode` | lag en kode for oppsett fra en annen maskin på hjemmenettet, og avslutt |
+| `-autostart` | start av seg selv etter omstart, og avslutt |
+| `-avinstaller` | fjern programmet fra maskinen |
+| `-flyttbar` | ikke installer: kjør fra mappen fila ligger i (Windows) |
+| `-versjon` | vis versjon og avslutt |
+
+## Bidra
+- Grenen `neste` er der neste versjon samles. `main` er det som er sluppet.
+- Programmet bruker bare Go sitt standardbibliotek. Oversikten i `web/` er ren JavaScript (ES5) uten byggesteg, og skriver bare med `textContent`.
+- Tester som hører til en versjon, heter `nyttNNN_test.go` (nytt i versjonen) og `rettetNNN_test.go` (feil som ble rettet).
+- Kommentarer og tekster er på norsk.
 
 ## Kodesignering
 Fra versjon 0.8.0 er Windows-fila kodesignert med et sertifikat fra Certum. Utgiveren er «Open Source Developer Alf Håvard Iversen». Slik sjekker du: høyreklikk fila, velg Egenskaper og fanen Digitale signaturer. I PowerShell:

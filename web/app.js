@@ -768,6 +768,7 @@
       }
       // Sett fra en annen maskin kan ingenting sendes: si det i stedet for å la sendingen bli avvist.
       $('lesekort').hidden = !!s.kan_endre || !!s.fraLager || !s.godtatt;
+      $('skrivekort').hidden = !s.skrivefeil;
       $('tb-lan').hidden = !!s.kan_endre || !!s.fraLager; $('tb-send').disabled = !s.kan_endre;
       $('i-pause').textContent = $('b-pause').textContent = s.pause ? 'Start alle målinger' : 'Pause alle målinger';
       $('b-pause').hidden = !s.godtatt || !s.kan_endre; $('b-pause').setAttribute('aria-pressed', s.pause ? 'true' : 'false');
