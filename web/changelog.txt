@@ -1,5 +1,22 @@
 Starlink-vakt: hva som er nytt, nyeste øverst.
 
+## 0.9.3 (22. desember 2026)
+- Uværsradaren er ryddet: «Siste time» og «Uvær på vei» står side om side.
+- Kan ikke målingene lagres, for eksempel fordi disken er full, sier programmet fra. Før skjedde det i stillhet.
+- Riktigere pakketap: svarer ett av de to målene ikke i det hele tatt mens det andre er friskt, regnes det ikke som pakketap på linja di.
+- Det siste minuttet med målinger lagres når programmet avsluttes.
+- Ser du oversikten fra en annen maskin, vises ikke hvor mye som lastes opp og ned.
+- Koden for oppsett fra en annen maskin slettes etter fem feil forsøk.
+- Raspberry Pi: installasjonen sier fra på norsk når nedlastingen feiler, og kan kjøres på nytt for å reparere.
+- Klarere tekster i innstillingene, i veiviseren og der du sender en undersøkelse.
+- Rettet: har du sendt en melding eller rapport med deling slått av, sletter «Slett alt» nå også den hos oss.
+
+## For nerder: 0.9.3
+- Køen og «langvarig feil» regnes ut én gang i minuttet, ikke ved hvert oppslag.
+- Historikk, serie og eksport tar to samtidige oppslag fra andre maskiner. Resten får 429.
+- Åtte nye tester, blant annet at et manifest med feil signatur avvises.
+- Mac-testene kan også kjøres hos Codemagic.
+
 ## 0.9.2 (22. desember 2026)
 - Du kan nå slette en sak, eller alle på én gang. Målingene og loggen under Historikk beholdes.
 - Rettet: «Nettet mitt» kunne bli helt tom når du hadde valgt «Vinter» og trafikken gikk utenom Starlink, for eksempel på VPN.

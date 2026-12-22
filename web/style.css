@@ -847,14 +847,8 @@ dialog#us-boks{width:min(720px,94vw)}
 .radarrader li.v-regn b::before{background:#1f4f9e}.radarrader li.v-sno b::before{background:#5b6b8f}.radarrader li.v-vind b::before{background:#0f6a6a}
 
 .uvaer-del .middels{color:var(--warn)}
-.landkart{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:52px;gap:4px}
-.lk{display:flex;flex-direction:column;justify-content:center;min-width:0;padding:3px 5px;border-radius:7px;background:var(--panel2);border:2px solid transparent;overflow:hidden}
-.lk b{font-size:11px;line-height:1.2;font-weight:600;overflow-wrap:anywhere}.lk small{font-size:11px;color:var(--fg2)}
-.lk.tom{color:var(--mute);background:#ffffff08}.lk.tort{background:#1d3a4f}.lk.regn{background:#1f4f9e}.lk.sno{background:#5b6b8f}.lk.vind{background:#0f6a6a}.lk.brudd{border-color:var(--bad)}
 .kartnokkel{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--fg2)}
 .kartnokkel span::before{content:"";display:inline-block;width:12px;height:12px;margin-right:6px;border-radius:3px;vertical-align:-1px;background:var(--panel2)}
-.kartnokkel .lk-tort::before{background:#1d3a4f}.kartnokkel .lk-regn::before{background:#1f4f9e}.kartnokkel .lk-sno::before{background:#5b6b8f}.kartnokkel .lk-vind::before{background:#0f6a6a}
-.kartnokkel .lk-brudd::before{background:none;border:2px solid var(--bad)}.kartnokkel .lk-tom::before{background:#ffffff14}
 .kartnokkel .ok-fri::before{background:#3f8cff}.kartnokkel .ok-hindret::before{background:#ff4d4f}.kartnokkel .ok-ny::before{background:#ffd54f}.kartnokkel .ok-tom::before{background:#0b1226;border:1px solid var(--line)}
 .uvaer-del input[type=range],.oyne input[type=range]{width:100%;accent-color:var(--acc)}
 .satbytte{display:flex;align-items:center;gap:16px;margin:14px 0}.satbytte[hidden]{display:none}.satbytte p{margin:2px 0 0}
@@ -863,7 +857,6 @@ dialog#us-boks{width:min(720px,94vw)}
 .oyne-bilde{text-align:center}.oyne-bilde canvas{cursor:grab;touch-action:pan-y}.oyne-bilde canvas:active{cursor:grabbing}
 .oyne{display:grid;grid-template-columns:minmax(0,460px) minmax(0,1fr);gap:24px;align-items:start}.oyne canvas{display:block;width:100%;height:auto;aspect-ratio:19/16}
 @media (max-width:760px){.uvaer-del,.oyne{grid-template-columns:minmax(0,1fr)}}
-@media (max-width:420px){.landkart{gap:2px}.lk{padding:2px;border-width:1px}.lk b{font-size:9.5px;letter-spacing:-.02em}}
 
 /* 0.8.7: minivinduet */
 .mini-kropp{min-height:0;padding:0!important;overflow:hidden}
