@@ -26,3 +26,28 @@ jobs:
         run: |
           for a in amd64 arm64 arm; do GOARCH=$a GOARM=6 go build -trimpath -buildvcs=false -o /tmp/vakt-$a .; done
           /tmp/vakt-amd64 -h 2>&1 | head -5 || true
+      # Gjør det en ny bruker gjør: installerer pakken og trykker på ikonet to ganger.
+      - name: Pakken og ikonet i programmenyen
+        run: |
+          pwsh -NoProfile -File cmd/deb-pakke.ps1 -Binar /tmp/vakt-amd64 -Arkitektur amd64 -Versjon 0.0.1 -Ut /tmp/starlink-vakt_amd64.deb
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends /tmp/starlink-vakt_amd64.deb desktop-file-utils
+          desktop-file-validate /usr/share/applications/starlink-vakt.desktop
+          test -s /usr/share/icons/hicolor/scalable/apps/starlink-vakt.svg
+          mkdir -p /tmp/bin
+          printf '#!/bin/sh\necho "$1" >> /tmp/aapnet\n' > /tmp/bin/xdg-open; chmod +x /tmp/bin/xdg-open
+          export PATH="/tmp/bin:$PATH"
+          sudo loginctl enable-linger "$(id -un)"; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; sleep 2
+          prov() {
+            start="$(sed -n 's/^Exec=//p' /usr/share/applications/starlink-vakt.desktop)"
+            : > /tmp/aapnet
+            "$start"; "$start"
+            test "$(grep -c '^http://127.0.0.1:8790/$' /tmp/aapnet)" = 2
+            curl -fsS http://127.0.0.1:8790/ | grep -q Starlink-vakt
+            test "$(pgrep -c -f 'starlink-vakt/starlink-vakt')" = 1
+          }
+          prov; systemctl --user is-active starlink-vakt.service; echo "OK med systemd"
+          systemctl --user disable --now starlink-vakt.service; rm -rf "$HOME/starlink-vakt" "$HOME/.config/systemd/user/starlink-vakt.service"
+          printf '#!/bin/sh\nexit 1\n' > /tmp/bin/systemctl; chmod +x /tmp/bin/systemctl
+          prov; echo "OK uten systemd"
+          pkill -f 'starlink-vakt/starlink-vakt'

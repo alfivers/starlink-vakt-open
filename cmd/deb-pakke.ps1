@@ -43,13 +43,56 @@ chmod 755 "$mappe/starlink-vakt"
 systemctl --user restart starlink-vakt.service
 loginctl enable-linger "$(id -un)" 2>/dev/null || echo "For at programmet skal gå når du ikke er logget inn: sudo loginctl enable-linger $(id -un)"
 '@
+# Ikonet i programmenyen. Første klikk legger programmet i brukerens egen mappe og starter det. Senere klikk åpner bare oversikten.
+$starter = @'
+#!/bin/bash
+# Åpner Starlink-vakt. Trenger ikke sudo.
+if [ "$(id -u)" = "0" ]; then echo "Kjør uten sudo, som din egen bruker."; exit 1; fi
+mappe="$HOME/starlink-vakt"
+prog="$mappe/starlink-vakt"
+port="$(sed -n 's/.*"port": *\([0-9][0-9]*\).*/\1/p' "$mappe/data/innstillinger.json" 2>/dev/null | head -n 1)"
+if [ -z "$port" ] || [ "$port" = "0" ]; then port=8790; fi
+svarer() { (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null; }
+
+if [ ! -x "$prog" ]; then
+  mkdir -p "$mappe" && cp /usr/lib/starlink-vakt/starlink-vakt "$prog" && chmod 755 "$prog" || exit 1
+  "$prog" -autostart || true
+fi
+if ! svarer; then
+  if ! systemctl --user start starlink-vakt.service 2>/dev/null; then
+    setsid "$prog" -ikke-aapne >/dev/null 2>&1 </dev/null &
+  fi
+  for i in $(seq 1 60); do svarer && break; sleep 0.25; done
+fi
+if ! svarer; then
+  notify-send "Starlink-vakt" "Programmet startet ikke. Se $mappe/data/vakt.log" 2>/dev/null
+  echo "Programmet startet ikke. Se $mappe/data/vakt.log"; exit 1
+fi
+xdg-open "http://127.0.0.1:$port/"
+'@
+$meny = @'
+[Desktop Entry]
+Type=Application
+Name=Starlink-vakt
+Comment=Følger med på Starlink-linja di
+Exec=/usr/bin/starlink-vakt
+Icon=starlink-vakt
+Terminal=false
+Categories=Network;Monitor;
+Keywords=starlink;ping;internett;
+'@ + "`n"
+$ikon = Get-Content (Join-Path $PSScriptRoot '..\web\icon.svg') -Raw
 $lisens = (Get-Content (Join-Path $PSScriptRoot '..\LICENSE') -Raw) + "`n---`nProgrammet er skrevet i Go:`n`n" + (Get-Content (Join-Path $PSScriptRoot '..\web\lisens-go.txt') -Raw)
 
 $data = New-TarGz @(
   @{ navn = './usr/'; modus = $mappe }, @{ navn = './usr/bin/'; modus = $mappe }, @{ navn = './usr/lib/'; modus = $mappe }, @{ navn = './usr/lib/starlink-vakt/'; modus = $mappe },
-  @{ navn = './usr/share/'; modus = $mappe }, @{ navn = './usr/share/doc/'; modus = $mappe }, @{ navn = './usr/share/doc/starlink-vakt/'; modus = $mappe },
+  @{ navn = './usr/share/'; modus = $mappe }, @{ navn = './usr/share/applications/'; modus = $mappe }, @{ navn = './usr/share/icons/'; modus = $mappe }, @{ navn = './usr/share/icons/hicolor/'; modus = $mappe },
+  @{ navn = './usr/share/icons/hicolor/scalable/'; modus = $mappe }, @{ navn = './usr/share/icons/hicolor/scalable/apps/'; modus = $mappe }, @{ navn = './usr/share/doc/'; modus = $mappe }, @{ navn = './usr/share/doc/starlink-vakt/'; modus = $mappe },
   @{ navn = './usr/lib/starlink-vakt/starlink-vakt'; modus = $mappe; data = $program },
   @{ navn = './usr/bin/starlink-vakt-oppsett'; modus = $mappe; data = (ConvertTo-Unix $oppsett) },
+  @{ navn = './usr/bin/starlink-vakt'; modus = $mappe; data = (ConvertTo-Unix $starter) },
+  @{ navn = './usr/share/applications/starlink-vakt.desktop'; modus = $les; data = (ConvertTo-Unix $meny) },
+  @{ navn = './usr/share/icons/hicolor/scalable/apps/starlink-vakt.svg'; modus = $les; data = (ConvertTo-Unix $ikon) },
   @{ navn = './usr/share/doc/starlink-vakt/copyright'; modus = $les; data = (ConvertTo-Unix $lisens) }
 )
 $control = @"
@@ -60,13 +103,15 @@ Priority: optional
 Architecture: $Arkitektur
 Maintainer: Alf Håvard Iversen <post@iversenonline.no>
 Homepage: https://starlink.iversenonline.no/vakt.html
-Recommends: libnotify-bin
+Depends: bash
+Recommends: libnotify-bin, xdg-utils
 Description: Måler Starlink-linja di hele døgnet
  Ping, brudd, fart og årsaken til bruddene, i en oversikt på din egen maskin.
- Etter installasjonen: kjør starlink-vakt-oppsett (uten sudo).
+ Etter installasjonen: åpne Starlink-vakt fra programmenyen. Uten skjerm:
+ kjør starlink-vakt-oppsett (uten sudo).
 
 "@
-$postinst = "#!/bin/sh`necho 'Starlink-vakt er lagt inn. Sett det opp som din egen bruker: starlink-vakt-oppsett'`n"
+$postinst = "#!/bin/sh`necho 'Starlink-vakt er lagt inn. Åpne det fra programmenyen. Uten skjerm: kjør starlink-vakt-oppsett som din egen bruker.'`n"
 $kontroll = New-TarGz @(
   @{ navn = './control'; modus = $les; data = (ConvertTo-Unix $control) },
   @{ navn = './postinst'; modus = $mappe; data = (ConvertTo-Unix $postinst) }

@@ -18,6 +18,7 @@ Starlink-vakt: hva som er nytt, nyeste øverst.
 - Har du Starlink-ruteren, vises nå også tallene den måler selv: ping ledd for ledd, hvor fulle Wi-Fi-kanalene er, pakketap mot tre steder, varsler, og farten til hver enhet.
 - Fra antennen: Starlinks egen hendelseslogg, når den oppdaterer seg, om et brudd kom i et satellittbytte, og strømmen til antennen og ruteren hver for seg.
 - Rettet: rutere som ikke svarer på ping, ble vist som døde og fikk skylda for brudd. Nå måles de på en annen måte, og svarer de ikke i det hele tatt, sier vi det som det er.
+- Linux: installer .deb-pakken med dobbeltklikk, og start programmet fra ikonet i programmenyen. Du slipper terminalen.
 - Rettet: på mobil lå menyen nederst på to linjer.
 
 ## For nerder: 0.8.7
