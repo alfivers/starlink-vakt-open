@@ -34,13 +34,23 @@ hoved() {
   chmod +x "$tmp/$fil"
   mv "$tmp/$fil" "$mappe/starlink-vakt"
   if "$mappe/starlink-vakt" -autostart; then
-    "$mappe/starlink-vakt" -kode
+    # Koden lages før programmet startes, og vises helt til slutt, så den ikke forsvinner oppover i vinduet.
+    kode="$("$mappe/starlink-vakt" -kode | grep -v systemctl || true)"
     systemctl --user restart starlink-vakt.service || echo "Fikk ikke startet tjenesten. Start programmet selv: $mappe/starlink-vakt -ikke-aapne"
     if loginctl enable-linger "$(id -un)" 2>/dev/null; then
       echo "Programmet går også når du ikke er logget inn, og starter etter omstart."
     else
       echo "VIKTIG: uten dette stopper programmet når du logger ut. Kjør én gang: sudo loginctl enable-linger $(id -un)"
     fi
+    n=0
+    while [ "$n" -lt 20 ] && ! curl -fs -o /dev/null http://127.0.0.1:8790/api/status; do sleep 1; n=$((n + 1)); done
+    echo ""
+    if [ "$n" -lt 20 ]; then
+      echo "Ferdig. Starlink-vakt kjører."
+    else
+      echo "Programmet er installert, men svarer ikke ennå. Se hva som står i: systemctl --user status starlink-vakt"
+    fi
+    echo "$kode"
   else
     echo "Start programmet slik: $mappe/starlink-vakt -kode && $mappe/starlink-vakt -ikke-aapne"
   fi
