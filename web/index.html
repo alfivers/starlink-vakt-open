@@ -27,6 +27,7 @@
 <script src="sikkerhet.js" defer></script>
 <script src="minip.js" defer></script>
 <script src="levende.js" defer></script>
+<script src="vinduer.js" defer></script>
 <script src="undersok.js" defer></script>
 <script src="norge.js" defer></script>
 </head>
@@ -243,6 +244,7 @@
     <button type="button" id="spol-naa" hidden>Tilbake til nå</button>
   </div>
   <div class="lv-maal" id="lv-maal" role="group" aria-label="Målinger nå"></div>
+  <div class="vinduer" id="vinduer" role="group" aria-label="I dag, hjemme og i Norge" hidden></div>
   <div class="lv-dypere">
     <div><div class="lv-hode"><h2 id="lv-tittel">Ping ut på internett</h2><span id="lv-verdi"></span></div><canvas id="lv-graf" role="img" aria-label="Graf over de siste 15 minuttene"></canvas></div>
     <div><dl id="lv-fakta"></dl><button type="button" id="lv-videre"></button><p class="liten" id="lv-note"></p></div>
@@ -347,7 +349,7 @@
 
   <div class="kort" id="sakerkort" data-side="saker">
     <div class="korthode"><h2>Saker</h2><button type="button" id="b-meld-feil">Meld fra om feil</button></div>
-    <p class="liten">Programmet oppretter en sak når noe skjer, finner årsaken når det kan, og foreslår ett tiltak. Saken er løst når det har vært rolig i et døgn. Sakene blir på maskinen din.</p>
+    <p class="liten">Programmet oppretter en sak når noe skjer, finner årsaken når det kan, og foreslår ett tiltak. Saken er løst når det har vært rolig i et døgn. Du kan også lukke den selv. Sakene blir på maskinen din.</p>
     <ul class="saker" id="sak-liste"></ul>
     <p class="liten" id="sak-tom">Ingen saker ennå. Det er en god ting.</p>
   </div>
@@ -796,8 +798,8 @@
   <div class="kort" id="kabelkort" data-side="nettet" hidden>
     <h2>Kabelhelse</h2>
     <p id="kabel-dom"></p>
-    <div class="samtimer" id="kabel-graf" role="img"></div>
-    <p class="liten"><span class="nokkel meg"></span> Laveste fart på kabelen hver dag. Lave dager kan bety dårlig kontakt, fukt eller en skadet kabel.</p>
+    <div class="samtimer lav" id="kabel-graf" role="img"></div>
+    <p class="liten" id="kabel-liten"><span class="nokkel meg"></span> Laveste fart på kabelen hver dag. Lave dager kan bety dårlig kontakt, fukt eller en skadet kabel.</p>
     <details class="hjelp"><summary>Hva betyr dette?</summary>
       <p>Antennen og ruteren avtaler en fart på kabelen mellom seg, vanligvis 1000 Mbit/s. En kabel som er i ferd med å ryke, faller ofte til 100 og tilbake igjen før den slutter helt. Skifter farten tre ganger på en uke, får du et varsel.</p>
     </details>
@@ -806,13 +808,13 @@
   <div class="kort sl-bare" id="oynekort" data-side="nettet" hidden>
     <h2>Antennens øyne</h2>
     <div class="oyne">
-      <canvas id="oyne-kart" width="360" height="360" role="img" aria-label="Himmelen sett fra antennen"></canvas>
+      <div class="oyne-bilde"><canvas id="oyne-kart" width="760" height="640" role="img" tabindex="0" aria-label="Himmelen sett fra antennen"></canvas><button type="button" id="oyne-vinkel">Vis rett ovenfra</button></div>
       <div>
         <p id="oyne-dom"></p>
         <label class="blokk" id="oyne-tidboks" hidden><span id="oyne-dag"></span><input type="range" id="oyne-tid" min="0" max="0" step="1" value="0" aria-label="Velg dag"></label>
         <label class="kryss" id="oyne-nyboks" hidden><input type="checkbox" id="oyne-nye" checked> <span>Merk det som er nytt siden det første kartet</span></label>
         <p class="kartnokkel"><span class="ok-fri">Fri sikt</span><span class="ok-hindret">Hindret</span><span class="ok-ny">Nytt hinder</span><span class="ok-tom">Ikke målt</span></p>
-        <p class="liten">Midten er rett opp fra antennen, og kanten er lavest på himmelen. Kartet følger antennen, så vi vet ikke sikkert hva som er nord. Ett kart i døgnet lagres på maskinen din, og sendes ingen steder.</p>
+        <p class="liten">Dra i kuppelen for å snu den. Toppen er rett opp fra antennen, og kanten nederst er horisonten. Kartet følger antennen, så vi vet ikke sikkert hva som er nord. Ett kart i døgnet lagres på maskinen din, og sendes ingen steder.</p>
       </div>
     </div>
   </div>

@@ -27,6 +27,8 @@
     var d = k.dager || []; $('kabelkort').hidden = !d.length; if (!d.length) return;
     $('kabel-dom').textContent = k.dom || 'Ingen måling den siste uka.';
     $('kabel-dom').className = k.nivaa === 'bad' ? 'daarlig' : k.nivaa || '';
+    // Har farten stått stille hele tiden, sier setningen alt. Grafen kommer først når noe har skjedd.
+    $('kabel-graf').hidden = $('kabel-liten').hidden = d.slice(-30).every(function (x) { return !x.skift && x.min === d[d.length - 1].maks && x.maks === x.min; });
     var maks = Math.max.apply(null, d.map(function (x) { return x.maks; })), g = $('kabel-graf'); g.textContent = '';
     d.slice(-30).forEach(function (x, n) {
       var b = el('div'), i = el('i', 'meg'); b.title = x.d + ': ' + (x.min === x.maks ? x.maks : x.min + '–' + x.maks) + ' Mbit/s' + (x.skift ? ', skiftet ' + x.skift + (x.skift === 1 ? ' gang' : ' ganger') : '');

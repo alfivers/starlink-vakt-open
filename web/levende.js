@@ -76,17 +76,17 @@
     };
   }
   var MAAL = [
-    { n: 'Antenne ned', f: 'ned', d: 1, e: 'Mbit/s', slBare: true, t: 'Ned gjennom antennen', knapp: 'Åpne forbruket', til: 'forbrukkort', fakta: trafikk('ned', 'Lastet ned'), note: 'Det hele huset laster ned akkurat nå, lest fra antennen hvert sekund.' },
-    { n: 'Antenne opp', f: 'opp', farge: 'opp', d: 1, e: 'Mbit/s', slBare: true, t: 'Opp gjennom antennen', knapp: 'Åpne forbruket', til: 'forbrukkort', fakta: trafikk('opp', 'Sendt opp'), note: 'Det hele huset sender akkurat nå: videosamtaler, sikkerhetskopi og bilder til skyen.' },
+    { n: 'Antenne ned akkurat nå', ns: 'Antenne ned', u: 'leses direkte fra antennen din', f: 'ned', d: 1, e: 'Mbit/s', slBare: true, t: 'Ned gjennom antennen', knapp: 'Åpne forbruket', til: 'forbrukkort', fakta: trafikk('ned', 'Lastet ned'), note: 'Det hele huset laster ned akkurat nå, lest fra antennen hvert sekund.' },
+    { n: 'Antenne opp akkurat nå', ns: 'Antenne opp', u: 'leses direkte fra antennen din', f: 'opp', farge: 'opp', d: 1, e: 'Mbit/s', slBare: true, t: 'Opp gjennom antennen', knapp: 'Åpne forbruket', til: 'forbrukkort', fakta: trafikk('opp', 'Sendt opp'), note: 'Det hele huset sender akkurat nå: videosamtaler, sikkerhetskopi og bilder til skyen.' },
     { n: 'Ping Cloudflare', f: 'a', d: 0, e: 'ms', t: 'Ping til Cloudflare (1.1.1.1)', knapp: HIST, til: 'k-ping', fakta: ping('a', 'a'), note: 'Svartiden til en av verdens største nettjenester. Lavere er bedre.' },
     { n: 'Ping Google', f: 'b', d: 0, e: 'ms', t: 'Ping til Google (8.8.8.8)', knapp: HIST, til: 'k-ping', fakta: ping('b', 'b'), note: 'Er bare én av de tre treg, ligger det trolig hos dem, ikke på linja di.' },
     { n: 'Ping vg.no', f: 'v', d: 0, e: 'ms', t: 'Ping til vg.no', knapp: HIST, til: 'k-ping', fakta: ping('v', 'v'), note: 'Svartiden til en norsk nettside.' },
     { n: 'Jitter', f: 'jit', d: 1, e: 'ms', t: 'Jitter', knapp: HIST, til: 'jitterkort', fakta: function () { return tall3('jit', 1, 'ms'); }, note: 'Hvor mye pingen hopper. Under 15 ms er bra for samtaler og spill.' },
     { n: 'Pakketap', f: 'tap', d: 1, e: '%', t: 'Pakketap siste minutt', knapp: HIST, til: 'k-ping', fakta: function () { return tall3('tap', 1, '%'); }, note: 'Pakker som aldri kom fram. Over 1 til 2 % merkes som hakking.' },
-    { n: 'Data i dag', f: 'data', graf: 'ned', to: 'opp', ge: 'Mbit/s', d: 0, e: '', slBare: true, t: 'Data gjennom antennen', knapp: 'Åpne forbruket', til: 'forbrukkort',
+    { n: 'Data i dag, akkurat nå', ns: 'Data i dag', u: 'teller mens du ser på', f: 'data', graf: 'ned', to: 'opp', ge: 'Mbit/s', d: 0, e: '', slBare: true, t: 'Data gjennom antennen', knapp: 'Åpne forbruket', til: 'forbrukkort',
       fakta: function () { var d = svar.data; return d ? [['Ned i dag', gb(d.ned)], ['Opp i dag', gb(d.opp)], ['Ned denne måneden', gb(d.mnd_ned)], ['Opp denne måneden', gb(d.mnd_opp)]] : [['I dag', '–']]; }, note: 'Alt som går inn og ut av antennen, talt opp mens programmet kjører. Grafen viser farten.' },
     // Toppen siste døgn mot medianen av fartstestene siste uke. Prosentene kommer med /api/levende, resten fra forbrukskortet (nytt.js).
-    { n: 'Brukt av linja', f: 'brukt', graf: 'ned', to: 'opp', ge: 'Mbit/s', d: 0, e: '%', slBare: true, bred: true, t: 'Brukt av linja', knapp: 'Åpne forbruket', til: 'forbrukkort',
+    { n: 'Mest brukt siste døgn', f: 'brukt', graf: 'ned', to: 'opp', ge: 'Mbit/s', d: 0, e: '%', slBare: true, bred: true, t: 'Mest brukt av linja siste døgn', knapp: 'Åpne forbruket', til: 'forbrukkort',
       fakta: function () {
         var n = brukt('ned'), o = brukt('opp'), b = window.vaktBrukt || {};
         if (n < 0) return [['Siste døgn', 'Kommer etter første fartstest']];
@@ -106,8 +106,10 @@
   var kjede = [], valgt = LEDD.net, over = null, peker = null, br = 99, brFarge = F.bad, obs = false, smal = false, hodeB = 0;
   MAAL.forEach(function (m) {
     var b = el('button', null, m.bred ? 'bred' : ''), v = el('b'), kv = el('canvas'); b.type = 'button';
-    b.appendChild(el('span', m.n)); v.appendChild(document.createTextNode('–')); v.appendChild(el('small', m.e)); b.appendChild(v); b.appendChild(kv);
-    b.addEventListener('click', function () { velg(m); }); $('lv-maal').appendChild(b); m.b = b; m.v = v.firstChild; m.enhet = v.lastChild; m.k = kv;
+    m.navn = document.createTextNode(m.n); m.un = m.u ? el('i', m.u) : null; var sp = el('span'); sp.appendChild(m.navn); b.appendChild(sp); v.appendChild(document.createTextNode('–')); v.appendChild(el('small', m.e)); b.appendChild(v); if (m.un) b.appendChild(m.un); b.appendChild(kv);
+    b.addEventListener('click', function () { velg(m); $('lv-graf').parentNode.scrollIntoView({ block: 'nearest', behavior: ro ? 'auto' : 'smooth' }); });
+    // Grafen ligger under vinduene, så siden ruller ned til den.
+    $('lv-maal').appendChild(b); m.b = b; m.v = v.firstChild; m.enhet = v.lastChild; m.k = kv;
   });
   function byggKjede() { // Starlink har seks ledd. Andre nett har ikke antenne og satellitt, så der er veien tre ledd.
     kjede = (sl ? ['pc', 'rut', 'ant', 'sat', 'bak', 'net'] : ['pc', 'rut', 'net']).map(function (x) { return LEDD[x]; });
@@ -263,14 +265,16 @@
     return vis[f];
   }
   function ruteTall(dt) {
+    var spolt = !!window.vaktSpol;
     MAAL.forEach(function (m) {
       var tekst = tallet(m, dt); if (m.v.data !== tekst) m.v.data = tekst;
+      if (m.un && m.un.hidden !== spolt) { m.un.hidden = spolt; m.navn.data = spolt ? m.ns : m.n; } // spolt tilbake er ikke «nå»
       if (m.f === 'brukt') { var o = brukt('opp'); sett(m.enhet, tekst === '–' || o < 0 ? '%' : '% · opp ' + k(o, 0) + ' %'); }
     });
   }
   function tallet(l, dt) {
     var v = siste(l.f);
-    if (l.f === 'data') return v < 0 ? '–' : gb(v);
+    if (l.f === 'data') return v < 0 ? '–' : v >= 1e12 ? gb(v) : v >= 1e9 ? k(v / 1e9, 2) + ' GB' : k(v / 1e6, 1) + ' MB'; // nok desimaler til at man ser det telle
     if (l.f === 'brukt') return v < 0 ? '–' : k(v, 0);
     if (v < 0 || v === 0 && /^(rut|pop|a|b|v)$/.test(l.f)) { vis[l.f] = 0; return '–'; }
     return k(glid(l.f, v, dt), l.d);
@@ -352,7 +356,7 @@
     var flytt = slutt ? r.na - slutt : N;
     if (flytt < 0 || flytt >= N || r.rev !== rev) { FELT.forEach(function (f) { H[f].fill(-1); }); }
     else if (flytt) FELT.forEach(function (f) { H[f].splice(0, flytt); while (H[f].length < N) H[f].push(-1); });
-    slutt = r.na; rev = r.rev; svar = r;
+    slutt = r.na; rev = r.rev; svar = r; window.vaktData = r.data || null;
     (r.p || []).forEach(function (p) { var i = N - 1 - (slutt - p[0]); if (i >= 0 && i < N) FELT.forEach(function (f, j) { H[f][i] = p[j + 1]; }); });
     // Jitter: snittet av hoppene mellom pinger på rad siste 20 sekunder eller siste sju pinger. Pakketap: siste minutt.
     var hopp = [], forr = { a: -1, b: -1 }, sendt = [], i, j;

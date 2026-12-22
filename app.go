@@ -19,51 +19,52 @@ import (
 // Innstillinger. Lagres i data/innstillinger.json. Nøkkelen er enhetens hemmelige nøkkel mot serveren
 // (tilfeldig, laget her). Serveren lagrer bare et avtrykk (hash) av den.
 type Config struct {
-	Godtatt        string  `json:"godtatt,omitempty"`  // tidspunkt brukeren godtok vilkårene
-	IkkeDel        bool    `json:"ikke_del,omitempty"` // brukeren har valgt «bare lokalt»: ingenting sendes til starlink.iversenonline.no
-	DelMer         int     `json:"del_mer,omitempty"`  // del GPS-antall, avvik i retning og snøsmelting: 0 = ikke spurt, 1 = ja, 2 = nei
-	DelFW          int     `json:"del_fw,omitempty"`   // del programvareversjonen til antennen (0.8.6), et eget ja: 0 = ikke spurt, 1 = ja, 2 = nei
-	VilkarNr       int     `json:"vilkar_nr,omitempty"`
-	ID             string  `json:"id"`
-	Nokkel         string  `json:"nokkel"`             // tom i fila når nøkkelen ligger i nøkkellageret, se nokkel.go
-	NokkelK        string  `json:"nokkel_k,omitempty"` // den krypterte nøkkelen (Windows) eller «nokkelring» (Mac)
-	Postnr         string  `json:"postnr,omitempty"`
-	Nett           string  `json:"nett,omitempty"`             // sl (Starlink), fiber, mobil, kabel eller annet. Velges i veiviseren
-	Plan           string  `json:"plan,omitempty"`             // 100, 200, max, roam, lite
-	Kit            string  `json:"kit,omitempty"`              // Standard, Mini, Performance
-	FartHver       int     `json:"fart_hver"`                  // timer mellom fartstester: 0 = av, 1, 3, 6 eller 24 (om natten). 8 = tre faste tider
-	Fart3          bool    `json:"fart3,omitempty"`            // flyttet fra én til tre tester i døgnet (0.7.7), gjøres bare én gang
-	AutoOppdater   bool    `json:"auto_oppdater"`              // installer signerte versjoner automatisk. Brukeren velger ved oppstart, standard på
-	HarSendt       bool    `json:"har_sendt,omitempty"`        // noe er sendt til starlink.iversenonline.no fra denne installasjonen
-	LAN            bool    `json:"lan,omitempty"`              // vis oversikten for andre på hjemmenettet (bare lesing)
-	PingHver       int     `json:"ping_hver,omitempty"`        // sekunder mellom pingene: 2, 5 (standard), 10, 30 eller 60
-	Ping5          bool    `json:"ping5,omitempty"`            // flyttet fra gammel standard (10 s) til ny (5 s), gjøres bare én gang
-	Ruter          string  `json:"ruter,omitempty"`            // ruterens adresse hvis brukeren har skrevet den selv. Tom = finn selv
-	Tilkobling     string  `json:"tilkobling,omitempty"`       // kabel eller wifi hvis brukeren har valgt selv. Tom = finn selv
-	ForbrukGrense  int     `json:"forbruk_grense,omitempty"`   // GB i måneden før det varsles. 0 = ikke noe varsel
-	EnhetVakt      bool    `json:"enhet_vakt,omitempty"`       // se etter nye enheter hver time
-	FartTak        int     `json:"fart_tak,omitempty"`         // GB i måneden til planlagte fartstester. 0 = ikke noe tak
-	VarselAv       bool    `json:"varsel_av,omitempty"`        // ikke vis varsler ved klokka i det hele tatt
-	VarselKvalAv   bool    `json:"varsel_kval_av,omitempty"`   // ikke varsle om pakketap, høy ping og høy jitter
-	VarselAntAv    bool    `json:"varsel_ant_av,omitempty"`    // ikke varsle om det antennen melder
-	VarselMorgenAv bool    `json:"varsel_morgen_av,omitempty"` // ingen oppsummering om morgenen
-	VarselVaerAv   bool    `json:"varsel_vaer_av,omitempty"`   // ingen varsler om storm, snø og solstorm
-	StromSone      string  `json:"strom_sone,omitempty"`       // prisområde for strøm, NO1 til NO5. Tom = gjett ut fra postnummeret
-	StromNett      *int    `json:"strom_nett,omitempty"`       // nettleie i øre/kWh. Ikke satt = 45
-	LokalAv        bool    `json:"lokal_av,omitempty"`         // ikke mål hjemmenettet (ruter og antenne)
-	Lat            float64 `json:"lat,omitempty"`              // sted brukeren har valgt på kartet, avrundet til en rute på noen km. 0 = ikke valgt
-	Lon            float64 `json:"lon,omitempty"`
-	Port           int     `json:"port,omitempty"`
-	Behold         int     `json:"behold,omitempty"`         // dager målingene lagres. 0 = standard (400)
-	FartSmartAv    bool    `json:"fart_smart_av,omitempty"`  // test farten selv om noen bruker linja mye
-	BatteriAv      bool    `json:"batteri_av,omitempty"`     // mål like ofte på batteri
-	MinimerKlokke  bool    `json:"minimer_klokke,omitempty"` // minimerer man vinduet, forsvinner det fra oppgavelinja (Windows)
-	SkjultVist     bool    `json:"skjult_vist,omitempty"`    // beskjeden om hvor programmet ble av, er vist
-	MiniAv         bool    `json:"mini_av,omitempty"`        // ikke vis minivinduet når oversikten minimeres (Windows)
-	LoggTomt       int64   `json:"logg_tomt,omitempty"`      // når brukeren sist tømte «Alt som har skjedd» (unix)
-	UndersokSendt  int64   `json:"undersok_sendt,omitempty"` // når en undersøkelse sist ble sendt (unix): høyst én i døgnet, se undersok.go
-	Hook           string  `json:"hook,omitempty"`           // lenken til Discord eller Slack. Vises og logges aldri, se hook.go
-	HookPaa        bool    `json:"hook_paa,omitempty"`       // brukeren har slått den på
+	Godtatt        string           `json:"godtatt,omitempty"`  // tidspunkt brukeren godtok vilkårene
+	IkkeDel        bool             `json:"ikke_del,omitempty"` // brukeren har valgt «bare lokalt»: ingenting sendes til starlink.iversenonline.no
+	DelMer         int              `json:"del_mer,omitempty"`  // del GPS-antall, avvik i retning og snøsmelting: 0 = ikke spurt, 1 = ja, 2 = nei
+	DelFW          int              `json:"del_fw,omitempty"`   // del programvareversjonen til antennen (0.8.6), et eget ja: 0 = ikke spurt, 1 = ja, 2 = nei
+	VilkarNr       int              `json:"vilkar_nr,omitempty"`
+	ID             string           `json:"id"`
+	Nokkel         string           `json:"nokkel"`             // tom i fila når nøkkelen ligger i nøkkellageret, se nokkel.go
+	NokkelK        string           `json:"nokkel_k,omitempty"` // den krypterte nøkkelen (Windows) eller «nokkelring» (Mac)
+	Postnr         string           `json:"postnr,omitempty"`
+	Nett           string           `json:"nett,omitempty"`             // sl (Starlink), fiber, mobil, kabel eller annet. Velges i veiviseren
+	Plan           string           `json:"plan,omitempty"`             // 100, 200, max, roam, lite
+	Kit            string           `json:"kit,omitempty"`              // Standard, Mini, Performance
+	FartHver       int              `json:"fart_hver"`                  // timer mellom fartstester: 0 = av, 1, 3, 6 eller 24 (om natten). 8 = tre faste tider
+	Fart3          bool             `json:"fart3,omitempty"`            // flyttet fra én til tre tester i døgnet (0.7.7), gjøres bare én gang
+	AutoOppdater   bool             `json:"auto_oppdater"`              // installer signerte versjoner automatisk. Brukeren velger ved oppstart, standard på
+	HarSendt       bool             `json:"har_sendt,omitempty"`        // noe er sendt til starlink.iversenonline.no fra denne installasjonen
+	LAN            bool             `json:"lan,omitempty"`              // vis oversikten for andre på hjemmenettet (bare lesing)
+	PingHver       int              `json:"ping_hver,omitempty"`        // sekunder mellom pingene: 2, 5 (standard), 10, 30 eller 60
+	Ping5          bool             `json:"ping5,omitempty"`            // flyttet fra gammel standard (10 s) til ny (5 s), gjøres bare én gang
+	Ruter          string           `json:"ruter,omitempty"`            // ruterens adresse hvis brukeren har skrevet den selv. Tom = finn selv
+	Tilkobling     string           `json:"tilkobling,omitempty"`       // kabel eller wifi hvis brukeren har valgt selv. Tom = finn selv
+	ForbrukGrense  int              `json:"forbruk_grense,omitempty"`   // GB i måneden før det varsles. 0 = ikke noe varsel
+	EnhetVakt      bool             `json:"enhet_vakt,omitempty"`       // se etter nye enheter hver time
+	FartTak        int              `json:"fart_tak,omitempty"`         // GB i måneden til planlagte fartstester. 0 = ikke noe tak
+	VarselAv       bool             `json:"varsel_av,omitempty"`        // ikke vis varsler ved klokka i det hele tatt
+	VarselKvalAv   bool             `json:"varsel_kval_av,omitempty"`   // ikke varsle om pakketap, høy ping og høy jitter
+	VarselAntAv    bool             `json:"varsel_ant_av,omitempty"`    // ikke varsle om det antennen melder
+	VarselMorgenAv bool             `json:"varsel_morgen_av,omitempty"` // ingen oppsummering om morgenen
+	VarselVaerAv   bool             `json:"varsel_vaer_av,omitempty"`   // ingen varsler om storm, snø og solstorm
+	StromSone      string           `json:"strom_sone,omitempty"`       // prisområde for strøm, NO1 til NO5. Tom = gjett ut fra postnummeret
+	StromNett      *int             `json:"strom_nett,omitempty"`       // nettleie i øre/kWh. Ikke satt = 45
+	LokalAv        bool             `json:"lokal_av,omitempty"`         // ikke mål hjemmenettet (ruter og antenne)
+	Lat            float64          `json:"lat,omitempty"`              // sted brukeren har valgt på kartet, avrundet til en rute på noen km. 0 = ikke valgt
+	Lon            float64          `json:"lon,omitempty"`
+	Port           int              `json:"port,omitempty"`
+	Behold         int              `json:"behold,omitempty"`         // dager målingene lagres. 0 = standard (400)
+	FartSmartAv    bool             `json:"fart_smart_av,omitempty"`  // test farten selv om noen bruker linja mye
+	BatteriAv      bool             `json:"batteri_av,omitempty"`     // mål like ofte på batteri
+	MinimerKlokke  bool             `json:"minimer_klokke,omitempty"` // minimerer man vinduet, forsvinner det fra oppgavelinja (Windows)
+	SkjultVist     bool             `json:"skjult_vist,omitempty"`    // beskjeden om hvor programmet ble av, er vist
+	MiniAv         bool             `json:"mini_av,omitempty"`        // ikke vis minivinduet når oversikten minimeres (Windows)
+	LoggTomt       int64            `json:"logg_tomt,omitempty"`      // når brukeren sist tømte «Alt som har skjedd» (unix)
+	SakLukket      map[string]int64 `json:"sak_lukket,omitempty"`     // saker brukeren har lukket selv, og når (se saker.go). Byttes ut, endres aldri
+	UndersokSendt  int64            `json:"undersok_sendt,omitempty"` // når en undersøkelse sist ble sendt (unix): høyst én i døgnet, se undersok.go
+	Hook           string           `json:"hook,omitempty"`           // lenken til Discord eller Slack. Vises og logges aldri, se hook.go
+	HookPaa        bool             `json:"hook_paa,omitempty"`       // brukeren har slått den på
 
 	MiniRute [4]int32 `json:"mini_rute,omitzero"` // hvor minivinduet lå sist: venstre, topp, høyre, bunn
 

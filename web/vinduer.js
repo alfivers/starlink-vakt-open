@@ -1,0 +1,154 @@
+// Starlink-vakt 0.8.10: seks vinduer under målingene på forsiden, med to eller tre ting i hvert.
+// Tallene kommer fra /api/vinduer og den vanlige statusen. Tekst settes alltid med textContent, aldri som HTML.
+'use strict';
+(function () {
+  var $ = function (id) { return document.getElementById(id); }, rot = $('vinduer');
+  var s = null, d = null, hentet = 0, henter = false, R = {};
+  function el(t, kl, tx) { var e = document.createElement(t); if (kl) e.className = kl; if (tx != null) e.textContent = tx; return e; }
+  function k(x, n) { return Number(x).toFixed(n).replace('.', ','); }
+  function pst(x) { return k(Math.floor(x * 100) / 100, x >= 100 ? 0 : 2); } // rundes ned, så 99,996 ikke blir 100
+  function gb(x) { return x >= 1e12 ? k(x / 1e12, 2) + ' TB' : x >= 1e9 ? k(x / 1e9, 1) + ' GB' : Math.round(x / 1e6) + ' MB'; }
+  function to(x) { return (x < 10 ? '0' : '') + x; }
+  function kl(t) { var x = new Date(t * 1000); return to(x.getHours()) + '.' + to(x.getMinutes()); }
+  function tid(x) {
+    x = Math.round(x); if (x < 60) return x + ' sek';
+    if (x < 3600) return Math.floor(x / 60) + ' min' + (x < 600 && x % 60 ? ' ' + x % 60 + ' sek' : '');
+    if (x < 86400) return Math.floor(x / 3600) + ' t ' + Math.floor(x % 3600 / 60) + ' min';
+    var dg = Math.floor(x / 86400), t = Math.floor(x % 86400 / 3600); return dg + (dg === 1 ? ' dag' : ' dager') + (t && dg < 10 ? ' ' + t + ' t' : '');
+  }
+  function til(id) { var e = $(id); if (!e || e.hidden) id = 'statkort'; history.replaceState(null, '', '#' + id); window.dispatchEvent(new HashChangeEvent('hashchange')); }
+
+  // Hver ting er en knapp som åpner detaljene. Alt inni er tekst og enkle streker.
+  function ting(boks, navn, tittel, maal, hint) {
+    var b = el('button', 'vd'); b.type = 'button'; if (hint) b.title = hint;
+    var o = { b: b, t: el('span', 'vd-navn', tittel), v: el('b'), m: el('span', 'vd-liten'), x: null };
+    b.appendChild(o.t); b.appendChild(o.v); b.appendChild(o.m); b.addEventListener('click', function () { til(maal); });
+    boks.appendChild(b); R[navn] = o; return o;
+  }
+  function graf(o, kl) { o.x = el('span', kl); o.x.setAttribute('aria-hidden', 'true'); o.b.insertBefore(o.x, o.m); }
+  function sett(navn, stor, enhet, under) {
+    var o = R[navn], sum = stor + '|' + (enhet || '') + '|' + (under || ''); if (o.sum === sum) return; o.sum = sum;
+    o.v.textContent = stor; if (enhet) { o.v.appendChild(document.createTextNode(' ')); o.v.appendChild(el('small', '', enhet)); }
+    o.m.textContent = under || ''; o.m.hidden = !under;
+  }
+  function rader(navn, liste) {
+    var o = R[navn], sum = JSON.stringify(liste); if (o.rsum === sum) return; o.rsum = sum;
+    if (!o.r) { o.r = el('span', 'vd-rader'); o.b.appendChild(o.r); }
+    o.r.textContent = ''; liste.forEach(function (x) { var r = el('span', 'vd-rad'); r.appendChild(el('span', '', x[0])); r.appendChild(el('span', x[2] || '', x[1])); o.r.appendChild(r); });
+  }
+  function strek(o, biter) { // biter: [fra %, bredde %, klasse]
+    var sum = JSON.stringify(biter); if (o.ssum === sum) return; o.ssum = sum; o.x.textContent = '';
+    biter.forEach(function (x) { var i = el('i', x[2]); i.style.left = x[0] + '%'; i.style.width = x[1] + '%'; o.x.appendChild(i); });
+  }
+
+  function bygg() {
+    var V = [0, 1, 2, 3, 4, 5].map(function () { var x = el('div', 'vindu'); rot.appendChild(x); return x; });
+    graf(ting(V[0], 'brudd', 'Brudd i dag', 'k-brudd'), 'vd-strek');
+    ting(V[0], 'rolig', 'Uten brudd i', 'statkort', 'Teller bare tiden programmet måler. Var maskinen av, begynner tellingen på nytt.');
+    graf(ting(V[1], 'oppe', 'Oppetid i dag', 'oppetidkort'), 'vd-strek');
+    ting(V[1], 'plass', 'Du mot Norge', 'norgekort', 'Pingen din de siste 30 dagene mot de andre som deler målingene sine.');
+    graf(ting(V[2], 'data', 'Data i dag mot i går', 'forbrukkort'), 'vd-strek');
+    ting(V[2], 'fart', 'Siste fartstest', 'k-fart');
+    ting(V[3], 'klar', 'Klar for', 'videokort', 'Bygger på pingen, jitteren og pakketapet det siste kvarteret, og farten i fartstestene.');
+    ting(V[3], 'hjemme', 'Hjemme hos deg', 'lokalkort');
+    ting(V[3], 'antenne', 'Antennen', 'helsekort', 'Strømmen er regnet med spotpris, strømstøtte og nettleie.');
+    ting(V[4], 'vaer', 'Været og linja', 'vaerkort', 'En vurdering ut fra værvarselet de neste tolv timene.');
+    graf(ting(V[4], 'dogn', 'Når på døgnet', 'timekort', 'Pingen time for time de siste fire ukene. Lave stolper er best.'), 'vd-soyler');
+    ting(V[4], 'natt', 'Natta som gikk', 'fortellkort', 'Fra midnatt til klokka sju.');
+    ting(V[5], 'norge', 'Norge den siste timen', 'radarkort', 'Starlink-vakter som har sendt målinger den siste timen, og hvor mange av dem som var uten nett i minst ett minutt.');
+    ting(V[5], 'mnd', 'Denne måneden', 'maanedkort');
+  }
+
+  var JA = { ja: ['Ja', 'ok'], greit: ['Greit', 'gul'], nei: ['Nei', 'rod'], '': ['Vet ikke ennå', ''] };
+  function vis() {
+    if (!s || !d || !rot) return;
+    if (!rot.firstChild) bygg();
+    rot.hidden = false;
+    var l = s.lokal || {}, dish = l.dish, st = s.status || {}, sl = (st.nett || s.nett || 'sl') === 'sl' || !!dish, naa = s.naa || {}, nede = !!naa.Brudd && !s.pause && !s.fraLager, na = Date.now() / 1000;
+    var egen = s.kan_endre;
+
+    // Stabilitet
+    var b = d.brudd, ute = nede && naa.BruddFra ? na - naa.BruddFra : 0, maalt = d.oppe.idag >= 0;
+    if (!maalt && !b.antall) sett('brudd', '–', '', 'Kommer etter første minutt med målinger');
+    else sett('brudd', String(b.antall), b.antall ? '· ' + tid(b.ute) + ' til sammen' : '', b.antall > 1 ? 'Lengste ' + tid(b.lengste) + ' · siste kl. ' + kl(b.naar[b.naar.length - 1][0]) : b.antall ? 'Kl. ' + kl(b.naar[0][0]) : 'Ingen brudd så langt');
+    var dogn = 86400, P = function (t) { return Math.max(0, Math.min(100, (t - d.midnatt) / dogn * 100)); };
+    strek(R.brudd, [[0, Math.round(P(d.na) * 10) / 10, 'ok']].concat(b.naar.slice(-60).map(function (x) { return [Math.round(P(x[0]) * 100) / 100, Math.max(0.7, Math.round(x[1] / dogn * 10000) / 100), 'rod']; })));
+    var r = d.rolig, rek = r.rekord - r.naa < 120;
+    if (nede) sett('rolig', 'Brudd nå', ute > 0 ? '· ' + tid(ute) : '', 'Nettet svarer ikke');
+    else sett('rolig', r.naa >= 60 ? tid(r.naa) : '–', '', r.rekord >= 3600 ? rek && r.naa >= 3600 ? 'Det er det lengste de siste 30 dagene' : 'Det lengste de siste 30 dagene er ' + tid(r.rekord) : 'Rekorden din kommer når det er målt litt lenger');
+
+    // Oppetid og Norge
+    var o = d.oppe;
+    if (o.idag >= 0) sett('oppe', pst(o.idag), '%', [o.d7 != null ? '7 dager ' + pst(o.d7) + ' %' : '', o.d30 != null ? '30 dager ' + pst(o.d30) + ' %' : ''].filter(Boolean).join(' · '));
+    else sett('oppe', '–', '', 'Ikke målt i dag ennå');
+    strek(R.oppe, [[0, Math.max(0, o.idag), 'ok']]);
+    var pl = window.vaktPlass;
+    R.plass.b.hidden = !sl;
+    if (pl) sett('plass', 'Bedre enn ' + Math.round(pl.p / 10) + ' av 10', '', pl.n ? 'Pingen din mot ' + pl.n + ' andre' : 'Gjelder pingen din');
+    else sett('plass', '–', '', s.deler === false ? 'Vises når du deler målingene dine' : 'Kommer etter et døgn med målinger');
+
+    // Data og fart
+    var lv = window.vaktData, idag = lv ? lv.ned + lv.opp : -1, ig = d.igaar;
+    R.data.b.hidden = !sl || !egen;
+    if (idag >= 0) sett('data', gb(idag), ig > 0 ? '· i går ' + gb(ig) : '', 'Ned ' + gb(lv.ned) + ' · opp ' + gb(lv.opp) + (ig > 0 ? '' : '. Gårsdagen er ikke målt'));
+    else sett('data', '–', '', 'Kommer når antennen er lest');
+    strek(R.data, ig > 0 && idag >= 0 ? [[0, Math.min(100, Math.round(idag / ig * 1000) / 10), 'bla']] : []);
+    var f = s.siste_fart;
+    if (f) {
+      var dt = new Date(f.t * 1000), midn = new Date(); midn.setHours(0, 0, 0, 0);
+      sett('fart', Math.round(f.ned) + ' ↓  ' + Math.round(f.opp) + ' ↑', 'Mbit/s', (dt >= midn ? 'I dag' : midn - dt < 864e5 ? 'I går' : dt.toLocaleDateString('nb-NO', { day: 'numeric', month: 'long' })) + ' kl. ' + kl(f.t));
+    } else sett('fart', '–', '', 'Kommer etter første fartstest');
+
+    // Akkurat nå
+    var kn = nede ? { samtale: 'nei', film: 'nei', spill: 'nei' } : d.klar;
+    sett('klar', '', '', ''); R.klar.v.hidden = true;
+    rader('klar', [['Videosamtale', kn.samtale], ['Strømming i 4K', kn.film], ['Raske spill', kn.spill]].map(function (x) { var j = JA[x[1]] || JA['']; return [x[0], j[0], j[1]]; }));
+    var w = l.wifi, under = [];
+    if (l.ruter_ms > 0) under.push((l.ruter_ms < 10 ? k(l.ruter_ms, 1) : Math.round(l.ruter_ms)) + ' ms til ruteren');
+    if (d.enheter > 0) under.push(d.enheter + (d.enheter === 1 ? ' enhet' : ' enheter') + ' funnet');
+    if (w && w.signal) sett('hjemme', String(w.signal), '% Wi-Fi-signal', under.join(' · '));
+    else sett('hjemme', w && w.ukjent ? 'Wi-Fi' : s.lokal_paa === false ? 'Av' : 'Kabel eller ukjent', '', under.join(' · ') || (s.lokal_paa === false ? 'Måling av hjemmenettet er slått av' : 'Ruteren er ikke målt'));
+    var watt = l.hist && l.hist.watt, kr = d.kr;
+    R.antenne.b.hidden = !sl;
+    if (dish) sett('antenne', watt > 0 ? String(Math.round(watt)) : '–', watt > 0 ? 'W' + (kr >= 0 ? ' · ' + k(kr, 2) + ' kr i dag' : '') : '', dish.hindring != null ? k(dish.hindring, 1) + ' % av himmelen er hindret' : 'Sikten er ikke målt');
+    else sett('antenne', '–', '', 'Får ikke lest antennen');
+
+    // Vær og tid
+    var v = d.vaer; if (v) sett('vaer', v.tittel, '', v.tekst); else sett('vaer', '–', '', 'Legg inn adressen din, så kommer været');
+    var g = d.dogn; R.dogn.x.hidden = !g;
+    if (g) {
+      sett('dogn', '', '', g.best === g.treg ? 'Omtrent likt hele døgnet' : 'Best kl. ' + to(g.best) + ' · tregest kl. ' + to(g.treg)); R.dogn.v.hidden = true;
+      var maks = Math.max.apply(null, g.ping), sum = g.ping.join(); if (R.dogn.gsum !== sum) { R.dogn.gsum = sum; R.dogn.x.textContent = ''; g.ping.forEach(function (p, h) { var i = el('i', h === g.best ? 'ok' : h === g.treg ? 'gul' : ''); i.style.height = p > 0 ? Math.max(8, Math.round(p / maks * 100)) + '%' : '2px'; R.dogn.x.appendChild(i); }); }
+    } else { R.dogn.v.hidden = false; sett('dogn', '–', '', 'Kommer etter noen timer med målinger'); }
+    var n = d.natt; R.natt.t.textContent = n.paagaar ? 'Natta så langt' : 'Natta som gikk';
+    if (n.maalt < 30) sett('natt', '–', '', 'Programmet målte ikke i natt');
+    else sett('natt', n.antall ? n.antall + ' brudd' : 'Ingen brudd', n.antall ? '· ' + tid(n.ute) : '', [n.ping > 0 ? n.ping + ' ms' : '', n.antenne ? n.oppd ? 'antennen fikk ny programvare' : 'antennen ble ikke oppdatert' : '', n.maalt < 360 && !n.paagaar ? 'målt i ' + tid(n.maalt * 60) : ''].filter(Boolean).join(' · '));
+
+    // Det store bildet
+    var ra = s.sammen && s.sammen.radar, no = ra && ra.norge, hvor = ((ra && ra.fylker) || []).filter(function (x) { return x.brudd > 0; }).map(function (x) { return x.navn; });
+    if (no && no.av > 0) sett('norge', no.brudd + ' av ' + no.av, 'hadde brudd', no.brudd ? hvor.slice(0, 3).join(', ') || 'Spredt på fylker med få som måler' : 'Rolig i hele landet');
+    else sett('norge', '–', '', s.deler === false ? 'Vises når du deler målingene dine' : 'Kommer når programmet har sendt første gang');
+    var m = d.mnd, mot = m.mot, ra2 = [];
+    if (lv && egen && sl) sett('mnd', gb(lv.mnd_ned + lv.mnd_opp), 'så langt', '');
+    else sett('mnd', m.oppe >= 0 ? pst(m.oppe) : '–', m.oppe >= 0 ? '% oppetid' : '', '');
+    if (m.oppe >= 0 && lv && egen && sl) ra2.push(['Oppetid', pst(m.oppe) + ' %']);
+    ra2.push(['Brudd', String(m.brudd)], ['Uten nett', m.ute ? tid(m.ute) : 'Aldri']);
+    if (mot) {
+      var db = mot.naa.brudd - mot['for'].brudd, dd = mot.naa.data - mot['for'].data;
+      ra2.push([mot.dager === 1 ? 'Den første dagen mot ' + mot.navn : 'De første ' + mot.dager + ' dagene mot ' + mot.navn, '', 'hode']);
+      if (sl && mot['for'].data > 0) ra2.push(['Data', Math.abs(dd) < 5e8 ? 'Omtrent likt' : gb(Math.abs(dd)) + (dd > 0 ? ' mer' : ' mindre')]);
+      ra2.push(['Brudd', db === 0 ? 'Like mange' : Math.abs(db) + (db > 0 ? ' flere' : ' færre')]);
+      var md = Math.round(mot['for'].min / 1440); if (mot['for'].min < mot.dager * 1440 * 0.8) ra2.push(['Målt i ' + mot.navn, md < 1 ? 'under en dag' : md + ' av ' + mot.dager + ' dager']);
+    }
+    rader('mnd', ra2);
+  }
+
+  function hent() {
+    if (henter || !s || !s.godtatt || s.fraLager || document.hidden || !rot || !rot.parentNode.offsetParent || Date.now() - hentet < 30000) return;
+    henter = true; hentet = Date.now();
+    fetch('/api/vinduer', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (x) { if (x && x.brudd) { d = x; vis(); } }).catch(function () { hentet = Date.now() - 20000; }).then(function () { henter = false; });
+  }
+  document.addEventListener('vakt-status', function (e) { s = e.detail.s; hent(); vis(); });
+  document.addEventListener('visibilitychange', hent); window.addEventListener('hashchange', hent);
+  setInterval(function () { hent(); if (!document.hidden && rot.offsetParent) vis(); }, 5000);
+})();

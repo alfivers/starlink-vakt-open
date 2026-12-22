@@ -1,14 +1,18 @@
 package main
 
 import (
+	"encoding/json"
+	"maps"
 	"net/http"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 )
 
 // Saker: hendelsesloggen satt sammen til noe man kan følge opp. En sak oppdages, får en årsak og ett tiltak,
-// og blir løst når den ikke har kommet tilbake på et døgn. Ingenting lagres eller sendes; alt regnes ut fra loggen.
+// og blir løst når den ikke har kommet tilbake på et døgn, eller når brukeren lukker den. Alt regnes ut fra loggen.
+// Bare hvilke saker brukeren har lukket, lagres (Config.SakLukket). Ingenting sendes.
 
 const (
 	sakSlaaSammen = 30 * 60       // samme slag igjen innen en halvtime er samme sak
@@ -16,6 +20,7 @@ const (
 	sakUke        = 7 * 24 * 3600 // «går igjen» telles over en uke
 	sakGaarIgjen  = 3             // antall ganger på en uke
 	sakMaks       = 30
+	sakGlem       = 60 * 24 * 3600 // så lenge huskes det at en sak er lukket
 )
 
 type Sak struct {
@@ -31,7 +36,11 @@ type Sak struct {
 	GaarIgjen bool   `json:"gaar_igjen,omitempty"`
 	Sikkerhet string `json:"sikkerhet,omitempty"` // maalt, antatt (tom når årsaken ikke er funnet)
 	Lukket    string `json:"lukket,omitempty"`    // hvorfor saken regnes som løst
+	Selv      int64  `json:"selv,omitempty"`      // når brukeren lukket den
 }
+
+// sakNokkel er det en sak kjennes igjen på fra gang til gang.
+func sakNokkel(slag string, fra int64) string { return slag + "-" + strconv.FormatInt(fra, 10) }
 
 // sakStart sier om hendelsen åpner en sak, og i så fall hva slags og med hvilken årsak.
 func sakStart(h Hendelse) (slag, tittel, aarsak string) {
@@ -96,7 +105,8 @@ func sakSikkerhet(slag, aarsak string) string {
 }
 
 // byggSaker går gjennom loggen i tidsrekkefølge. Nyeste sak kommer først i svaret.
-func byggSaker(logg []Hendelse, na int64) []Sak {
+// lukket er sakene brukeren har lukket. Kommer det samme tilbake etterpå, blir det en ny sak.
+func byggSaker(logg []Hendelse, lukket map[string]int64, na int64) []Sak {
 	l := append([]Hendelse(nil), logg...)
 	sort.SliceStable(l, func(i, j int) bool { return l[i].T < l[j].T })
 	var saker []Sak
@@ -107,7 +117,11 @@ func byggSaker(logg []Hendelse, na int64) []Sak {
 			if h.T >= na-sakUke {
 				ganger[slag]++
 			}
-			if i, ok := siste[slag]; ok && (saker[i].Til == 0 || h.T-saker[i].Til <= sakSlaaSammen) {
+			i, ok := siste[slag]
+			if ok && saker[i].Selv > 0 && h.T > saker[i].Selv {
+				ok = false
+			}
+			if ok && (saker[i].Til == 0 || h.T-saker[i].Til <= sakSlaaSammen) {
 				saker[i].Antall++
 				saker[i].Til = 0
 				if aarsak != "" {
@@ -116,7 +130,7 @@ func byggSaker(logg []Hendelse, na int64) []Sak {
 				continue
 			}
 			siste[slag] = len(saker)
-			saker = append(saker, Sak{Nr: "SAK-" + time.Unix(h.T, 0).Format("0102-1504"), Slag: slag, Tittel: tittel, Fra: h.T, Antall: 1, Aarsak: aarsak})
+			saker = append(saker, Sak{Nr: "SAK-" + time.Unix(h.T, 0).Format("0102-1504"), Slag: slag, Tittel: tittel, Fra: h.T, Antall: 1, Aarsak: aarsak, Selv: lukket[sakNokkel(slag, h.T)]})
 			continue
 		}
 		if slag := sakSlutt(h); slag != "" {
@@ -135,6 +149,9 @@ func byggSaker(logg []Hendelse, na int64) []Sak {
 		s.Sikkerhet = sakSikkerhet(s.Slag, s.Aarsak)
 		s.GaarIgjen = s.Fra >= na-sakUke && ganger[s.Slag] >= sakGaarIgjen
 		switch {
+		case s.Selv > 0:
+			s.Status = "lost"
+			s.Lukket = "Lukket av deg " + time.Unix(s.Selv, 0).Format("02.01. 15:04") + ". Skjer det igjen, blir det en ny sak."
 		case s.Til == 0:
 			s.Status = "aapen"
 		case na-s.Til < sakFolges:
@@ -159,9 +176,51 @@ func (a *App) apiSaker(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "", http.StatusForbidden)
 		return
 	}
-	ut := byggSaker(hendelser.alle(), time.Now().Unix())
-	if ut == nil {
-		ut = []Sak{}
+	svarJSON(w, map[string]any{"saker": a.saker()})
+}
+
+func (a *App) saker() []Sak {
+	a.mu.Lock()
+	lukket := a.cfg.SakLukket
+	a.mu.Unlock()
+	if ut := byggSaker(hendelser.alle(), lukket, time.Now().Unix()); ut != nil {
+		return ut
 	}
-	svarJSON(w, map[string]any{"saker": ut})
+	return []Sak{}
+}
+
+// apiSakLukk lukker en sak, eller åpner den igjen. Bare saker som finnes, godtas.
+func (a *App) apiSakLukk(w http.ResponseWriter, _ *http.Request, b []byte) {
+	var in struct {
+		Slag  string `json:"slag"`
+		Fra   int64  `json:"fra"`
+		Aapne bool   `json:"aapne"`
+	}
+	ok := false
+	if json.Unmarshal(b, &in) == nil {
+		for _, s := range a.saker() {
+			ok = ok || s.Slag == in.Slag && s.Fra == in.Fra
+		}
+	}
+	if ok {
+		na := time.Now().Unix()
+		a.mu.Lock()
+		a.cfg.SakLukket = nyLukket(a.cfg.SakLukket, sakNokkel(in.Slag, in.Fra), in.Aapne, na)
+		a.mu.Unlock()
+		a.lagre()
+	}
+	svarJSON(w, map[string]any{"ok": ok, "saker": a.saker()})
+}
+
+// nyLukket gir en ny liste over lukkede saker. Den gamle røres ikke, for andre kan holde på å lese den.
+func nyLukket(gammel map[string]int64, nokkel string, aapne bool, na int64) map[string]int64 {
+	ny := map[string]int64{}
+	maps.Copy(ny, gammel)
+	maps.DeleteFunc(ny, func(_ string, t int64) bool { return t < na-sakGlem })
+	if aapne {
+		delete(ny, nokkel)
+	} else {
+		ny[nokkel] = na
+	}
+	return ny
 }

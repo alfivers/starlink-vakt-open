@@ -14,12 +14,12 @@
   var STATUS = { aapen: ['Pågår', 'bad'], folges: ['Følges opp', 'warn'], lost: ['Løst', 'ok'] };
   var sisteSaker = 0;
   function sakRad(k) {
-    var li = el('li', 'sak'), hode = el('div', 'sak-hode'), st = STATUS[k.status] || STATUS.folges;
+    var li = el('li', 'sak'), hode = el('div', 'sak-hode'), st = k.selv ? ['Lukket', 'ok'] : STATUS[k.status] || STATUS.folges, knapper = el('div', 'knapper');
     hode.appendChild(el('b', '', k.nr + ' · ' + k.tittel)); hode.appendChild(el('span', 'pille ' + st[1], st[0])); li.appendChild(hode);
     var steg = el('ol', 'sak-steg');
-    [['Oppdaget', true], ['Årsak funnet', !!k.aarsak], ['Ett tiltak', true], ['Løst', k.status === 'lost']].forEach(function (x) { steg.appendChild(el('li', x[1] ? 'gjort' : '', x[0])); });
+    [['Oppdaget', true], ['Årsak funnet', !!k.aarsak], ['Ett tiltak', true], [k.selv ? 'Lukket' : 'Løst', k.status === 'lost']].forEach(function (x) { steg.appendChild(el('li', x[1] ? 'gjort' : '', x[0])); });
     li.appendChild(steg);
-    li.appendChild(el('small', '', 'Fra ' + tid(k.fra) + (k.til ? ' til ' + tid(k.til) : ', pågår ennå') + (k.antall > 1 ? ' · ' + k.antall + ' ganger' : '') + (k.gaar_igjen ? ' · går igjen denne uka' : '')));
+    li.appendChild(el('small', '', 'Fra ' + tid(k.fra) + (k.til ? ' til ' + tid(k.til) : k.selv ? '' : ', pågår ennå') + (k.antall > 1 ? ' · ' + k.antall + ' ganger' : '') + (k.gaar_igjen ? ' · går igjen denne uka' : '')));
     var sikker = k.sikkerhet === 'maalt' ? ' (målt)' : k.sikkerhet === 'antatt' ? ' (antatt)' : '';
     li.appendChild(el('p', '', 'Årsak: ' + (k.aarsak || 'ikke funnet') + sikker));
     li.appendChild(el('p', '', 'Tiltak: ' + k.tiltak));
@@ -27,9 +27,22 @@
     if (Date.now() / 1000 - k.fra < 30 * 86400) {
       var b = el('button', '', 'Se i grafen'); b.type = 'button';
       b.addEventListener('click', function () { document.dispatchEvent(new CustomEvent('vakt-graf', { detail: k.fra })); });
-      li.appendChild(b);
+      knapper.appendChild(b);
     }
+    if (k.status !== 'lost' || k.selv) {
+      var lukk = el('button', '', k.selv ? 'Åpne igjen' : 'Lukk saken'); lukk.type = 'button';
+      lukk.setAttribute('aria-label', lukk.textContent + ': ' + k.nr + ' ' + k.tittel);
+      lukk.addEventListener('click', function () { lukk.disabled = true; lukkSak(k, lukk); });
+      knapper.appendChild(lukk);
+    }
+    if (knapper.firstChild) li.appendChild(knapper);
     return li;
+  }
+  function lukkSak(k, knapp) {
+    fetch('/api/saker/lukk', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Vakt': (s && s.token) || '' }, body: JSON.stringify({ slag: k.slag, fra: k.fra, aapne: !!k.selv }) })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (d) { if (!d.ok) throw new Error('finnes ikke'); sisteSaker = Date.now(); visSaker(d); var h = $('sakerkort').querySelector('h2'); h.tabIndex = -1; h.focus({ preventScroll: true }); })
+      .catch(function () { knapp.disabled = false; knapp.textContent = 'Gikk ikke. Prøv igjen'; });
   }
   function visSaker(d) {
     var alle = d.saker || [], aapne = alle.filter(function (k) { return k.status !== 'lost'; });

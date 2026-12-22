@@ -1,5 +1,20 @@
 Starlink-vakt: hva som er nytt, nyeste øverst.
 
+## 0.8.10 (22. desember 2026)
+- Seks nye vinduer på forsiden: brudd og oppetid i dag, data mot i går, hva linja er klar for, hjemmenettet, antennen, været, døgnet, natta, Norge og måneden. Trykk på en ting for å se mer.
+- «Antenne ned», «Antenne opp» og «Data i dag» sier nå tydelig at de viser akkurat nå, lest rett fra antennen din.
+- Du kan lukke en sak selv med «Lukk saken», og åpne den igjen om du ombestemmer deg. Skjer det samme på nytt, blir det en ny sak.
+- «Antennens øyne» viser nå himmelen som en kuppel over antennen, omtrent som i Starlink-appen. Dra i den for å snu den.
+- «Kabelhelse» viser grafen bare når farten på kabelen har endret seg.
+- «Brukt av linja» på forsiden heter nå «Mest brukt siste døgn», for det er det tallet viser.
+
+## For nerder: 0.8.10
+- Tallene i vinduene regnes ut på maskinen av det som alt er målt, én gang i minuttet. Det sendes ikke noe nytt, og målingene er like mange som før.
+- «Klar for» bygger på det siste kvarteret: medianen av ping og jitter, snittet av pakketapet, og farten i fartstestene. 4K regnes fra 25 Mbit/s.
+- «Uten brudd i» teller bare tid programmet målte. Er det et hull på mer enn noen minutter, begynner tellingen på nytt.
+- Måneden sammenlignes med like mange hele dager i måneden før. Var programmet lite på da, står det hvor mange dager som er målt.
+- Forbruket, enhetene og været der du bor vises bare på maskinen selv, ikke for andre på hjemmenettet.
+
 ## 0.8.9 (22. desember 2026)
 - Minivinduet kommer nå alltid når du legger ned Starlink-vakt på Windows, også når du bruker «Legg ved klokka».
 - Trykk «Oppskaler» i minivinduet, eller firkanten øverst til høyre på det, så er du tilbake i hele programmet.

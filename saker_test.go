@@ -19,7 +19,7 @@ func TestByggSaker(t *testing.T) {
 	l = append(l, brudd(na-2*86400)...)
 	l = append(l, Hendelse{T: na - 100, Gruppe: "nett", Tittel: "Maskinen mistet nettet", Alvor: true})
 
-	s := byggSaker(l, na)
+	s := byggSaker(l, nil, na)
 	if len(s) != 3 {
 		t.Fatalf("ventet 3 saker, fikk %d: %+v", len(s), s)
 	}
@@ -39,7 +39,7 @@ func TestSakAarsakFraTilbake(t *testing.T) {
 		s := byggSaker([]Hendelse{
 			{T: na - 500, Gruppe: "brudd", Tittel: "Linja falt ut", Tekst: "Ingen svar fra nettet siden kl. 12:00:00.", Alvor: true},
 			{T: na - 400, Gruppe: "brudd", Tittel: "Linja er tilbake", Tekst: "Borte i 1 min 40 sek. Årsak: " + varselAarsak[gruppe] + "."},
-		}, na)
+		}, nil, na)
 		if len(s) != 1 || s[0].Aarsak != varselAarsak[gruppe] || !strings.Contains(s[0].Tiltak, vil) || s[0].Status != "folges" {
 			t.Errorf("%s: %+v", gruppe, s)
 		}
@@ -47,7 +47,7 @@ func TestSakAarsakFraTilbake(t *testing.T) {
 	s := byggSaker([]Hendelse{
 		{T: na - 90000, Gruppe: "brudd", Tittel: "Linja falt ut", Alvor: true},
 		{T: na - 60000, Gruppe: "brudd", Tittel: bruddUferdig},
-	}, na)
+	}, nil, na)
 	if len(s) != 1 || s[0].Til != na-60000 || s[0].Status == "aapen" {
 		t.Errorf("et brudd som ikke ble målt ferdig, skal ikke stå åpent: %+v", s)
 	}

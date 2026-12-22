@@ -171,7 +171,7 @@ func TestBruddNaarMaskinenMisterNettet(t *testing.T) {
 		if har[bruddUferdig] != 1 || har["Linja er tilbake"] != 0 {
 			t.Errorf("pause %v: %v", slutt.Pause, har)
 		}
-		for _, sak := range byggSaker(logg, 2000) {
+		for _, sak := range byggSaker(logg, nil, 2000) {
 			if sak.Slag == "brudd" && sak.Status == "aapen" {
 				t.Errorf("pause %v: saken står åpen: %+v", slutt.Pause, sak)
 			}

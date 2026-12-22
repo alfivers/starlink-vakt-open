@@ -60,10 +60,11 @@
     var n = s.naa || {}, fersk = n.Tid && Date.now() / 1000 - n.Tid < 2 * (s.ping_hver || 5) + 10 && !s.pause && !s.fraLager, p = n.A || n.B, w = s.lokal && s.lokal.wifi;
     merk('m-naa', !fersk ? '' : n.Brudd ? 'Brudd' : p > 0 ? Math.round(p) + ' ms' : '', n.Brudd ? 'daarlig' : p > 0 && G.ping ? G.ping(p) : '');
     merk('m-nettet', w && w.signal && !s.fraLager ? w.signal + ' %' : '', w && w.signal && G.wifi ? G.wifi(w.signal) : '');
+    window.vaktPlass = plass && Date.now() - plass.t < 7 * 86400000 && s.deler !== false ? plass : null;
     merk('m-norge', plass && Date.now() - plass.t < 7 * 86400000 && s.deler !== false ? Math.round(plass.p / 10) + ' av 10' : '');
     if (s.godtatt && !s.fraLager && s.deler !== false && Date.now() - plassHentet > 6 * 3600000) { // ferdige samletall, hentes sjelden
       plassHentet = Date.now();
-      les('/api/norge').then(function (d) { var b = d && d.min && d.min.ping && d.min.ping.bedre; if (b == null) return; plass = { p: b, t: Date.now() }; husk('plass', plass); visMeny(); }).catch(function () {});
+      les('/api/norge').then(function (d) { var b = d && d.min && d.min.ping && d.min.ping.bedre; if (b == null) return; plass = { p: b, t: Date.now(), n: d.min.ping.antall }; window.vaktPlass = plass; husk('plass', plass); visMeny(); }).catch(function () {});
     }
     $('m-norge').title = 'Pingen din er bedre enn så mange av 10 i Norge';
   }
@@ -198,17 +199,69 @@
     $('oyne-dom').textContent = k(d.hindret, 2) + ' % av himmelen antennen har målt, er hindret.' + (dager.length < 2 ? ' I morgen kommer neste kart, og da ser du om noe endrer seg.' : i && Math.abs(d.hindret - f.hindret) >= 0.05 ? ' Det er ' + (d.hindret > f.hindret ? 'mer' : 'mindre') + ' enn ' + dato(f.d) + ' (' + k(f.hindret, 2) + ' %).' : i ? ' Det er som ' + dato(f.d) + '.' : ' Dette er det første kartet.');
     Promise.all([hentKart(d.d), i && $('oyne-nye').checked ? hentKart(f.d) : null]).then(function (r) { if (+$('oyne-tid').value === i && r[0]) tegnOyne(r[0], r[1] && r[1].r === r[0].r && r[1].c === r[0].c ? r[1] : null); }).catch(function () {});
   }
-  function tegnOyne(m, forr) {
-    var c = $('oyne-kart'), g = c.getContext('2d'), W = c.width, x, y; g.clearRect(0, 0, W, W);
-    var lite = document.createElement('canvas'); lite.width = m.c; lite.height = m.r; var lg = lite.getContext('2d'), b = lg.createImageData(m.c, m.r);
-    for (y = 0; y < m.r; y++) for (x = 0; x < m.c; x++) {
-      var n = y * m.c + x, v = m.d[n], p = n * 4; if (!v) continue; var fri = (v - 1) / 100, ny = forr && v <= 50 && forr.d[n] > 50;
-      var f = ny ? [255, 213, 79] : [Math.round(232 - 190 * fri), Math.round(70 + 110 * fri), Math.round(70 + 150 * fri)]; b.data[p] = f[0]; b.data[p + 1] = f[1]; b.data[p + 2] = f[2]; b.data[p + 3] = 255;
+  // Himmelen som en kuppel over antennen, slik Starlink-appen viser den. Avstanden fra midten i kartet er vinkelen fra
+  // rett opp, og kanten er horisonten. Hver rute i kartet tegnes på kuppelen. Dra for å snu den.
+  var oye = null, snu = -0.5, hell = 0.55, OVEN = Math.PI / 2, tegnes = false;
+  var FARGER = ['fri', 'delvis', 'hindret', 'ny'], FYLL = { fri: '#3f8cff', delvis: '#a07ad0', hindret: '#ff4d4f', ny: '#ffd54f' };
+  function byggKuppel(m, forr) {
+    var hx = m.c / 2, hy = m.r / 2, x, y, n = 0, p = new Float32Array((m.r + 1) * (m.c + 1) * 3), ruter = { fri: [], delvis: [], hindret: [], ny: [] };
+    for (y = 0; y <= m.r; y++) for (x = 0; x <= m.c; x++) {
+      var dx = (x - hx) / hx, dy = (y - hy) / hy, d = Math.sqrt(dx * dx + dy * dy), v = Math.min(1, d) * Math.PI / 2, q = d ? Math.sin(v) / d : 0; p[n++] = dx * q; p[n++] = dy * q; p[n++] = Math.cos(v);
     }
-    lg.putImageData(b, 0, 0); g.save(); g.beginPath(); g.arc(W / 2, W / 2, W / 2 - 2, 0, 6.2832); g.clip(); g.fillStyle = '#0b1226'; g.fillRect(0, 0, W, W); g.imageSmoothingEnabled = false; g.drawImage(lite, 0, 0, W, W); g.restore();
-    g.strokeStyle = 'rgba(232,237,249,.28)'; g.lineWidth = 1; [1, 2 / 3, 1 / 3].forEach(function (q) { g.beginPath(); g.arc(W / 2, W / 2, (W / 2 - 2) * q, 0, 6.2832); g.stroke(); });
-    c.setAttribute('aria-label', 'Himmelen sett fra antennen ' + $('oyne-dag').textContent + '. ' + $('oyne-dom').textContent);
+    for (y = 0; y < m.r; y++) for (x = 0; x < m.c; x++) {
+      var i = y * m.c + x, w = m.d[i], ax = (x + 0.5 - hx) / hx, ay = (y + 0.5 - hy) / hy; if (!w || ax * ax + ay * ay > 1) continue;
+      ruter[forr && w <= 50 && forr.d[i] > 50 ? 'ny' : w > 90 ? 'fri' : w > 50 ? 'delvis' : 'hindret'].push(y * (m.c + 1) + x);
+    }
+    return { p: p, bredde: m.c + 1, ruter: ruter };
   }
+  function tegnOyne(m, forr) {
+    oye = byggKuppel(m, forr); tegnKuppel();
+    $('oyne-kart').setAttribute('aria-label', 'Himmelen sett fra antennen ' + $('oyne-dag').textContent + '. ' + $('oyne-dom').textContent);
+  }
+  function tegnKuppel() {
+    if (!oye) return;
+    var c = $('oyne-kart'), g = c.getContext('2d'), W = c.width, H = c.height, R = H / 2 - 8, st = Math.sin(hell), ct = Math.cos(hell), sr = Math.sin(snu), cr = Math.cos(snu), mx = W / 2, my = H / 2 + (R - R * st) / 2;
+    function X(a, b) { return mx + R * (a * cr - b * sr); }
+    function Y(a, b, z) { return my + R * ((a * sr + b * cr) * st - z * ct); }
+    function foran(a, b, z) { return (a * sr + b * cr) * ct + z * st >= 0; }
+    function ring(v, foer) { // sirkel med lik høyde på himmelen. foer er sant for delen bak kuppelen
+      var i, a, b, z = Math.cos(v), s = Math.sin(v), paa = false; g.beginPath();
+      for (i = 0; i <= 96; i++) { a = s * Math.cos(i * Math.PI / 48); b = s * Math.sin(i * Math.PI / 48); if (foran(a, b, z) === foer) { paa = false; continue; } if (paa) g.lineTo(X(a, b), Y(a, b, z)); else g.moveTo(X(a, b), Y(a, b, z)); paa = true; }
+      g.stroke();
+    }
+    function flater(navn, foer) {
+      var p = oye.p, l = oye.ruter[navn], b = oye.bredde, i, j, k; g.beginPath();
+      for (i = 0; i < l.length; i++) {
+        j = l[i] * 3; if (foran(p[j], p[j + 1], p[j + 2]) === foer) continue;
+        g.moveTo(X(p[j], p[j + 1]), Y(p[j], p[j + 1], p[j + 2]));
+        k = j + 3; g.lineTo(X(p[k], p[k + 1]), Y(p[k], p[k + 1], p[k + 2])); k = j + (b + 1) * 3; g.lineTo(X(p[k], p[k + 1]), Y(p[k], p[k + 1], p[k + 2])); k = j + b * 3; g.lineTo(X(p[k], p[k + 1]), Y(p[k], p[k + 1], p[k + 2]));
+        g.closePath();
+      }
+      g.fillStyle = FYLL[navn]; g.fill();
+    }
+    g.clearRect(0, 0, W, H);
+    var bunn = g.createRadialGradient(mx, my, 0, mx, my, R); bunn.addColorStop(0, 'rgba(63,140,255,.20)'); bunn.addColorStop(1, 'rgba(63,140,255,.03)');
+    g.beginPath(); g.ellipse(mx, my, R, Math.max(1, R * st), 0, 0, 6.2832); g.fillStyle = bunn; g.fill(); g.lineWidth = 2; g.strokeStyle = 'rgba(232,237,249,.30)'; g.stroke();
+    g.lineWidth = 1; g.strokeStyle = 'rgba(232,237,249,.14)'; ring(Math.PI / 6, true); ring(Math.PI / 3, true);
+    g.globalAlpha = 0.22; FARGER.forEach(function (f) { flater(f, true); }); g.globalAlpha = 1;
+    // antennen midt under kuppelen
+    function plate(b, d, z) { [[-b, -d], [b, -d], [b, d], [-b, d]].forEach(function (q, i) { g[i ? 'lineTo' : 'moveTo'](X(q[0], q[1]), Y(q[0], q[1], z)); }); g.closePath(); }
+    g.strokeStyle = '#8fa0c4'; g.lineWidth = 5; g.beginPath(); g.moveTo(X(0, 0), Y(0, 0, 0)); g.lineTo(X(0, 0), Y(0, 0, 0.1)); g.stroke();
+    g.beginPath(); plate(0.13, 0.085, 0.1); g.fillStyle = '#eef1fb'; g.fill();
+    g.globalAlpha = 0.5; flater('fri', false); g.globalAlpha = 0.85; ['delvis', 'hindret', 'ny'].forEach(function (f) { flater(f, false); }); g.globalAlpha = 1;
+    g.lineWidth = 1; g.strokeStyle = 'rgba(232,237,249,.30)'; ring(Math.PI / 6, false); ring(Math.PI / 3, false);
+    $('oyne-vinkel').textContent = hell >= OVEN ? 'Vis fra siden' : 'Vis rett ovenfra';
+  }
+  function tegnSnart() { if (tegnes) return; tegnes = true; requestAnimationFrame(function () { tegnes = false; tegnKuppel(); }); }
+  function vri(a, b) { snu += a; hell = Math.max(0.12, Math.min(OVEN, hell + b)); tegnSnart(); }
+  (function () {
+    var c = $('oyne-kart'), fra = null;
+    c.addEventListener('pointerdown', function (e) { fra = [e.clientX, e.clientY]; c.setPointerCapture(e.pointerId); });
+    c.addEventListener('pointermove', function (e) { if (!fra) return; vri((fra[0] - e.clientX) / 140, (e.clientY - fra[1]) / 160); fra = [e.clientX, e.clientY]; });
+    ['pointerup', 'pointercancel'].forEach(function (n) { c.addEventListener(n, function () { fra = null; }); });
+    c.addEventListener('keydown', function (e) { var t = { ArrowLeft: [0.15, 0], ArrowRight: [-0.15, 0], ArrowUp: [0, -0.1], ArrowDown: [0, 0.1] }[e.key]; if (t) { e.preventDefault(); vri(t[0], t[1]); } });
+    $('oyne-vinkel').addEventListener('click', function () { if (hell >= OVEN) { hell = 0.55; snu = -0.5; } else { hell = OVEN; snu = 0; } tegnSnart(); });
+  })();
   $('oyne-tid').addEventListener('input', visOyne); $('oyne-nye').addEventListener('change', visOyne);
 
   // ---------- Melding til Discord eller Slack ----------
