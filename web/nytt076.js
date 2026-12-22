@@ -101,6 +101,7 @@
     if (!a) return;
     $('v-vaer-sted').textContent = a.gate + ', ' + a.kommune + (x ? '' : ' · ' + (m.feil || 'henter været …'));
     if (!x) return;
+    window.vaerScene.sett(x);
     var ik = $('v-vaer-ikon'); ik.textContent = ''; if (x.sym) ik.appendChild(h.ikon(x.sym, x.vind));
     $('v-vaer').textContent = x.temp != null ? h.komma(x.temp) + ' °C' : '–';
     $('v-vaer-u').textContent = [x.sym ? h.tekst(x.sym) : '', x.nedbor != null ? h.komma(x.nedbor) + ' mm neste time' : ''].filter(Boolean).join(' · ') + '. Fra Meteorologisk institutt.';

@@ -247,7 +247,7 @@
   function komma(v, d) { return v == null ? '–' : Number(v).toFixed(d == null ? 1 : d).replace('.', ','); }
   function visVaerFlis() {
     var v = (serie && serie.vaer) || [], x = v[v.length - 1], ik = $('v-vaer-ikon');
-    ik.textContent = '';
+    ik.textContent = ''; window.vaerScene.sett(x);
     if (!x) { settTekst('v-vaer', '–'); settTekst('v-vaer-u', status && status.deler === false ? 'Været vises når du legger inn adressen din, eller slår på deling under Innstillinger.' : 'Været kommer etter første sending'); visStripe(v); if (window.vaktMittVaer) window.vaktMittVaer(status, { tekst: vaerTekst, ikon: vaerIkon, komma: komma }); return; }
     ik.appendChild(vaerIkon(x.sym, x.vind));
     settTekst('v-vaer', x.temp != null ? komma(x.temp) + ' °C' : '–');

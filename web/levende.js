@@ -181,6 +181,7 @@
     var dt = Math.min(60, t - forrige); forrige = t; if (!start) start = t;
     var tid = ro ? 99 : (t - start) / 1000, ant = kjede.length - 1, si = kjede.indexOf(LEDD.sat);
     g.clearRect(0, 0, W, Hh); glidd = {};
+    if (!ro) window.vaerScene.tegn(g, W, Hh, t, dt); // snø, regn og vind når det er meldt
 
     // Satellitten driver sakte, og knappen følger med
     var sx = 0, sy = 0;
