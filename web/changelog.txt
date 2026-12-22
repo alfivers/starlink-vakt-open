@@ -1,6 +1,6 @@
 Starlink-vakt: hva som er nytt, nyeste øverst.
 
-## 0.8.6 (ikke sluppet ennå)
+## 0.8.6 (22. desember 2026)
 - Nytt: fanen «Norge Rundt». Se hvordan Starlink har det i Norge, målt døgnet rundt av alle som deler målingene sine: om vind, regn og skyer gir flere brudd, når på døgnet nettet svarer raskest, hvilke døgn som var urolige, og om det hakker når noen laster ned.
 - «Plasseringen din»: se om linja di er bedre eller dårligere enn de andre på ping, nedlasting og oppetid.
 - Hendelser fra antennen spretter nå opp ved klokka: omstart, ny programvare, varme, kabel, GPS, signal, fartsgrense, ny offentlig IP-adresse og alt annet den melder. På Windows åpner et trykk hendelsen i programmet.
