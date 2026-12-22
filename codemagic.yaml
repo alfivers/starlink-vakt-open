@@ -16,11 +16,23 @@ workflows:
     scripts:
       - name: Installer Go og PowerShell
         script: |
-          set -e
-          brew install go
-          brew install --cask powershell
-          go version
-          pwsh -Version
+          export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 HOMEBREW_NO_ENV_HINTS=1
+          # Go: bruk den som står der. GOTOOLCHAIN=auto henter riktig utgave selv.
+          command -v go >/dev/null || brew install go
+          go version || exit 1
+          # PowerShell: først Homebrew, ellers pakken rett fra PowerShell sin utgivelse.
+          if ! command -v pwsh >/dev/null; then
+            brew install --cask powershell || echo "Homebrew ga ikke PowerShell, henter pakken direkte"
+          fi
+          if ! command -v pwsh >/dev/null; then
+            url=$(curl -fsSL https://api.github.com/repos/PowerShell/PowerShell/releases/latest | grep -o 'https://[^"]*osx-arm64\.tar\.gz' | head -1)
+            echo "Henter $url"
+            mkdir -p "$HOME/pwsh"
+            curl -fsSL "$url" | tar -xz -C "$HOME/pwsh" || exit 1
+            chmod +x "$HOME/pwsh/pwsh"
+            ln -sf "$HOME/pwsh/pwsh" "$(brew --prefix)/bin/pwsh"
+          fi
+          pwsh -Version || exit 1
       - name: Bygg og pakk som utgivelsen
         script: |
           set -e
