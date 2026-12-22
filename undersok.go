@@ -738,9 +738,8 @@ func (a *App) byggUndersok(ctx context.Context, svar undersokSvar, naa time.Time
 	}
 
 	// ----- Ruteren og enhetene -----
-	s.hode("STARLINK-RUTEREN OG ENHETENE")
-	s.l("Starlink-ruteren: ikke lest.")
-	s.mangl("Starlink-ruteren (modell, programvare, kanaler og mesh-punkter leses ikke)")
+	undersokMer(&s, mm, a.lager.minutter(t-28*86400), lok.Srut, hendelser.alle(), t, starlink)
+	s.hode("ENHETENE")
 	enheter.Lock()
 	antall, lest := len(enheter.liste), enheter.tid
 	enheter.Unlock()

@@ -16,6 +16,7 @@ Starlink-vakt: hva som er nytt, nyeste øverst.
 - «Ping jorda rundt» ligger nå på forsiden, med kart og 14 steder. Målingene huskes, og Historikk viser hva som er vanlig til hvert sted.
 - Innstillingene er nye og enklere: seks grupper, brytere, og alt lagres med en gang.
 - På Mac og Linux åpnes Starlink-vakt nå i et eget vindu uten adresselinje, slik som på Windows. Det krever Chrome, Edge, Brave, Chromium eller Vivaldi. Med Safari eller Firefox åpnes en vanlig fane.
+- «Finn ut hvorfor nettet er tregt»: rapporten har nå også Wi-Fi gjennom døgnet, tall fra Starlink-ruteren, hakk, kveld mot natt, hendelser fra antennen og «Ping jorda rundt». Du ser alt før du sender.
 - Verktøysiden er ny, med ett verktøy om gangen.
 - Historikk er bygget om: perioden i én setning øverst, og grafene samlet i seks temaer.
 - Forsiden viser nå Wi-Fi-signalet det siste døgnet, din ping mot vanlig ping i Norge, og én rute for hver dag i måneden.

@@ -5,7 +5,8 @@ package main
 //
 // Bare lesing, av en fast adresse, og bare når «mål også hjemmenettet» er på og nettet er Starlink. Offentlig
 // IP-adresse, navnetjenerens adresse, serienummer, navn på nett og enheter og oppsettet av ruteren ligger i de samme
-// svarene, men leses ikke ut. Ingenting herfra sendes fra maskinen.
+// svarene, men leses ikke ut. Ingenting herfra sendes fra maskinen, bortsett fra det brukeren selv ser og sender i en
+// undersøkelse.
 
 import (
 	"bytes"
