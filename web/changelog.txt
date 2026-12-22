@@ -15,6 +15,7 @@ Starlink-vakt: hva som er nytt, nyeste øverst.
 - Bytter PC-en nett, for eksempel fra jobb til hjem, hentes IP-adressen på nytt med en gang. Før kunne den gamle bli stående i opptil en time.
 - «Ping jorda rundt» ligger nå på forsiden, med kart og 14 steder. Målingene huskes, og Historikk viser hva som er vanlig til hvert sted.
 - Innstillingene er nye og enklere: seks grupper, brytere, og alt lagres med en gang.
+- På Mac og Linux åpnes Starlink-vakt nå i et eget vindu uten adresselinje, slik som på Windows. Det krever Chrome, Edge, Brave, Chromium eller Vivaldi. Med Safari eller Firefox åpnes en vanlig fane.
 - Verktøysiden er ny, med ett verktøy om gangen.
 - Historikk er bygget om: perioden i én setning øverst, og grafene samlet i seks temaer.
 - Forsiden viser nå Wi-Fi-signalet det siste døgnet, din ping mot vanlig ping i Norge, og én rute for hver dag i måneden.

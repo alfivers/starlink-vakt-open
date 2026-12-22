@@ -56,6 +56,7 @@ if ($status) {
   # Åpner brukeren appen én gang til, skal det fortsatt bare kjøre én kopi.
   & open $app; Start-Sleep 4
   Sjekk 'fortsatt én kopi etter ny åpning' ((Antall) -eq 1)
+  if (Test-Path '/Applications/Google Chrome.app') { & pgrep -f -- '--app=http://127.0.0.1:8790' >$null; Sjekk 'oversikten åpnes i eget vindu' ($LASTEXITCODE -eq 0) }
 
   "Venter på målinger, fartstest og sending ..."
   $s2 = $null

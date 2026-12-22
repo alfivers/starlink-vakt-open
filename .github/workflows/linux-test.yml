@@ -35,14 +35,14 @@ jobs:
           desktop-file-validate /usr/share/applications/starlink-vakt.desktop
           test -s /usr/share/icons/hicolor/scalable/apps/starlink-vakt.svg
           mkdir -p /tmp/bin
-          printf '#!/bin/sh\necho "$1" >> /tmp/aapnet\n' > /tmp/bin/xdg-open; chmod +x /tmp/bin/xdg-open
+          printf '#!/bin/sh\necho "$1" >> /tmp/aapnet\n' > /tmp/bin/xdg-open; chmod +x /tmp/bin/xdg-open; cp /tmp/bin/xdg-open /tmp/bin/google-chrome
           export PATH="/tmp/bin:$PATH"
           sudo loginctl enable-linger "$(id -un)"; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; sleep 2
           prov() {
             start="$(sed -n 's/^Exec=//p' /usr/share/applications/starlink-vakt.desktop)"
             : > /tmp/aapnet
-            "$start"; "$start"
-            test "$(grep -c '^http://127.0.0.1:8790/$' /tmp/aapnet)" = 2
+            "$start"; "$start"; sleep 1
+            test "$(grep -c '^--app=http://127.0.0.1:8790/$' /tmp/aapnet)" = 2
             curl -fsS http://127.0.0.1:8790/ | grep -q Starlink-vakt
             test "$(pgrep -c -f 'starlink-vakt/starlink-vakt')" = 1
           }

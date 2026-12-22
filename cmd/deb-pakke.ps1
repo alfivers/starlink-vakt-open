@@ -68,6 +68,13 @@ if ! svarer; then
   notify-send "Starlink-vakt" "Programmet startet ikke. Se $mappe/data/vakt.log" 2>/dev/null
   echo "Programmet startet ikke. Se $mappe/data/vakt.log"; exit 1
 fi
+# Eget vindu uten adresselinje når en nettleser kan det. Firefox kan ikke, og da åpnes en vanlig fane.
+for n in google-chrome google-chrome-stable chromium chromium-browser microsoft-edge microsoft-edge-stable brave-browser vivaldi; do
+  if command -v "$n" >/dev/null 2>&1; then
+    setsid "$n" "--app=http://127.0.0.1:$port/" --window-size=1280,900 --no-first-run >/dev/null 2>&1 </dev/null &
+    exit 0
+  fi
+done
 xdg-open "http://127.0.0.1:$port/"
 '@
 $meny = @'

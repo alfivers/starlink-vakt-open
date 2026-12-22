@@ -64,14 +64,62 @@ func startPaaNytt() {
 	}()
 }
 
-func aapneLenke(url string) { aapneNettleser(url) }
-
+// aapneNettleser viser oversikten i et eget vindu uten adresselinje når maskinen har Chrome, Edge eller en annen
+// nettleser som kan det. Safari og Firefox kan ikke, og da åpnes en vanlig fane.
 func aapneNettleser(url string) {
+	if !appVindu(url) {
+		aapneLenke(url)
+	}
+}
+
+func appVindu(url string) bool {
+	arg := []string{"--app=" + url, "--window-size=1280,900", "--no-first-run"}
+	if runtime.GOOS == "darwin" {
+		hjem, _ := os.UserHomeDir()
+		if app := macNettleser([]string{"/Applications", filepath.Join(hjem, "Applications")}); app != "" {
+			return exec.Command("open", append([]string{"-na", app, "--args"}, arg...)...).Run() == nil
+		}
+		return false
+	}
+	if !harSkjerm() {
+		return false
+	}
+	for _, navn := range linuxNettlesere {
+		if fil, err := exec.LookPath(navn); err == nil {
+			c := exec.Command(fil, arg...)
+			if c.Start() == nil {
+				go c.Wait()
+				return true
+			}
+		}
+	}
+	return false
+}
+
+var linuxNettlesere = []string{"google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "microsoft-edge", "microsoft-edge-stable", "brave-browser", "vivaldi"}
+
+// macNettleser gir den første nettleseren som kan vise et eget vindu, eller tom tekst.
+func macNettleser(mapper []string) string {
+	for _, navn := range []string{"Google Chrome", "Microsoft Edge", "Brave Browser", "Chromium", "Vivaldi"} {
+		for _, m := range mapper {
+			sti := filepath.Join(m, navn+".app")
+			if st, err := os.Stat(sti); err == nil && st.IsDir() {
+				return sti
+			}
+		}
+	}
+	return ""
+}
+
+func harSkjerm() bool { return os.Getenv("DISPLAY") != "" || os.Getenv("WAYLAND_DISPLAY") != "" }
+
+// aapneLenke bruker den nettleseren brukeren selv har valgt som standard.
+func aapneLenke(url string) {
 	if runtime.GOOS == "darwin" {
 		exec.Command("open", url).Start()
 		return
 	}
-	if os.Getenv("DISPLAY") != "" || os.Getenv("WAYLAND_DISPLAY") != "" {
+	if harSkjerm() {
 		exec.Command("xdg-open", url).Start()
 	}
 }

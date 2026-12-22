@@ -15,10 +15,10 @@
     return fetch(sti, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Vakt': token }, body: JSON.stringify(data || {}) })
       .then(function (r) { if (!r.ok) throw new Error('Avvist (' + r.status + ')'); return r.json(); });
   }
-  // I Edge-vinduet på Windows ville lenker åpnet i Edge. Be programmet åpne dem i standardnettleseren.
+  // I programvinduet på Windows og Mac ville lenker åpnet i Edge eller Chrome. Be programmet åpne dem i standardnettleseren.
   document.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('a[target="_blank"]');
-    if (!a || a.protocol !== 'https:' || !/Windows/.test(navigator.userAgent) || !/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) return;
+    if (!a || a.protocol !== 'https:' || !/Windows|Macintosh/.test(navigator.userAgent) || !/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) return;
     e.preventDefault();
     var reserve = function () { window.open(a.href, '_blank', 'noopener'); };
     post('/api/apne', { url: a.href }).then(function (r) { if (!r.ok) reserve(); }).catch(reserve);
