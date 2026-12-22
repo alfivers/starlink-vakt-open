@@ -14,6 +14,9 @@ import (
 )
 
 func plattformFlagg(valg string) (int, bool) {
+	if valg == "aapne" {
+		return aapneApp(), true
+	}
 	if valg != "avinstaller" {
 		return 0, false
 	}
@@ -26,6 +29,7 @@ func plattformFlagg(valg string) (int, bool) {
 	svar, _ := bufio.NewReader(os.Stdin).ReadString('\n')
 	exec.Command("systemctl", "--user", "stop", "starlink-vakt.service").Run()
 	settAutostart(false)
+	fjernIkon()
 	exec.Command("systemctl", "--user", "daemon-reload").Run()
 	if err := fjernFiler(exe, strings.EqualFold(strings.TrimSpace(svar), "j")); err != nil {
 		fmt.Println("Tjenesten er fjernet, men ikke alle filene:", err)

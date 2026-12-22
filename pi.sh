@@ -35,7 +35,7 @@ hoved() {
   mv "$tmp/$fil" "$mappe/starlink-vakt"
   if "$mappe/starlink-vakt" -autostart; then
     "$mappe/starlink-vakt" -kode
-    systemctl --user restart starlink-vakt.service
+    systemctl --user restart starlink-vakt.service || echo "Fikk ikke startet tjenesten. Start programmet selv: $mappe/starlink-vakt -ikke-aapne"
     if loginctl enable-linger "$(id -un)" 2>/dev/null; then
       echo "Programmet går også når du ikke er logget inn, og starter etter omstart."
     else

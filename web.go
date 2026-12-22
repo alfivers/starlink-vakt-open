@@ -101,6 +101,7 @@ func (a *App) startWeb(ctx context.Context) error {
 	mux.HandleFunc("/api/min-adresse", a.endring(a.apiMinAdresse))
 	mux.HandleFunc("/api/saker", a.apiSaker)
 	mux.HandleFunc("/api/saker/lukk", a.endring(a.apiSakLukk))
+	mux.HandleFunc("/api/saker/slett", a.endring(a.apiSakSlett))
 	mux.HandleFunc("/api/godta", a.godtaTilgang(a.apiGodta))
 	mux.HandleFunc("/api/innstillinger", a.endring(a.apiInnstillinger))
 	mux.HandleFunc("/api/diagnose", bareMaskinen(a.apiDiagnose))
@@ -363,7 +364,9 @@ func (a *App) endring(f func(http.ResponseWriter, *http.Request, []byte)) http.H
 			http.Error(w, "", http.StatusForbidden)
 			return
 		}
-		if o := r.Header.Get("Origin"); o != "" && o != "http://127.0.0.1:"+strconv.Itoa(a.port) && o != "http://localhost:"+strconv.Itoa(a.port) {
+		// Forespørselen må komme fra vår egen side. Adressen i Host er alt sjekket (se vakt), så en SSH-tunnel
+		// med en annen port enn programmets egen slipper også gjennom (0.9.2).
+		if o := r.Header.Get("Origin"); o != "" && o != "http://"+r.Host && o != "http://127.0.0.1:"+strconv.Itoa(a.port) && o != "http://localhost:"+strconv.Itoa(a.port) {
 			http.Error(w, "", http.StatusForbidden)
 			return
 		}

@@ -26,6 +26,32 @@ jobs:
         run: |
           for a in amd64 arm64 arm; do GOARCH=$a GOARM=6 go build -trimpath -buildvcs=false -o /tmp/vakt-$a .; done
           /tmp/vakt-amd64 -h 2>&1 | head -5 || true
+      # En Pi uten skjerm settes opp fra en annen maskin med en kode. Her er «den andre maskinen» maskinens egen nettadresse.
+      - name: Oppsett fra en annen maskin med kode
+        run: |
+          mkdir -p /tmp/pi && cp /tmp/vakt-amd64 /tmp/pi/starlink-vakt
+          kode="$(/tmp/pi/starlink-vakt -kode | sed -n 's/^Kode for oppsett: \([0-9]*\).*/\1/p')"
+          test -n "$kode"
+          /tmp/pi/starlink-vakt -ikke-aapne >/tmp/pi/ut.log 2>&1 &
+          adr="http://$(hostname -I | awk '{print $1}'):8790"
+          for i in $(seq 1 40); do curl -fsS "$adr/api/status" >/dev/null 2>&1 && break; sleep 0.5; done
+          curl -fsS "$adr/api/status" | grep -q '"trenger_kode":true'
+          if command -v google-chrome >/dev/null; then
+            side="$(google-chrome --headless=new --no-sandbox --disable-gpu --virtual-time-budget=8000 --dump-dom "$adr/")"
+            echo "$side" | grep -q 'id="kodekort">' || { echo "Feltet for koden vises ikke"; exit 1; }
+            echo "$side" | grep -q 'id="velkommen" class="kort smal veiviser" hidden' || { echo "Veiviseren vises før koden er tastet"; exit 1; }
+          else
+            echo "::warning::Siden er IKKE prøvd i nettleser: fant ikke Chrome på testmaskinen."
+          fi
+          valg='{"ansvar":true,"deling":false,"nett":"fiber","postnr":"0150","plan":"","kit":"","auto_oppdater":false,"autostart":false,"fart_hver":24,"ping_hver":2,"lokal":false,"ruter":"","sted":null}'
+          send() { curl -s -X POST -H 'Content-Type: application/json' "$@"; }
+          test "$(send -o /dev/null -w '%{http_code}' -d "$valg" "$adr/api/godta")" = 403
+          nokkel="$(send -d "{\"kode\":\"$kode\"}" "$adr/api/oppsettkode" | sed -n 's/.*"token":"\([0-9a-f]*\)".*/\1/p')"
+          test -n "$nokkel"
+          send -H "X-Vakt: $nokkel" -d "$valg" "$adr/api/godta" | grep -q '"ok":true'
+          curl -fsS "$adr/api/status" | grep -q '"godtatt":true'
+          test "$(send -o /dev/null -w '%{http_code}' -H "X-Vakt: $nokkel" -d '{"pause":true}' "$adr/api/pause")" = 403
+          pkill -f /tmp/pi/starlink-vakt; sleep 1; echo "OK oppsett med kode"
       # Gjør det en ny bruker gjør: installerer pakken og trykker på ikonet to ganger.
       - name: Pakken og ikonet i programmenyen
         run: |
@@ -47,6 +73,17 @@ jobs:
             test "$(pgrep -c -f 'starlink-vakt/starlink-vakt')" = 1
           }
           prov; systemctl --user is-active starlink-vakt.service; echo "OK med systemd"
+          # Ikonet programmet lager selv, skal gå foran pakkens og åpne eget vindu, også når programmet står.
+          egen="$HOME/.local/share/applications/starlink-vakt.desktop"
+          for i in $(seq 1 20); do test -s "$egen" && break; sleep 0.5; done
+          desktop-file-validate "$egen"
+          : > /tmp/aapnet
+          export DISPLAY=:0
+          eval "$(sed -n 's/^Exec=//p' "$egen")"
+          systemctl --user stop starlink-vakt.service
+          eval "$(sed -n 's/^Exec=//p' "$egen")"; sleep 1
+          test "$(grep -c '^--app=http://127.0.0.1:8790/$' /tmp/aapnet)" = 2
+          systemctl --user is-active starlink-vakt.service; echo "OK eget ikon"
           systemctl --user disable --now starlink-vakt.service; rm -rf "$HOME/starlink-vakt" "$HOME/.config/systemd/user/starlink-vakt.service"
           printf '#!/bin/sh\nexit 1\n' > /tmp/bin/systemctl; chmod +x /tmp/bin/systemctl
           prov; echo "OK uten systemd"

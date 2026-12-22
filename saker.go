@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"maps"
 	"net/http"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -12,7 +13,7 @@ import (
 
 // Saker: hendelsesloggen satt sammen til noe man kan følge opp. En sak oppdages, får en årsak og ett tiltak,
 // og blir løst når den ikke har kommet tilbake på et døgn, eller når brukeren lukker den. Alt regnes ut fra loggen.
-// Bare hvilke saker brukeren har lukket, lagres (Config.SakLukket). Ingenting sendes.
+// Bare hvilke saker brukeren har lukket eller slettet, lagres (Config.SakLukket, SakSlettet og SakSlettTil). Ingenting sendes.
 
 const (
 	sakSlaaSammen = 30 * 60       // samme slag igjen innen en halvtime er samme sak
@@ -107,6 +108,18 @@ func sakSikkerhet(slag, aarsak string) string {
 // byggSaker går gjennom loggen i tidsrekkefølge. Nyeste sak kommer først i svaret.
 // lukket er sakene brukeren har lukket. Kommer det samme tilbake etterpå, blir det en ny sak.
 func byggSaker(logg []Hendelse, lukket map[string]int64, na int64) []Sak {
+	return byggSakerUten(logg, lukket, nil, 0, na)
+}
+
+// byggSakerUten utelater sakene brukeren har slettet: én og én (slettet), eller alle som begynte til og med slettTil.
+// Hendelsene blir i loggen. En slettet sak regnes som lukket, så det samme om igjen blir en ny sak.
+func byggSakerUten(logg []Hendelse, lukket, slettet map[string]int64, slettTil, na int64) []Sak {
+	borte := func(slag string, fra int64) int64 {
+		if fra <= slettTil {
+			return slettTil
+		}
+		return slettet[sakNokkel(slag, fra)]
+	}
 	l := append([]Hendelse(nil), logg...)
 	sort.SliceStable(l, func(i, j int) bool { return l[i].T < l[j].T })
 	var saker []Sak
@@ -129,8 +142,12 @@ func byggSaker(logg []Hendelse, lukket map[string]int64, na int64) []Sak {
 				}
 				continue
 			}
+			selv := lukket[sakNokkel(slag, h.T)]
+			if t := borte(slag, h.T); t > 0 {
+				selv = t
+			}
 			siste[slag] = len(saker)
-			saker = append(saker, Sak{Nr: "SAK-" + time.Unix(h.T, 0).Format("0102-1504"), Slag: slag, Tittel: tittel, Fra: h.T, Antall: 1, Aarsak: aarsak, Selv: lukket[sakNokkel(slag, h.T)]})
+			saker = append(saker, Sak{Nr: "SAK-" + time.Unix(h.T, 0).Format("0102-1504"), Slag: slag, Tittel: tittel, Fra: h.T, Antall: 1, Aarsak: aarsak, Selv: selv})
 			continue
 		}
 		if slag := sakSlutt(h); slag != "" {
@@ -143,6 +160,7 @@ func byggSaker(logg []Hendelse, lukket map[string]int64, na int64) []Sak {
 			}
 		}
 	}
+	saker = slices.DeleteFunc(saker, func(s Sak) bool { return borte(s.Slag, s.Fra) > 0 })
 	for i := range saker {
 		s := &saker[i]
 		s.Tiltak = sakTiltak(s.Slag, s.Aarsak)
@@ -181,9 +199,9 @@ func (a *App) apiSaker(w http.ResponseWriter, r *http.Request) {
 
 func (a *App) saker() []Sak {
 	a.mu.Lock()
-	lukket := a.cfg.SakLukket
+	lukket, slettet, til := a.cfg.SakLukket, a.cfg.SakSlettet, a.cfg.SakSlettTil
 	a.mu.Unlock()
-	if ut := byggSaker(hendelser.alle(), lukket, time.Now().Unix()); ut != nil {
+	if ut := byggSakerUten(hendelser.alle(), lukket, slettet, til, time.Now().Unix()); ut != nil {
 		return ut
 	}
 	return []Sak{}
@@ -206,6 +224,34 @@ func (a *App) apiSakLukk(w http.ResponseWriter, _ *http.Request, b []byte) {
 		na := time.Now().Unix()
 		a.mu.Lock()
 		a.cfg.SakLukket = nyLukket(a.cfg.SakLukket, sakNokkel(in.Slag, in.Fra), in.Aapne, na)
+		a.mu.Unlock()
+		a.lagre()
+	}
+	svarJSON(w, map[string]any{"ok": ok, "saker": a.saker()})
+}
+
+// apiSakSlett sletter én sak, eller alle. Hendelsesloggen og målingene blir stående.
+func (a *App) apiSakSlett(w http.ResponseWriter, _ *http.Request, b []byte) {
+	var in struct {
+		Slag string `json:"slag"`
+		Fra  int64  `json:"fra"`
+		Alle bool   `json:"alle"`
+	}
+	ok := false
+	if json.Unmarshal(b, &in) == nil {
+		ok = in.Alle
+		for _, s := range a.saker() {
+			ok = ok || s.Slag == in.Slag && s.Fra == in.Fra
+		}
+	}
+	if ok {
+		na := time.Now().Unix()
+		a.mu.Lock()
+		if in.Alle {
+			a.cfg.SakSlettTil, a.cfg.SakSlettet, a.cfg.SakLukket = na, nil, nil
+		} else {
+			a.cfg.SakSlettet = nyLukket(a.cfg.SakSlettet, sakNokkel(in.Slag, in.Fra), false, na)
+		}
 		a.mu.Unlock()
 		a.lagre()
 	}

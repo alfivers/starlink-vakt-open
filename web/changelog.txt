@@ -1,5 +1,18 @@
 Starlink-vakt: hva som er nytt, nyeste øverst.
 
+## 0.9.2 (22. desember 2026)
+- Du kan nå slette en sak, eller alle på én gang. Målingene og loggen under Historikk beholdes.
+- Rettet: «Nettet mitt» kunne bli helt tom når du hadde valgt «Vinter» og trafikken gikk utenom Starlink, for eksempel på VPN.
+- Rettet på Raspberry Pi: oppsett fra en annen maskin med kode virker nå. Feltet for koden ble ikke vist, så lagringen endte med «Avvist (403)». Koden får også en ny halvtime når den er tastet riktig.
+- Blir en endring avvist, står det nå hva du gjør, i stedet for «Avvist (403)».
+- Rettet: lagring virker nå også gjennom en SSH-tunnel som bruker en annen port enn 8790.
+- Rettet på Linux: ikonet i programmenyen åpner nå eget vindu også når programmet har oppdatert seg selv. Chrome, Edge, Brave, Chromium og Vivaldi fra Flatpak brukes også. Med bare Firefox åpnes fortsatt en vanlig fane.
+- Linux: Wi-Fi-signalet leses nå også på nyere utgaver som Fedora, og viser bånd og fart når maskinen bruker NetworkManager. Før kunne Wi-Fi bli vist som kabel.
+- Kommer en ny versjon senere til ditt system enn til andre, sier programmet det rolig, i stedet for å melde om feil.
+
+## For nerder: 0.9.2
+- En slettet sak huskes med tidspunktet. Skjer det samme igjen, blir det en ny sak.
+
 ## 0.9.1 (22. desember 2026)
 - Varsler om feil venter nå i tre minutter etter at PC-en er startet, har sovet eller har byttet nett. Varer feilen, kommer varselet likevel.
 - Virker internett, men antennen svarer ikke, står det bare i loggen. Det er vanlig på VPN og når du er et annet sted.

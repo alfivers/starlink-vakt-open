@@ -56,6 +56,12 @@ type fil struct {
 	Str    int64  `json:"str"`
 }
 
+// harFil: finnes versjonen for dette systemet?
+func (m *manifest) harFil(system string) bool {
+	_, ok := m.Filer[system]
+	return ok
+}
+
 func osNavn() string {
 	n := runtime.GOOS + "-" + runtime.GOARCH
 	if runtime.GOARCH == "arm" {
@@ -109,6 +115,9 @@ func (a *App) oppdaterLokke(ctx context.Context) {
 		switch {
 		case m.Nr <= nr:
 			a.settOppd("Du har nyeste versjon ("+versjon+").", nil)
+		case !m.harFil(osNavn()):
+			// Versjonen er ute, men ikke for dette systemet ennå. Det er ingen feil, så det varsles ikke (0.9.2).
+			a.settOppd("Versjon "+m.Versjon+" kommer til maskinen din litt senere. Du trenger ikke gjøre noe.", nil)
 		case m.Pause:
 			a.settOppd("Ny versjon "+m.Versjon+" er satt på pause av starlink.iversenonline.no.", nil)
 		case !manuell && !iUtrulling(id, m.Andel):

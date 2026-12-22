@@ -8,7 +8,7 @@
   function tekst(id, t) { var e = $(id); if (e.textContent !== t) e.textContent = t; }
   function post(sti, data) {
     return fetch(sti, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Vakt': token }, body: JSON.stringify(data || {}) })
-      .then(function (r) { if (!r.ok) throw new Error('Avvist (' + r.status + ')'); return r.json(); });
+      .then(function (r) { if (!r.ok) throw new Error(window.vaktAvvist ? window.vaktAvvist(r.status) : 'Avvist (' + r.status + ')'); return r.json(); });
   }
   function annet() { var st = s.status || {}, n = st.nett || s.nett; return !!n && n !== 'sl'; }
 

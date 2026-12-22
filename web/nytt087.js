@@ -86,6 +86,13 @@
     window.dispatchEvent(new Event('resize'));
   }
   window.vaktDel = visDel;
+  // Et valg uten noe å vise gjelder ikke lenger. Før ble siden tom når trafikken gikk utenom Starlink, for da
+  // forsvinner undermenyen også (0.9.2).
+  function sjekkDel() {
+    var vinter = DEL.vinter.some(function (id) { return !$(id).hidden && !$(id).classList.contains('valgt-bort'); }) && !document.body.classList.contains('ikke-sl');
+    Array.prototype.forEach.call(document.querySelectorAll('[data-del="vinter"]'), function (b) { b.hidden = !vinter; });
+    if (del && (document.body.classList.contains('ikke-sl') || (del === 'vinter' && !vinter))) visDel('');
+  }
   Array.prototype.forEach.call(document.querySelectorAll('[data-del]'), function (b) { b.addEventListener('click', function () { visDel(b.getAttribute('data-del')); window.scrollTo(0, 0); }); });
 
   // ---------- Linja som fortelling ----------
@@ -284,8 +291,8 @@
     if (fane === 'nettet' && Date.now() - oyeHentet > 3600000) hentOyne();
     if (fane === 'historikk' && !mndData) hentMaaned();
   }
-  function nyFane(n) { fane = n; $('undermeny').hidden = n !== 'nettet'; aapnet(); }
+  function nyFane(n) { fane = n; $('undermeny').hidden = n !== 'nettet'; sjekkDel(); aapnet(); }
   document.addEventListener('vakt-fane', function (e) { nyFane(e.detail); });
-  document.addEventListener('vakt-status', function (e) { s = e.detail.s; token = e.detail.token || token; visRuter(); visStromDel(); visMeny(); visVarsel(); visHook(s.hook); aapnet(); });
+  document.addEventListener('vakt-status', function (e) { s = e.detail.s; token = e.detail.token || token; visRuter(); visStromDel(); visMeny(); visVarsel(); visHook(s.hook); sjekkDel(); aapnet(); });
   var aktiv = document.querySelector('#sidemeny a.paa[data-fane]'); visDel(''); nyFane(aktiv ? aktiv.getAttribute('data-fane') : 'oversikt'); brikker.classList.toggle('annen-fane', fane !== 'nettet'); visLand();
 })();

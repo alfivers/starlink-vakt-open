@@ -69,7 +69,8 @@ if ! svarer; then
   echo "Programmet startet ikke. Se $mappe/data/vakt.log"; exit 1
 fi
 # Eget vindu uten adresselinje når en nettleser kan det. Firefox kan ikke, og da åpnes en vanlig fane.
-for n in google-chrome google-chrome-stable chromium chromium-browser microsoft-edge microsoft-edge-stable brave-browser vivaldi; do
+for n in google-chrome google-chrome-stable chromium chromium-browser microsoft-edge microsoft-edge-stable brave-browser vivaldi vivaldi-stable brave \
+  /var/lib/flatpak/exports/bin/com.google.Chrome /var/lib/flatpak/exports/bin/org.chromium.Chromium /var/lib/flatpak/exports/bin/com.microsoft.Edge /var/lib/flatpak/exports/bin/com.brave.Browser; do
   if command -v "$n" >/dev/null 2>&1; then
     setsid "$n" "--app=http://127.0.0.1:$port/" --window-size=1280,900 --no-first-run >/dev/null 2>&1 </dev/null &
     exit 0

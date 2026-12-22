@@ -65,6 +65,8 @@ type Config struct {
 	MiniAv         bool             `json:"mini_av,omitempty"`        // ikke vis minivinduet når oversikten minimeres (Windows)
 	LoggTomt       int64            `json:"logg_tomt,omitempty"`      // når brukeren sist tømte «Alt som har skjedd» (unix)
 	SakLukket      map[string]int64 `json:"sak_lukket,omitempty"`     // saker brukeren har lukket selv, og når (se saker.go). Byttes ut, endres aldri
+	SakSlettet     map[string]int64 `json:"sak_slettet,omitempty"`    // saker brukeren har slettet, og når. Byttes ut, endres aldri
+	SakSlettTil    int64            `json:"sak_slett_til,omitempty"`  // «Slett alle»: saker som begynte til og med da, er slettet
 	UndersokSendt  int64            `json:"undersok_sendt,omitempty"` // når en undersøkelse sist ble sendt (unix): høyst én i døgnet, se undersok.go
 	Hook           string           `json:"hook,omitempty"`           // lenken til Discord eller Slack. Vises og logges aldri, se hook.go
 	HookPaa        bool             `json:"hook_paa,omitempty"`       // brukeren har slått den på

@@ -11,9 +11,21 @@
   }
   lesFarger();
 
-  function post(sti, data) {
+  var herFra = /^(127\.0\.0\.1|localhost)$/.test(location.hostname); // siden vises på maskinen der programmet kjører
+  // En avvist endring forklares med hva man gjør, ikke bare «Avvist (403)» (0.9.2).
+  window.vaktAvvist = function (kode) {
+    if (kode !== 403) return 'Programmet svarte med en feil (' + kode + '). Prøv igjen.';
+    if (!herFra && !(status && status.godtatt)) return 'Koden gjelder ikke lenger. Lag en ny på maskinen der programmet kjører, med «~/starlink-vakt/starlink-vakt -kode». Last så denne siden på nytt.';
+    if (!herFra) return 'Herfra kan du bare lese. Endringer gjør du på maskinen der programmet kjører.';
+    return 'Programmet tok ikke imot endringen. Last siden på nytt, og prøv igjen.';
+  };
+  function post(sti, data, igjen) {
     return fetch(sti, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Vakt': token }, body: JSON.stringify(data || {}) })
-      .then(function (r) { if (!r.ok) throw new Error('Avvist (' + r.status + ')'); return r.json(); });
+      .then(function (r) {
+        // Programmet kan ha startet på nytt og fått ny nøkkel. Hent den, og prøv én gang til.
+        if (r.status === 403 && !igjen && herFra) return oppdaterStatus().then(function () { return post(sti, data, true); });
+        if (!r.ok) throw new Error(window.vaktAvvist(r.status)); return r.json();
+      });
   }
   // I programvinduet på Windows og Mac ville lenker åpnet i Edge eller Chrome. Be programmet åpne dem i standardnettleseren.
   document.addEventListener('click', function (e) {
@@ -670,8 +682,11 @@
       status = s; if (s.token) token = s.token;
       if (!lagret && s.godtatt && Date.now() - husketTid > 30000) { husketTid = Date.now(); husk('status', s); }
       $('laster').hidden = true;
-      $('velkommen').hidden = s.godtatt; $('oversikt').hidden = !s.godtatt; visRamme(s);
+      // Fra en annen maskin må koden tastes først. Før ble veiviseren vist likevel, og lagringen ble avvist til slutt (0.9.2).
+      $('velkommen').hidden = s.godtatt || !!(s.trenger_kode && !token); $('oversikt').hidden = !s.godtatt; visRamme(s);
       var pille = $('statuspille'), n = s.naa || {}, st = s.status || {};
+      // Feltet for koden ble aldri vist, for resten av siden får ikke status før oppsettet er ferdig (rettet i 0.9.2).
+      if (!s.godtatt) $('kodekort').hidden = !(s.trenger_kode && !token);
       if (!s.godtatt) { pille.textContent = 'Venter på godkjenning'; pille.className = 'pille warn'; $('g-nyevilkar').hidden = !s.tidligere; if (s.tidligere && !$('g-postnr').value) { $('g-postnr').value = s.postnr || ''; $('g-nett').value = s.nett || 'sl'; $('g-plan').value = s.plan || ''; $('g-kit').value = s.kit || ''; $('g-fart').value = String(s.fart_hver || 0); $('g-ping').value = String(s.ping_hver || 10); } if (!ruterForeslaatt && s.ruter_forslag) { ruterForeslaatt = true; if (!$('g-ruter').value) $('g-ruter').value = s.ruter || s.ruter_forslag; } if (!ruterhjelpSatt && s.ruter_funnet && s.ruter_forslag) { ruterhjelpSatt = true; settTekst('g-ruterhjelp', 'Programmet fant ruteren din selv, på ' + s.ruter_forslag + '. Du trenger ikke endre noe. Har du mesh (for eksempel Deco), er dette mesh-enheten, og det er riktig. Adressen blir på maskinen din og sendes aldri til oss.'); } return; }
       visDom(s); visLokal(s); visVei(s); visDNS(s); visStrom(s); visVarsler(s); visUke();
 
@@ -749,6 +764,7 @@
         if (!s.kan_endre) document.getElementById('innstillinger').hidden = true;
       }
       // Sett fra en annen maskin kan ingenting sendes: si det i stedet for å la sendingen bli avvist.
+      $('lesekort').hidden = !!s.kan_endre || !!s.fraLager || !s.godtatt;
       $('tb-lan').hidden = !!s.kan_endre || !!s.fraLager; $('tb-send').disabled = !s.kan_endre;
       $('i-pause').textContent = $('b-pause').textContent = s.pause ? 'Start alle målinger' : 'Pause alle målinger';
       $('b-pause').hidden = !s.godtatt || !s.kan_endre; $('b-pause').setAttribute('aria-pressed', s.pause ? 'true' : 'false');
@@ -759,7 +775,7 @@
       var p = $('statuspille'); p.hidden = false; p.textContent = 'Programmet kjører ikke'; p.className = 'pille bad';
       if (window.console) console.error(e);
       // Uten status vises verken veiviser eller oversikt. Si det tydelig i stedet for en tom side.
-      if (!status) { $('laster').hidden = false; $('laster-tekst').textContent = 'Får ikke kontakt med Starlink-vakt. Start programmet på nytt fra Start-menyen. Hjelper ikke det, skriv til post@iversenonline.no' + (e && e.message ? ' og ta med denne teksten: ' + e.message : '') + '.'; }
+      if (!status) { $('laster').hidden = false; $('laster-tekst').textContent = 'Får ikke kontakt med Starlink-vakt. ' + (!herFra ? 'Sjekk at programmet kjører på den andre maskinen, og at «Vis på hjemmenettet» er slått på der. En oppsettkode gjelder i 30 minutter.' : /Windows/.test(navigator.userAgent) ? 'Start programmet på nytt fra Start-menyen.' : 'Start programmet på nytt.') + ' Hjelper ikke det, skriv til post@iversenonline.no' + (e && e.message ? ' og ta med denne teksten: ' + e.message : '') + '.'; }
   }
 
   // ---------- Hvor ligger feilen: vurdering, råd fra antennen og tallene bak ----------

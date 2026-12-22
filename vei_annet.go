@@ -6,6 +6,7 @@ import (
 	"context"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"runtime"
 	"strconv"
 	"strings"
@@ -18,6 +19,76 @@ func lesWifi() *Wifi {
 	if runtime.GOOS == "darwin" {
 		return lesWifiMac(wifiLesHver(int(wifiHver.Load()), true))
 	}
+	w := lesWifiProc()
+	if n := lesWifiNmcli(); n != nil {
+		return n
+	}
+	return w
+}
+
+// lesWifiNmcli spør NetworkManager om nettet maskinen er koblet til: signal, bånd og fart. Nyere Linux-utgaver
+// (blant annet Fedora, og alle med Wi-Fi 7-kort) har ikke lenger /proc/net/wireless, og da ble Wi-Fi lest som kabel (0.9.2).
+// Det søkes ikke etter nett, og navnet på nettet leses ikke. Svaret brukes i et halvt minutt.
+var (
+	nmcliMu   sync.Mutex
+	nmcliTid  time.Time
+	nmcliSist *Wifi
+	nmcliUten bool // maskinen har ikke nmcli: ikke prøv igjen
+)
+
+func lesWifiNmcli() *Wifi {
+	nmcliMu.Lock()
+	defer nmcliMu.Unlock()
+	if nmcliUten {
+		return nil
+	}
+	if !nmcliTid.IsZero() && time.Since(nmcliTid) < 30*time.Second {
+		return nmcliSist
+	}
+	nmcliTid, nmcliSist = time.Now(), nil
+	if kort, _ := filepath.Glob("/sys/class/net/*/wireless"); len(kort) == 0 {
+		return nil // ikke noe trådløst kort
+	}
+	if _, err := exec.LookPath("nmcli"); err != nil {
+		nmcliUten = true
+		return nil
+	}
+	if ut, err := kjorKort("nmcli", "-t", "-f", "IN-USE,SIGNAL,FREQ,RATE", "dev", "wifi", "list", "--rescan", "no"); err == nil {
+		nmcliSist = tolkNmcliWifi(ut)
+	}
+	return nmcliSist
+}
+
+// tolkNmcliWifi leser linja som er merket med stjerne, for eksempel «*:72:5180 MHz:540 Mbit/s».
+func tolkNmcliWifi(tekst string) *Wifi {
+	for _, linje := range strings.Split(tekst, "\n") {
+		f := strings.Split(strings.TrimSpace(linje), ":")
+		if len(f) < 4 || f[0] != "*" {
+			continue
+		}
+		tall := func(s string) int {
+			n, _ := strconv.Atoi(strings.Fields(s + " 0")[0])
+			return n
+		}
+		signal, frekv := tall(f[1]), tall(f[2])
+		if signal <= 0 || signal > 100 {
+			continue
+		}
+		w := &Wifi{Signal: signal, Fart: tall(f[3])}
+		switch {
+		case frekv >= 2400 && frekv < 2500:
+			w.Baand = "2,4 GHz"
+		case frekv >= 4900 && frekv < 5925:
+			w.Baand = "5 GHz"
+		case frekv >= 5925 && frekv < 7200:
+			w.Baand = "6 GHz"
+		}
+		return w
+	}
+	return nil
+}
+
+func lesWifiProc() *Wifi {
 	b, err := os.ReadFile("/proc/net/wireless")
 	if err != nil || len(b) > 1<<16 {
 		return nil

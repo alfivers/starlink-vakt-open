@@ -65,7 +65,7 @@
 
   // ---------- Din adresse og været der ----------
   var token = '';
-  function send(sti, data) { return fetch(sti, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Vakt': token }, body: JSON.stringify(data) }).then(function (r) { if (!r.ok) throw new Error('Avvist (' + r.status + ')'); return r.json(); }); }
+  function send(sti, data) { return fetch(sti, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Vakt': token }, body: JSON.stringify(data) }).then(function (r) { if (!r.ok) throw new Error(window.vaktAvvist ? window.vaktAvvist(r.status) : 'Avvist (' + r.status + ')'); return r.json(); }); }
   var RETN = ['nord', 'nordøst', 'øst', 'sørøst', 'sør', 'sørvest', 'vest', 'nordvest'];
   function visAdrKort(vis) { $('adrkort').hidden = !vis; if (vis) { $('adrkort').scrollIntoView({ block: 'center' }); $('i-minadr').focus(); } }
   $('b-adr').addEventListener('click', function () { visAdrKort(true); });

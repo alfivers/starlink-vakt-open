@@ -84,6 +84,9 @@ func (o *oppsettKode) prov(kode string) (string, bool) {
 		o.feil++
 		return "", false
 	}
+	// Riktig kode gir en ny halvtime til å fullføre veiviseren, så den ikke utløper mens brukeren leser vilkårene (0.9.2).
+	na := time.Now()
+	os.Chtimes(o.fil, na, na)
 	if o.nokkel == "" {
 		b := make([]byte, 24)
 		if _, err := rand.Read(b); err != nil {

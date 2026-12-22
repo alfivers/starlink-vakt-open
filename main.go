@@ -20,6 +20,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -51,12 +52,13 @@ func main() {
 	selvtest := flag.Bool("selvtest", false, "sjekk at programfila er hel, skriv versjonsnummeret og avslutt (brukes ved oppdatering)")
 	snarvei := flag.Bool("snarvei", false, "lag snarvei i Start-menyen og avslutt (Windows, brukes ved installasjon)")
 	avinst := flag.Bool("avinstaller", false, "fjern programmet fra maskinen")
+	aapne := flag.Bool("aapne", false, "vis oversikten i eget vindu, og start programmet hvis det ikke går (ikonet på Linux)")
 	flyttbar := flag.Bool("flyttbar", false, "ikke installer: kjør fra mappen fila ligger i (Windows)")
 	flag.Parse()
 	if *selvtest {
 		os.Exit(kjorSelvtest())
 	}
-	for valg, paa := range map[string]bool{"snarvei": *snarvei, "avinstaller": *avinst} {
+	for valg, paa := range map[string]bool{"snarvei": *snarvei, "avinstaller": *avinst, "aapne": *aapne} {
 		if paa {
 			if kode, ferdig := plattformFlagg(valg); ferdig {
 				os.Exit(kode)
@@ -107,7 +109,15 @@ func main() {
 		}
 		navn, _ := os.Hostname()
 		fmt.Printf("Kode for oppsett: %s (gjelder i 30 minutter)\n", kode)
-		fmt.Printf("Start programmet på nytt (systemctl --user restart starlink-vakt), og åpne http://%s.local:%d på PC-en eller mobilen.\n", navn, standardPort)
+		fmt.Printf("Åpne http://%s.local:%d på PC-en eller mobilen, og tast koden.\n", navn, standardPort)
+		// Navnet virker bare der maskinen kunngjør seg selv på nettet (mDNS). Adressen virker alltid.
+		if c, err := net.Dial("udp4", "192.168.255.255:9"); err == nil { // sender ingenting: spør bare hvilken adresse maskinen ville brukt
+			if ip, ok := c.LocalAddr().(*net.UDPAddr); ok && ip.IP.IsPrivate() {
+				fmt.Printf("Virker ikke navnet, bruk http://%s:%d\n", ip.IP, standardPort)
+			}
+			c.Close()
+		}
+		fmt.Println("Kjører programmet allerede, må det startes på nytt før koden virker: systemctl --user restart starlink-vakt")
 		return
 	}
 	begrensLogg(filepath.Join(dir, "vakt.log"))

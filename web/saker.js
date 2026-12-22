@@ -35,11 +35,16 @@
       lukk.addEventListener('click', function () { lukk.disabled = true; lukkSak(k, lukk); });
       knapper.appendChild(lukk);
     }
-    if (knapper.firstChild) li.appendChild(knapper);
+    var bort = el('button', '', 'Slett'); bort.type = 'button';
+    bort.setAttribute('aria-label', 'Slett: ' + k.nr + ' ' + k.tittel);
+    bort.addEventListener('click', function () { bort.disabled = true; endreSak('slett', { slag: k.slag, fra: k.fra }, bort); });
+    knapper.appendChild(bort);
+    li.appendChild(knapper);
     return li;
   }
-  function lukkSak(k, knapp) {
-    fetch('/api/saker/lukk', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Vakt': (s && s.token) || '' }, body: JSON.stringify({ slag: k.slag, fra: k.fra, aapne: !!k.selv }) })
+  function lukkSak(k, knapp) { endreSak('lukk', { slag: k.slag, fra: k.fra, aapne: !!k.selv }, knapp); }
+  function endreSak(hva, data, knapp) {
+    fetch('/api/saker/' + hva, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Vakt': (s && s.token) || '' }, body: JSON.stringify(data) })
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(function (d) { if (!d.ok) throw new Error('finnes ikke'); sisteSaker = Date.now(); visSaker(d); var h = $('sakerkort').querySelector('h2'); h.tabIndex = -1; h.focus({ preventScroll: true }); })
       .catch(function () { knapp.disabled = false; knapp.textContent = 'Gikk ikke. Prøv igjen'; });
@@ -47,7 +52,7 @@
   function visSaker(d) {
     var alle = d.saker || [], aapne = alle.filter(function (k) { return k.status !== 'lost'; });
     var ul = $('sak-liste'); ul.textContent = ''; alle.forEach(function (k) { ul.appendChild(sakRad(k)); });
-    $('sak-tom').hidden = !!alle.length;
+    $('sak-tom').hidden = !!alle.length; $('b-slett-saker').hidden = !alle.length;
     var kort = $('sak-kort'); kort.textContent = '';
     aapne.slice(0, 3).forEach(function (k) {
       var li = el('li'), st = STATUS[k.status]; li.appendChild(el('b', '', k.nr + ' · ' + k.tittel)); li.appendChild(el('span', 'pille ' + st[1], st[0])); kort.appendChild(li);
@@ -62,6 +67,10 @@
     });
   }
   $('b-alle-saker').addEventListener('click', function () { til('sakerkort'); });
+  $('b-slett-saker').addEventListener('click', function () {
+    if (!confirm('Alle sakene slettes for godt. Målingene og loggen under Historikk beholdes. Vil du fortsette?')) return;
+    this.disabled = true; endreSak('slett', { alle: true }, this);
+  });
   $('b-meld-feil').addEventListener('click', function () { til('tilbakemelding'); $('tb-diag').checked = true; visDiagnose(); });
 
   // ---------- Ukens ene råd ----------

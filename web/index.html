@@ -91,7 +91,7 @@
 <section id="laster" class="kort smal"><p id="laster-tekst">Starter Starlink-vakt … Skjer det ingenting etter noen sekunder, lukker du vinduet og starter programmet på nytt fra Start-menyen.</p></section>
 <div class="kort smal" id="kodekort" hidden>
   <h2>Sett opp fra denne maskinen</h2>
-  <p>Skriv koden som står i terminalen der programmet kjører.</p>
+  <p>Skriv koden som står i terminalen der programmet kjører. Etterpå kommer veiviseren. Koden gjelder i 30 minutter.</p>
   <label class="blokk">Kode (seks siffer) <input id="i-kode" inputmode="numeric" maxlength="6" autocomplete="off"></label>
   <div class="knapper"><button type="button" class="pri" id="b-kode">Fortsett</button></div>
   <p class="feil" id="kode-feil" role="alert"></p>
@@ -391,8 +391,8 @@
   </div>
 
   <div class="kort" id="sakerkort" data-side="saker">
-    <div class="korthode"><h2>Saker</h2><button type="button" id="b-meld-feil">Meld fra om feil</button></div>
-    <p class="liten">Programmet oppretter en sak når noe skjer, finner årsaken når det kan, og foreslår ett tiltak. Saken er løst når det har vært rolig i et døgn. Du kan også lukke den selv. Sakene blir på maskinen din.</p>
+    <div class="korthode"><h2>Saker</h2><button type="button" id="b-slett-saker" hidden>Slett alle</button><button type="button" id="b-meld-feil">Meld fra om feil</button></div>
+    <p class="liten">Programmet oppretter en sak når noe skjer, finner årsaken når det kan, og foreslår ett tiltak. Saken er løst når det har vært rolig i et døgn. Du kan også lukke eller slette den selv. Sakene blir på maskinen din, og loggen under Historikk beholdes.</p>
     <ul class="saker" id="sak-liste"></ul>
     <p class="liten" id="sak-tom">Ingen saker ennå. Det er en god ting.</p>
   </div>
@@ -1001,6 +1001,13 @@
     <p>Du måler et annet nett enn Starlink. Tallene over er fra dem som måler Starlink med dette programmet, så du kan sammenligne med din egen linje. Vurderer du Starlink, gir lenken vår rabatt på bestillingen.</p>
     <div class="knapper"><a class="knapp pri" href="https://starlink.com/no?referral=RC-DF-17381389-28958-18&amp;app_source=share" target="_blank" rel="sponsored nofollow noopener">Se tilbudet hos Starlink</a><a class="knapp" href="https://starlink.iversenonline.no/bestill.html" target="_blank" rel="noopener">Les om rabatten først</a></div>
     <p class="liten">Vi får en belønning fra Starlink hvis du bestiller med lenken. Beløp og vilkår bestemmes av Starlink og kan endres. Vi er ikke tilknyttet Starlink.</p>
+  </div>
+
+  <div class="kort" id="lesekort" data-side="innstillinger" hidden>
+    <h2>Herfra kan du bare lese</h2>
+    <p>Innstillingene endrer du på maskinen der programmet kjører. Har den ikke skjerm, kan du koble deg til fra denne maskinen:</p>
+    <p><code>ssh -L 8791:127.0.0.1:8790 brukernavn@maskinnavn</code></p>
+    <p>Åpne så <b>http://127.0.0.1:8791</b> i nettleseren her. Da kan du endre alt.</p>
   </div>
 
   <div class="kort innst" id="innstillinger" data-side="innstillinger">

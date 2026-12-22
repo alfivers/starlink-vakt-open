@@ -84,9 +84,17 @@ func appVindu(url string) bool {
 	if !harSkjerm() {
 		return false
 	}
-	for _, navn := range linuxNettlesere {
+	navn := linuxNettlesere
+	hjem, _ := os.UserHomeDir()
+	for _, m := range []string{"/var/lib/flatpak", filepath.Join(hjem, ".local/share/flatpak")} {
+		for _, n := range flatpakNettlesere {
+			navn = append(navn, filepath.Join(m, "exports/bin", n))
+		}
+	}
+	for _, navn := range navn {
 		if fil, err := exec.LookPath(navn); err == nil {
 			c := exec.Command(fil, arg...)
+			c.SysProcAttr = &syscall.SysProcAttr{Setsid: true} // vinduet skal leve videre når ikonet er ferdig
 			if c.Start() == nil {
 				go c.Wait()
 				return true
@@ -96,7 +104,9 @@ func appVindu(url string) bool {
 	return false
 }
 
-var linuxNettlesere = []string{"google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "microsoft-edge", "microsoft-edge-stable", "brave-browser", "vivaldi"}
+var linuxNettlesere = []string{"google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "microsoft-edge", "microsoft-edge-stable", "brave-browser", "vivaldi", "vivaldi-stable", "brave"}
+
+var flatpakNettlesere = []string{"com.google.Chrome", "org.chromium.Chromium", "com.microsoft.Edge", "com.brave.Browser", "com.vivaldi.Vivaldi"}
 
 // macNettleser gir den første nettleseren som kan vise et eget vindu, eller tom tekst.
 func macNettleser(mapper []string) string {
