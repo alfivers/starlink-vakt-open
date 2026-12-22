@@ -101,5 +101,8 @@ func TestMiniDataBareTilMaskinen(t *testing.T) {
 		if w.Code != 200 || strings.Contains(w.Body.String(), "Storm nå") != vil {
 			t.Errorf("%s: %d %s", adr, w.Code, w.Body.String())
 		}
+		if strings.Contains(w.Body.String(), "null") { // rett etter installasjon er listene tomme, ikke borte
+			t.Errorf("%s: tomt felt: %s", adr, w.Body.String())
+		}
 	}
 }

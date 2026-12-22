@@ -203,7 +203,7 @@ func (a *App) apiMiniData(w http.ResponseWriter, r *http.Request) {
 	for _, b := range bb {
 		sek += b.D
 	}
-	ut := map[string]any{"punkter": a.lager.alleMinutter(na - 3600), "brudd": len(bb), "ute": sek, "viktig": []Viktig{}}
+	ut := map[string]any{"punkter": append([]Minutt{}, a.lager.alleMinutter(na-3600)...), "brudd": len(bb), "ute": sek, "viktig": []Viktig{}}
 	if fraMaskinen(r) && a.godtatt() {
 		timer := vaerTimer(na)
 		if len(timer) > 0 && timer[0].T <= na {

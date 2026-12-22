@@ -1,6 +1,6 @@
 Starlink-vakt: hva som er nytt, nyeste øverst.
 
-## 0.8.7 (kommer)
+## 0.8.7 (22. desember 2026)
 - Nytt: «Spill av døgnet» på forsiden. Dra i linja og se vær, ping, trafikk og brudd slik de var det siste døgnet.
 - Forsiden lever mer: himmelen følger klokka, og snøen legger seg på bakken når det har snødd.
 - Menyen viser pingen, Wi-Fi-signalet og hvordan du ligger an i Norge. «Nettet mitt» er delt i Antennen, Hjemmenettet og Vinter.
