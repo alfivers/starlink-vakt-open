@@ -23,13 +23,13 @@
   // Ett diagram med én y-akse. type 'linje' (med valgfritt bånd lav–høy) eller 'stolpe'.
   function diagram(boks, o) {
     boks.textContent = '';
-    var pk = o.punkter, B = 640, Hh = 170, v = 44, b = 8, t = 8, u = 22, i, maks = 0;
+    var stil = getComputedStyle(boks), pk = o.punkter, B = Math.max(260, Math.round((boks.clientWidth || 640) - parseFloat(stil.paddingLeft || 0) - parseFloat(stil.paddingRight || 0))), Hh = B > 560 ? 220 : 180, v = 44, b = 8, t = 8, u = 22, i, maks = 0; // tegnes i ekte bredde, så teksten blir like stor overalt
     for (i = 0; i < pk.length; i++) {
       o.serier.forEach(function (s) { maks = Math.max(maks, pk[i][s.felt] || 0); });
       if (o.tak) maks = Math.max(maks, Math.min(pk[i][o.tak] || 0, (pk[i][o.serier[0].felt] || 0) * 3));
     }
     var har = pk.some(function (p) { return o.serier.some(function (s) { return o.harVerdi(p, s); }); });
-    var hode = el('h3', 'statt', o.navn); boks.appendChild(hode);
+    boks.appendChild(el('h3', null, o.navn)); if (o.svar) boks.appendChild(el('p', 'nr-svar', o.svar));
     if (!har) { boks.appendChild(el('p', 'liten', o.tomt || 'Ingen målinger i denne perioden.')); return; }
     maks = o.fast || maks || 1;
     var steg = Math.pow(10, Math.floor(Math.log10(maks))), f = maks / steg;
@@ -94,7 +94,22 @@
     boks.appendChild(d);
   }
 
+  // Øverst: hvordan perioden var, i én setning, og de fire tallene folk ser etter først.
+  function helt() {
+    var s = H.sum, f = H.for && H.for.min > s.min / 4 ? H.for : null, b = $('stat-fire'), navn = NAVN[per], a = s.oppetid;
+    $('stat-puls').className = 'nr-puls ro' + (!s.min ? ' ukjent' : a >= 99.5 ? '' : a >= 99 ? ' warn' : ' bad'); // samme grenser som på forsiden
+    $('stat-pulst').textContent = (n ? 'Tidligere: ' : 'Siste ') + { '1t': 'time', '24t': 'døgn', '7d': 'uke', '30d': 'måned', '6m': 'halvår', '1aa': 'år' }[per];
+    $('stat-stor').textContent = !s.min ? 'Ingen målinger her' : !s.brudd ? 'Ingen brudd' : tall(s.brudd, 0) + ' brudd';
+    $('stat-under').textContent = !s.min ? 'Programmet må stå på for å samle tall.' : (s.brudd ? 'Nettet var borte i ' + varighet(s.ute) + ' til sammen. Det lengste varte ' + varighet(s.lengste) + '.' : 'Nettet var oppe hele tiden vi målte.') + (s.dekning < 90 ? ' Målt ' + tall(s.dekning, 0) + ' % av ' + navn + '.' : '');
+    b.textContent = '';
+    [['Oppetid', s.min ? tall(a, 2) : '–', '%', f && endring(a, f.oppetid, ' pp', false, 2)], ['Ping', s.ping ? tall(s.ping, 0) : '–', 'ms', f && endring(s.ping, f.ping, ' ms', true, 0)],
+      ['Ned', s.tester ? tall(s.ned, 0) : '–', 'Mbit/s', f && s.tester && f.tester ? endring(s.ned, f.ned, '', false, 0) : null], ['Opp', s.tester ? tall(s.opp, 0) : '–', 'Mbit/s', f && s.tester && f.tester ? endring(s.opp, f.opp, '', false, 0) : null]].forEach(function (x) {
+      var d = el('div', 'nr-flis'), v = el('b', null, x[1]); if (x[1] !== '–') v.appendChild(el('small', null, ' ' + x[2]));
+      d.appendChild(el('span', null, x[0])); d.appendChild(v); d.appendChild(el('span', 'endr ' + (x[3] ? x[3].k : ''), x[3] ? x[3].t : x[1] === '–' ? 'ikke målt' : 'ingen å sammenligne med')); b.appendChild(d);
+    });
+  }
   function fliser() {
+    helt();
     var s = H.sum, f = H.for && H.for.min > s.min / 4 ? H.for : null, b = $('stat-fliser'); b.textContent = '';
     flis(b, 'Oppetid', s.min ? tall(s.oppetid, 3) + ' %' : '–', 'nede ' + varighet(s.ute), f && endring(s.oppetid, f.oppetid, ' pp', false, 2));
     flis(b, 'Brudd', tall(s.brudd, 0), s.brudd ? 'lengste ' + varighet(s.lengste) : 'ingen registrert', f && endring(s.brudd, f.brudd, '', true, 0));
@@ -150,21 +165,21 @@
   }
 
   function grafer() {
-    var p = H.punkter, malt = function (x) { return x.min > 0; };
-    diagram($('stg-ping'), { navn: 'Ping (ms)', punkter: p, type: 'linje', serier: [{ felt: 'ping', klasse: 's1' }], lav: 'lav', tak: 'hoy', harVerdi: function (x) { return x.ping > 0; },
+    var p = H.punkter, malt = function (x) { return x.min > 0; }, tm = ytterst(H.timer, 'ping', 30), uk = ytterst(H.ukedager, 'ping', 360), s0 = H.sum;
+    diagram($('stg-ping'), { navn: 'Ping gjennom ' + NAVN[per] + ' (ms)', svar: s0.ping ? 'Vanligvis ' + tall(s0.ping, 0) + ' ms' : '', punkter: p, type: 'linje', serier: [{ felt: 'ping', klasse: 's1' }], lav: 'lav', tak: 'hoy', harVerdi: function (x) { return x.ping > 0; },
       hjelp: 'Linja er typisk ping, det lyse feltet laveste til høyeste.', les: function (x) { return x.ping ? tall(x.ping, 0) + ' ms (' + tall(x.lav) + '–' + tall(x.hoy, 0) + '), målt ' + x.min + ' min' : ''; } });
-    diagram($('stg-ute'), { navn: 'Nede (sekunder)', punkter: p, type: 'stolpe', serier: [{ felt: 'ute', klasse: 'sbad' }], harVerdi: malt,
+    diagram($('stg-ute'), { navn: 'Når var nettet nede? (sekunder)', svar: !s0.min ? '' : s0.ute ? varighet(s0.ute) + ' til sammen' : 'Ikke i det hele tatt', tomt: 'Ingen brudd i denne perioden.', punkter: p, type: 'stolpe', serier: [{ felt: 'ute', klasse: 'sbad' }], harVerdi: malt,
       les: function (x) { return x.min ? (x.ute ? 'nede ' + varighet(x.ute) : 'ingen brudd') : ''; } });
-    diagram($('stg-jitter'), { navn: 'Jitter (ms)', punkter: p, type: 'linje', serier: [{ felt: 'jitter', klasse: 's1' }], harVerdi: malt, les: function (x) { return x.min ? tall(x.jitter) + ' ms' : ''; } });
-    diagram($('stg-tap'), { navn: 'Pakketap (%)', punkter: p, type: 'stolpe', serier: [{ felt: 'tap', klasse: 'sbad' }], harVerdi: malt, les: function (x) { return x.min ? tall(x.tap, 2) + ' %' : ''; } });
-    diagram($('stg-fart'), { navn: 'Fart (Mbit/s): blå ned, lilla opp', punkter: p, type: 'stolpe', serier: [{ felt: 'ned', klasse: 's1' }, { felt: 'opp', klasse: 's2' }], harVerdi: function (x, s) { return x[s.felt] > 0; },
+    diagram($('stg-jitter'), { navn: 'Hvor ujevn er pingen? (jitter, ms)', svar: s0.min ? tall(s0.jitter) + ' ms i snitt' : '', punkter: p, type: 'linje', serier: [{ felt: 'jitter', klasse: 's1' }], harVerdi: malt, les: function (x) { return x.min ? tall(x.jitter) + ' ms' : ''; } });
+    diagram($('stg-tap'), { navn: 'Hvor mye forsvinner? (pakketap, %)', svar: s0.min ? tall(s0.tap, 2) + ' % i snitt' : '', punkter: p, type: 'stolpe', serier: [{ felt: 'tap', klasse: 'sbad' }], harVerdi: malt, les: function (x) { return x.min ? tall(x.tap, 2) + ' %' : ''; } });
+    diagram($('stg-fart'), { navn: 'Fart gjennom ' + NAVN[per] + ' (Mbit/s): blå ned, lilla opp', svar: s0.tester ? 'Vanligvis ' + tall(s0.ned, 0) + ' ned og ' + tall(s0.opp, 0) + ' opp' : '', punkter: p, type: 'stolpe', serier: [{ felt: 'ned', klasse: 's1' }, { felt: 'opp', klasse: 's2' }], harVerdi: function (x, s) { return x[s.felt] > 0; },
       tomt: 'Ingen fartstester i denne perioden.', les: function (x) { return x.ned ? 'ned ' + tall(x.ned, 0) + ', opp ' + tall(x.opp, 0) + ' Mbit/s' : ''; } });
     var les = function (x) { return x.min ? tall(x.ping, 0) + ' ms, nede ' + varighet(x.ute) + ', ' + varighet(x.min * 60) + ' målt' : ''; };
-    diagram($('stg-timer'), { navn: 'Døgnrytmen: typisk ping per klokketime', punkter: H.timer, type: 'stolpe', serier: [{ felt: 'ping', klasse: 's1' }], harVerdi: function (x) { return x.ping > 0; }, akse: function (x) { return 'kl. ' + x.t; }, les: les });
-    $('stg-uke').hidden = H.rute < 1800;
-    if (H.rute >= 1800) diagram($('stg-uke'), { navn: 'Typisk ping per ukedag', punkter: H.ukedager, type: 'stolpe', serier: [{ felt: 'ping', klasse: 's1' }], harVerdi: function (x) { return x.ping > 0; }, akse: function (x) { return UKE[x.t]; }, les: les });
+    diagram($('stg-timer'), { navn: 'Når på døgnet er pingen lavest? (ms)', svar: tm ? 'Rundt kl. ' + tm[0].t : '', punkter: H.timer, type: 'stolpe', serier: [{ felt: 'ping', klasse: 's1' }], harVerdi: function (x) { return x.ping > 0; }, akse: function (x) { return 'kl. ' + x.t; }, les: les });
+    $('stg-uke').hidden = H.rute < 1800; $('stg-timer').classList.toggle('nr-bred', H.rute < 1800);
+    if (H.rute >= 1800) diagram($('stg-uke'), { navn: 'Hvilken ukedag er best? (ping, ms)', svar: uk ? UKE[uk[0].t].charAt(0).toUpperCase() + UKE[uk[0].t].slice(1) : '', punkter: H.ukedager, type: 'stolpe', serier: [{ felt: 'ping', klasse: 's1' }], harVerdi: function (x) { return x.ping > 0; }, akse: function (x) { return UKE[x.t]; }, les: les });
     var grenser = ['under 20', '20–40', '40–60', '60–100', '100–200', 'over 200'], sum = H.fordeling.reduce(function (a, b) { return a + b; }, 0);
-    diagram($('stg-ford'), { navn: 'Hvor ofte pingen lå hvor (% av minuttene, ms)', punkter: H.fordeling.map(function (v, i) { return { t: i, andel: sum ? v / sum * 100 : 0, m: v }; }), type: 'stolpe', serier: [{ felt: 'andel', klasse: 's1' }],
+    diagram($('stg-ford'), { navn: 'Hvor ofte er pingen god? (% av minuttene)', svar: sum ? tall((H.fordeling[0] + H.fordeling[1] + H.fordeling[2]) / sum * 100, 0) + ' % av tiden under 60 ms' : '', punkter: H.fordeling.map(function (v, i) { return { t: i, andel: sum ? v / sum * 100 : 0, m: v }; }), type: 'stolpe', serier: [{ felt: 'andel', klasse: 's1' }],
       harVerdi: function () { return sum > 0; }, akse: function (x) { return grenser[x.t] + ' ms'; }, les: function (x) { return tall(x.andel) + ' % (' + varighet(x.m * 60) + ')'; } });
   }
 
@@ -187,6 +202,24 @@
     $('stat-siden').textContent = H.forste ? 'Du har målinger tilbake til ' + dato(H.forste, { day: 'numeric', month: 'long', year: 'numeric' }) + '. De lagres på maskinen din i 400 dager.' : 'Ingen målinger ennå.';
     fliser(); innsikt(); funfacts(); grafer(); tabell();
   }
+  // Temaene. Kortene har faste plasser, og et kort som ikke står her, vises under «Oversikt».
+  var TEMA = { ping: ['histping', 'k-ping', 'jitterkort', 'timekort', 'ukegrafer', 'fysikkkort', 'merkekort'], brudd: ['k-brudd', 'stormkort'], fart: ['histfart', 'k-fart', 'jordahistkort'], vaer: ['vaerkort', 'stormkort'], logg: ['loggkort', 'varselkort', 'stattabkort'] }, tema = 'over';
+  function iTema(id, t) { return t === 'over' ? !Object.keys(TEMA).some(function (x) { return TEMA[x].indexOf(id) >= 0; }) : TEMA[t].indexOf(id) >= 0; }
+  function visTema(t) {
+    tema = t;
+    hver('#oversikt > [data-side="historikk"][id]', function (k) { if (k.id !== 'statkort') k.classList.toggle('annet-del', !iTema(k.id, t)); });
+    hver('#hist-valg button', function (b) { var paa = b.getAttribute('data-h') === t; b.setAttribute('aria-pressed', String(paa)); if (paa && b.offsetParent) b.parentNode.scrollLeft = b.offsetLeft - 60; });
+    window.dispatchEvent(new Event('resize')); // grafene tegnes på nytt når de blir synlige
+    if (H) grafer();
+  }
+  var bredde = 0;
+  window.addEventListener('resize', function () { var w = $('statkort').clientWidth; if (H && w && w !== bredde) { bredde = w; grafer(); } });
+  // En lenke rett til et kort åpner temaet kortet ligger i.
+  window.vaktHist = function (id) { if (!id) { visTema(tema); return; } if (!iTema(id, tema)) visTema(Object.keys(TEMA).filter(function (t) { return iTema(id, t); })[0] || 'over'); };
+  hver('#hist-valg button', function (b) { b.addEventListener('click', function () { visTema(b.getAttribute('data-h')); }); });
+  visTema('over');
+  var mal = location.hash.length > 1 && $(location.hash.slice(1)), ramme = mal && mal.closest('[data-side="historikk"]');
+  if (ramme && ramme.id !== 'statkort') window.vaktHist(ramme.id); // siden ble åpnet rett på et kort
   function synlig() { var k = $('statkort'); return !!k && k.offsetParent !== null && !document.hidden; }
   function hent() {
     var mitt = ++nr;

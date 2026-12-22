@@ -644,20 +644,39 @@
     <div id="norge-inn"><p class="liten">Henter tallene …</p></div>
   </div>
 
-  <div class="kort" id="statkort" data-side="historikk">
-    <div class="korthode"><h2>Statistikk over tid</h2>
+  <div class="nr" id="statkort" data-side="historikk">
+    <div class="korthode"><h2 class="nr-h">Historikk</h2>
       <div class="valg" id="stat-per" role="group" aria-label="Periode"><button type="button" data-p="1t">1 time</button><button type="button" data-p="24t" class="paa">Døgn</button><button type="button" data-p="7d">Uke</button><button type="button" data-p="30d">Måned</button><button type="button" data-p="6m">6 mnd</button><button type="button" data-p="1aa">År</button></div></div>
     <div class="statnav"><button type="button" id="stat-bak" aria-label="Forrige periode">‹ Forrige</button><span id="stat-naar">Henter …</span><button type="button" id="stat-frem" aria-label="Neste periode" disabled>Neste ›</button></div>
-    <div class="naarute" id="stat-fliser"></div>
-    <h3 class="statt">Dette forteller tallene</h3>
-    <ul class="statliste" id="stat-innsikt"></ul>
-    <div id="stg-ping"></div>
-    <div id="stg-ute"></div>
-    <div class="statto"><div id="stg-jitter"></div><div id="stg-tap"></div></div>
-    <div id="stg-fart"></div>
-    <div class="statto"><div id="stg-timer"></div><div id="stg-uke"></div></div>
-    <div id="stg-ford"></div>
-    <div id="stat-faktadel"><h3 class="statt">Visste du?</h3><ul class="statliste" id="stat-fakta"></ul></div>
+    <section class="nr-helt" id="stat-helt">
+      <div><p class="nr-puls" id="stat-puls"><i></i><span id="stat-pulst">Henter …</span></p><p class="nr-stor" id="stat-stor">–</p><p class="nr-under" id="stat-under"></p></div>
+      <div class="nr-fire" id="stat-fire"></div>
+    </section>
+    <div class="nr-valg" id="hist-valg" role="group" aria-label="Tema"><button type="button" data-h="over" aria-pressed="true">Oversikt</button><button type="button" data-h="ping" aria-pressed="false">Ping</button><button type="button" data-h="brudd" aria-pressed="false">Brudd</button><button type="button" data-h="fart" aria-pressed="false">Fart</button><button type="button" data-h="vaer" aria-pressed="false">Vær</button><button type="button" data-h="logg" aria-pressed="false">Logg</button></div>
+  </div>
+
+  <div class="nr-rutenett" id="histover" data-side="historikk">
+    <section class="nr-kort nr-bred" id="stg-ping"></section>
+    <section class="nr-kort"><h2>Dette forteller tallene</h2><ul class="statliste" id="stat-innsikt"></ul></section>
+    <section class="nr-kort" id="stg-ute"></section>
+    <section class="nr-kort nr-bred"><h2>Alle tallene</h2><div class="naarute" id="stat-fliser"></div></section>
+    <section class="nr-kort nr-bred" id="stat-faktadel"><h2>Visste du?</h2><ul class="statliste" id="stat-fakta"></ul></section>
+  </div>
+
+  <div class="nr-rutenett" id="histping" data-side="historikk">
+    <section class="nr-kort" id="stg-timer"></section>
+    <section class="nr-kort" id="stg-uke"></section>
+    <section class="nr-kort" id="stg-jitter"></section>
+    <section class="nr-kort" id="stg-tap"></section>
+    <section class="nr-kort nr-bred" id="stg-ford"></section>
+  </div>
+
+  <div class="nr-rutenett" id="histfart" data-side="historikk">
+    <section class="nr-kort nr-bred" id="stg-fart"></section>
+  </div>
+
+  <div class="kort" id="stattabkort" data-side="historikk">
+    <h2>Tabell og lagring</h2>
     <details class="hjelp"><summary id="stat-tabnavn">Tabell</summary>
       <div class="stattabell"><table><thead><tr><th>Tid</th><th>Ping ms</th><th>Jitter ms</th><th>Tap %</th><th>Nede</th><th>Timer målt</th></tr></thead><tbody id="stat-tab"></tbody></table></div>
     </details>
@@ -879,13 +898,6 @@
     <ul class="typerader" id="sw-rader"></ul>
   </div>
 
-  <div class="kort" id="stormkort" data-side="historikk" hidden>
-    <h2>Stormlogg</h2>
-    <p class="liten">Hvordan linja di klarte hvert farevarsel fra Meteorologisk institutt. Brudd i hjemmenettet er ikke med.</p>
-    <p id="storm-tom"></p>
-    <ul class="typerader" id="storm-rader"></ul>
-  </div>
-
   <div class="kort" id="k-fart" data-side="historikk">
     <div class="korthode"><h2>Fartstester</h2><button id="b-fart">Test fart</button></div>
     <canvas id="c-fart" height="200"></canvas>
@@ -941,6 +953,13 @@
     <div class="kort"><div class="korthode"><h2>Brudd siste 30 dager</h2><div class="valg" id="bruddsort" role="group" aria-label="Sorter"><button type="button" data-s="tid" class="paa">Nyeste</button><button type="button" data-s="lengde">Lengste</button></div></div><p class="tall" id="v-brudd-sum">–</p><div class="tabell"><table><thead><tr><th>Når</th><th>Varighet</th><th>Årsak</th><th>Vær da</th></tr></thead><tbody id="t-brudd"></tbody></table></div>
       <div class="detalj" id="brudd-detalj" hidden></div>
       <p class="forklar forklaring">Et brudd er minst 3 sekunder uten svar fra både Cloudflare og Google. Årsaken kommer fra antennen når den vet det selv. Ellers ser programmet på ruteren: svarte den, lå feilen utenfor huset. Svarte den ikke, lå feilen i hjemmenettet.</p></div>
+  </div>
+
+  <div class="kort" id="stormkort" data-side="historikk" hidden>
+    <h2>Stormlogg</h2>
+    <p class="liten">Hvordan linja di klarte hvert farevarsel fra Meteorologisk institutt. Brudd i hjemmenettet er ikke med.</p>
+    <p id="storm-tom"></p>
+    <ul class="typerader" id="storm-rader"></ul>
   </div>
 
   <div class="kort" id="loggkort" data-side="historikk">

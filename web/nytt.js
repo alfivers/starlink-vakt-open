@@ -248,7 +248,7 @@
   // ---------- Kort på skjermen: velg og flytt ----------
   var FASTE = ['nyversjon', 'domkort', 'sakerkort', 'innstillinger', 'omkort', 'tilbakemelding'];
   function kortListe() { return Array.prototype.filter.call(document.querySelectorAll('#oversikt > [data-side][id]'), function (k) { return FASTE.indexOf(k.id) < 0 && k.getAttribute('data-side') !== 'innstillinger'; }); }
-  var KORTNAVN = { handlinger: 'Hurtigknapper', 'f-status': 'Linja nå', flisene: 'Nøkkeltall', sakstatus: 'Åpne saker', verktoyflis: 'Verktøyknapper', ukegrafer: 'Ping gjennom uka' }; // faste navn går foran overskriften i kortet
+  var KORTNAVN = { handlinger: 'Hurtigknapper', 'f-status': 'Linja nå', flisene: 'Nøkkeltall', sakstatus: 'Åpne saker', verktoyflis: 'Verktøyknapper', ukegrafer: 'Ping gjennom uka', histover: 'Oversikt over perioden', histping: 'Ping i perioden', histfart: 'Fart i perioden' }; // faste navn går foran overskriften i kortet
   function kortNavn(k) { var h = k.querySelector('h2'); return KORTNAVN[k.id] || (h ? h.textContent : k.id); }
   var standard = kortListe().map(function (k) { return k.id; });
   var FANER = { oversikt: 'Nå', saker: 'Saker', nettet: 'Nettet mitt', historikk: 'Historikk', norge: 'Norge Rundt', verktoy: 'Verktøy' };
@@ -262,7 +262,7 @@
     });
   }
   // Festede kort (stjernen i overskriften) flyttes til «Nå», rett under toppen, i den rekkefølgen de ble festet.
-  var IKKEFEST = ['verktoyflis', 'statkort', 'loggkort', 'norgekort'], hjem = {};
+  var IKKEFEST = ['verktoyflis', 'statkort', 'histover', 'histping', 'histfart', 'stattabkort', 'loggkort', 'norgekort'], hjem = {};
   kortListe().forEach(function (k) {
     var f = k.getAttribute('data-side'), h = k.querySelector('h2'); hjem[k.id] = f;
     if (f === 'oversikt' || !h || IKKEFEST.indexOf(k.id) >= 0) return;
@@ -279,6 +279,7 @@
       k.classList.toggle('festet', paa); k.setAttribute('data-side', paa ? 'oversikt' : hjem[k.id]); if (paa) k.classList.remove('annet-del');
       b.setAttribute('aria-pressed', paa); b.title = paa ? 'Ta bort fra «Nå»' : 'Fest øverst under «Nå»'; b.setAttribute('aria-label', b.title);
     });
+    if (window.vaktHist) window.vaktHist(); // et kort som er løsnet, skal tilbake til temaet sitt
   }
   function brukValg() {
     var v = husket('kort', {}), fest = v.fest || [], rekke = (v.rekke || standard).filter(function (x) { return fest.indexOf(x) < 0; });

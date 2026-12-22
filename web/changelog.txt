@@ -16,6 +16,7 @@ Starlink-vakt: hva som er nytt, nyeste øverst.
 - «Ping jorda rundt» ligger nå på forsiden, med kart og 14 steder. Målingene huskes, og Historikk viser hva som er vanlig til hvert sted.
 - Innstillingene er nye og enklere: seks grupper, brytere, og alt lagres med en gang.
 - Verktøysiden er ny, med ett verktøy om gangen.
+- Historikk er bygget om: perioden i én setning øverst, og grafene samlet i seks temaer.
 - Forsiden viser nå Wi-Fi-signalet det siste døgnet, din ping mot vanlig ping i Norge, og én rute for hver dag i måneden.
 - Du kan sende et prøvevarsel fra Innstillinger, og etter en oppdatering kan du åpne hva som er nytt rett fra forsiden.
 - «Test fart» viser nå fartstesten mot Cloudflare mens den går, midt i bildet på forsiden. Resultatet lagres i statistikken, og du kan teste så ofte du vil. Automatiske tester går fortsatt høyst én gang i timen.

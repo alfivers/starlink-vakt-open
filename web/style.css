@@ -767,6 +767,14 @@ dialog#us-boks{width:min(720px,94vw)}
 .nr .nr-d2{background:#f0c36a}
 .nr .nr-d3{background:#ef7f6b}
 .nr-kort .pri{margin-top:14px}
+.nr-puls.ro i{animation:none}
+.nr-puls.ukjent i{background:var(--mute)}
+.nr-flis .endr{color:var(--mute)}.nr-flis .endr.god{color:var(--ok)}.nr-flis .endr.daarlig{color:var(--bad)}
+#histover,#histping,#histfart{margin-bottom:14px}
+.nr-kort h2{margin:0 0 8px;font-size:18px}
+.nr-kort .statliste li{margin:8px 0;line-height:1.45}
+.nr-kort .statsvg{margin-top:12px}
+@media(max-width:520px){#stat-per button{justify-content:center}}
 @media (max-width:860px){.nr-helt,.nr-rutenett{grid-template-columns:minmax(0,1fr)}.nr-helt{padding:20px 16px}.nr-stor{font-size:26px}}
 @media (prefers-reduced-motion:reduce){.nr-puls i{animation:none}}
 

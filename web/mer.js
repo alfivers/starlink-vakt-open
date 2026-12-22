@@ -31,7 +31,9 @@
     var hend = /^#hendelse-(\d{9,11})$/.exec(hash || ''); if (hend) { visHendelse(+hend[1]); return true; }
     var m = hash && document.getElementById(hash.slice(1)), ramme = m && m.closest('[data-side]');
     if (!ramme) return false;
-    if (ramme.classList.contains('annet-del') && window.vaktDel) window.vaktDel(''); // kortet er skjult av undermenyen
+    if (ramme.classList.contains('annet-del')) { // kortet er skjult av undermenyen eller et annet tema
+      if (ramme.getAttribute('data-side') === 'historikk') { if (window.vaktHist) window.vaktHist(ramme.id); } else if (window.vaktDel) window.vaktDel('');
+    }
     visFane(ramme.getAttribute('data-side'), false);
     if (rull) setTimeout(function () { m.scrollIntoView(); }, 60); else window.scrollTo(0, 0);
     return true;
