@@ -567,6 +567,7 @@ func (a *App) send(ctx context.Context) error {
 		a.sammen = svar.Sammen
 	}
 	a.mu.Unlock()
+	landet.nytt(svar.Sammen, time.Now().Unix())
 	return nil
 }
 

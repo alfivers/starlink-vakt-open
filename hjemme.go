@@ -197,7 +197,7 @@ func (a *App) apiEnheterStart(w http.ResponseWriter, _ *http.Request, b []byte) 
 
 const starlinkRuter = "192.168.1.1:9000" // fast adresse, ingen andre kan spørres
 
-// ruterSpor er Request{wifi_get_clients: {}} (felt 3002): det eneste programmet spør ruteren om.
+// ruterSpor er Request{wifi_get_clients: {}} (felt 3002). Sendes bare når brukeren trykker på knappen.
 var ruterSpor = []byte{0, 0, 0, 0, 4, 0xD2, 0xBB, 0x01, 0x00}
 
 // Klient er én enhet slik Starlink-ruteren melder den. Ned og Opp er byte siden den koblet til.
@@ -206,7 +206,17 @@ type Klient struct {
 	Signal float32 `json:"signal,omitempty"`
 	Ned    float64 `json:"ned"`
 	Opp    float64 `json:"opp"`
+	// 0.8.7
+	Baand  string  `json:"baand,omitempty"`   // kabel, 2,4 GHz eller 5 GHz
+	RNed   int     `json:"r_ned,omitempty"`   // farten ruteren og enheten snakker sammen med, Mbit/s
+	ROpp   int     `json:"r_opp,omitempty"`   //
+	Ping   float32 `json:"ping,omitempty"`    // ms, snitt siste fem minutter
+	Tap    float32 `json:"tap,omitempty"`     // prosent, siste fem minutter
+	Hopp   int     `json:"hopp,omitempty"`    // antall ledd via mesh
+	Bremse bool    `json:"bremset,omitempty"` // ruteren begrenser farten til enheten
 }
+
+var klientBaand = map[uint64]string{1: "kabel", 2: "2,4 GHz", 3: "5 GHz", 4: "5 GHz"}
 
 // tolkKlienter leser svaret. MAC- og IP-adresser leses ikke ut.
 func tolkKlienter(b []byte) []Klient {
@@ -222,13 +232,15 @@ func tolkKlienter(b []byte) []Klient {
 			return
 		}
 		var k Klient
-		teller := func(d []byte) (n float64) {
+		teller := func(d []byte) (n float64, fart int) {
 			pbLes(d, func(nr, wt int, v uint64, _ []byte) {
 				if nr == 1 && wt == 0 {
 					n = float64(v)
+				} else if nr == 8 && wt == 0 && v < 100000 {
+					fart = int(v)
 				}
 			})
-			return n
+			return n, fart
 		}
 		pbLes(d, func(nr, wt int, v uint64, d []byte) {
 			switch {
@@ -237,9 +249,27 @@ func tolkKlienter(b []byte) []Klient {
 			case nr == 4:
 				k.Signal = pbFloat(wt, v, -120, 100)
 			case nr == 5 && wt == 2: // tatt imot av ruteren = lastet opp
-				k.Opp = teller(d)
+				k.Opp, k.ROpp = teller(d)
 			case nr == 6 && wt == 2: // sendt fra ruteren = lastet ned
-				k.Ned = teller(d)
+				k.Ned, k.RNed = teller(d)
+			case nr == 9 && wt == 0:
+				k.Baand = klientBaand[v]
+			case nr == 32 && wt == 0 && v < 20:
+				k.Hopp = int(v)
+			case nr == 40 && wt == 2:
+				pbLes(d, func(nr, wt int, v uint64, _ []byte) {
+					if nr == 3 {
+						k.Tap = prosent(wt, v)
+					} else if nr == 4 {
+						k.Ping = enDes32(pbFloat(wt, v, 0, 10000))
+					}
+				})
+			case nr == 52 && wt == 2:
+				pbLes(d, func(nr, wt int, v uint64, _ []byte) {
+					if nr == 1 && wt == 0 {
+						k.Bremse = v != 0
+					}
+				})
 			}
 		})
 		if k.Navn == "" {
@@ -252,24 +282,9 @@ func tolkKlienter(b []byte) []Klient {
 }
 
 func (a *App) apiRuterKlienter(w http.ResponseWriter, r *http.Request, _ []byte) {
-	req, err := http.NewRequestWithContext(r.Context(), "POST", "http://"+starlinkRuter+"/SpaceX.API.Device.Device/Handle", strings.NewReader(string(ruterSpor)))
-	if err != nil {
-		svarJSON(w, map[string]any{"ok": false})
-		return
-	}
-	req.Header.Set("Content-Type", "application/grpc")
-	req.Header.Set("TE", "trailers")
-	res, err := dishKlient.Do(req)
-	var b []byte
-	if err == nil {
-		defer res.Body.Close()
-		b, _ = io.ReadAll(io.LimitReader(res.Body, dishMaksSvar))
-	}
 	var liste []Klient
-	if len(b) > 5 && b[0] == 0 {
-		if l := int(binary.BigEndian.Uint32(b[1:5])); l > 0 && l <= len(b)-5 {
-			liste = tolkKlienter(b[5 : 5+l])
-		}
+	if b, err := spoerRuter(r.Context(), ruterSpor); err == nil {
+		liste = tolkKlienter(b)
 	}
 	if len(liste) == 0 {
 		svarJSON(w, map[string]any{"ok": false, "why": "Fikk ikke svar fra en Starlink-ruter på 192.168.1.1. Bruker du egen ruter eller omkobling (bypass), finnes ikke denne lista."})

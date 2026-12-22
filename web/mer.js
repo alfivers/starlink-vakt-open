@@ -23,12 +23,15 @@
     if (rull) window.scrollTo(0, 0);
     window.dispatchEvent(new Event('resize')); // grafene tegnes på nytt når de blir synlige
     if (navn === 'historikk') hentLogg();
+    document.dispatchEvent(new CustomEvent('vakt-fane', { detail: navn }));
   }
+  window.vaktVisFane = function () { visFane(fane, false); }; // et kort er festet til eller løsnet fra «Nå»
   // Lenker som «#k-brudd» (fra varsler og menyen) åpner fanen elementet ligger i.
   function gaaTil(hash, rull) {
     var hend = /^#hendelse-(\d{9,11})$/.exec(hash || ''); if (hend) { visHendelse(+hend[1]); return true; }
     var m = hash && document.getElementById(hash.slice(1)), ramme = m && m.closest('[data-side]');
     if (!ramme) return false;
+    if (ramme.classList.contains('annet-del') && window.vaktDel) window.vaktDel(''); // kortet er skjult av undermenyen
     visFane(ramme.getAttribute('data-side'), false);
     if (rull) setTimeout(function () { m.scrollIntoView(); }, 60); else window.scrollTo(0, 0);
     return true;

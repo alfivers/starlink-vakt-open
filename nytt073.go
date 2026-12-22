@@ -120,7 +120,7 @@ func (a *App) kjorKobletest(type_ string) {
 	}()
 	p, _ := nyPinger()
 	a.lokal.mu.Lock()
-	ruter := a.lokal.ruter
+	ruter, maate := a.lokal.ruter, a.lokal.rsvar.maate
 	a.lokal.mu.Unlock()
 	var rr, nn []float64
 	ms := func(d time.Duration, err error) float64 {
@@ -131,8 +131,8 @@ func (a *App) kjorKobletest(type_ string) {
 	}
 	for i := 0; i < koblePinger; i++ {
 		t0 := time.Now()
-		if ruter != nil {
-			rr = append(rr, ms(pingLokal(p, ruter, uint16(40000+2*i))))
+		if ruter != nil && maate != maateStum {
+			rr = append(rr, ms(ruterEtter(maate, p, ruter, uint16(40000+2*i))))
 		}
 		nn = append(nn, ms(p.ping(net.IPv4(1, 1, 1, 1), uint16(40001+2*i), time.Second)))
 		koble.Lock()

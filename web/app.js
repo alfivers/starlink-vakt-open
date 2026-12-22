@@ -367,6 +367,7 @@
     var kilde = { valgt: 'adressen du har skrevet inn', funnet: 'funnet automatisk', standard: 'Starlink-ruterens vanlige adresse' }[l.ruter_kilde] || '';
     if (l.vei && l.vei.length) { /* ruteren vises i veien ut, over */ }
     else if (!l.ruter) lokalRad(boks, 'Ruteren', 'Ikke funnet', 'Skriv inn adressen under Innstillinger', 'middels');
+    else if (l.ruter_maate === 'stum') lokalRad(boks, 'Ruteren', 'Svarer ikke på måling', l.ruter + ' · ' + kilde + ' · satt opp til å ikke svare, og det er ikke en feil');
     else if (!l.ruter_tid) lokalRad(boks, 'Ruteren', 'Måler …', l.ruter + ' · ' + kilde);
     else if (l.ruter_ms > 0) lokalRad(boks, 'Ruteren', ms(l.ruter_ms), l.ruter + ' · ' + kilde + (l.ruter_ms > 30 ? ' · tregt svar, sjekk Wi-Fi' : ''), G.ruter(l.ruter_ms));
     else lokalRad(boks, 'Ruteren', 'Svarer ikke', l.ruter + ' · ' + kilde, 'daarlig');
@@ -590,7 +591,7 @@
       if (b.kd) k.title = kodeNavn[b.kd] ? kodeNavn[b.kd] + ' (' + b.kd + ')' : b.kd;
       tr.appendChild(a); tr.appendChild(c); tr.appendChild(k); tr.appendChild(w); tb.appendChild(tr);
       tr.className = 'trykk'; tr.tabIndex = 0; tr.setAttribute('role', 'button'); tr.title = 'Trykk for å se hva som skjedde';
-      var vis = function () { visDetalj($('brudd-detalj'), 'Bruddet ' + tid(b.s, true), bruddForklaring(b)); merknadSkjema($('brudd-detalj'), b); };
+      var vis = function () { visDetalj($('brudd-detalj'), 'Bruddet ' + tid(b.s, true), bruddForklaring(b)); merknadSkjema($('brudd-detalj'), b); window.vaktBruddlinje($('brudd-detalj'), b); };
       tr.addEventListener('click', vis); tr.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); vis(); } });
     });
   }
@@ -1048,7 +1049,8 @@
       if (privatAdr(x.adr) && (!rutere || /^192\.168\./.test(x.adr))) rutere++;
       if (x.merke === 'TP-Link Deco') deco = true;
       var rom = /^Starlinks nett/.test(x.navn), under = x.adr + (x.merke ? ' · ser ut som ' + x.merke : '') + (x.n >= 5 && (nerd || x.tap >= 1) ? ' · tap ' + komma(x.tap, x.tap && x.tap < 10 ? 1 : 0) + ' %' : '') + (x.n >= 5 && x.tap < 100 && (nerd || x.jitter >= 15) ? ' · jitter ' + komma(x.jitter) + ' ms' : '');
-      if (!x.tid) steg(x.navn, 'Måler …', under);
+      if (l.ruter_maate === 'stum' && x === ledd[0]) steg(x.navn, 'I bruk', under + ' · svarer ikke på måling, men nettet går gjennom den');
+      else if (!x.tid) steg(x.navn, 'Måler …', under);
       else if (x.ms > 0) steg(x.navn, ms(x.ms), under, rom ? G.ping(x.ms) : G.ruter(x.ms));
       else if (rom && !n.Brudd) steg(x.navn, 'Svarer ikke', under + ' · vanlig hos Starlink, ikke en feil'); // utenfor huset, og nettet virker: ingen feil hos deg
       else { steg(x.navn, 'Svarer ikke', under, 'daarlig'); if (!forsteDod) forsteDod = x; }

@@ -60,6 +60,8 @@ type Config struct {
 	MinimerKlokke  bool    `json:"minimer_klokke,omitempty"` // minimerer man vinduet, forsvinner det fra oppgavelinja (Windows)
 	SkjultVist     bool    `json:"skjult_vist,omitempty"`    // beskjeden om hvor programmet ble av, er vist
 	UndersokSendt  int64   `json:"undersok_sendt,omitempty"` // når en undersøkelse sist ble sendt (unix): høyst én i døgnet, se undersok.go
+	Hook           string  `json:"hook,omitempty"`           // lenken til Discord eller Slack. Vises og logges aldri, se hook.go
+	HookPaa        bool    `json:"hook_paa,omitempty"`       // brukeren har slått den på
 
 	OppdVarsel OppdVarsel `json:"oppd_varsel,omitzero"` // påminnelser om ny versjon, se oppdvarsel.go
 }
@@ -161,7 +163,7 @@ func nyApp(dir string) (*App, error) {
 	merkene.last(merkeFil(dir))
 	manifestFil = filepath.Join(dir, "manifest-sett.txt")
 	a.maal = nyMaaler(a.lager)
-	a.lokal = &Lokal{vedBrudd: a.lager.merkFraAntennen}
+	a.lokal = &Lokal{vedBrudd: a.lager.merkFraAntennen, vedLogg: hendelser.fraStarlink}
 	if !pingValg[a.cfg.PingHver] {
 		a.cfg.PingHver = standardPingHver
 	}
@@ -281,7 +283,9 @@ func (a *App) kjor(ctx context.Context) {
 	go a.vaerLokke(ctx)
 	go a.vaerVarselLokke(ctx)
 	go a.hjemmeLokke(ctx)
+	a.start087()
 	go a.innsiktLokke(ctx)
+	go a.hookLokke(ctx)
 	go a.batteriLokke(ctx)
 	go func() { // etter en time, når den forrige programfila også er ryddet bort (se oppdaterLokke)
 		select {

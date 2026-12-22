@@ -5,6 +5,7 @@ package main
 import (
 	"context"
 	"encoding/binary"
+	"errors"
 	"fmt"
 	"net"
 	"os/exec"
@@ -144,4 +145,31 @@ func stille(navn string, arg ...string) string {
 	c.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
 	b, _ := c.Output()
 	return string(b)
+}
+
+// ruterHopp måler tiden til ruteren med en ping mot internett som bare får leve ett ledd (se rutersvar.go).
+func ruterHopp(ruter net.IP, tid time.Duration) (time.Duration, error) {
+	if iphlpapi.Load() != nil {
+		return 0, errors.New("mangler")
+	}
+	h, _, _ := pIcmpCreateFile.Call()
+	if h == 0 || h == ^uintptr(0) {
+		return 0, errors.New("IcmpCreateFile feilet")
+	}
+	defer pIcmpCloseHandle.Call(h)
+	maal := binary.LittleEndian.Uint32(pingMaal[0].To4())
+	data := [16]byte{'s', 't', 'a', 'r', 'l', 'i', 'n', 'k', '-', 'v', 'a', 'k', 't'}
+	valg := struct {
+		Ttl, Tos, Flagg, Str uint8
+		Data                 uintptr
+	}{Ttl: 1}
+	var svar [256]byte
+	t0 := time.Now()
+	n, _, _ := pIcmpSendEcho.Call(h, uintptr(maal), uintptr(unsafe.Pointer(&data[0])), uintptr(len(data)),
+		uintptr(unsafe.Pointer(&valg)), uintptr(unsafe.Pointer(&svar[0])), uintptr(len(svar)), uintptr(tid.Milliseconds()))
+	d := time.Since(t0)
+	if n == 0 || binary.LittleEndian.Uint32(svar[4:8]) != 11013 || !sammeNett(net.IPv4(svar[0], svar[1], svar[2], svar[3]), ruter) {
+		return 0, errors.New("tapt")
+	}
+	return d, nil
 }

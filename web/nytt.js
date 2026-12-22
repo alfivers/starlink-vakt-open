@@ -42,7 +42,7 @@
     function p(ok, navn, tekst) { ut.push([ok, navn, tekst]); }
     var ping = n.A > 0 ? n.A : n.B;
     p(!n.Brudd && ping > 0 && ping < 100, 'Internett', n.Brudd ? 'Brudd akkurat nå' : ping > 0 ? 'Svarer på ' + Math.round(ping) + ' ms' : 'Ingen svar på siste ping');
-    if (l.ruter) p(l.ruter_ms > 0 && l.ruter_ms < 20, 'Ruteren', l.ruter_ms > 0 ? 'Svarer på ' + tall(l.ruter_ms) + ' ms' : 'Svarer ikke');
+    if (l.ruter && l.ruter_maate !== 'stum') p(l.ruter_ms > 0 && l.ruter_ms < 20, 'Ruteren', l.ruter_ms > 0 ? 'Svarer på ' + tall(l.ruter_ms) + ' ms' : 'Svarer ikke');
     if (w && !w.ukjent) p(w.signal >= 60, 'Wi-Fi', 'Signal ' + w.signal + ' %' + (w.baand ? ' på ' + w.baand : ''));
     if (d) {
       var alvor = (d.varsler || []).filter(function (v) { return !/heating|power_save|install/.test(v); });
@@ -164,7 +164,14 @@
   $('b-klienter').addEventListener('click', function () {
     ruterJobb(this, '/api/ruter-klienter', function (d) {
       $('rk-status').textContent = (d.liste.length === 1 ? '1 enhet' : d.liste.length + ' enheter') + ' på Starlink-ruteren. Tallene gjelder siden hver enhet koblet seg til.';
-      d.liste.forEach(function (k) { rad($('rk-rader'), k.navn, byte(k.ned + k.opp), 'ned ' + byte(k.ned) + ', opp ' + byte(k.opp)); });
+      d.liste.forEach(function (k) {
+        var u = ['Ned ' + byte(k.ned) + ', opp ' + byte(k.opp)];
+        if (k.baand) u.push(k.baand + (k.hopp > 0 ? ', gjennom ' + k.hopp + (k.hopp === 1 ? ' meshpunkt' : ' meshpunkter') : ''));
+        if (k.r_ned > 0) u.push('kobling ' + Math.round(k.r_ned) + ' / ' + Math.round(k.r_opp || 0) + ' Mbit/s');
+        if (k.ping > 0) u.push('ping ' + tall(k.ping) + ' ms' + (k.tap > 0 ? ', tap ' + tall(k.tap) + ' %' : ''));
+        if (k.bremset) u.push('farten er begrenset i ruteren');
+        rad($('rk-rader'), k.navn, byte(k.ned + k.opp), u.join(' · '));
+      });
     });
   });
   $('b-upnp').addEventListener('click', function () {
@@ -254,8 +261,29 @@
       her.forEach(function (k, i) { forelder.replaceChild(k, plasser[i]); });
     });
   }
+  // Festede kort (stjernen i overskriften) flyttes til «Nå», rett under toppen, i den rekkefølgen de ble festet.
+  var IKKEFEST = ['statkort', 'loggkort', 'norgekort'], hjem = {};
+  kortListe().forEach(function (k) {
+    var f = k.getAttribute('data-side'), h = k.querySelector('h2'); hjem[k.id] = f;
+    if (f === 'oversikt' || !h || IKKEFEST.indexOf(k.id) >= 0) return;
+    var b = el('button', 'fest'); b.type = 'button'; h.appendChild(b);
+    b.addEventListener('click', function () {
+      var l = husket('kort', {}), fest = l.fest || [], paa = fest.indexOf(k.id) < 0;
+      l.fest = paa ? fest.concat(k.id) : fest.filter(function (x) { return x !== k.id; }); husk('kort', l); brukValg();
+      toast(paa ? '«' + kortNavn(k) + '» ligger nå øverst under «Nå»' : '«' + kortNavn(k) + '» er tilbake under «' + FANER[f] + '»');
+    });
+  });
+  function settFest(fest) {
+    kortListe().forEach(function (k) {
+      var b = k.querySelector('h2 .fest'), paa = fest.indexOf(k.id) >= 0; if (!b) return;
+      k.classList.toggle('festet', paa); k.setAttribute('data-side', paa ? 'oversikt' : hjem[k.id]); if (paa) k.classList.remove('annet-del');
+      b.setAttribute('aria-pressed', paa); b.title = paa ? 'Ta bort fra «Nå»' : 'Fest øverst under «Nå»'; b.setAttribute('aria-label', b.title);
+    });
+  }
   function brukValg() {
-    var v = husket('kort', {}); ordne(v.rekke || standard);
+    var v = husket('kort', {}), fest = v.fest || [], rekke = (v.rekke || standard).filter(function (x) { return fest.indexOf(x) < 0; });
+    settFest(fest); rekke.splice.apply(rekke, [rekke.indexOf('f-status') + 1, 0].concat(fest)); ordne(rekke);
+    window.vaktVisFane();
     kortListe().forEach(function (k) { k.classList.toggle('valgt-bort', (v.skjult || []).indexOf(k.id) >= 0); });
     var ul = $('kortvalg'); ul.textContent = '';
     var forrige = '';
@@ -264,7 +292,7 @@
       var li = el('li', k.classList.contains('sl-bare') ? 'sl-bare' : ''), l = el('label', 'kryss'), c = el('input'), opp = el('button', '', '▲'); c.type = 'checkbox'; c.checked = (v.skjult || []).indexOf(k.id) < 0; opp.type = 'button'; opp.setAttribute('aria-label', 'Flytt ' + kortNavn(k) + ' opp');
       c.addEventListener('change', function () { var sk = (husket('kort', {}).skjult || []).filter(function (x) { return x !== k.id; }); if (!c.checked) sk.push(k.id); lagreValg(sk, null); });
       opp.addEventListener('click', function () {
-        var r = kortListe().map(function (x) { return x.id; }), samme = kortListe().filter(function (x) { return x.getAttribute('data-side') === f; }).map(function (x) { return x.id; }), i = samme.indexOf(k.id);
+        var r = kortListe().map(function (x) { return x.id; }), samme = kortListe().filter(function (x) { return x.getAttribute('data-side') === f && !x.classList.contains('festet'); }).map(function (x) { return x.id; }), i = samme.indexOf(k.id);
         if (i < 1) return; var a = r.indexOf(k.id), b = r.indexOf(samme[i - 1]); r[a] = samme[i - 1]; r[b] = k.id; lagreValg(null, r);
       });
       l.appendChild(c); l.appendChild(el('span', '', kortNavn(k))); li.appendChild(l); li.appendChild(opp); ul.appendChild(li);

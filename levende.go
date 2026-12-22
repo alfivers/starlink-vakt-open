@@ -328,7 +328,18 @@ func (a *App) levendeLokke(ctx context.Context) {
 		}
 		ruter, antenne, web := a.lokal.tettMaal()
 		if ruter != nil && !ruterTur(sek, hverInt, hurtig) {
-			ping(levRut, 620*time.Millisecond, func() (time.Duration, error) { return pingLokal(p, ruter, nr) })
+			go func() {
+				select {
+				case <-time.After(620 * time.Millisecond):
+				case <-ctx.Done():
+					return
+				}
+				if d, svarte, maalt := a.lokal.maalRuter(p, ruter, nr, !hurtig); svarte {
+					levende.legg(levRut, sek, float32(math.Max(d.Seconds()*1000, 0.1)))
+				} else if maalt {
+					levende.legg(levRut, sek, 0)
+				}
+			}()
 		}
 		if pcOpptatt.CompareAndSwap(false, true) {
 			go func() {

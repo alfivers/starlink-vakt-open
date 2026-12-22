@@ -572,6 +572,7 @@ func (a *App) innsiktLokke(ctx context.Context) {
 			innsikt.swMaalt(d.Sw, t.Unix(), hendelser.alle)
 			innsikt.gpsMaalt(d.GpsSat, d.GpsOk, t.Unix())
 			innsikt.pekMaalt(d, t.Unix())
+			himmelHist.maalt(a.lokal.himmelKart(), t)
 		}
 		if runde++; runde%30 == 0 {
 			a.innsiktRegn(t.Unix())
@@ -603,7 +604,9 @@ func (a *App) innsiktRegn(na int64) {
 	if gammel := na-innsikt.monsterTid >= 1800; trenger || gammel {
 		mm, bb := a.lager.minutter(0), a.lager.alleBrudd(0)
 		if trenger {
+			for_ := slices.Clone(innsikt.Sw)
 			s, r := swRegn(innsikt.Sw, mm, bb, na), retnRegn(innsikt.Retn, mm, bb, na)
+			hendelser.legg(swFerdigLogg(for_, innsikt.Sw, na)...)
 			endret = s || r
 		}
 		if gammel {

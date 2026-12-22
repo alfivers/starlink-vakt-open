@@ -4,6 +4,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"net"
 	"os/exec"
 	"strconv"
@@ -21,3 +22,6 @@ func sporLedd(nr int) (net.IP, bool) {
 	}
 	return tolkTraceroute(string(ut))
 }
+
+// ruterHopp finnes ikke på Mac: «traceroute» er for tungt å starte hvert sekund. Der brukes tilkobling i stedet.
+func ruterHopp(net.IP, time.Duration) (time.Duration, error) { return 0, errors.New("finnes ikke her") }

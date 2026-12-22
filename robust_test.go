@@ -18,17 +18,24 @@ func TestTolkeneTaalerSoppel(t *testing.T) {
 		"antenne trafikk":   func(b []byte) { tolkDishTrafikk(b) },
 		"hindringskart":     func(b []byte) { tolkHimmel(b) },
 		"ruterklienter":     func(b []byte) { tolkKlienter(b) },
-		"upnp":              func(b []byte) { finnKontroll(b) },
-		"stun":              func(b []byte) { stunSvar(b, []byte("123456789012")) },
-		"arp":               func(b []byte) { tolkArp(string(b)) },
-		"kanaler":           func(b []byte) { tolkKanaler(string(b)) },
-		"wifi mac":          func(b []byte) { tolkWifiMac(string(b)); tolkWifiMacJSON(b) },
-		"traceroute":        func(b []byte) { tolkTraceroute(string(b)) },
-		"trace":             func(b []byte) { tolkTrace(b) },
-		"strømpris":         func(b []byte) { tolkStromPris(b); tolkPrisNytt(b) },
-		"vær":               func(b []byte) { tolkMet(bytes.NewReader(b), na) },
-		"farevarsel":        func(b []byte) { tolkFare(bytes.NewReader(b), na.Unix()) },
-		"adresse":           func(b []byte) { lesAdresser(bytes.NewReader(b)) },
+		"ruterstatus":       func(b []byte) { tolkRuterStatus(b); tolkRuterStatus(pbBlokk(3004, b)) },
+		"ruterhistorikk": func(b []byte) {
+			tolkRuterHist(b, na.Unix())
+			tolkRuterHist(pbBlokk(3006, pbTall(2, 1<<63), b), na.Unix())
+		},
+		"starlinks logg": func(b []byte) { uxNye(tolkUXLogg(b, na.Unix()), nil) },
+		"områderadar":    func(b []byte) { (&Landet{}).nytt(b, na.Unix()) },
+		"upnp":           func(b []byte) { finnKontroll(b) },
+		"stun":           func(b []byte) { stunSvar(b, []byte("123456789012")) },
+		"arp":            func(b []byte) { tolkArp(string(b)) },
+		"kanaler":        func(b []byte) { tolkKanaler(string(b)) },
+		"wifi mac":       func(b []byte) { tolkWifiMac(string(b)); tolkWifiMacJSON(b) },
+		"traceroute":     func(b []byte) { tolkTraceroute(string(b)) },
+		"trace":          func(b []byte) { tolkTrace(b) },
+		"strømpris":      func(b []byte) { tolkStromPris(b); tolkPrisNytt(b) },
+		"vær":            func(b []byte) { tolkMet(bytes.NewReader(b), na) },
+		"farevarsel":     func(b []byte) { tolkFare(bytes.NewReader(b), na.Unix()) },
+		"adresse":        func(b []byte) { lesAdresser(bytes.NewReader(b)) },
 	}
 	// Svar som ligner ekte, så tolkene kommer langt nok inn før det går galt.
 	maler := [][]byte{

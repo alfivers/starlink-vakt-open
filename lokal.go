@@ -81,6 +81,12 @@ type DishStatus struct {
 	Batteri      *DishBatteri `json:"batteri,omitempty"`
 	Luke         float32      `json:"luke,omitempty"` // sekunder til første ledige sendeluke
 
+	// 0.8.7: når antennen oppdaterer seg selv, og strøm til hver del. Bare noen modeller oppgir det.
+	OppdKl   int     `json:"oppd_kl,omitempty"`   // timen antennen er satt til å starte på nytt, 1 til 23
+	OppdVent bool    `json:"oppd_vent,omitempty"` // eieren har valgt å vente tre dager med oppdateringer
+	WattAnt  float32 `json:"watt_ant,omitempty"`
+	WattRut  float32 `json:"watt_rut,omitempty"`
+
 	// Selvsjekken (0.8.6). Serienummeret (id) leses fortsatt ikke.
 	Land    string     `json:"land,omitempty"`    // landkoden antennen er satt opp med
 	Api     int        `json:"api,omitempty"`     // versjonen av grensesnittet i antennen
@@ -395,19 +401,24 @@ type LokalStatus struct {
 	RuterKilde string      `json:"ruter_kilde,omitempty"` // valgt, funnet eller standard
 	RuterMs    float32     `json:"ruter_ms"`              // siste svartid, 0 = ikke svar
 	RuterTid   int64       `json:"ruter_tid,omitempty"`
+	RuterMaate string      `json:"ruter_maate,omitempty"` // hvordan ruteren måles når den ikke svarer på ping (rutersvar.go)
 	Dish       *DishStatus `json:"dish,omitempty"`
 	DishFeil   string      `json:"dish_feil,omitempty"`
 	Hist       *DishHist   `json:"hist,omitempty"` // antennens bruddlogg og strømforbruk
 	Vei        []Ledd      `json:"vei,omitempty"`  // leddene på veien ut, i rekkefølge
 	Wifi       *Wifi       `json:"wifi,omitempty"` // trådløs forbindelse, nil på kabel
+	Srut       *Srut       `json:"srut,omitempty"` // tallene fra Starlink-ruteren, nil uten en slik
 }
 
 type Lokal struct {
 	vedBrudd   func([]DishBrudd) // får antennens bruddlogg hver gang den er lest
+	vedLogg    func([]UXHendelse)
+	srut       *Srut
 	mu         sync.Mutex
 	ruter      net.IP
 	ruterKilde string
 	rp         []ruterProeve
+	rsvar      ruterSvar
 	dp         []dishProeve
 	dish       *DishStatus
 	dishFeil   string
@@ -471,7 +482,14 @@ func pingLokal(p pinger, ip net.IP, seq uint16) (time.Duration, error) {
 // tempo gir pingtakten brukeren har valgt, og om det akkurat nå mangler svar (da måles det tett).
 func (l *Lokal) kjor(ctx context.Context, p pinger, valgt func() (adresse string, paa bool), tempo func() (hver int, hurtig bool), harAntenne func() bool) {
 	var wg sync.WaitGroup
-	wg.Add(3)
+	wg.Add(4)
+	go func() {
+		defer wg.Done()
+		l.srutLokke(ctx, func() (string, bool) {
+			a, paa := valgt()
+			return a, paa && harAntenne()
+		})
+	}()
 	go func() { defer wg.Done(); l.ruterLokke(ctx, p, valgt, tempo) }()
 	go func() { defer wg.Done(); l.veiLokke(ctx, p, valgt, tempo, harAntenne) }()
 	go func() {
@@ -523,9 +541,13 @@ func (l *Lokal) ruterLokke(ctx context.Context, p pinger, valgt func() (string, 
 			continue
 		}
 		seq++
-		d, err := pingLokal(p, ip, seq+0x4000)
+		_, mangler := tempo()
+		d, svarte, maalt := l.maalRuter(p, ip, seq+0x4000, !mangler)
+		if !maalt {
+			continue
+		}
 		pr := ruterProeve{t: time.Now().Unix()}
-		if err == nil {
+		if svarte {
 			pr.ms = float32(math.Max(d.Seconds()*1000, 0.01))
 		}
 		levende.legg(levRut, pr.t, pr.ms)
@@ -550,7 +572,7 @@ func ruterTur(sek int64, hver int, hurtig bool) bool {
 func (l *Lokal) settRuter(ip net.IP, kilde string) {
 	l.mu.Lock()
 	if !ip.Equal(l.ruter) {
-		l.rp = nil // ny adresse: gamle prøver gjelder ikke
+		l.rp, l.rsvar = nil, ruterSvar{} // ny adresse: gamle prøver gjelder ikke
 	}
 	l.ruter, l.ruterKilde = ip, kilde
 	l.mu.Unlock()
@@ -631,7 +653,7 @@ func (l *Lokal) dishLokke(ctx context.Context, valgt func() (string, bool), temp
 func (l *Lokal) status() LokalStatus {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	s := LokalStatus{Paa: l.paa, RuterKilde: l.ruterKilde, DishFeil: l.dishFeil}
+	s := LokalStatus{Paa: l.paa, RuterKilde: l.ruterKilde, RuterMaate: l.rsvar.maate, DishFeil: l.dishFeil}
 	if l.ruter != nil {
 		s.Ruter = l.ruter.String()
 	}
@@ -646,6 +668,10 @@ func (l *Lokal) status() LokalStatus {
 			h.Brudd = append([]DishBrudd(nil), h.Brudd...)
 			s.Hist = &h
 		}
+	}
+	if l.srut != nil {
+		r := *l.srut
+		s.Srut = &r
 	}
 	s.Vei = append([]Ledd(nil), l.vei...)
 	if len(s.Vei) > 0 && s.Vei[0].Adr == s.Ruter { // første ledd er ruteren, som måles i ruterLokke

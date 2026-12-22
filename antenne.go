@@ -203,6 +203,16 @@ func tolkEkstra(s *DishStatus, nr, wt int, v uint64, d []byte) {
 				}
 			})
 		}
+	case 1043, 1048: // strømforsyningen: bare effekten. Serienummeret i samme del leses ikke
+		if wt == 2 {
+			pbLes(d, func(felt, wt int, v uint64, _ []byte) {
+				if felt == 6 {
+					s.WattAnt = enDes32(pbFloat(wt, v, 0, 1000))
+				} else if felt == 7 && nr == 1043 {
+					s.WattRut = enDes32(pbFloat(wt, v, 0, 1000))
+				}
+			})
+		}
 	case 2000: // config: bare det som er valgt, ingenting endres
 		if wt == 2 {
 			s.Smelting = "auto"
@@ -219,6 +229,12 @@ func tolkEkstra(s *DishStatus, nr, wt int, v uint64, d []byte) {
 					}
 				case 6:
 					s.Stromspar = v != 0
+				case 7:
+					s.OppdVent = v != 0
+				case 9: // står feltet ikke i svaret, er klokkeslettet ukjent (eller midnatt), og da vises ingenting
+					if v > 0 && v < 24 {
+						s.OppdKl = int(v)
+					}
 				}
 			})
 		}
@@ -265,6 +281,7 @@ type DishBrudd struct {
 	S  int64   `json:"s"`
 	D  float32 `json:"d"` // sekunder
 	KD string  `json:"kd,omitempty"`
+	SW bool    `json:"sw,omitempty"` // antennen byttet satellitt under bruddet
 }
 
 // BruddSml sammenligner antennens bruddlogg med programmets egen i samme tidsrom.
@@ -342,7 +359,7 @@ func tolkDishHist(b []byte, na int64) (watt, maks float32, brudd []DishBrudd, ok
 			if wt != 2 || len(brudd) >= histMaksAnt {
 				return
 			}
-			var aarsak, start, varer uint64
+			var aarsak, start, varer, byttet uint64
 			pbLes(d, func(nr, wt int, v uint64, _ []byte) {
 				if wt != 0 {
 					return
@@ -354,6 +371,8 @@ func tolkDishHist(b []byte, na int64) (watt, maks float32, brudd []DishBrudd, ok
 					start = v
 				case 3:
 					varer = v
+				case 4:
+					byttet = v
 				}
 			})
 			s := dishTid(int64(start), na)
@@ -365,7 +384,7 @@ func tolkDishHist(b []byte, na int64) (watt, maks float32, brudd []DishBrudd, ok
 			if navn == "" {
 				navn = "UNKNOWN"
 			}
-			brudd = append(brudd, DishBrudd{S: s, D: float32(math.Round(sek*10) / 10), KD: navn})
+			brudd = append(brudd, DishBrudd{S: s, D: float32(math.Round(sek*10) / 10), KD: navn, SW: byttet != 0})
 		}
 	})
 	if len(forbruk) == 0 {
@@ -435,6 +454,9 @@ func (l *Lokal) hentHistorikk(ctx context.Context, web bool) {
 	if !ok {
 		return
 	}
+	if l.vedLogg != nil {
+		l.vedLogg(tolkUXLogg(pbDel(pbDel(b, 2006), 1011), na))
+	}
 	var himmel *Himmel
 	if k, err := spoerDish(ctx, web, dishSporKart); err == nil {
 		himmel = tolkHimmel(k)
@@ -452,6 +474,7 @@ func (l *Lokal) hentHistorikk(ctx context.Context, web bool) {
 		for i := range h.Brudd {
 			if d := h.Brudd[i].S - n.S; d >= -1 && d <= 1 {
 				h.Brudd[i].D, finnes = max(h.Brudd[i].D, n.D), true
+				h.Brudd[i].SW = h.Brudd[i].SW || n.SW
 				break
 			}
 		}

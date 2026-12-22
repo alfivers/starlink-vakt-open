@@ -1,5 +1,31 @@
 Starlink-vakt: hva som er nytt, nyeste øverst.
 
+## 0.8.7 (kommer)
+- Nytt: «Spill av døgnet» på forsiden. Dra i linja og se vær, ping, trafikk og brudd slik de var det siste døgnet.
+- Forsiden lever mer: himmelen følger klokka, og snøen legger seg på bakken når det har snødd.
+- Menyen viser pingen, Wi-Fi-signalet og hvordan du ligger an i Norge. «Nettet mitt» er delt i Antennen, Hjemmenettet og Vinter.
+- Fest kortene du bruker mest: trykk på stjernen, så ligger de øverst under «Nå».
+- «Minivindu»: status, ping og fart i et lite vindu som kan ligge øverst på skjermen.
+- Trykk på et brudd, og se minuttene før, under og etter: ping, antennen, pakketap og været.
+- «Linja di siden i går» forteller i vanlige setninger hvordan det siste døgnet har vært.
+- «Månedsrapport» under Historikk: oppetid, ping, tap, fart og hver dag i måneden, mot måneden før.
+- Får antennen ny programvare, ser du før og etter på forsiden de første to ukene.
+- «Uvær på vei»: et kart som viser hvor i landet det er målt uvær og brudd, og varselet for deg de neste tolv timene.
+- «Antennens øyne»: ett kart i døgnet over hva antennen ser, så du ser om et tre har vokst eller noe er satt opp.
+- Klokke for når antennen kan bytte satellitt, under «Satellittene over deg».
+- Få melding i Discord eller Slack når nettet har vært borte. Den er av til du slår den på.
+- Har du Starlink-ruteren, vises nå også tallene den måler selv: ping ledd for ledd, hvor fulle Wi-Fi-kanalene er, pakketap mot tre steder, varsler, og farten til hver enhet.
+- Fra antennen: Starlinks egen hendelseslogg, når den oppdaterer seg, om et brudd kom i et satellittbytte, og strømmen til antennen og ruteren hver for seg.
+- Rettet: rutere som ikke svarer på ping, ble vist som døde og fikk skylda for brudd. Nå måles de på en annen måte, og svarer de ikke i det hele tatt, sier vi det som det er.
+- Rettet: på mobil lå menyen nederst på to linjer.
+
+## For nerder: 0.8.7
+- Ruteren måles med vanlig ping. Uteblir svaret mens nettet virker, prøves en ping mot internett med levetid 1 (Windows og Linux), og så en tilkobling til port 80, 443 eller 53 på ruteren, der «avvist» teller som svar. Minst to av tre må svare. En ruter som ikke svarer på noe, prøves igjen hvert tiende minutt.
+- Starlink-ruteren leses med get_status hvert 30. sekund og get_history hvert 5. minutt. Begge er bare lesing. Offentlig IP-adresse, serienummer og navn på nett ligger i svaret, men leses ikke ut. Feltene er ikke dokumentert av Starlink og kan mangle hos deg. Da vises ikke tallet.
+- Meldingen til Discord eller Slack går rett fra maskinen din, med tid, varighet og trolig årsak. Lenken lagres lokalt og vises ikke igjen.
+- Kartene i «Antennens øyne» og fylkestallene lagres på maskinen. Ingenting nytt sendes til oss.
+- Satellittbyttet er regnet ut fra klokka: Starlink fordeler på nytt på sekund 12, 27, 42 og 57. Navnet er regnet ut fra banedata.
+
 ## 0.8.6 (22. desember 2026)
 - Nytt: fanen «Norge Rundt». Se hvordan Starlink har det i Norge, målt døgnet rundt av alle som deler målingene sine: om vind, regn og skyer gir flere brudd, når på døgnet nettet svarer raskest, hvilke døgn som var urolige, og om det hakker når noen laster ned.
 - «Plasseringen din»: se om linja di er bedre eller dårligere enn de andre på ping, nedlasting og oppetid.

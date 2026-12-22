@@ -8,6 +8,8 @@
 <link rel="stylesheet" href="style.css">
 <script src="grenser.js" defer></script>
 <script src="vaerscene.js" defer></script>
+<script src="himmelscene.js" defer></script>
+<script src="spol.js" defer></script>
 <script src="julescene.js" defer></script>
 <script src="app.js" defer></script>
 <script src="mer.js" defer></script>
@@ -19,6 +21,8 @@
 <script src="nytt081.js" defer></script>
 <script src="nytt082.js" defer></script>
 <script src="nytt086.js" defer></script>
+<script src="nytt087.js" defer></script>
+<script src="mini.js" defer></script>
 <script src="historikk.js" defer></script>
 <script src="sikkerhet.js" defer></script>
 <script src="minip.js" defer></script>
@@ -29,14 +33,15 @@
 <body>
 <header class="topp">
   <a class="merke" href="https://starlink.iversenonline.no/" target="_blank" rel="noopener"><img src="icon.svg" alt="" width="32" height="32"><span><b>Starlink-vakt</b><small>fra starlink.iversenonline.no</small></span></a>
-  <span class="topp-h"><button type="button" class="nerdknapp oppd-klar" id="b-oppd-klar" hidden>Oppdatering klar</button><button type="button" class="nerdknapp" id="b-nytt" aria-haspopup="dialog">Change log</button><button type="button" class="nerdknapp" id="b-skjul" title="Lukker vinduet. Programmet måler videre, og ligger som et ikon ved klokka." hidden>Legg ved klokka</button><button class="nerdknapp" id="b-nerd" aria-pressed="false" title="Vis flere tekniske detaljer">Nerdemodus</button><button type="button" class="nerdknapp" id="b-pause" hidden>Pause alle målinger</button><span class="pille" id="statuspille">Starter …</span></span>
+  <span class="topp-h"><button type="button" class="nerdknapp oppd-klar" id="b-oppd-klar" hidden>Oppdatering klar</button><button type="button" class="nerdknapp" id="b-nytt" aria-haspopup="dialog">Change log</button><button type="button" class="nerdknapp" id="b-mini" title="Et lite vindu med status, ping og fart, som kan ligge øverst på skjermen">Minivindu</button><button type="button" class="nerdknapp" id="b-skjul" title="Lukker vinduet. Programmet måler videre, og ligger som et ikon ved klokka." hidden>Legg ved klokka</button><button class="nerdknapp" id="b-nerd" aria-pressed="false" title="Vis flere tekniske detaljer">Nerdemodus</button><button type="button" class="nerdknapp" id="b-pause" hidden>Pause alle målinger</button><span class="pille" id="statuspille">Starter …</span></span>
 </header>
 <nav class="side" id="sidemeny" aria-label="Meny" hidden>
-  <a href="#f-status" class="paa" data-fane="oversikt"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span data-kort="Nå">Nå</span></a>
+  <a href="#f-status" class="paa" data-fane="oversikt"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span data-kort="Nå">Nå</span><em class="maaltall" id="m-naa" hidden></em></a>
   <a href="#sakerkort" data-fane="saker"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM9 12l2 2 4-4M9 18h6"/></svg><span data-kort="Saker">Saker</span><em id="sak-antall" hidden></em></a>
-  <a href="#lokalkort" data-fane="nettet"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9a15 15 0 0 1 20 0M5 13a10 10 0 0 1 14 0M8.5 16.5a5 5 0 0 1 7 0M12 20h.01"/></svg><span data-kort="Nettet">Nettet mitt</span></a>
+  <a href="#lokalkort" data-fane="nettet"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9a15 15 0 0 1 20 0M5 13a10 10 0 0 1 14 0M8.5 16.5a5 5 0 0 1 7 0M12 20h.01"/></svg><span data-kort="Nettet">Nettet mitt</span><em class="maaltall" id="m-nettet" hidden></em></a>
+  <div class="undermeny sl-bare" id="undermeny" role="group" aria-label="Deler av Nettet mitt" hidden><button type="button" data-del="">Alt</button><button type="button" data-del="antennen">Antennen</button><button type="button" data-del="hjemme">Hjemmenettet</button><button type="button" data-del="vinter">Vinter</button></div>
   <a href="#statkort" data-fane="historikk"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V4M4 20h16M7 15l4-5 3 3 5-7"/></svg><span data-kort="Historikk">Historikk</span></a>
-  <a href="#norgekort" data-fane="norge"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/></svg><span data-kort="Norge">Norge Rundt</span></a>
+  <a href="#norgekort" data-fane="norge"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/></svg><span data-kort="Norge">Norge Rundt</span><em class="maaltall" id="m-norge" hidden></em></a>
   <a href="#verktoyflis" data-fane="verktoy"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 7a4 4 0 0 0 5 5l-9 9-4-4 9-9zM14 7l3-3"/></svg><span data-kort="Verktøy">Verktøy</span></a>
   <a href="#innstillinger" data-fane="innstillinger"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4"/></svg><span data-kort="Oppsett">Innstillinger</span></a>
   <button type="button" class="side-sok" id="b-sok">Søk <kbd>Ctrl K</kbd></button>
@@ -218,6 +223,7 @@
       <p class="dom-tekst" id="v-status-u">Første måling kommer straks.</p>
       <p class="liten" id="v-sist"></p>
     </div>
+    <div class="spol-hode" id="spol-hode" role="status" hidden><span class="etikett" id="spol-kl"></span><b id="spol-dom"></b><p id="spol-mer"></p></div>
     <div class="lv-kjede" id="lv-kjede" role="group" aria-label="Veien fra PC-en til internett"></div>
     <div class="helt-vaer">
       <span class="vaerikon" id="v-vaer-ikon" aria-hidden="true"></span>
@@ -231,6 +237,11 @@
     </div>
     <small class="foto-kred">Foto: NASA</small>
   </div>
+  <div class="spol">
+    <button type="button" id="spol-spill">Spill av døgnet</button>
+    <div class="spol-bane"><div class="spol-merker" id="spol-merker" aria-hidden="true"></div><input type="range" id="spol-tid" min="0" max="1440" step="1" value="1440" aria-label="Spol tilbake i det siste døgnet" aria-valuetext="Nå"><div class="spol-tekst" aria-hidden="true"><span>24 timer siden</span><span>12 timer siden</span><span>Nå</span></div></div>
+    <button type="button" id="spol-naa" hidden>Tilbake til nå</button>
+  </div>
   <div class="lv-maal" id="lv-maal" role="group" aria-label="Målinger nå"></div>
   <div class="lv-dypere">
     <div><div class="lv-hode"><h2 id="lv-tittel">Ping ut på internett</h2><span id="lv-verdi"></span></div><canvas id="lv-graf" role="img" aria-label="Graf over de siste 15 minuttene"></canvas></div>
@@ -239,6 +250,18 @@
   <div class="lv-ip" id="minip" title="Vises bare på denne maskinen. Sendes ikke til oss." hidden>
     <span>Din IP-adresse</span><dl><dt>IPv4</dt><dd id="minip-4"></dd><dt>IPv6</dt><dd id="minip-6"></dd></dl><button type="button" class="lenkeknapp" id="b-minip">Skjul</button>
   </div>
+  </div>
+
+  <div class="kort" id="fwnyttkort" data-side="oversikt" hidden>
+    <div class="korthode"><h2>Ny programvare i antennen</h2><button type="button" id="b-fwnytt">Se alle versjonene</button></div>
+    <p id="fwn-dom" class="fwn-dom"></p>
+    <div class="fwn-rader" id="fwn-rader"></div>
+    <p class="liten" id="fwn-liten"></p>
+  </div>
+
+  <div class="kort" id="fortellkort" data-side="oversikt" hidden>
+    <h2>Linja di siden i går</h2>
+    <div class="fortelling" id="fortell-tekst"></div>
   </div>
 
   <div class="kort raadkort" id="raadkort" data-side="oversikt">
@@ -297,6 +320,16 @@
     <p class="liten">Brudd og vær den siste timen: dine egne tall, Norge samlet og fylkene vi har nok målinger fra. Dette viser hva som skjer nå, ikke et varsel.</p>
     <ul class="radarrader" id="radar-rader"></ul>
     <p class="liten" id="radar-tom">Kommer etter første sending.</p>
+    <div class="uvaer-del">
+      <div class="landkart" id="landkart" role="img" aria-label="Fylkene i Norge med vær og brudd"></div>
+      <div>
+        <h3>Uvær på vei</h3>
+        <p id="uvaer-egen"></p>
+        <p id="uvaer-land"></p>
+        <label class="blokk" id="uvaer-tidboks" hidden><span id="uvaer-kl"></span><input type="range" id="uvaer-tid" min="0" max="0" step="1" value="0" aria-label="Se fylkene bakover i tid"></label>
+        <p class="kartnokkel"><span class="lk-tort">Opphold</span><span class="lk-regn">Regn</span><span class="lk-sno">Snø</span><span class="lk-vind">Sterk vind</span><span class="lk-brudd">Minst én av tre har hatt brudd</span><span class="lk-tom">For lite data</span></p>
+      </div>
+    </div>
   </div>
 
   <div class="fliser" id="flisene" data-side="oversikt">
@@ -361,7 +394,7 @@
   </div>
 
   <div class="kort" id="lokalkort" data-side="nettet">
-    <h2 id="lokal-tittel">Antennen og hjemmenettet</h2>
+    <h2><span id="lokal-tittel">Antennen og hjemmenettet</span></h2>
     <p class="rute-dom" id="vei-dom" role="status" hidden></p>
     <div class="veiliste" id="vei" hidden></div>
     <div class="pingdeler" id="pingdeler" hidden>
@@ -371,6 +404,14 @@
     </div>
     <ul class="vei-raad" id="vei-raad" hidden></ul>
     <div class="lokal" id="lokal"><p class="liten">Henter status fra ruteren og antennen …</p></div>
+    <div id="srut-boks" class="srut" hidden>
+      <h3>Slik ruteren ser det</h3>
+      <ul class="srut-varsler" id="srut-varsler"></ul>
+      <div class="lokal" id="srut-rader"></div>
+      <h3 id="srut-taptittel">Pakketap den siste timen</h3>
+      <div class="srut-tap" id="srut-tap"></div>
+      <p class="liten">Tallene kommer fra Starlink-ruteren selv. Den måler hvert ledd og tre steder på internett hele tiden, også når maskinen din står på trådløst.</p>
+    </div>
     <details class="hjelp mer" id="ant-mer" hidden><summary>Mer om antennen</summary>
       <div class="lokal" id="ant-mer-inn"></div>
       <div class="himmel" id="himmel-boks" hidden>
@@ -388,8 +429,8 @@
       <p><b>Signal og kabel:</b> signalet er antennens eget mål på hvor godt den hører satellittene. Kabelen til ruteren skal stå på 1 Gbit/s. Står den på 100 Mbit/s, er det kabelen eller pluggene som bremser.</p>
       <p><b>Antennens egen bruddlogg:</b> antennen fører sin egen liste over brudd. Programmet setter den ved siden av sin egen. Ser bare programmet et brudd, hadde antennen kontakt med Starlink, og feilen lå i hjemmenettet eller lenger ute på internett. Antennen teller også hakk på under 3 sekunder, som programmet ikke regner som brudd.</p>
       <p><b>Strømforbruk:</b> hva antennen trekker, i snitt de siste minuttene. Det stiger når den smelter snø.</p>
-      <p><b>Bare lesing:</b> programmet spør antennen om status, historikk og hindringskart. Det kan ikke starte den på nytt, parkere den eller endre innstillinger. Posisjon og serienummer leses ikke. Hindringskartet blir på maskinen din. Deler du målingene, sendes bare tallene som står under «Se hva som ble sendt sist».</p>
-      <p class="nerd-bare">Nerd: antennen leses med get_status (hvert 10. sekund), get_history og dish_get_obstruction_map (hvert 5. minutt) over gRPC på 192.168.100.1:9200. Alle tre er bare lesing. Ruteren er maskinens standard gateway hvis du ikke har skrevet en annen. Har du egen ruter uten rute til 192.168.100.1, finner ikke programmet antennen. Serienummeret til antennen leses ikke.</p>
+      <p><b>Bare lesing:</b> programmet spør antennen om status, historikk og hindringskart. Det kan ikke starte den på nytt, parkere den eller endre innstillinger. Posisjon og serienummer leses ikke. Har du Starlink-ruteren, spør programmet den på samme måte om status, historikk og Starlinks egen hendelseslogg. Den offentlige IP-adressen, navn på nett og passord leses ikke ut. Hindringskartet og alt fra ruteren blir på maskinen din. Deler du målingene, sendes bare tallene som står under «Se hva som ble sendt sist».</p>
+      <p class="nerd-bare">Nerd: antennen leses med get_status (hvert 10. sekund), get_history og dish_get_obstruction_map (hvert 5. minutt) over gRPC på 192.168.100.1:9200. Alle tre er bare lesing. Starlink-ruteren leses med get_status hvert 30. sekund og get_history hvert 5. minutt på 192.168.1.1:9000. Svarer den ikke, prøver programmet sjeldnere. Ruteren er maskinens standard gateway hvis du ikke har skrevet en annen. Har du egen ruter uten rute til 192.168.100.1, finner ikke programmet antennen. Serienummeret til antennen leses ikke.</p>
       </div>
     </details>
   </div>
@@ -429,6 +470,7 @@
     <div class="korthode"><h2>Kanalsjekk</h2><button type="button" id="b-kanal">Sjekk kanalene</button></div>
     <p id="kanal-dom" class="liten" role="status">Ser hvor mange nett rundt deg som bruker hver kanal. Navnene på nettene leses ikke ut.</p>
     <ul class="koblerader" id="kanal-rader"></ul>
+    <div id="kanal-ruterboks" hidden><h3>Hvor fulle kanalene er</h3><div class="kanalfull" id="kanal-ruter"></div><p class="liten">Målt av Starlink-ruteren. Naboer er andres nett på samme kanal. Er kanalen full over halve tiden, blir det kø i lufta.</p></div>
   </div>
 
   <div class="kort" id="koblekort" data-side="nettet">
@@ -530,6 +572,7 @@
   <div class="kort sl-bare" id="stromkort" data-side="nettet" hidden>
     <h2>Strømkostnad for antennen</h2>
     <div class="lokal" id="strom"></div>
+    <div id="strom-del" hidden><h3>Hvem bruker strømmen nå?</h3><div class="lokal" id="strom-delrader"></div></div>
     <p id="strom-tekst"></p>
     <p class="liten" id="strom-liten"></p>
     <label class="blokk">Dvale om natten <select id="i-dvale"><option value="4">4 timer</option><option value="6" selected>6 timer</option><option value="8">8 timer</option></select></label>
@@ -760,6 +803,20 @@
     </details>
   </div>
 
+  <div class="kort sl-bare" id="oynekort" data-side="nettet" hidden>
+    <h2>Antennens øyne</h2>
+    <div class="oyne">
+      <canvas id="oyne-kart" width="360" height="360" role="img" aria-label="Himmelen sett fra antennen"></canvas>
+      <div>
+        <p id="oyne-dom"></p>
+        <label class="blokk" id="oyne-tidboks" hidden><span id="oyne-dag"></span><input type="range" id="oyne-tid" min="0" max="0" step="1" value="0" aria-label="Velg dag"></label>
+        <label class="kryss" id="oyne-nyboks" hidden><input type="checkbox" id="oyne-nye" checked> <span>Merk det som er nytt siden det første kartet</span></label>
+        <p class="kartnokkel"><span class="ok-fri">Fri sikt</span><span class="ok-hindret">Hindret</span><span class="ok-ny">Nytt hinder</span><span class="ok-tom">Ikke målt</span></p>
+        <p class="liten">Midten er rett opp fra antennen, og kanten er lavest på himmelen. Kartet følger antennen, så vi vet ikke sikkert hva som er nord. Ett kart i døgnet lagres på maskinen din, og sendes ingen steder.</p>
+      </div>
+    </div>
+  </div>
+
   <div class="kort" id="swkort" data-side="nettet" hidden>
     <h2>Programvarevakt</h2>
     <p class="liten">Uka før og uka etter hver ny versjon i antennen. Brudd i hjemmenettet er ikke med.</p>
@@ -801,7 +858,20 @@
     <h2>Satellittene over deg</h2>
     <div class="kart" id="kart"><p class="liten" id="kart-tom">Kartet vises når programmet vet hvor du er: etter første sending, eller med en gang hvis du velger sted på kartet under Innstillinger.</p></div>
     <p id="sat-gjett" hidden></p>
+    <div class="satbytte" id="sat-bytte" hidden>
+      <div class="satklokke" id="sat-klokke" aria-hidden="true"><b id="sat-sek"></b><small>sek</small></div>
+      <div><b>Til Starlink kan bytte satellitt</b><p class="liten" id="sat-tekst"></p></div>
+    </div>
+    <ul class="typerader" id="sat-logg"></ul>
     <p class="forklar forklaring">Starlink-satellittene akkurat nå, regnet ut fra åpne banedata. Den stiplede ringen er området antennen kan se. Kartet viser ruta du valgte, eller midten av kommunen din. Aldri adressen.</p>
+  </div>
+
+  <div class="kort" id="maanedkort" data-side="historikk">
+    <div class="korthode"><h2>Månedsrapport</h2><div class="valg" role="group" aria-label="Velg måned"><button type="button" id="mnd-for" aria-label="Forrige måned">‹</button><button type="button" id="mnd-etter" aria-label="Neste måned">›</button></div></div>
+    <p class="mnd-dom" id="mnd-dom"></p>
+    <div class="lokal" id="mnd-rader"></div>
+    <div class="mnd-dager" id="mnd-dager"></div>
+    <p class="liten" id="mnd-liten"></p>
   </div>
 
   <div id="k-brudd" data-side="historikk">
@@ -950,6 +1020,17 @@
         <label class="kryss"><input type="checkbox" id="i-varsel-morgen"> <span>Oppsummering om morgenen, bare hvis noe skjedde i natt.</span></label>
         <label class="kryss"><input type="checkbox" id="i-varsel-vaer"> <span>Vær: farevarsler om vind, snø og lyn fra Meteorologisk institutt, mye snø på vei og kraftig solstorm. For farevarslene spør programmet instituttet om stedet ditt, omtrentlig hvis du ikke har lagt inn adressen.</span></label>
         <p class="liten">Varslene lages på maskinen din og sendes ingen steder.</p>
+      </div>
+    </details>
+
+    <details class="gruppe" id="ig-hook">
+      <summary><span class="g-navn">Melding til Discord eller Slack</span><span class="g-naa" id="is-hook">Av</span></summary>
+      <div class="g-inn">
+        <p>Få en melding i din egen kanal når nettet har vært borte i minst 30 sekunder. Den sendes når linja er tilbake, for før det er det ikke noe nett å sende den på.</p>
+        <label class="blokk">Webhook-lenken fra Discord eller Slack <input type="url" id="hook-lenke" autocomplete="off" spellcheck="false" placeholder="https://discord.com/api/webhooks/…"></label>
+        <div class="knapper"><button type="button" class="pri" id="b-hook-paa">Slå på</button><button type="button" id="b-hook-prov" hidden>Send prøvemelding</button><button type="button" id="b-hook-av" hidden>Slå av og glem lenken</button></div>
+        <p class="liten" id="hook-status" role="status"></p>
+        <p class="liten">Meldingen går rett fra maskinen din til tjenesten du velger, ikke innom oss. Den inneholder når bruddet var, hvor lenge det varte og trolig årsak. Aldri sted, adresse eller navn på nettet. Høyst 20 i døgnet. Lenken lagres bare på maskinen din, og vises ikke igjen her.</p>
       </div>
     </details>
 

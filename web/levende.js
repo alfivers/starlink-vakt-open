@@ -34,6 +34,7 @@
   }
   function brukt(retn) { var d = svar.data, v = d ? d['brukt_' + retn] : -1; return v >= 0 ? v : -1; }
   function siste(f) {
+    if (window.vaktSpol) return window.vaktSpol.verdi(f); // forsiden er spolt tilbake
     if (f === 'km') return sat && Date.now() - sat.tid < 60000 ? sat.km : -1;
     if (f === 'data') return svar.data && svar.data.ned + svar.data.opp > 0 ? svar.data.ned + svar.data.opp : -1;
     if (f === 'brukt') return brukt('ned');
@@ -43,12 +44,14 @@
   }
   function tx(f, d, e) { var v = siste(f); return v < 0 ? '–' : v === 0 && /^(rut|pop|a|b|v)$/.test(f) ? 'Svarer ikke' : k(v, d) + ' ' + e; }
 
+  function stum() { return !!(s && s.lokal && s.lokal.ruter_maate === 'stum'); } // ruteren svarer ikke på noen av måtene vi kan måle den på
+
   // ---------- Leddene og målingene ----------
   var LEDD = {
     pc: { i: 0, n: 'PC', f: 'pcn', to: 'pco', d: 0, e: 'Mbit/s', t: 'Trafikk på denne PC-en', knapp: 'Se fartstestene', til: 'k-fart',
       fakta: function () { var w = s && s.lokal && s.lokal.wifi; return [['Laster ned', tx('pcn', 1, 'Mbit/s')], ['Laster opp', tx('pco', 1, 'Mbit/s')], ['Tilkobling', w && w.signal ? 'Wi-Fi, ' + w.signal + ' %' : w && w.ukjent ? 'Wi-Fi' : 'Kabel eller ukjent']]; }, note: 'Bare det denne maskinen sender og mottar.' },
     rut: { i: 1, n: 'Ruter', f: 'rut', d: 1, e: 'ms', t: 'Svartid til ruteren', knapp: 'Åpne hjemmenettet', til: 'lokalkort',
-      fakta: function () { var v = siste('rut'); return [['Svartid', tx('rut', 1, 'ms')], ['Vurdering', v < 0 ? '–' : v === 0 ? 'Svarer ikke' : v < 10 ? 'Rask' : v < 25 ? 'Grei' : 'Treg']].concat(tall3('rut', 1, 'ms').slice(1)); }, note: 'Bare turen hjemme i huset.' },
+      fakta: function () { var v = siste('rut'); if (stum()) return [['Svartid', 'Kan ikke måles'], ['Internett', tx('a', 0, 'ms')]]; return [['Svartid', tx('rut', 1, 'ms')], ['Vurdering', v < 0 ? '–' : v === 0 ? 'Svarer ikke' : v < 10 ? 'Rask' : v < 25 ? 'Grei' : 'Treg']].concat(tall3('rut', 1, 'ms').slice(1)); }, note: function () { return stum() ? 'Ruteren er satt opp til å ikke svare på måling. Det er ikke en feil: nettet går gjennom den. Vi prøver igjen hvert tiende minutt.' : 'Bare turen hjemme i huset.'; } },
     ant: { i: 2, n: 'Antenne', f: 'ned', to: 'opp', d: 0, e: 'Mbit/s', t: 'Trafikk gjennom antennen', knapp: 'Åpne forbruket', til: 'forbrukkort',
       fakta: function () { var d = svar.dish || {}; return [['Ned til huset', tx('ned', 1, 'Mbit/s')], ['Opp fra huset', tx('opp', 1, 'Mbit/s')], ['Strøm', tx('watt', 0, 'W')], ['Hindret', d.hindring != null ? k(d.hindring, 2) + ' %' : '–']]; }, note: 'Alt nettet hele huset bruker, lest fra antennen.' },
     sat: { i: 3, n: 'Satellitt', f: 'km', d: 0, e: 'km', t: 'Satellitten: avstand og svartid', graf: 'pop', ge: 'ms', knapp: 'Åpne satellittkartet', til: 'satkort',
@@ -125,6 +128,11 @@
   function finnBrudd() {
     br = 99; brFarge = F.bad; obs = false;
     var d = svar.dish || {}, n = (s && s.naa) || {}, i = function (x) { return kjede.indexOf(LEDD[x]); };
+    if (window.vaktSpol) {
+      var b = window.vaktSpol.brudd; if (!b) return;
+      br = b.k === 'lokal' ? 0 : !sl ? i('rut') : b.k === 'hindring' ? i('ant') : b.k === 'antenne' ? i('rut') : b.k === 'nett' ? i('sat') : i('bak');
+      if (b.k === 'hindring') brFarge = F.warn; return;
+    }
     if (!s || s.fraLager || s.pause) return;
     if (s.dom && s.dom.uten_nett) { br = 0; return; }
     if (sl && d.hindret && !n.Brudd) { obs = true; return; } // noe i veien, men linja virker: bare antennen merkes
@@ -181,7 +189,10 @@
     var dt = Math.min(60, t - forrige); forrige = t; if (!start) start = t;
     var tid = ro ? 99 : (t - start) / 1000, ant = kjede.length - 1, si = kjede.indexOf(LEDD.sat);
     g.clearRect(0, 0, W, Hh); glidd = {};
+    window.himmelScene.tegn(g, W, Hh, t, smal ? hodeB : 0); // sola, månen og stjernene slik de står over huset nå
     if (!ro) { window.vaerScene.tegn(g, W, Hh, t, dt); window.juleScene.tegn(g, W, Hh, t, dt); } // snø, regn og vind når det er meldt, og nissen i romjula
+
+    window.himmelScene.bakke(g, W, Hh, ro ? 1000 : dt); // snøen som ligger igjen
 
     // Satellitten driver sakte, og knappen følger med
     var sx = 0, sy = 0;
@@ -363,6 +374,8 @@
     if (ro) tegn(performance.now());
   }
   setInterval(hent, 1000);
+
+  window.vaktLevende = function () { finnBrudd(); detaljer(); if (ro) tegn(performance.now()); }; // spol.js har flyttet tiden
 
   function nyStatus(ny, nokkel) {
     var forste = !s; s = ny; token = nokkel || token;

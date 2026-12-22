@@ -63,6 +63,12 @@ func (a *App) startWeb(ctx context.Context) error {
 	mux.HandleFunc("/api/levende", a.apiLevende(ctx))
 	mux.HandleFunc("/api/norge", a.apiNorge(ctx))
 	mux.HandleFunc("/api/enkel", a.apiEnkel)
+	mux.HandleFunc("/api/spol", a.apiSpol)
+	mux.HandleFunc("/api/fortelling", a.apiFortelling)
+	mux.HandleFunc("/api/maaned", a.apiMaaned)
+	mux.HandleFunc("/api/landet", a.apiLandet)
+	mux.HandleFunc("/api/himmel-dager", a.apiHimmelDager)
+	mux.HandleFunc("/api/hook", a.endring(a.apiHook))
 	mux.HandleFunc("/api/sno", a.apiSno)
 	mux.HandleFunc("/api/innsikt", a.apiInnsikt)
 	mux.HandleFunc("/api/forbruk", bareMaskinen(a.apiForbruk))
@@ -443,6 +449,7 @@ func (a *App) apiStatus(w http.ResponseWriter, r *http.Request) {
 		ut["signatur"] = egenSignatur()
 		ut["nokkel_laast"], ut["krasj"] = cfg.NokkelK != "", lesKrasj(a.dir) != ""
 		ut["min_ip"] = lesMinIP()
+		ut["hook"] = a.hookStatus()
 		ut["mitt"] = mittVaer.status(time.Now()) // adressen og været der: aldri til andre på hjemmenettet
 	}
 	if tt, tx := a.hjemmeVurdering(t); tt != "" {
@@ -925,6 +932,8 @@ func (a *App) apiSlett(w http.ResponseWriter, r *http.Request, b []byte) {
 	glemHistorikk()
 	mittVaer.sett(nil)
 	varslene.toem()
+	landet.toem()
+	himmelHist.toem()
 	stromen.toem()
 	innsikt.toem()
 	hendelser.toem()

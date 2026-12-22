@@ -4,6 +4,7 @@ package main
 // Loggen ligger bare på maskinen. Ingenting av den sendes til starlink.iversenonline.no.
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -37,6 +38,8 @@ type Logg struct {
 	mu  sync.Mutex
 	fil string
 	l   []Hendelse
+
+	tomt int64 // når brukeren sist tømte loggen
 }
 
 var hendelser = &Logg{}
@@ -53,14 +56,22 @@ func (g *Logg) last(fil string) {
 	}
 }
 
-func (g *Logg) legg(x ...Hendelse) {
+func (g *Logg) legg(x ...Hendelse) { g.leggInn(x, false) }
+
+// leggSortert er for hendelser vi får vite om i ettertid: de skal stå på sitt eget klokkeslett.
+func (g *Logg) leggSortert(x []Hendelse) { g.leggInn(x, true) }
+
+func (g *Logg) leggInn(x []Hendelse, sorter bool) {
 	if len(x) == 0 {
 		return
 	}
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	g.l = append(g.l, x...)
-	grense := x[len(x)-1].T - hendelseAlder
+	if sorter {
+		slices.SortStableFunc(g.l, func(a, b Hendelse) int { return cmp.Compare(a.T, b.T) })
+	}
+	grense := g.l[len(g.l)-1].T - hendelseAlder
 	for len(g.l) > 0 && (len(g.l) > hendelseMaks || g.l[0].T < grense) {
 		g.l = g.l[1:]
 	}
@@ -80,7 +91,7 @@ func (g *Logg) alle() []Hendelse {
 func (g *Logg) toem() {
 	g.mu.Lock()
 	defer g.mu.Unlock()
-	g.l = nil
+	g.l, g.tomt = nil, time.Now().Unix()
 	if g.fil != "" {
 		os.Remove(g.fil)
 	}
