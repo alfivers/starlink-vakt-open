@@ -502,7 +502,9 @@ func (a *App) apiStatus(w http.ResponseWriter, r *http.Request) {
 		ut["nokkel_laast"], ut["krasj"] = cfg.NokkelK != "", lesKrasj(a.dir) != ""
 		ut["min_ip"] = lesMinIP()
 		ut["hook"] = a.hookStatus()
-		ut["mitt"] = mittVaer.status(time.Now()) // adressen og været der: aldri til andre på hjemmenettet
+		ut["mitt"] = mittVaer.status(time.Now()) // adressen og været der
+	} else if v := mittVaer.tall(time.Now()); v != nil {
+		ut["mitt"] = v // andre på hjemmenettet får værtallene, aldri adressen eller posisjonen (0.9.3b)
 	}
 	if tt, tx := a.hjemmeVurdering(t); tt != "" {
 		ut["hjem"] = map[string]string{"tittel": tt, "tekst": tx}

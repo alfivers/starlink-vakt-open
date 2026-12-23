@@ -656,7 +656,7 @@
     celle('Du', 'meg'); celle(egen ? ms(egen.ping) : '–', 'meg'); celle(f7 ? mbit(f7.ned) : '–', 'meg'); celle(f7 ? mbit(f7.opp) : '–', 'meg');
     [['kommune', 'Kommunen'], ['fylke', 'Fylket'], ['plan', 'Samme abonnement'], ['norge', 'Norge']].forEach(function (r) {
       var x = s[r[0]]; if (!x) return;
-      celle((x.navn || (r[0] === 'kommune' && status.mitt && status.mitt.adresse.kommune) || r[1]) + ' (' + x.n + ')'); celle(ms(x.ping)); celle(mbit(x.ned)); celle(mbit(x.opp));
+      celle((x.navn || (r[0] === 'kommune' && status.mitt && status.mitt.adresse && status.mitt.adresse.kommune) || r[1]) + ' (' + x.n + ')'); celle(ms(x.ping)); celle(mbit(x.ned)); celle(mbit(x.opp));
     });
     boks.appendChild(grid);
     var p = document.createElement('p'); p.className = 'liten';

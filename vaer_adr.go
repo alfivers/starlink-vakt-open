@@ -237,6 +237,16 @@ func (m *minVaer) status(na time.Time) map[string]any {
 	return map[string]any{"adresse": *m.adr, "timer": timer, "feil": m.feil}
 }
 
+// tall gir bare værtallene, uten adressen og posisjonen: til dem som ser oversikten fra hjemmenettet,
+// for eksempel eieren av en Pi uten skjerm.
+func (m *minVaer) tall(na time.Time) map[string]any {
+	v := m.status(na)
+	if v == nil {
+		return nil
+	}
+	return map[string]any{"timer": v["timer"], "feil": v["feil"]}
+}
+
 // vaerLokke holder været ferskt.
 func (a *App) vaerLokke(ctx context.Context) {
 	for {
