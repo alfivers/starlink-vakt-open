@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"math"
 	"os"
 	"path/filepath"
 	"sync"
@@ -148,24 +149,32 @@ func (s *Strom) leggTil(na int64, watt float64, varmer bool) {
 
 // StromStatus er det oversikten viser. Kroner er med mva. (unntatt i NO4) og nettleie.
 type StromStatus struct {
-	Sone       string  `json:"sone"`
-	Gjettet    bool    `json:"gjettet,omitempty"`  // prisområdet er gjettet ut fra postnummeret
-	Nett       int     `json:"nett"`               // øre/kWh
-	Watt       float64 `json:"watt"`               // snitt så langt denne måneden
-	KwhHittil  float64 `json:"kwh_hittil"`         // målt denne måneden
-	Timer      float64 `json:"timer"`              // hvor mange timer som er målt
-	KwhMnd     float64 `json:"kwh_mnd"`            // anslag for hele måneden
-	SpotSnitt  float64 `json:"spot_snitt"`         // kr/kWh uten mva. og nettleie, slik antennen faktisk brukte strømmen
-	SpotDag    bool    `json:"spot_dag,omitempty"` // spotprisen er dagens snitt, fordi vi mangler timepriser for måneden
-	KrSpot     float64 `json:"kr_spot"`            // anslag for måneden med spotpris
-	KrNorge    float64 `json:"kr_norge"`           // anslag for måneden med Norgespris
-	KrSpotKwh  float64 `json:"kr_spot_kwh"`
-	KrNorgeKwh float64 `json:"kr_norge_kwh"`
-	KrStotte   float64 `json:"kr_stotte"`            // strømstøtten som er trukket fra i kr_spot (anslag for måneden)
-	VarmeTimer float64 `json:"varme_timer"`          // timer med varme på antennen denne måneden
-	WattVarme  float64 `json:"watt_varme,omitempty"` // snitt mens den varmet
-	WattUten   float64 `json:"watt_uten,omitempty"`  // snitt ellers
-	Mnd        string  `json:"mnd"`                  // 2026-12
+	Sone       string      `json:"sone"`
+	Gjettet    bool        `json:"gjettet,omitempty"`  // prisområdet er gjettet ut fra postnummeret
+	Nett       int         `json:"nett"`               // øre/kWh
+	Watt       float64     `json:"watt"`               // snitt så langt denne måneden
+	KwhHittil  float64     `json:"kwh_hittil"`         // målt denne måneden
+	Timer      float64     `json:"timer"`              // hvor mange timer som er målt
+	KwhMnd     float64     `json:"kwh_mnd"`            // anslag for hele måneden
+	SpotSnitt  float64     `json:"spot_snitt"`         // kr/kWh uten mva. og nettleie, slik antennen faktisk brukte strømmen
+	SpotDag    bool        `json:"spot_dag,omitempty"` // spotprisen er dagens snitt, fordi vi mangler timepriser for måneden
+	KrSpot     float64     `json:"kr_spot"`            // anslag for måneden med spotpris
+	KrNorge    float64     `json:"kr_norge"`           // anslag for måneden med Norgespris
+	KrSpotKwh  float64     `json:"kr_spot_kwh"`
+	KrNorgeKwh float64     `json:"kr_norge_kwh"`
+	KrStotte   float64     `json:"kr_stotte"`            // strømstøtten som er trukket fra i kr_spot (anslag for måneden)
+	VarmeTimer float64     `json:"varme_timer"`          // timer med varme på antennen denne måneden
+	WattVarme  float64     `json:"watt_varme,omitempty"` // snitt mens den varmet
+	WattUten   float64     `json:"watt_uten,omitempty"`  // snitt ellers
+	Mnd        string      `json:"mnd"`                  // 2026-12
+	Dager      []StromKort `json:"dager,omitempty"`      // de siste to ukene, dag for dag, til grafen på forsiden (0.9.5)
+}
+
+// StromKort er én dag i grafen: snittet i watt og hvor mange timer antennen varmet.
+type StromKort struct {
+	D     string  `json:"d"`
+	Watt  float64 `json:"watt"`
+	Varme float64 `json:"varme,omitempty"` // timer med snøsmelting
 }
 
 func (s *Strom) status(na time.Time, sone string, gjettet bool, nettOre int, wattNa float64) *StromStatus {
@@ -181,6 +190,11 @@ func (s *Strom) status(na time.Time, sone string, gjettet bool, nettOre int, wat
 		}
 	}
 	ut := &StromStatus{Sone: sone, Gjettet: gjettet, Nett: nettOre, Mnd: mnd, KwhHittil: wh / 1000, Timer: float64(sek) / 3600}
+	for _, d := range s.Dager[max(0, len(s.Dager)-14):] {
+		if d.Sek >= 3600 { // en dag med under en time målt sier lite
+			ut.Dager = append(ut.Dager, StromKort{D: d.D, Watt: math.Round(d.Wh / (float64(d.Sek) / 3600)), Varme: math.Round(float64(d.SekV)/360) / 10})
+		}
+	}
 	switch {
 	case sek >= 3600:
 		ut.Watt = wh / (float64(sek) / 3600)

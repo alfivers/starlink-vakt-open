@@ -933,3 +933,4 @@ details.jorda-stat>summary::before{content:"";width:7px;height:7px;border-right:
 .sikt-vaer h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--fg2)}
 .sikt-vaer canvas{display:block;width:100%;height:132px}
 .sikt-dom.middels{color:var(--warn)}.sikt-dom.godt{color:var(--fg2)}
+.strom-dager canvas{height:110px}

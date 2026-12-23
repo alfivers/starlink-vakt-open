@@ -7,6 +7,7 @@ Starlink-vakt: hva som er nytt, nyeste øverst.
 - Bedre for deg som ikke har Starlink: fiber, kabel og mobilt bredbånd har fått egne grenser for grønt, gult og rødt, tekstene peker på internettleverandøren i stedet for Starlink, forsiden viser linja di mot andre med samme slags nett, og du får egne ruter for denne PC-en og ruteren.
 - Ny rute på forsiden: «Antennens egen ping». Den gjelder Starlink-linja alene, uten Wi-Fi, ruter og VPN.
 - Ny graf under «Har antennen fri sikt?»: hindret sikt time for time den siste uka, med nedbøren under. Én setning sier om sikten blir dårligere når det regner eller snør.
+- Strøm-ruta på forsiden har fått stolper for strømforbruket dag for dag de siste to ukene. Dager med snøsmelting er oransje.
 - Brudd der antennen fikk ny programvare, merkes som planlagt og telles ikke som brudd på linja.
 - Fartstesten måler nå på samme måte som testen på starlink.iversenonline.no: flere strømmer samtidig og lengre oppvarming. Farten i historikken kan derfor hoppe litt opp fra denne versjonen.
 - Navnetjeneren: ny vurdering sier om oppslagene er trege sammenlignet med Cloudflare og Google.

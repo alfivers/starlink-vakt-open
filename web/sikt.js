@@ -47,3 +47,38 @@
   document.addEventListener('vakt-status', function (e) { var s = e.detail.s; if (s && s.lokal && s.lokal.dish) hent(); });
   window.addEventListener('resize', tegn);
 })();
+
+// Strøm dag for dag (0.9.5): stolper for snittet i watt de siste to ukene, under tallene i «Strøm». Dager med
+// snøsmelting er oransje, og lengst ned står hvor mye måneden har brukt.
+(function () {
+  var rute = document.getElementById('ant-strom'); if (!rute) return;
+  var boks = null, kv = null, fakta = null, st = null;
+  function k(x, d) { return Number(x).toFixed(d).replace('.', ','); }
+  function bygg() {
+    boks = document.createElement('div'); boks.className = 'sikt-vaer strom-dager';
+    var h = document.createElement('h4'); h.textContent = 'Strøm dag for dag, siste to uker';
+    kv = document.createElement('canvas'); kv.setAttribute('role', 'img'); fakta = document.createElement('p'); fakta.className = 'liten';
+    boks.appendChild(h); boks.appendChild(kv); boks.appendChild(fakta); rute.appendChild(boks);
+  }
+  function tegn() {
+    var dd = (st && st.dager) || []; if (!boks && dd.length < 2) return; if (!boks) bygg();
+    boks.hidden = dd.length < 2; if (boks.hidden) return;
+    var biter = [];
+    if (st.kwh_hittil > 0) biter.push('Hittil i måneden: ' + k(st.kwh_hittil, 1) + ' kWh');
+    if (st.varme_timer > 0) biter.push('snøsmelting i ' + k(st.varme_timer, 0) + ' timer');
+    if (st.watt_varme > 0 && st.watt_uten > 0) biter.push('ca. ' + Math.round(st.watt_varme) + ' W med snøsmelting og ' + Math.round(st.watt_uten) + ' W ellers');
+    var tx = biter.join(', ') + (biter.length ? '.' : '') + ' Oransje er dager der antennen smeltet snø.'; if (fakta.textContent !== tx) fakta.textContent = tx;
+    var b = kv.clientWidth, h = kv.clientHeight; if (!b || !h) return;
+    var r = Math.min(window.devicePixelRatio || 1, 2), g = kv.getContext('2d'), topp = Math.max.apply(null, dd.map(function (d) { return d.watt; }).concat([40])) * 1.1, bunn = h - 14, bw = b / dd.length;
+    kv.width = b * r; kv.height = h * r; g.setTransform(r, 0, 0, r, 0, 0); g.font = '10px system-ui, sans-serif'; g.textBaseline = 'top';
+    g.fillStyle = '#9aa8c7'; g.fillText('Snitt per dag, opptil ' + Math.round(topp / 1.1) + ' W', 0, 0);
+    dd.forEach(function (d, i) {
+      var hh = Math.max(2, d.watt / topp * (bunn - 16)), x = i * bw + 2;
+      g.fillStyle = d.varme >= 1 ? '#f5a623' : '#38bdf8'; g.fillRect(x, bunn - hh, Math.max(2, bw - 4), hh);
+      if (i % 2 === (dd.length - 1) % 2) { g.fillStyle = '#9aa8c7'; g.fillText(String(Number(d.d.slice(8))) + '.', x, bunn + 2); }
+    });
+    kv.setAttribute('aria-label', 'Strømforbruket dag for dag, fra ' + Math.round(Math.min.apply(null, dd.map(function (d) { return d.watt; }))) + ' til ' + Math.round(topp / 1.1) + ' watt i snitt');
+  }
+  document.addEventListener('vakt-status', function (e) { st = e.detail.s && e.detail.s.strom; tegn(); });
+  window.addEventListener('resize', tegn);
+})();

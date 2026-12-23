@@ -58,7 +58,7 @@ func TestFinnViktig(t *testing.T) {
 		{"mye snø", viktigInn{timer: sno(4, 2)}, []string{"2 Mye snø på vei"}},
 		{"vindkast", viktigInn{timer: blaas}, []string{"2 Kraftige vindkast"}},
 		{"alvorligst først", viktigInn{reserve: true, uro: "Pakketap oppdaget", timer: sno(1, 1), dish: &DishStatus{Varsler: []string{"thermal_shutdown"}}},
-			[]string{"3 Antennen har slått seg av", "2 Du er på reservelinja", "2 Pakketap oppdaget", "1 Det snør"}},
+			[]string{"3 Antennen har slått seg av", "2 Trafikken går en annen vei", "2 Pakketap oppdaget", "1 Det snør"}},
 		{"tilbake på nett", viktigInn{brudd: []Brudd{{S: na - 300, D: 48}}}, []string{"1 Nettet er tilbake"}},
 		{"gammelt brudd", viktigInn{brudd: []Brudd{{S: na - 3000, D: 48}}}, nil},
 		{"omstart straks", viktigInn{dish: &DishStatus{OppdOmstart: na + 1800}}, []string{"1 Antennen starter på nytt kl. 13:00"}},
