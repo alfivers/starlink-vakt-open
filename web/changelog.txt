@@ -3,6 +3,7 @@ Starlink-vakt: hva som er nytt, nyeste øverst.
 ## 0.9.6 (23. desember 2026)
 - Rettet: fartstesten virket ikke i 0.9.5. Testserveren avviste de store nedlastingene. Nå går den igjen.
 - Rettet: «Bra for …» kunne vise gult for strømming på en rask linje. Merkene brukte fartstestene fra Starlink-linja også når trafikken gikk en annen vei, for eksempel over fiber eller VPN. Nå brukes testene fra linja du faktisk er på.
+- Rettet: i minivinduet kunne en melding øverst legge seg over etiketten i rutene under.
 
 ## For nerder: 0.9.6
 - Nedlastingen ber om 50 MB per forespørsel i stedet for 100 MB. Testserveren svarer 403 på 100 MB og mer når forespørselen ikke kommer fra en nettside.

@@ -939,3 +939,6 @@ details.jorda-stat>summary::before{content:"";width:7px;height:7px;border-right:
 .bm-stolper i{display:block;flex:1 1 0;width:auto;min-width:0;background:#38bdf8;border-radius:3px 3px 0 0}
 .bm-stolper i.bm-topp{background:#f5a623}.bm-stolper i.bm-tom{background:rgba(154,168,199,.25);border-radius:0}
 .bm-akse{display:flex;justify-content:space-between;font-size:11px;color:var(--fg2);margin:4px 0 8px}
+/* 0.9.6: med en melding øverst skal rutene aldri klemmes så etiketten forsvinner. Meldingen gir etter først. */
+.mini-ruter{flex:none}.mini-viktig{flex:0 1 auto;min-height:0;overflow:hidden}
+.mini.har-viktig{gap:5px;padding-top:8px;padding-bottom:8px}.mini.har-viktig .mini-rute{padding:3px 8px}.mini.har-viktig .mini-rute:first-child strong{font-size:18px;line-height:1.2}
