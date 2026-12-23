@@ -44,3 +44,13 @@ func TestBaandTekst(t *testing.T) {
 		}
 	}
 }
+
+func TestFartForLinja(t *testing.T) {
+	sl, fiber := map[string]float64{"ned": 22}, map[string]float64{"ned": 465}
+	if fartForLinja(sl, fiber, true)["ned"] != 465 || fartForLinja(sl, fiber, false)["ned"] != 22 || fartForLinja(sl, nil, true) != nil {
+		t.Error("farten skal følge linja trafikken går på")
+	}
+	if nedBiter >= 100_000_000 {
+		t.Error("testserveren nekter 100 MB og mer per forespørsel")
+	}
+}

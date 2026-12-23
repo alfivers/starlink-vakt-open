@@ -7,6 +7,7 @@ import "math"
 type snittTall struct {
 	oppetid map[string]any
 	fart7   map[string]float64
+	fartAL  map[string]float64 // det samme for testene tatt på en annen linje enn Starlink (reserve, VPN) (0.9.6)
 	egen7   map[string]float64
 	ping    map[string]any
 	veier   *ToVeier
@@ -52,15 +53,19 @@ func regnSnitt(mm []Minutt, ff []Fart, t int64) *snittTall {
 		s.oppetid[navn] = math.Round((1-float64(ute)/float64(len(d)*60))*100000) / 1000
 	}
 	if len(ff) > 0 {
-		var ned, opp, last []float64
+		var ned, opp, last, nedAL, oppAL []float64
 		for _, f := range ff {
 			if f.AL {
+				nedAL, oppAL = append(nedAL, float64(f.Ned)), append(oppAL, float64(f.Opp))
 				continue
 			}
 			ned, opp = append(ned, float64(f.Ned)), append(opp, float64(f.Opp))
 			if f.PNed > 0 {
 				last = append(last, float64(f.PNed))
 			}
+		}
+		if len(nedAL) > 0 {
+			s.fartAL = map[string]float64{"ned": median(nedAL), "opp": median(oppAL), "n": float64(len(nedAL))}
 		}
 		if len(ned) > 0 {
 			s.fart7 = map[string]float64{"ned": median(ned), "opp": median(opp), "plast": median(last), "n": float64(len(ned))}
@@ -81,4 +86,13 @@ func regnSnitt(mm []Minutt, ff []Fart, t int64) *snittTall {
 	s.veier = toVeier(fra(7 * 86400))
 	s.ping = map[string]any{"time": pingSnitt(fra(3600)), "dogn": pingSnitt(fra(86400))}
 	return s
+}
+
+// fartForLinja gir farten som gjelder linja trafikken går på nå: testene fra den vanlige linja, eller testene fra
+// en annen vei (reserve, VPN) når trafikken går der. «Bra for …» bruker den, så et merke aldri bygger på feil linje.
+func fartForLinja(vanlig, annen map[string]float64, annenVei bool) map[string]float64 {
+	if annenVei {
+		return annen
+	}
+	return vanlig
 }

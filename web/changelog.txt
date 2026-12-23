@@ -1,5 +1,14 @@
 Starlink-vakt: hva som er nytt, nyeste øverst.
 
+## 0.9.6 (23. desember 2026)
+- Rettet: fartstesten virket ikke i 0.9.5. Testserveren avviste de store nedlastingene. Nå går den igjen.
+- Rettet: «Bra for …» kunne vise gult for strømming på en rask linje. Merkene brukte fartstestene fra Starlink-linja også når trafikken gikk en annen vei, for eksempel over fiber eller VPN. Nå brukes testene fra linja du faktisk er på.
+
+## For nerder: 0.9.6
+- Nedlastingen ber om 50 MB per forespørsel i stedet for 100 MB. Testserveren svarer 403 på 100 MB og mer når forespørselen ikke kommer fra en nettside.
+- Medianen av siste ukes fartstester regnes hver for seg for den vanlige linja og for en annen vei, og merkene får den som gjelder nå.
+- Ny test som stopper bygget hvis nedlastingen igjen settes til 100 MB eller mer.
+
 ## 0.9.5 (23. desember 2026)
 - VPN kjennes igjen. Går trafikken gjennom en VPN, sier minivinduet og oversikten «Du er på VPN» i stedet for «reservelinja», og «Veien» forteller at tallene gjelder veien gjennom tunnelen.
 - Minivinduet er bygget om i fire ruter: ping, fart nå for hele huset, data gjennom antennen i dag, og bruddene det siste døgnet med været ute. Uten Starlink viser det siste fartstest og hjemmenettet i stedet.

@@ -529,7 +529,7 @@ func (a *App) apiStatus(w http.ResponseWriter, r *http.Request) {
 		"postnr": cfg.Postnr, "nett": cfg.Nett, "plan": cfg.Plan, "kit": cfg.Kit, "fart_hver": cfg.FartHver, "auto_oppdater": cfg.AutoOppdater, "deler": !cfg.IkkeDel, "del_mer": cfg.DelMer, "del_fw": cfg.DelFW, "del_hjem": cfg.DelHjem, "pause": maalPause.Load(),
 		"lan": cfg.LAN, "status": st, "naa": naa, "lokal_paa": !cfg.LokalAv,
 		"oppetid":    sn.oppetid,
-		"siste_fart": a.lager.sisteFart(), "fart7": sn.fart7, "egen7": sn.egen7, "sammen": sam, "kan_endre": fraMaskinen(r),
+		"siste_fart": a.lager.sisteFart(), "fart7": sn.fart7, "fart_linja": fartForLinja(sn.fart7, sn.fartAL, a.annenLinje() || a.paaStarlink() && vpnNaa()), "egen7": sn.egen7, "sammen": sam, "kan_endre": fraMaskinen(r),
 		"skrivefeil": skrivefeilNaa(), "autostart": harAutostart(), "pris_nytt": a.hentPrisNytt(), "trenger_kode": !fraMaskinen(r) && a.oppsettAktiv(), "id": cfg.ID, "punkt": pkt, "ko_timer": a.iKo(t),
 		"ruter": cfg.Ruter, "tilkobling": cfg.Tilkobling, "fart_tak": cfg.FartTak, "ant_hver": cfg.AntHver, "wifi_hver": cfg.WifiHver, "eget": egetForbruk(), "brukt_mb": bruktMB(a.lager.alleFart(maanedStart(time.Now()))), "kobletest": a.kobleStatus(), "lokal": a.lokalMedSml(), "sted": sted, "ping_hver": cfg.PingHver,
 		"dns": dnsSist.status(), "varsler": varslene.status(), "strom": a.stromStatus(cfg), "strom_sone": cfg.StromSone, "strom_nett": cfg.StromNett,

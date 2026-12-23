@@ -35,7 +35,7 @@ const (
 	oppTak     = 150_000_000
 	nedTid     = 10 * time.Second
 	oppTid     = 8 * time.Second
-	nedBiter   = 100_000_000 // per forespørsel; en ny startes når en blir ferdig, innenfor tiden
+	nedBiter   = 50_000_000 // per forespørsel; en ny startes når en blir ferdig, innenfor tiden. Testserveren nekter 100 MB og mer fra programmer (0.9.6)
 	oppBiter   = 10_000_000
 	minAvstand = time.Hour       // planlagte tester: aldri oftere enn én gang i timen
 	fartMinst  = 3 * time.Second // så lenge må det være målt etter oppvarmingen når testserveren stopper testen

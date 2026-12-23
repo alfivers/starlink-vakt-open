@@ -312,7 +312,7 @@
     // «Bra for …»: tre merker under dommen. Lages første gang de trengs.
     var bf = $('v-brafor');
     if (!bf) { bf = document.createElement('p'); bf.id = 'v-brafor'; bf.className = 'brafor'; $('v-status-u').parentNode.insertBefore(bf, $('v-status-u').nextSibling); }
-    var merker = window.vaktBraFor(L, s.fart7); bf.hidden = false;
+    var merker = window.vaktBraFor(L, s.fart_linja); bf.hidden = false;
     if (bf.children.length !== merker.length) { bf.textContent = ''; merker.forEach(function () { var m = document.createElement('span'); m.appendChild(document.createElement('b')); m.appendChild(document.createTextNode('')); bf.appendChild(m); }); }
     merker.forEach(function (x, i) { var m = bf.children[i]; m.className = 'brafor-' + x.niva; m.title = x.hvorfor + '.'; if (m.firstChild.textContent !== x.navn) m.firstChild.textContent = x.navn; if (m.lastChild.nodeValue !== ' ' + x.ord.toLowerCase()) m.lastChild.nodeValue = ' ' + x.ord.toLowerCase(); });
   }
