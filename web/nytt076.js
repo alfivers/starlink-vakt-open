@@ -70,6 +70,8 @@
   function visAdrKort(vis) { $('adrkort').hidden = !vis; if (vis) { $('adrkort').scrollIntoView({ block: 'center' }); $('i-minadr').focus(); } }
   $('b-adr').addEventListener('click', function () { visAdrKort(true); });
   $('b-minadr-lukk').addEventListener('click', function () { visAdrKort(false); });
+  $('b-adrmas').addEventListener('click', function () { $('adrmas').hidden = true; visAdrKort(true); });
+  $('b-adrmas-nei').addEventListener('click', function () { husk('adrmas', Date.now()); $('adrmas').hidden = true; });
   $('b-minadr-fjern').addEventListener('click', function () { send('/api/min-adresse', { fjern: true }).then(function () { $('i-minadr').value = ''; visAdrKort(false); }).catch(function (e) { $('minadr-feil').textContent = e.message; }); });
   function sok() {
     var ul = $('minadr-treff'), feil = $('minadr-feil'); ul.textContent = ''; feil.textContent = '';
@@ -96,7 +98,10 @@
     var m = st.mitt, a = m && m.adresse, x = m && m.timer && m.timer[0];
     $('b-adr').hidden = !st.kan_endre; $('b-adr').textContent = a ? 'Endre adresse' : 'Legg inn adressen din';
     $('b-minadr-fjern').hidden = !a;
-    $('v-linja-sted').textContent = a && a.kommune ? 'Linja nå i ' + a.kommune : 'Linja nå';
+    // Med adresse står stedet i overskriftene (bare på denne maskinen). Uten adresse spør vi om den, høyst hver 14. dag.
+    $('v-linja-sted').textContent = a && a.gate ? 'Linja, målt nå i ' + a.gate : a && a.kommune ? 'Linja, målt nå i ' + a.kommune : 'Linja nå';
+    $('del-linja').textContent = a && a.gate ? 'Linja akkurat nå i ' + a.gate : 'Linja akkurat nå';
+    $('adrmas').hidden = !!a || !st.kan_endre || !st.godtatt || !$('adrkort').hidden || Date.now() - husket('adrmas', 0) < 14 * 86400000;
     $('v-vaer-sted').hidden = !a; $('v-vaer-mer').hidden = !x; $('timevaer').hidden = !x;
     // Fra en annen maskin på hjemmenettet kommer værtallene uten adressen (0.9.5): da vises været, ikke stedet.
     if (!a && !x) return;

@@ -14,6 +14,7 @@ package main
 //     for de varer gjerne lenge og er ofte noe brukeren selv har valgt.
 //   - Andre hendelser fra antennen (anthendelser.go): den samme høyst én gang i timen, og høyst 8 i døgnet til sammen.
 //   - Svakt Wi-Fi: når signalet er under 60 % og koblingen under 100 Mbit/s i ti minutter. Høyst én gang i døgnet.
+//   - Høy trafikk: minst 90 % av det abonnementet gir, ned gjennom antennen i to minutter. Høyst én gang i timen.
 //   - Morgenoppsummering: én gang om morgenen, bare hvis noe skjedde i natt.
 //   - Ny versjon når automatisk oppdatering er av: med en gang, etter ett og to døgn, så hver tredje dag.
 //   - Ingenting de første tre minuttene etter start, når målingene står på pause, eller under «ikke forstyrr».
@@ -124,6 +125,8 @@ func varselRo(typ string) (gruppe string, ro int64) {
 	case "ny_ip", "ny_punkt":
 		return typ, 3600
 	case "varme_paa", "varme_av":
+		return typ, 60 * 60
+	case "hoy_bruk":
 		return typ, 60 * 60
 	}
 	if strings.HasPrefix(typ, antVarselForan) { // hendelser fra antennen (anthendelser.go)
@@ -553,6 +556,17 @@ func (a *App) varselLokke(ctx context.Context) {
 		a.vurderAntenne()
 		if v := wifiVarsel(a.lager.alleMinutter(na-720), na); v != nil && a.meld(*v) {
 			a.loggMedTall(Hendelse{T: na, Gruppe: "nett", Tittel: v.Tittel, Tekst: v.Tekst, Slag: v.Type})
+		}
+		if a.paaStarlink() { // høy trafikk gjennom antennen i to minutter
+			kn, _, tester := a.linjeKap(na)
+			a.mu.Lock()
+			plan := a.cfg.Plan
+			a.mu.Unlock()
+			snitt, ant := levende.nedSnitt(na, hoyBrukSek)
+			tak, fast := abonnementFart(plan, kn, tester)
+			if v := hoyBrukVarsel(snitt, ant, tak, fast); v != nil && a.meld(*v) {
+				a.loggMedTall(Hendelse{T: na, Gruppe: "antenne", Tittel: v.Tittel, Tekst: v.Tekst, Slag: v.Type})
+			}
 		}
 		if na/3600 != hindringTime { // en gang i timen holder: hindringen øker over dager
 			hindringTime = na / 3600

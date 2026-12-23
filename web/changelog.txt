@@ -1,5 +1,20 @@
 Starlink-vakt: hva som er nytt, nyeste øverst.
 
+## 0.9.7 (24. desember 2026)
+- Nytt: Nyheter og Personvern i menyen. Teksten hentes fra nettsiden vår når du åpner fanen.
+- Nytt: varsel om høy trafikk. Går det minst 90 % av det abonnementet gir, ned gjennom antennen i to minutter, sier programmet fra. Høyst én gang i timen.
+- Nytt: har du lagt inn adressen, står den i overskriftene, for eksempel «Linja akkurat nå i Storgata 1». Den vises bare på din egen maskin.
+- Nytt: har du ikke lagt inn adressen, spør forsiden om den. «Ikke nå» gir ro i to uker.
+- Rettet: «Klar for» kunne vise «Greit» for strømming i 4K på en rask linje. Kortet brukte fartstestene fra Starlink-linja også når trafikken gikk en annen vei.
+- Rettet: adressen du har lagt inn, vises nå under Innstillinger, og du kan bytte eller fjerne den der.
+- Rettet: tallet for ruteren i «Hjemmenettet» oppdateres like ofte som ruta «Ruteren».
+
+## For nerder: 0.9.7
+- Nytt endepunkt /api/side henter nyheter.html og personvern.html fra nettsiden, høyst én gang i timen, og gir dem videre som ren tekst. Siden får aldri HTML utenfra.
+- Høy trafikk måles som snittet av farten ned fra antennen over 120 sekunder, med minst åtte avlesninger. Bolig 100 og Bolig 200 måles mot 100 og 200 Mbit/s, de andre mot medianen av siste ukes fartstester.
+- «Klar for» får farten fra linja som er i bruk nå, på samme måte som «Bra for …» i 0.9.6.
+- Adressesøket under Innstillinger lagrer nå samme adresse som kortet «Hvor står antennen?».
+
 ## 0.9.6 (23. desember 2026)
 - Rettet: fartstesten virket ikke i 0.9.5. Testserveren avviste de store nedlastingene. Nå går den igjen.
 - Rettet: «Bra for …» kunne vise gult for strømming på en rask linje. Merkene brukte fartstestene fra Starlink-linja også når trafikken gikk en annen vei, for eksempel over fiber eller VPN. Nå brukes testene fra linja du faktisk er på.

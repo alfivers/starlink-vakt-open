@@ -37,6 +37,7 @@
 <script src="norge.js" defer></script>
 <script src="jorda.js" defer></script>
 <script src="forside.js" defer></script>
+<script src="sider.js" defer></script>
 <script src="faner.js" defer></script>
 </head>
 <body>
@@ -51,8 +52,10 @@
   <div class="undermeny sl-bare" id="undermeny" role="group" aria-label="Deler av Nettet mitt" hidden><button type="button" data-del="">Alt</button><button type="button" data-del="antennen">Antennen</button><button type="button" data-del="hjemme">Hjemmenettet</button><button type="button" data-del="vinter">Vinter</button></div>
   <a href="#statkort" data-fane="historikk"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V4M4 20h16M7 15l4-5 3 3 5-7"/></svg><span data-kort="Historikk">Historikk</span></a>
   <a href="#norgekort" data-fane="norge"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/></svg><span data-kort="Norge">Norge Rundt</span><em class="maaltall" id="m-norge" hidden></em></a>
+  <a href="#nyhetkort" data-fane="nyheter"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M8 9h5M8 13h5M8 16h3"/></svg><span data-kort="Nytt">Nyheter</span></a>
   <a href="#verktoyflis" data-fane="verktoy"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 7a4 4 0 0 0 5 5l-9 9-4-4 9-9zM14 7l3-3"/></svg><span data-kort="Verktøy">Verktøy</span></a>
   <a href="#innstillinger" data-fane="innstillinger"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4"/></svg><span data-kort="Oppsett">Innstillinger</span></a>
+  <a href="#pvkort" data-fane="personvern"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4"/></svg><span data-kort="Vern">Personvern</span></a>
   <button type="button" class="side-sok" id="b-sok">Søk <kbd>Ctrl K</kbd></button>
   <span class="side-bunn">
     <a href="https://starlink.iversenonline.no/" target="_blank" rel="noopener">Nettsiden vår ↗</a>
@@ -278,6 +281,7 @@
     </div>
     <small class="foto-kred">Foto: NASA</small>
   </div>
+  <div class="adrmas" id="adrmas" hidden><span><b>Legg inn adressen din</b> Da gjelder været og målingene akkurat ditt sted. Adressen blir på denne maskinen.</span><button type="button" class="pri" id="b-adrmas">Legg inn adressen</button><button type="button" id="b-adrmas-nei">Ikke nå</button></div>
   <div class="spol">
     <button type="button" id="spol-spill">Spill av døgnet</button>
     <div class="spol-bane"><div class="spol-merker" id="spol-merker" role="group" aria-label="Brudd det siste døgnet"></div><input type="range" id="spol-tid" min="0" max="1440" step="1" value="1440" aria-label="Spol tilbake i det siste døgnet" aria-valuetext="Nå"><div class="spol-tekst" aria-hidden="true"><span>24 timer siden</span><span>12 timer siden</span><span>Nå</span></div></div>
@@ -606,6 +610,18 @@
     <p class="liten" id="radar-tom">Kommer etter første sending.</p>
   </div>
 
+  <div class="kort nettside" id="nyhetkort" data-side="nyheter">
+    <h2>Nyheter</h2>
+    <p class="liten" id="nyhet-status" role="status">Henter nyhetene fra nettsiden …</p>
+    <ul class="nyhetliste" id="nyhet-liste"></ul>
+    <p class="liten"><a href="https://starlink.iversenonline.no/nyheter.html" target="_blank" rel="noopener">Alle nyhetene på nettsiden ↗</a></p>
+  </div>
+  <div class="kort nettside" id="pvkort" data-side="personvern">
+    <h2>Personvern</h2>
+    <p class="liten" id="pv-status" role="status">Henter teksten fra nettsiden …</p>
+    <div class="pvtekst" id="pv-tekst"></div>
+    <p class="liten"><a href="https://starlink.iversenonline.no/personvern.html" target="_blank" rel="noopener">Åpne personvernsiden på nettsiden ↗</a></p>
+  </div>
   <div class="kort" id="priskort" data-side="oversikt" data-gr="norge" hidden>
     <h2>Nytt om priser</h2>
     <p id="pris-tekst"></p>
@@ -1180,7 +1196,7 @@
         <label class="rad"><span><b>Postnummer</b></span><input id="i-postnr" inputmode="numeric" maxlength="4" autocomplete="postal-code"></label>
         <label class="rad"><span><b>Abonnement</b></span><select id="i-plan"><option value="">Vet ikke</option><option value="100">Bolig 100</option><option value="200">Bolig 200</option><option value="max">Bolig Max</option><option value="lite">Bolig Lite</option><option value="roam">Roaming</option></select></label>
         <label class="rad"><span><b>Antenne</b></span><select id="i-kit"><option value="">Vet ikke</option><option>Standard</option><option>Mini</option><option>Performance</option></select></label>
-        <div class="rad bred"><span><b>Stedet ditt</b><small id="i-sted">Ikke valgt</small><small>Gir riktigere vær og kart. Bare en rute på ca. 3 x 5 km lagres og sendes. Søket går til Kartverket, og adressen lagres ikke.</small></span>
+        <div class="rad bred"><span><b>Stedet ditt</b><small id="i-sted">Ikke valgt</small><small>Gir været og målingene for akkurat ditt sted. Adressen blir på denne maskinen. Vi får bare postnummeret og en rute på ca. 3 x 5 km. Søket går til Kartverket.</small></span>
           <div class="adr"><label>Adresse <input id="i-adr" maxlength="120" autocomplete="street-address" placeholder="Storgata 1, Horten"></label><button type="button" id="i-adr-sok">Søk</button><button type="button" id="i-kart">Velg på kart</button><button type="button" id="i-kart-fjern" hidden>Fjern stedet</button></div>
           <ul class="adr-treff" id="i-adr-treff" hidden></ul>
           <div class="kart pinkart" id="i-kartboks" hidden></div>

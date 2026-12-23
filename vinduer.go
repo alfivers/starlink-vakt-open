@@ -426,7 +426,7 @@ func (a *App) vinduTall(na time.Time) map[string]any {
 	innsikt.mu.Unlock()
 	naa, rekord := roligNaa(mm, bb, fra30, t)
 	sn := a.lager.snittene(t)
-	ned, opp, _ := a.linjeKap(t)
+	kf := fartForLinja(sn.fart7, sn.fartAL, a.annenLinje() || a.paaStarlink() && vpnNaa()) // farten på linja som er i bruk nå
 	forste := time.Date(na.Year(), na.Month(), 1, 0, 0, 0, 0, na.Location()).Unix()
 	md := bruddTall(bb, forste, t)
 	mndOppe := oppetid(etter(forste))
@@ -450,7 +450,7 @@ func (a *App) vinduTall(na time.Time) map[string]any {
 		"brudd7": bruddTall(bb, t-7*86400, t), "brudd30": bruddTall(bb, fra30, t),
 		"rolig": map[string]int64{"naa": naa, "rekord": rekord},
 		"oppe":  map[string]any{"idag": oppetid(etter(idag)), "d7": d7, "d30": d30},
-		"klar":  klarFor(a.lager.alleMinutter(t-15*60), ned, opp), // det du bruker nå, uansett linje
+		"klar":  klarFor(a.lager.alleMinutter(t-15*60), kf["ned"], kf["opp"]), // det du bruker nå, uansett linje
 		"dogn":  dogn, "natt": natt,
 		"mnd":  map[string]any{"oppe": mndOppe, "brudd": md.Antall, "ute": md.Ute, "mot": vindu.maaned, "dager": dageneFor(mm, bb, na)},
 		"wifi": linjePunkter(etter(t-86400), "wifi", t-86400, 1800),

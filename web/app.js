@@ -520,7 +520,10 @@
   // ---------- Sted på kart ----------
   var NETTSTED = 'https://starlink.iversenonline.no', valgtSted = null, stedEndret = false;
   function stedTekst(p) { return p ? 'Valgt rute: ' + komma(p[0], 2) + '° N, ' + komma(p[1], 2) + '° Ø' : 'Ikke valgt'; }
-  function visSted() { settTekst('g-sted', stedTekst(valgtSted)); settTekst('i-sted', stedTekst(valgtSted)); $('i-kart-fjern').hidden = !valgtSted; visInnstSammendrag(); }
+  function visSted() {
+    var ad = status && status.mitt && status.mitt.adresse; // adressen ligger bare på denne maskinen
+    settTekst('g-sted', stedTekst(valgtSted)); settTekst('i-sted', ad ? 'Adressen din: ' + ad.gate + ', ' + ad.kommune : stedTekst(valgtSted));
+    $('i-adr').placeholder = ad ? 'Skriv en ny adresse for å bytte' : 'Storgata 1, Horten'; $('i-kart-fjern').hidden = !valgtSted; visInnstSammendrag(); }
   // Adressesøk: samme register som nettsiden. Bare den avrundede ruta og postnummeret tas vare på.
   function sokAdresse(p) {
     var liste = $(p + '-adr-treff');
@@ -537,6 +540,8 @@
           valgtSted = [x.lat, x.lon]; stedEndret = true;
           var nr = $(p + '-postnr'), nytt = !nr.value.trim(); if (nytt) nr.value = x.postnr;
           liste.hidden = true; $(p + '-adr').value = ''; visSted(); if (p === 'i') lagreSted(nytt && x.postnr);
+          // Samme adresse som i «Hvor står antennen?»: den blir på maskinen og gir været for akkurat det stedet.
+          post('/api/min-adresse', { navn: x.navn, gate: x.gate, kommune: x.kommune, lat: x.nlat, lon: x.nlon, postnr: x.postnr }).then(oppdaterStatus).catch(function () {});
         });
         li.appendChild(b); liste.appendChild(li);
       });
@@ -1082,12 +1087,13 @@
     var forsteDod = null, rutere = 0, deco = false;
     ledd.forEach(function (x) {
       // Første ruter, og vanlige hjemmeadresser bak den. 10.x og 172.x lenger ute er ofte leverandørens eget nett eller en VPN.
+      var xms = x === ledd[0] && l.ruter_ms > 0 ? l.ruter_ms : x.ms; // ruteren har sin egen måling, i takt med pingene ut
       if (privatAdr(x.adr) && (!rutere || /^192\.168\./.test(x.adr))) rutere++;
       if (x.merke === 'TP-Link Deco') deco = true;
       var rom = /^Starlinks nett/.test(x.navn), under = x.adr + (x.merke ? ' · ser ut som ' + x.merke : '') + (x.n >= 5 && (nerd || x.tap >= 1) ? ' · tap ' + komma(x.tap, x.tap && x.tap < 10 ? 1 : 0) + ' %' : '') + (x.n >= 5 && x.tap < 100 && (nerd || x.jitter >= 15) ? ' · jitter ' + komma(x.jitter) + ' ms' : '');
       if (l.ruter_maate === 'stum' && x === ledd[0]) steg(x.navn, 'I bruk', under + ' · svarer ikke på måling, men nettet går gjennom den');
       else if (!x.tid) steg(x.navn, 'Måler …', under);
-      else if (x.ms > 0) steg(x.navn, ms(x.ms), under, rom ? G.ping(x.ms) : G.ruter(x.ms));
+      else if (xms > 0) steg(x.navn, ms(xms), under, rom ? G.ping(xms) : G.ruter(xms));
       else if (rom && !n.Brudd) steg(x.navn, 'Svarer ikke', under + ' · vanlig hos Starlink, ikke en feil'); // utenfor huset, og nettet virker: ingen feil hos deg
       else { steg(x.navn, 'Svarer ikke', under, 'daarlig'); if (!forsteDod) forsteDod = x; }
     });
@@ -1214,7 +1220,7 @@
   $('i-ping').addEventListener('change', datamengde);
   $('g-kart').addEventListener('click', function () { aapneKart('g-kartboks'); });
   $('i-kart').addEventListener('click', function () { aapneKart('i-kartboks'); });
-  $('i-kart-fjern').addEventListener('click', function () { valgtSted = null; stedEndret = true; visSted(); lagreSted(); });
+  $('i-kart-fjern').addEventListener('click', function () { valgtSted = null; stedEndret = true; visSted(); lagreSted(); post('/api/min-adresse', { fjern: true }).then(oppdaterStatus).catch(function () {}); });
   var beholdNaa = 400;
   // Hvert valg lagres med en gang det endres. Går det ikke, sier vi hvorfor, og bryteren går tilbake.
   function svar(t, feil) {

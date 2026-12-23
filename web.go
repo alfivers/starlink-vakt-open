@@ -66,6 +66,7 @@ func (a *App) startWeb(ctx context.Context) error {
 	mux.HandleFunc("/api/vinduer", a.apiVinduer)
 	mux.HandleFunc("/api/bruddmonster", a.apiBruddMonster) // når på døgnet bruddene kommer (0.9.5)
 	mux.HandleFunc("/api/sikt", a.apiSikt)                 // hindret sikt mot været, time for time (0.9.5)
+	mux.HandleFunc("/api/side", a.apiSide)                 // nyheter og personvern fra nettsiden, som ren tekst (0.9.7)
 	mux.HandleFunc("/api/linje", a.apiLinje)
 	mux.HandleFunc("/api/spol", a.apiSpol)
 	mux.HandleFunc("/api/fortelling", a.apiFortelling)
