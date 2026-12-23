@@ -27,14 +27,21 @@
       g.setAttribute('viewBox', '0 0 24 24'); g.setAttribute('aria-hidden', 'true'); g.setAttribute('class', 'mt-' + tegn); p.setAttribute('d', TEGN[tegn]); g.appendChild(p);
       f.title = navn; legg(f, g, el('span', 'sr-only', navn + ': '), el('b')); f.hidden = true; f.tegn = p; f.verdi = f.lastChild; return f;
     }
+    // Fire ruter (0.9.5): navn øverst, tallet i midten og én linje under. Innholdet følger nettet du har.
+    function rute(navn) {
+      var r = el('div', 'mini-rute'), n = el('small', '', navn), v = el('strong', '', '–'), e = el('em'), u = el('span');
+      legg(r, n, legg(el('div'), v, e), u); r.n = n; r.v = v; r.e = e; r.u = u; return r;
+    }
+    function fyll(r, navn, verdi, enhet, under, niva) { sett(r.n, navn); sett(r.v, verdi); sett(r.e, enhet || ''); sett(r.u, under || ''); r.v.className = niva || ''; r.title = navn + ': ' + verdi + (enhet ? ' ' + enhet : '') + (under ? '. ' + under : ''); }
+    function gb(x) { return x >= 1e12 ? k(x / 1e12, 2) + ' TB' : x >= 1e9 ? k(x / 1e9, 1) + ' GB' : Math.round(x / 1e6) + ' MB'; }
+    function kl(t) { var x = new Date(t * 1000); return ('0' + x.getHours()).slice(-2) + '.' + ('0' + x.getMinutes()).slice(-2); }
     var boks = el('div', 'mini'), prikk = el('i'), dom = el('b', '', 'Henter …'), aapne = el('button', 'mini-aapne', 'Oppskaler'),
       hode = legg(el('div', 'mini-hode'), prikk, dom, aapne),
       vTit = el('b'), vTx = el('p'), vOg = el('small'), viktig = legg(el('div', 'mini-viktig'), vTit, vTx, vOg),
-      pi = el('strong', '', '–'), piE = el('small', '', 'ms ping'), ned = el('span'), opp = el('span'), enhet = el('small', '', 'Mbit/s'), tall = legg(el('div', 'mini-tall'), legg(el('span'), pi, piE), ned, legg(el('span'), opp, enhet)),
-      kv = el('canvas'), varme = felt('varme', 'Snøsmelting'), strom = felt('strom', 'Strømmen antennen bruker'), ute = felt('ute', 'Ute nå'),
-      ant = legg(el('div', 'mini-ant'), varme, strom, ute), tap = el('span'), jit = el('span'), brudd = el('span'), bunn = legg(el('div', 'mini-bunn'), tap, jit, brudd);
+      r1 = rute('Ping'), r2 = rute('Fart nå'), r3 = rute('Data i dag'), r4 = rute('Siste døgn'), ruter = legg(el('div', 'mini-ruter'), r1, r2, r3, r4), pi = r1.v, piE = r1.e,
+      kv = el('canvas');
     aapne.type = 'button'; aapne.title = 'Åpne hele Starlink-vakt igjen'; viktig.hidden = true; viktig.setAttribute('role', 'status'); dom.setAttribute('role', 'status'); kv.setAttribute('role', 'img');
-    legg(boks, hode, viktig, tall, kv, ant, bunn); d.body.textContent = ''; d.body.className = 'mini-kropp'; d.body.appendChild(boks); d.title = 'Starlink-vakt mini';
+    legg(boks, hode, viktig, ruter, kv); d.body.textContent = ''; d.body.className = 'mini-kropp'; d.body.appendChild(boks); d.title = 'Starlink-vakt mini';
 
     // Hele vinduet kan trykkes på. Knappen er der for den som bruker tastaturet.
     boks.addEventListener('click', function () {
@@ -64,17 +71,22 @@
       prikk.className = ute_ ? 'bad' : L.slag === 'pause' || L.slag === 'starter' ? '' : L.slag === 'maalt' ? { godt: 'ok', middels: 'warn', daarlig: 'bad' }[L.niva] : L.slag === 'test' ? 'ok' : 'warn';
       sett(dom, L.slag === 'starter' ? 'Starter målingen …' : L.ord);
       // Tallene er gamle når programmet står på pause, nettopp har startet eller maskinen er uten nett: da dempes de.
+      var G = window.vaktGrense, t = window.vaktSiste(mer && mer.punkter, 60), v = kjent ? n.A || n.B || 0 : 0;
+      // 1: pingen, med jitter og tap den siste timen. Fargen følger dommen over, så én treg ping ikke blir rød under «Linja er god».
+      fyll(r1, 'Ping', v > 0 ? String(Math.round(v)) : '–', v > 0 ? 'ms' : '', t ? 'Jitter ' + k(t.jitter, 0) + ' ms · tap ' + k(t.tap, 1) + ' %' : v > 0 ? '' : 'Ingen ping å vise nå', v > 0 ? (L.slag === 'maalt' ? L.niva : G.ping(v)) : '');
+      // 2: med antenne vises det hele huset bruker nå. Uten antenne (fiber, mobil, kabel) vises den siste fartstesten.
+      var watt = a && lk.hist && lk.hist.watt, smelter = a && a.varsler && a.varsler.indexOf('is_heating') >= 0, sf = s.siste_fart;
+      if (a) fyll(r2, 'Fart nå, hele huset', '↓ ' + fart(a.ned) + '  ↑ ' + fart(a.opp), 'Mbit/s', [watt > 0 ? k(watt, 0) + ' W' : '', smelter ? 'smelter snø' : ''].filter(Boolean).join(' · '));
+      else fyll(r2, 'Siste fartstest', sf ? '↓ ' + fart(sf.ned) + '  ↑ ' + fart(sf.opp) : '–', sf ? 'Mbit/s' : '', sf ? 'Målt kl. ' + kl(sf.t) : 'Ikke testet ennå');
+      // 3: alt som har gått gjennom antennen i dag. Uten antenne: hjemmenettet (ruteren og Wi-Fi-et).
+      var dt = a && mer && mer.data, w = lk.wifi;
+      if (dt) fyll(r3, 'Data i dag', gb(dt.ned + dt.opp), '', '↓ ' + gb(dt.ned) + ' · ↑ ' + gb(dt.opp));
+      else if (lk.ruter_ms > 0) fyll(r3, 'Hjemmenettet', k(lk.ruter_ms, lk.ruter_ms < 10 ? 1 : 0), 'ms', w && w.signal ? 'Ruteren · Wi-Fi ' + w.signal + ' %' : 'Svartid til ruteren', G.ruter(lk.ruter_ms));
+      else fyll(r3, 'Hjemmenettet', w && w.signal ? w.signal + ' %' : '–', '', w && w.signal ? 'Wi-Fi-signal' : 'Ruteren er ikke målt', w && w.signal ? G.wifi(w.signal) : '');
+      // 4: bruddene det siste døgnet, og været ute.
+      var vr = mer && mer.vaer, vo = vr && vaerOrd(vr.sym), vt = vr && vr.temp != null ? String(Math.round(vr.temp)).replace('-', '−').replace(/^−0$/, '0') + ' °C' + (vo ? ', ' + vo : '') : '';
+      fyll(r4, 'Siste døgn', !mer ? '–' : mer.brudd ? mer.brudd + ' brudd' : 'Ingen brudd', '', [mer && mer.planlagt && !mer.brudd ? 'antennen oppdaterte seg' : '', mer && mer.brudd ? (mer.ute < 60 ? Math.round(mer.ute) + ' sek' : mer.ute < 3600 ? Math.round(mer.ute / 60) + ' min' : k(mer.ute / 3600, 1) + ' t') + ' borte' : '', vt].filter(Boolean).join(' · '), mer ? (mer.brudd ? 'middels' : 'godt') : '');
       boks.classList.toggle('mini-stille', L.slag === 'pause' || L.slag === 'starter' || L.slag === 'utennett');
-      var v = kjent ? n.A || n.B || 0 : 0; sett(pi, v > 0 ? String(Math.round(v)) : '–'); piE.hidden = !(v > 0); pi.className = v > 0 ? window.vaktGrense.ping(v) : ''; pi.parentNode.title = v > 0 ? 'Ping ut på internett akkurat nå' : 'Ingen ping å vise akkurat nå';
-      ned.hidden = opp.hidden = enhet.hidden = !a; if (a) { sett(ned, '↓ ' + fart(a.ned)); sett(opp, '↑ ' + fart(a.opp)); ned.title = 'Trafikk ned nå, Mbit/s'; opp.title = 'Trafikk opp nå, Mbit/s'; }
-      varme.hidden = !(a && a.varsler && a.varsler.indexOf('is_heating') >= 0); sett(varme.verdi, 'Smelter');
-      var watt = a && lk.hist && lk.hist.watt; strom.hidden = !(watt > 0); sett(strom.verdi, k(watt || 0, 0) + ' W');
-      var vr = mer && mer.vaer, vo = vr && vaerOrd(vr.sym); ute.hidden = !(vr && vr.temp != null);
-      if (!ute.hidden) { sett(ute.verdi, String(Math.round(vr.temp)).replace('-', '−').replace(/^−0$/, '0') + ' °C' + (vo ? ', ' + vo : '')); ute.tegn.setAttribute('d', vo === 'snø' ? TEGN.sno : TEGN.ute); }
-      ant.hidden = varme.hidden && strom.hidden && ute.hidden;
-      var t = window.vaktSiste(mer && mer.punkter, 60);
-      tap.hidden = jit.hidden = !t; if (t) { sett(tap, 'Tap ' + k(t.tap, 1) + ' %'); sett(jit, 'Jitter ' + k(t.jitter, 0) + ' ms'); tap.title = 'Pakketap, snitt den siste timen'; jit.title = 'Jitter (hvor mye pingen hopper), snitt den siste timen'; }
-      brudd.hidden = !mer; if (mer) { sett(brudd, mer.brudd ? mer.brudd + ' brudd i døgnet' : 'Ingen brudd i døgnet'); brudd.title = mer.brudd ? 'Til sammen ' + varighet(mer.ute) + ' de siste 24 timene' : ''; }
 
       // Det viktigste øverst. Et brudd går foran alt annet.
       var liste = ((mer && mer.viktig) || []).slice();
@@ -95,7 +107,7 @@
     function hent() {
       w.fetch(location.origin + '/api/status', { cache: 'no-store' }).then(json).then(function (x) { svikt = 0; s = x; vis(); tikk(); }).catch(function () {
         if (++svikt < 2) return;
-        prikk.className = ''; sett(dom, 'Programmet svarer ikke'); sett(pi, '–'); pi.className = ''; piE.hidden = true; boks.classList.add('mini-stille'); viktig.hidden = true; boks.classList.remove('har-viktig');
+        prikk.className = ''; sett(dom, 'Programmet svarer ikke'); sett(pi, '–'); pi.className = ''; sett(piE, ''); boks.classList.add('mini-stille'); viktig.hidden = true; boks.classList.remove('har-viktig');
       });
     }
     function hentMer() { w.fetch(location.origin + '/api/mini-data', { cache: 'no-store' }).then(json).then(function (x) { mer = x; vis(); tikk(); }).catch(function () { }); }
@@ -107,7 +119,7 @@
   if (document.body && document.body.getAttribute('data-mini')) { start(window, window.opener ? function () { window.opener.focus(); } : null); return; }
   var knapp = document.getElementById('b-mini'), naa = null; if (!knapp) return;
   document.addEventListener('vakt-status', function (e) { naa = e.detail; });
-  function lite() { if (!window.open('/mini.html', 'starlink-vakt-mini', 'popup,width=310,height=230') && window.vaktToast) window.vaktToast('Nettleseren stoppet vinduet. Tillat sprettoppvinduer for denne siden, og prøv igjen.'); }
+  function lite() { if (!window.open('/mini.html', 'starlink-vakt-mini', 'popup,width=320,height=270') && window.vaktToast) window.vaktToast('Nettleseren stoppet vinduet. Tillat sprettoppvinduer for denne siden, og prøv igjen.'); }
   function nettleser() {
     var pip = window.documentPictureInPicture;
     if (!pip) { lite(); return; }

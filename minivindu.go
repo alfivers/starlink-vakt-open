@@ -31,6 +31,7 @@ type Viktig struct {
 type viktigInn struct {
 	dish    *DishStatus
 	reserve bool
+	vpn     bool // trafikken går ut gjennom en tunnel på maskinen
 	fare    []Fare
 	timer   []VaerTime // været time for time, fra timen vi er i
 	sol     *Varsel
@@ -71,8 +72,12 @@ func finnViktig(x viktigInn, na int64) []Viktig {
 			legg("oppdatering", vikInfo, "Antennen starter på nytt kl. "+kl(t), "Den får ny programvare. Det gir et kort brudd.")
 		}
 	}
-	if x.reserve {
-		legg("reserve", vikGul, "Du er på reservelinja", "Nettet går ikke gjennom Starlink akkurat nå.")
+	if x.vpn && x.reserve {
+		legg("reserve", vikInfo, "Du er på VPN", "Tallene gjelder veien gjennom VPN-en, ikke Starlink direkte.")
+	} else if x.vpn {
+		legg("reserve", vikInfo, "Du er på VPN", "Tallene gjelder veien gjennom VPN-en, ikke linja di alene.")
+	} else if x.reserve {
+		legg("reserve", vikGul, "Trafikken går en annen vei", "Ikke gjennom Starlink nå. Det kan være reservelinja eller mobildeling.")
 	}
 
 	vind, sno := false, false
@@ -199,11 +204,19 @@ func vaerTimer(na int64) []VaerTime {
 func (a *App) apiMiniData(w http.ResponseWriter, r *http.Request) {
 	na := time.Now().Unix()
 	bb := a.lager.alleBrudd(na - 86400)
-	sek := 0
+	sek, antall, plan := 0, 0, 0
 	for _, b := range bb {
+		if b.Plan { // antennen oppdaterte seg: teller ikke som brudd
+			plan++
+			continue
+		}
+		antall++
 		sek += b.D
 	}
-	ut := map[string]any{"punkter": append([]Minutt{}, a.lager.alleMinutter(na-3600)...), "brudd": len(bb), "ute": sek, "viktig": []Viktig{}}
+	ut := map[string]any{"punkter": append([]Minutt{}, a.lager.alleMinutter(na-3600)...), "brudd": antall, "planlagt": plan, "ute": sek, "viktig": []Viktig{}}
+	if d := forbruket.idag(time.Now(), 0, 0); d != nil { // alt som har gått gjennom antennen i dag, til ruta «Data i dag»
+		ut["data"] = map[string]any{"ned": d["ned"], "opp": d["opp"]}
+	}
 	if fraMaskinen(r) && a.godtatt() {
 		timer := vaerTimer(na)
 		if len(timer) > 0 && timer[0].T <= na {
@@ -215,7 +228,7 @@ func (a *App) apiMiniData(w http.ResponseWriter, r *http.Request) {
 		fare := slices.Clone(farene.l)
 		farene.mu.Unlock()
 		reserve, _ := reserven.naa()
-		ut["viktig"] = finnViktig(viktigInn{dish: a.lokal.status().Dish, reserve: reserve, fare: fare, timer: timer,
+		ut["viktig"] = finnViktig(viktigInn{dish: a.lokal.status().Dish, reserve: reserve, vpn: vpnNaa(), fare: fare, timer: timer,
 			sol: solVarsel(a.lager.alleVaer(na-3*3600), na), uro: varslene.aktivNaa(), brudd: bb}, na)
 	}
 	svarJSON(w, ut)

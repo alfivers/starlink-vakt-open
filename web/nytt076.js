@@ -98,8 +98,9 @@
     $('b-minadr-fjern').hidden = !a;
     $('v-linja-sted').textContent = a && a.kommune ? 'Linja nå i ' + a.kommune : 'Linja nå';
     $('v-vaer-sted').hidden = !a; $('v-vaer-mer').hidden = !x; $('timevaer').hidden = !x;
-    if (!a) return;
-    $('v-vaer-sted').textContent = a.gate + ', ' + a.kommune + (x ? '' : ' · ' + (m.feil || 'henter været …'));
+    // Fra en annen maskin på hjemmenettet kommer værtallene uten adressen (0.9.5): da vises været, ikke stedet.
+    if (!a && !x) return;
+    if (a) $('v-vaer-sted').textContent = a.gate + ', ' + a.kommune + (x ? '' : ' · ' + (m.feil || 'henter været …'));
     if (!x) return;
     window.vaerScene.sett(x);
     var ik = $('v-vaer-ikon'); ik.textContent = ''; if (x.sym) ik.appendChild(h.ikon(x.sym, x.vind));

@@ -256,12 +256,15 @@ func (l *Lager) alleBrudd(fra int64) []Brudd { return l.bruddFra(fra, false) }
 func (l *Lager) hvertBrudd(fra int64) []Brudd { return l.bruddFra(fra, true) }
 
 func (l *Lager) bruddFra(fra int64, medReserve bool) []Brudd {
+	sw := swSkifter() // før låsen tas, så de to låsene aldri holdes samtidig
 	l.mu.RLock()
 	defer l.mu.RUnlock()
 	var ut []Brudd
 	for _, b := range l.brudd {
 		if b.S >= fra && (medReserve || !b.AL) {
-			ut = append(ut, l.medMerknad(b))
+			b = l.medMerknad(b)
+			b.Plan = planlagtBrudd(b, sw)
+			ut = append(ut, b)
 		}
 	}
 	return ut

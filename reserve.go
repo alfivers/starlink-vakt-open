@@ -139,7 +139,7 @@ func (a *App) vurderReserve(hva string, na int64) {
 
 func reserveStatus() map[string]any {
 	paa, fra := reserven.naa()
-	return map[string]any{"paa": paa, "fra": fra}
+	return map[string]any{"paa": paa, "fra": fra, "vpn": vpnNaa()}
 }
 
 // utenReserve tar bort minuttene som gikk en annen vei enn Starlink.

@@ -16,6 +16,7 @@ import (
 	"regexp"
 	"slices"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -680,4 +681,41 @@ func (a *App) innsiktNaa(t time.Time) map[string]any {
 		"storm":    slices.Clone(innsikt.Storm),
 		"storm_av": cfg.VarselAv || cfg.VarselVaerAv,
 	}
+}
+
+// swHusk er tidspunktene antennen har byttet programvare, sist de lot seg lese.
+var swHusk atomic.Pointer[[]int64]
+
+// swSkifter gir tidspunktene antennen har byttet programvare. Er innsikten opptatt akkurat nå, brukes forrige svar.
+func swSkifter() []int64 {
+	if innsikt.mu.TryLock() {
+		var ut []int64
+		for _, x := range innsikt.Sw {
+			if x.Fra > 0 {
+				ut = append(ut, x.Fra)
+			}
+		}
+		innsikt.mu.Unlock()
+		swHusk.Store(&ut)
+		return ut
+	}
+	if p := swHusk.Load(); p != nil {
+		return *p
+	}
+	return nil
+}
+
+// planlagtBrudd sier om et brudd skyldes at antennen oppdaterte seg: den meldte ny programvare rett etter bruddet.
+// Bytte av programvare oppdages når antennen svarer igjen, så tidspunktet ligger ved slutten av bruddet. Brudd i
+// hjemmenettet og brudd over en halv time regnes aldri som planlagt.
+func planlagtBrudd(b Brudd, sw []int64) bool {
+	if b.K == "lokal" || b.D > 1800 {
+		return false
+	}
+	for _, t := range sw {
+		if t >= b.S-120 && t <= b.S+int64(b.D)+900 {
+			return true
+		}
+	}
+	return false
 }

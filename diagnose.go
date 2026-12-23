@@ -53,6 +53,15 @@ func (a *App) hjemmeVurdering(t int64) (tittel, tekst string) {
 
 // vurdering gir en setning om hvor feilen sannsynligvis ligger, ut fra den siste timen. Det er en pekepinn, ikke en fasit.
 func (a *App) vurdering(t int64) string {
+	s := a.vurderingSL(t)
+	if !a.paaStarlink() { // fiber, mobil, kabel: ingen antenne og ingen Starlink å peke på
+		s = strings.NewReplacer("eller hos Starlink", "eller hos internettleverandøren", "hos antennen eller lenger ute", "hos internettleverandøren eller lenger ute",
+			"Hjemmenettet og antennen ser friske ut", "Hjemmenettet ser friskt ut", "men ruteren og antennen er ikke målt", "men ruteren er ikke målt").Replace(s)
+	}
+	return s
+}
+
+func (a *App) vurderingSL(t int64) string {
 	mm := a.lager.minutter(t - 3600)
 	var brudd, n, uten int // uten: minutter uten brudd, der snittene kan sammenlignes
 	var rl, pd, ind, hind float64

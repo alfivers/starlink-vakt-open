@@ -97,7 +97,7 @@
         if (m.ned) plass(k, 'Nedlasting, samme abonnement', m.ned, 'Mbit/s', 0);
         if (m.oppetid) plass(k, 'Oppetid', m.oppetid, '%', 2);
         fot(k, 'Linja di de siste 30 dagene. Lengst til høyre er best.');
-      } else kort(g, 'Du mot Norge', s.starlink === false ? 'Sammenligningen gjelder Starlink' : 'Kommer når linja di er målt litt lenger');
+      } else kort(g, 'Du mot Norge', s.starlink === false ? 'Sammenligningen her gjelder Starlink. På forsiden ser du linja di mot andre med samme slags nett.' : 'Kommer når linja di er målt litt lenger');
       if (d.aarsak) {
         var a = d.aarsak.rader, f = a[0];
         k = kort(g, 'Hva tar ned nettet?', f.kode === 'l' ? 'Den største delen er hjemme, ikke hos Starlink' : 'Mest: ' + smaa(f.navn));

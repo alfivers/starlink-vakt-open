@@ -14,10 +14,11 @@ import (
 
 // BruddTall er bruddene i et tidsrom. Brudd som begynte før, teller med den delen som er innenfor.
 type BruddTall struct {
-	Antall  int        `json:"antall"`
-	Ute     int64      `json:"ute"`
-	Lengste int64      `json:"lengste"`
-	Naar    [][2]int64 `json:"naar"` // start og lengde
+	Antall   int        `json:"antall"`
+	Ute      int64      `json:"ute"`
+	Lengste  int64      `json:"lengste"`
+	Naar     [][2]int64 `json:"naar"`               // start og lengde
+	Planlagt int        `json:"planlagt,omitempty"` // brudd der antennen oppdaterte seg: vises, men telles ikke (0.9.5)
 }
 
 func bruddTall(bb []Brudd, fra, til int64) BruddTall {
@@ -27,10 +28,14 @@ func bruddTall(bb []Brudd, fra, til int64) BruddTall {
 		if e <= s {
 			continue
 		}
+		u.Naar = append(u.Naar, [2]int64{s, e - s})
+		if b.Plan { // antennen oppdaterte seg: vises, men teller ikke som brudd på linja
+			u.Planlagt++
+			continue
+		}
 		u.Antall++
 		u.Ute += e - s
 		u.Lengste = max(u.Lengste, e-s)
-		u.Naar = append(u.Naar, [2]int64{s, e - s})
 	}
 	return u
 }

@@ -293,6 +293,7 @@
   function karakterPing(p) { return p > 0 ? [G.ping(p)] : null; }
   function visDom(s) {
     var n = s.naa || {}, st = s.status || {}, fl = $('f-scene'), L = window.vaktLinje(s, serie && serie.punkter);
+    var bf0 = $('v-brafor'); if (bf0) bf0.hidden = true; // vises bare når linja er målt
     var sek = n.Tid ? Math.max(0, Math.round(Date.now() / 1000 - n.Tid)) : null;
     settTekst('v-sist', sek == null ? '' : 'Siste måling for ' + sek + ' sek siden' + (st.fart_kjorer ? ' · fartstest pågår' : '') + (nerd ? ' · metode ' + (st.ping_metode || '?') : ''));
     settTekst('v-status', L.ord);
@@ -303,11 +304,17 @@
     if (L.slag === 'test') { fl.className = 'helt ok'; settTekst('v-status-u', 'Det tar omtrent et halvt minutt. Følg tallene over ringene.'); return; }
     if (L.slag === 'ujevn') { fl.className = 'helt middels'; settTekst('v-status-u', 'Noen pinger kommer ikke fram akkurat nå.'); return; }
     var nivaa = L.niva, p = L.ping, tap = L.tap;
-    var tekst = 'Pingen er ' + Math.round(p) + ' ms' + (nivaa === 'godt' ? '. Det er vanlig på Starlink og bra for videosamtaler, strømming og spill.' : nivaa === 'middels' ? '. Linja holder til det meste, men er litt dårligere enn vanlig.' : '. Du kan merke det i samtaler og spill.');
-    if (annetNett(s) && nivaa === 'godt') tekst = 'Pingen er ' + Math.round(p) + ' ms. Det er bra for videosamtaler, strømming og spill.';
+    var tekst = 'Pingen er ' + Math.round(p) + ' ms' + (nivaa === 'godt' ? '. Det er vanlig på Starlink.' : nivaa === 'middels' ? '. Linja holder til det meste, men er litt dårligere enn vanlig.' : '. Du kan merke det i samtaler og spill.');
+    if (annetNett(s) && nivaa === 'godt') tekst = 'Pingen er ' + Math.round(p) + ' ms. Det er bra.';
     if (tap >= 0.5) tekst += ' Siste kvarter forsvant ' + komma(tap) + ' % av pakkene.';
     fl.className = 'helt ' + (nivaa === 'godt' ? 'ok' : nivaa === 'daarlig' ? 'bad' : nivaa);
     settTekst('v-status-u', tekst);
+    // «Bra for …»: tre merker under dommen. Lages første gang de trengs.
+    var bf = $('v-brafor');
+    if (!bf) { bf = document.createElement('p'); bf.id = 'v-brafor'; bf.className = 'brafor'; $('v-status-u').parentNode.insertBefore(bf, $('v-status-u').nextSibling); }
+    var merker = window.vaktBraFor(L, s.fart7); bf.hidden = false;
+    if (bf.children.length !== merker.length) { bf.textContent = ''; merker.forEach(function () { var m = document.createElement('span'); m.appendChild(document.createElement('b')); m.appendChild(document.createTextNode('')); bf.appendChild(m); }); }
+    merker.forEach(function (x, i) { var m = bf.children[i]; m.className = 'brafor-' + x.niva; m.title = x.hvorfor + '.'; if (m.firstChild.textContent !== x.navn) m.firstChild.textContent = x.navn; if (m.lastChild.nodeValue !== ' ' + x.ord.toLowerCase()) m.lastChild.nodeValue = ' ' + x.ord.toLowerCase(); });
   }
   // ---------- Årsak til brudd, antennen og ruteren ----------
   var aarsakNavn = { hindring: 'Hindring foran antennen', nett: 'Starlink-nettet', antenne: 'Antennen selv', lokal: 'Hjemmenettet', ute: 'Utenfor huset' };
@@ -327,7 +334,7 @@
   var sperreNavn = { NO_ACTIVE_ACCOUNT: 'Ingen aktivt abonnement', TOO_FAR_FROM_SERVICE_ADDRESS: 'For langt fra adressen i abonnementet', IN_OCEAN: 'Til havs uten riktig abonnement', BLOCKED_COUNTRY: 'Landet er sperret', DATA_OVERAGE_SANDBOX_POLICY: 'Datakvoten er brukt opp',
     CELL_IS_DISABLED: 'Området er stengt', ROAM_RESTRICTED: 'Roaming er begrenset', UNKNOWN_LOCATION: 'Antennen vet ikke hvor den er', ACCOUNT_DISABLED: 'Kontoen er stengt', UNSUPPORTED_VERSION: 'Programvaren er for gammel', MOVING_TOO_FAST_FOR_POLICY: 'Beveger seg for fort for abonnementet',
     BLOCKED_AREA: 'Området er sperret', OUTSIDE_HOME_REGION: 'Utenfor hjemområdet' };
-  function aarsakTekst(b) { return b.k ? aarsakNavn[b.k] || b.k : 'Ukjent'; }
+  function aarsakTekst(b) { return b.plan ? 'Planlagt: antennen fikk ny programvare' : b.k ? aarsakNavn[b.k] || b.k : 'Ukjent'; }
   // Brukerens egne merknader. Valgene må være de samme som i merknad.go.
   var egenNavn = { trakk: 'Jeg trakk ut', omstart: 'Omstart', strom: 'Strømbrudd', flyttet: 'Flyttet antennen', annet: 'Annet' };
   function egenTekst(b) { return [b.egen ? egenNavn[b.egen] || b.egen : '', b.merk || ''].filter(Boolean).join(': '); }
@@ -354,7 +361,7 @@
     boks.appendChild(r);
   }
   // Ikonet i hjørnet av hver rute. Tegnes av nytt076.js.
-  var RADIKON = [[/^Mesh|^Ruter/, 'ruter'], [/^Denne maskinen/, 'pc'], [/^Starlinks nett|^Satellitt/, 'satellitt'], [/^Internett|^Navnetjener|^IPv[46]/, 'globus'], [/^Hindring/, 'sikt'], [/brudd|Pakketap/i, 'tap'], [/ping|^Svartid/i, 'puls'],
+  var RADIKON = [[/^Mesh|[Rr]uter/, 'ruter'], [/^Denne maskinen/, 'pc'], [/^Starlinks nett|^Satellitt/, 'satellitt'], [/^Internett|^Navnetjener|^IPv[46]/, 'globus'], [/^Hindring/, 'sikt'], [/brudd|Pakketap/i, 'tap'], [/ping|^Svartid/i, 'puls'],
     [/^Kabel/, 'kabel'], [/^Fart/, 'maaler'], [/^Oppdatering/, 'oppd'], [/^Varme/, 'varme'], [/^Strøm|^Forbruk|pris/, 'strom'], [/^Varsel/, 'varsel'], [/^Skadevare/, 'skjold'], [/^Oppetid/, 'klokke'], [/^Jitter/, 'bolge'], [/^Trafikk/, 'trafikk'], [/[Aa]ntenne/, 'parabol']];
   function radTegn(navn, verdi, nivaa) {
     var t = window.vaktTegn, e = null; if (!t) return null;
@@ -378,7 +385,7 @@
     settTekst('lokal-tittel', annetNett(s) ? 'Hjemmenettet' : 'Antennen og hjemmenettet'); if ($('f-pop')) $('f-pop').hidden = annetNett(s);
     if (annetNett(s)) return; // antennen finnes bare på Starlink
     var d = l.dish;
-    if (!d) { lokalRad(boks, 'Antennen', l.dish_feil ? 'Ikke funnet' : 'Leter …', l.dish_feil ? 'Får ikke kontakt med 192.168.100.1. Vanlig med egen ruter. Resten av målingene virker som før.' : ''); return; }
+    if (!d) { lokalRad(boks, 'Antennen', l.dish_feil ? (l.dish_kjent ? 'Svarer ikke nå' : 'Ikke funnet') : 'Leter …', l.dish_kjent ? 'Antennen har svart før. Programmet prøver igjen hvert halve minutt.' : l.dish_feil ? 'Får ikke kontakt med 192.168.100.1. Vanlig med egen ruter. Resten av målingene virker som før.' : ''); return; }
     if (d.sperre) lokalRad(boks, 'Antennen', 'Sperret', sperreNavn[d.sperre] || d.sperre, 'daarlig');
     else if (d.aarsak) lokalRad(boks, 'Antennen', 'Ikke på nett', (kodeNavn[d.aarsak] || d.aarsak) + (nerd ? ' (' + d.aarsak + ')' : ''), 'daarlig');
     else lokalRad(boks, 'Antennen', 'På nett', (d.oppe ? 'Har stått på i ' + oppetidTekst(d.oppe) : '') + (d.oppstart ? ' · sist startet: ' + d.oppstart : ''), 'godt');
@@ -410,7 +417,13 @@
     // Testen kjenner bare Cloudflares filter. Andre kan filtrere på sin egen måte, så der sier vi ikke «av».
     var kjent = d.filter || cf || d.hvem === 'google';
     lokalRad(boks, 'Skadevarefilter', d.filter ? 'På' : kjent ? 'Av' : 'Ukjent', d.filter ? 'Kjente skadevare-sider sperres' : kjent ? 'Kjente skadevare-sider sperres ikke' : 'Kan ikke måles for denne navnetjeneren', d.filter ? 'godt' : kjent ? 'middels' : '');
-    if (d.ms > 0) lokalRad(boks, 'Svartid', ms(d.ms), d.cf_ms > 0 ? 'Cloudflare 1.1.1.2 direkte: ' + ms(d.cf_ms) : '', G.dns(d.ms));
+    if (d.ms > 0) lokalRad(boks, 'Svartid', ms(d.ms), [d.cf_ms > 0 ? 'Cloudflare direkte: ' + ms(d.cf_ms) : '', d.go_ms > 0 ? 'Google direkte: ' + ms(d.go_ms) : ''].filter(Boolean).join(' · '), G.dns(d.ms));
+    // DNS-helse (0.9.5): er navnetjeneren mye tregere enn de store, åpner sider seg tregt selv om linja er fin.
+    var best = Math.min(d.cf_ms > 0 ? d.cf_ms : 1e9, d.go_ms > 0 ? d.go_ms : 1e9);
+    if (d.ms > 0 && best < 1e9) {
+      var treg = d.ms > best * 2 && d.ms - best > 30;
+      lokalRad(boks, 'Vurdering', treg ? 'Oppslagene er trege' : 'Oppslagene er raske', treg ? 'Navnetjeneren din bruker ' + ms(d.ms) + ', den raskeste av de store ' + ms(best) + '. Nettsider begynner å laste senere enn linja tilsier.' : 'Navnetjeneren din svarer omtrent like raskt som Cloudflare og Google.', treg ? 'middels' : 'godt');
+    }
     if (d.v6) lokalRad(boks, 'IPv6', d.v6 === 'virker' ? 'Virker' : 'Svarer ikke', 'Oppslag over IPv6 mot Cloudflare');
     var raad, ferdig = cf && d.filter, tregere = d.ms > 0 && d.cf_ms > 0 && d.ms > d.cf_ms * 1.5 && d.ms - d.cf_ms > 15;
     if (ferdig) raad = 'Du bruker Cloudflare med skadevarefilter. Det er det vi anbefaler. Du trenger ikke gjøre noe.';
@@ -656,7 +669,7 @@
     celle('Du', 'meg'); celle(egen ? ms(egen.ping) : '–', 'meg'); celle(f7 ? mbit(f7.ned) : '–', 'meg'); celle(f7 ? mbit(f7.opp) : '–', 'meg');
     [['kommune', 'Kommunen'], ['fylke', 'Fylket'], ['plan', 'Samme abonnement'], ['norge', 'Norge']].forEach(function (r) {
       var x = s[r[0]]; if (!x) return;
-      celle((x.navn || (r[0] === 'kommune' && status.mitt && status.mitt.adresse.kommune) || r[1]) + ' (' + x.n + ')'); celle(ms(x.ping)); celle(mbit(x.ned)); celle(mbit(x.opp));
+      celle((x.navn || (r[0] === 'kommune' && status.mitt && status.mitt.adresse && status.mitt.adresse.kommune) || r[1]) + ' (' + x.n + ')'); celle(ms(x.ping)); celle(mbit(x.ned)); celle(mbit(x.opp));
     });
     boks.appendChild(grid);
     var p = document.createElement('p'); p.className = 'liten';
@@ -1044,8 +1057,10 @@
     var ledd = (l.vei || []).filter(function (x, i) { return i === 0 || x.sett; });
     boks.hidden = raad.hidden = $('vei-dom').hidden = !l.paa || !ledd.length;
     if (boks.hidden) return;
+    var rodt = false, vpn = !!(s.reserve && s.reserve.vpn);
     function steg(navn, verdi, under, nivaa) {
       var r = document.createElement('div'), m = document.createElement('div'), a = document.createElement('span'), v = document.createElement('b');
+      if (nivaa === 'daarlig') rodt = true;
       r.className = 'ledd ' + (nivaa || ''); m.className = 'ledd-navn'; a.textContent = navn; v.textContent = verdi;
       m.appendChild(a);
       if (under) { var u = document.createElement('small'); u.textContent = under; m.appendChild(u); }
@@ -1079,8 +1094,8 @@
     steg('Internett', n.Brudd ? 'Brudd' : ut > 0 ? ms(ut) : '–', n.Brudd ? 'ingen svar utenfra' : 'ping til 1.1.1.1', n.Brudd ? 'daarlig' : ut > 0 ? 'godt' : '');
     window.vaktDobbel = rutere >= 2; // til «Ukens ene råd»
     var dom = $('vei-dom');
-    dom.textContent = n.Brudd ? 'Brudd akkurat nå' : forsteDod ? forsteDod.navn + ' svarer ikke på ping' : rutere >= 2 ? 'Nettet virker, men oppsettet bør rettes' : 'Alt svarer som det skal';
-    dom.className = 'rute-dom ' + (n.Brudd ? 'daarlig' : forsteDod || rutere >= 2 ? 'middels' : 'godt');
+    dom.textContent = n.Brudd ? 'Brudd akkurat nå' : forsteDod ? forsteDod.navn + ' svarer ikke på ping' : vpn ? 'Du er på VPN. Tallene gjelder veien gjennom VPN-en, ikke hjemmenettet alene' : rutere >= 2 ? 'Nettet virker, men oppsettet bør rettes' : rodt ? 'Alt svarer, men noe svarer tregt' : 'Alt svarer som det skal';
+    dom.className = 'rute-dom ' + (n.Brudd ? 'daarlig' : forsteDod || rutere >= 2 || rodt || vpn ? 'middels' : 'godt');
     if (n.Brudd) tips(forsteDod ? 'Første ledd som ikke svarer nå: ' + forsteDod.navn + ' (' + forsteDod.adr + '). Feilen ligger der, eller i kabelen eller Wi-Fi-et rett før.' : 'Alle ledd hjemme hos deg svarer. Feilen ligger utenfor huset.');
     else if (forsteDod) tips(forsteDod.navn + ' (' + forsteDod.adr + ') svarer ikke på ping akkurat nå, men nettet virker. Noen enheter svarer ikke alltid.');
     if (w && w.signal && w.signal < 50) tips('Wi-Fi-signalet til denne maskinen er svakt (' + w.signal + ' %). Flytt maskinen nærmere, eller bruk kabel. Svakt Wi-Fi gir ujevn ping selv om linja er god.');

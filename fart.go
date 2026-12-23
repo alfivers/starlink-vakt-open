@@ -19,13 +19,24 @@ import (
 
 // Fartstesten bruker Cloudflares åpne målepunkter (samme som speed.cloudflare.com). Ikke vår server.
 const (
-	cfNed      = "https://speed.cloudflare.com/__down?bytes="
-	cfOpp      = "https://speed.cloudflare.com/__up"
-	strommer   = 4
+	cfNed = "https://speed.cloudflare.com/__down?bytes="
+	cfOpp = "https://speed.cloudflare.com/__up"
+	// Samme oppskrift som fartstesten på nettsiden (0.9.5), så tallene kan sammenlignes: antall strømmer øker med to
+	// om gangen så lenge farten stiger, og oppstarten teller ikke med.
+	nedStart   = 6
+	nedMaks    = 16
+	oppStart   = 4
+	oppMaks    = 10
+	nedVarm    = 2 * time.Second // oppstarten som ikke teller
+	oppVarm    = 1500 * time.Millisecond
+	nedOkTil   = 4500 * time.Millisecond // nye strømmer legges bare til så lenge
+	oppOkTil   = 3500 * time.Millisecond
+	nedTak     = 600_000_000 // så mye er nok: da stopper testen etter nedOkTil
+	oppTak     = 150_000_000
 	nedTid     = 10 * time.Second
 	oppTid     = 8 * time.Second
-	nedBiter   = 25_000_000 // per forespørsel; en ny startes når en blir ferdig, innenfor tiden
-	oppBiter   = 4_000_000
+	nedBiter   = 100_000_000 // per forespørsel; en ny startes når en blir ferdig, innenfor tiden
+	oppBiter   = 10_000_000
 	minAvstand = time.Hour       // planlagte tester: aldri oftere enn én gang i timen
 	fartMinst  = 3 * time.Second // så lenge må det være målt etter oppvarmingen når testserveren stopper testen
 
@@ -124,7 +135,7 @@ func (a *App) fartLokke(ctx context.Context) {
 			nyttForsok = planlagt && !igjen
 			continue
 		}
-		f.AL = a.annenLinje()
+		f.AL = a.annenLinje() || a.paaStarlink() && vpnNaa() // en test gjennom VPN sier ikke hva Starlink-linja klarer
 		a.lager.leggTilFart(f)
 		fartLive.ferdig(nil) // etter lagringen, så «Lagret» er sant når det vises
 		a.bestillSending()   // resultatet sendes med en gang
@@ -212,19 +223,19 @@ func nokMaalt(e error, sek float64) bool {
 	return true
 }
 
-// overfor kjører fire strømmer samtidig i fast tid og regner ut Mbit/s fra det som kom fram
-// etter det første sekundet (oppstarten teller ikke med).
+// overfor kjører flere strømmer samtidig i fast tid og regner ut Mbit/s fra det som kom fram
+// etter oppvarmingen (oppstarten teller ikke med). Antall strømmer øker underveis så lenge farten stiger.
 // Den returnerer også typisk ping mens overføringen pågikk.
 func overfor(ctx context.Context, ned bool) (mbit float64, totalt int64, lastPing float32, err error) {
-	varighet := oppTid
+	varighet, start, maks, varm, okTil, tak := oppTid, oppStart, oppMaks, oppVarm, oppOkTil, int64(oppTak)
 	if ned {
-		varighet = nedTid
+		varighet, start, maks, varm, okTil, tak = nedTid, nedStart, nedMaks, nedVarm, nedOkTil, int64(nedTak)
 	}
 	c, stopp := context.WithTimeout(ctx, varighet)
 	defer stopp()
 	var biter, etterStart atomic.Int64
 	t0 := time.Now()
-	oppvarmet := t0.Add(time.Second)
+	oppvarmet := t0.Add(varm)
 	var feil atomic.Pointer[error]
 	var wg sync.WaitGroup
 	var pinger []float64
@@ -250,10 +261,13 @@ func overfor(ctx context.Context, ned bool) (mbit float64, totalt int64, lastPin
 			}
 		}
 	}()
-	for i := 0; i < strommer; i++ {
+	var aktive atomic.Int64
+	ny := func() {
 		wg.Add(1)
+		aktive.Add(1)
 		go func() {
 			defer wg.Done()
+			defer aktive.Add(-1)
 			for c.Err() == nil {
 				var e error
 				if ned {
@@ -273,6 +287,51 @@ func overfor(ctx context.Context, ned bool) (mbit float64, totalt int64, lastPin
 			}
 		}()
 	}
+	for i := 0; i < start; i++ {
+		ny()
+	}
+	// Flere strømmer så lenge farten stiger (mer enn 8 % på et sekund), to om gangen. Løkka teller selv med i wg,
+	// så nye strømmer aldri legges til etter at de andre er ferdige.
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		t := time.NewTicker(time.Second)
+		defer t.Stop()
+		antall, forrige, sist := start, 0.0, int64(0)
+		for time.Since(t0) < okTil && antall < maks && aktive.Load() > 0 {
+			select {
+			case <-c.Done():
+				return
+			case <-t.C:
+				b := biter.Load()
+				naa := float64(b - sist)
+				sist = b
+				if naa > forrige*1.08 {
+					for i := 0; i < 2 && antall < maks; i++ {
+						ny()
+						antall++
+					}
+				}
+				forrige = naa
+			}
+		}
+	}()
+	// Nok er nok: på raske linjer stopper testen når taket er nådd, så den ikke bruker mer data enn den må.
+	go func() {
+		t := time.NewTicker(120 * time.Millisecond)
+		defer t.Stop()
+		for {
+			select {
+			case <-c.Done():
+				return
+			case <-t.C:
+				if biter.Load() >= tak && time.Since(t0) >= okTil {
+					stopp()
+					return
+				}
+			}
+		}
+	}()
 	wg.Wait()
 	sek := time.Since(oppvarmet).Seconds() // før vi venter på den siste pingen, ellers blir farten for lav
 	stopp()

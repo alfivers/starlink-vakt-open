@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 	"time"
@@ -25,5 +26,27 @@ func TestAdresse(t *testing.T) {
 	}
 	if gyldigAdresse(&MinAdresse{Navn: "Paris", Lat: 48.8, Lon: 2.3}) || gyldigAdresse(&MinAdresse{Navn: "<b>", Lat: 60, Lon: 10}) {
 		t.Fatal("skulle vært avvist")
+	}
+}
+
+// Andre på hjemmenettet får værtallene, men aldri adressen eller posisjonen.
+func TestVaerTallUtenAdresse(t *testing.T) {
+	na := time.Date(2026, 12, 23, 12, 30, 0, 0, time.UTC)
+	m := &minVaer{}
+	if m.tall(na) != nil {
+		t.Fatal("uten adresse skal det ikke komme noe")
+	}
+	temp := 2.4
+	m.adr = &MinAdresse{Navn: "Kongens gate 1, 4610 Kristiansand", Gate: "Kongens gate 1", Kommune: "Kristiansand", Lat: 58.1461, Lon: 7.9956}
+	m.timer = []VaerTime{{T: na.Truncate(time.Hour).Unix(), Sym: "rain", Temp: &temp}}
+	v := m.tall(na)
+	if v == nil || len(v["timer"].([]VaerTime)) != 1 {
+		t.Fatalf("værtallene mangler: %+v", v)
+	}
+	b, _ := json.Marshal(v)
+	for _, s := range []string{"adresse", "Kongens", "Kristiansand", "58.1", "7.99"} {
+		if strings.Contains(string(b), s) {
+			t.Errorf("svaret til hjemmenettet inneholder %q: %s", s, b)
+		}
 	}
 }

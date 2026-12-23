@@ -101,6 +101,11 @@
   var MAAL = [
     { n: 'Antenne ned akkurat nå', ns: 'Antenne ned', u: 'hele huset, ikke bare denne PC-en', under: merkeAntenne, f: 'ned', d: 1, e: 'Mbit/s', slBare: true, t: 'Ned gjennom antennen', knapp: 'Åpne forbruket', til: 'forbrukkort', fakta: trafikk('ned', 'Lastet ned'), note: 'Det hele huset laster ned akkurat nå, lest fra antennen hvert sekund.' },
     { n: 'Antenne opp akkurat nå', ns: 'Antenne opp', u: 'hele huset, ikke bare denne PC-en', under: merkeAntenne, f: 'opp', farge: 'opp', d: 1, e: 'Mbit/s', slBare: true, t: 'Opp gjennom antennen', knapp: 'Åpne forbruket', til: 'forbrukkort', fakta: trafikk('opp', 'Sendt opp'), note: 'Det hele huset sender akkurat nå: videosamtaler, sikkerhetskopi og bilder til skyen.' },
+    { n: 'Antennens egen ping', u: 'Starlink-linja alene, uten Wi-Fi, ruter og VPN', under: merkeAntenne, f: 'pop', d: 0, e: 'ms', slBare: true, t: 'Antennens egen ping til Starlink', knapp: HIST, til: 'k-ping',
+      fakta: function () { return tall3('pop', 0, 'ms').concat([['Pakketap', tx('ptap', 0, '%')]]); }, note: 'Antennen måler selv svartiden til Starlinks bakkestasjon. Tallet gjelder Starlink-linja alene. Wi-Fi, ruter og VPN på maskinen din påvirker det ikke.' },
+    { n: 'Denne PC-en ned akkurat nå', ns: 'PC ned', u: 'bare denne maskinen', f: 'pcn', d: 1, e: 'Mbit/s', annetBare: true, t: 'Ned på denne PC-en', knapp: 'Se fartstestene', til: 'k-fart', fakta: function () { return tall3('pcn', 1, 'Mbit/s'); }, note: 'Det denne maskinen laster ned akkurat nå. Resten av huset er ikke med.' },
+    { n: 'Denne PC-en opp akkurat nå', ns: 'PC opp', u: 'bare denne maskinen', f: 'pco', farge: 'opp', d: 1, e: 'Mbit/s', annetBare: true, t: 'Opp fra denne PC-en', knapp: 'Se fartstestene', til: 'k-fart', fakta: function () { return tall3('pco', 1, 'Mbit/s'); }, note: 'Det denne maskinen sender akkurat nå: videosamtaler, sikkerhetskopi og bilder til skyen.' },
+    { n: 'Ruteren', u: 'svartid i hjemmenettet', f: 'rut', d: 1, e: 'ms', annetBare: true, t: 'Svartid til ruteren', knapp: 'Åpne hjemmenettet', til: 'lokalkort', fakta: function () { return tall3('rut', 1, 'ms'); }, note: 'Er ruteren treg mens internett ellers svarer, ligger det i Wi-Fi-et eller kabelen hjemme, ikke hos leverandøren.' },
     { n: 'Ping Cloudflare', f: 'a', d: 0, e: 'ms', t: 'Ping til Cloudflare (1.1.1.1)', knapp: HIST, til: 'k-ping', fakta: ping('a', 'a'), note: 'Svartiden til en av verdens største nettjenester. Lavere er bedre.' },
     { n: 'Ping Google', f: 'b', d: 0, e: 'ms', t: 'Ping til Google (8.8.8.8)', knapp: HIST, til: 'k-ping', fakta: ping('b', 'b'), note: 'Er bare én av de tre treg, ligger det trolig hos dem, ikke på linja di.' },
     { n: 'Ping vg.no', f: 'v', d: 0, e: 'ms', t: 'Ping til vg.no', knapp: HIST, til: 'k-ping', fakta: ping('v', 'v'), note: 'Svartiden til en norsk nettside.' },
@@ -140,7 +145,7 @@
   });
   function byggKjede() { // Starlink har seks ledd. Andre nett har ikke antenne og satellitt, så der er veien tre ledd.
     kjede = (sl ? ['pc', 'rut', 'ant', 'sat', 'bak', 'net'] : ['pc', 'rut', 'net']).map(function (x) { return LEDD[x]; });
-    if (kjede.indexOf(valgt) < 0 && MAAL.indexOf(valgt) < 0 || !sl && valgt.slBare) valgt = LEDD.net;
+    if (kjede.indexOf(valgt) < 0 && MAAL.indexOf(valgt) < 0 || !sl && valgt.slBare || sl && valgt.annetBare) valgt = LEDD.net;
     var boks = $('lv-kjede'); boks.textContent = '';
     kjede.forEach(function (l) {
       var b = el('button', null, 'lv-ledd venter'), t = el('b'); b.type = 'button';
@@ -150,7 +155,7 @@
       if (l.under) { l.u = el('em'); l.u.hidden = true; l.usum = ''; b.appendChild(l.u); }
       boks.appendChild(b); l.b = b; l.v = t.firstChild; l.enhet = t.lastChild;
     });
-    MAAL.forEach(function (m) { m.b.hidden = !!m.slBare && !sl; });
+    MAAL.forEach(function (m) { m.b.hidden = !!m.slBare && !sl || !!m.annetBare && sl; });
     $('lv-maal').className = 'lv-maal' + (sl ? '' : ' fem');
     maalOpp();
   }

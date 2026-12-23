@@ -285,6 +285,15 @@
       : l.ruter && l.ruter !== '192.168.1.1' ? 'Du har egen ruter (' + l.ruter + '). Står Starlink-ruteren i bypass, må din ruter slippe trafikk til 192.168.100.1. Står den ikke i bypass, kan din ruter sperre veien dit.'
       : 'Sjekk at antennen har strøm, at maskinen er på Starlink-nettet, og at brannmuren på maskinen ikke sperrer programmet (192.168.100.1, port 9200).';
     boks.appendChild(el('p', 'liten grunn', 'Mulig grunn: ' + t));
+    if (!s.nett && s.kan_endre && !l.dish_kjent) { // eldre oppsett uten valgt nettype: spør én gang, så programmet slutter å lete etter en antenne som ikke finnes
+      var p = el('p', 'liten grunn', 'Har du ikke Starlink? Velg nettet ditt, så tilpasser programmet seg: ');
+      [['fiber', 'Fiber'], ['mobil', 'Mobilt bredbånd'], ['kabel', 'Kabel eller DSL'], ['annet', 'Annet nett'], ['sl', 'Jeg har Starlink']].forEach(function (v) {
+        var b = el('button', 'knapp liten', v[1]); b.type = 'button';
+        b.addEventListener('click', function () { fetch('/api/innstillinger', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Vakt': token }, body: JSON.stringify({ nett: v[0] }) }).then(function () { location.reload(); }); });
+        p.appendChild(b); p.appendChild(document.createTextNode(' '));
+      });
+      boks.appendChild(p);
+    }
   }
 
   // ---------- Veien trafikken går ----------

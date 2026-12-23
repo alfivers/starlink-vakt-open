@@ -18,6 +18,7 @@ import (
 	"encoding/binary"
 	"errors"
 	"io"
+	"log"
 	"math"
 	"net"
 	"net/http"
@@ -404,10 +405,11 @@ type LokalStatus struct {
 	RuterMaate string      `json:"ruter_maate,omitempty"` // hvordan ruteren måles når den ikke svarer på ping (rutersvar.go)
 	Dish       *DishStatus `json:"dish,omitempty"`
 	DishFeil   string      `json:"dish_feil,omitempty"`
-	Hist       *DishHist   `json:"hist,omitempty"` // antennens bruddlogg og strømforbruk
-	Vei        []Ledd      `json:"vei,omitempty"`  // leddene på veien ut, i rekkefølge
-	Wifi       *Wifi       `json:"wifi,omitempty"` // trådløs forbindelse, nil på kabel
-	Srut       *Srut       `json:"srut,omitempty"` // tallene fra Starlink-ruteren, nil uten en slik
+	DishKjent  bool        `json:"dish_kjent,omitempty"` // antennen har svart på denne maskinen før
+	Hist       *DishHist   `json:"hist,omitempty"`       // antennens bruddlogg og strømforbruk
+	Vei        []Ledd      `json:"vei,omitempty"`        // leddene på veien ut, i rekkefølge
+	Wifi       *Wifi       `json:"wifi,omitempty"`       // trådløs forbindelse, nil på kabel
+	Srut       *Srut       `json:"srut,omitempty"`       // tallene fra Starlink-ruteren, nil uten en slik
 }
 
 type Lokal struct {
@@ -625,6 +627,9 @@ func (l *Lokal) dishLokke(ctx context.Context, valgt func() (string, bool), temp
 		s, err := hentDish(ctx, web)
 		if err != nil {
 			feilRad++
+			if feilRad == 3 {
+				log.Println("Antennen svarer ikke:", kortFeil(err))
+			}
 			if feilRad%3 == 0 {
 				web = !web // prøv den andre porten
 			}
@@ -635,7 +640,8 @@ func (l *Lokal) dishLokke(ctx context.Context, valgt func() (string, bool), temp
 			}
 			l.mu.Unlock()
 			// Finnes ikke antennen (annen ruter uten rute dit, eller ikke Starlink), spørres det sjelden.
-			if feilRad > 30 {
+			// Har antennen svart på denne maskinen før, er den trolig snart tilbake (VPN, nettbytte): da prøves det oftere.
+			if feilRad > 30 && !antenneKjent() {
 				vent = 5 * time.Minute
 			} else if feilRad > 6 {
 				vent = 30 * time.Second
@@ -643,6 +649,9 @@ func (l *Lokal) dishLokke(ctx context.Context, valgt func() (string, bool), temp
 				vent = lokalHver
 			}
 			continue
+		}
+		if feilRad >= 3 {
+			log.Println("Antennen svarer igjen.")
 		}
 		feilRad = 0
 		// Antennen leses hvert 10. sekund (sjeldnere hvis brukeren har valgt det), og annethvert sekund når det mangler svar.
@@ -669,7 +678,7 @@ func (l *Lokal) dishLokke(ctx context.Context, valgt func() (string, bool), temp
 func (l *Lokal) status() LokalStatus {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	s := LokalStatus{Paa: l.paa, RuterKilde: l.ruterKilde, RuterMaate: l.rsvar.maate, DishFeil: l.dishFeil}
+	s := LokalStatus{Paa: l.paa, RuterKilde: l.ruterKilde, RuterMaate: l.rsvar.maate, DishFeil: l.dishFeil, DishKjent: l.dishFeil != "" && antenneKjent()}
 	if l.ruter != nil {
 		s.Ruter = l.ruter.String()
 	}
@@ -818,4 +827,25 @@ func (l *Lokal) minuttTall(start int64) (r, rl, h, pp, pd float32, harR, harD bo
 		pd = float32(math.Round(tp/float64(dn)*10) / 10)
 	}
 	return
+}
+
+// antenneKjent sier om antennen har svart på denne maskinen før (programvaren dens er sett og husket).
+func antenneKjent() bool {
+	innsikt.mu.Lock()
+	defer innsikt.mu.Unlock()
+	return len(innsikt.Sw) > 0
+}
+
+// kortFeil gir årsaken til at antennen ikke svarte, i få ord og uten adresser.
+func kortFeil(err error) string {
+	var ne net.Error
+	switch {
+	case errors.As(err, &ne) && ne.Timeout(), errors.Is(err, context.DeadlineExceeded):
+		return "fikk ikke svar i tide"
+	case strings.Contains(err.Error(), "refused"):
+		return "forbindelsen ble avvist"
+	case strings.Contains(err.Error(), "unreachable"), strings.Contains(err.Error(), "no route"):
+		return "ingen vei dit fra denne maskinen"
+	}
+	return "uventet svar"
 }

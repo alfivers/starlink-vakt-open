@@ -146,8 +146,8 @@
     var st = s.status || {}, r = s.reserve || {}, b = s.batteri || {};
     $('fart-venter').hidden = !st.fart_venter;
     $('fart-venter').textContent = st.fart_venter ? 'Den planlagte fartstesten venter: ' + st.fart_venter + '. Trykk «Test fart» hvis du vil teste likevel.' : '';
-    $('reservelinje').hidden = !r.paa;
-    $('reservelinje').textContent = r.paa ? 'Trafikken går ikke ut via Starlink nå' + (r.fra ? ', siden ' + dato(r.fra) : '') + '. Det kan være reservelinja i ruteren, mobildeling eller VPN. Målingene holdes utenfor Starlink-statistikken.' : '';
+    $('reservelinje').hidden = !r.paa && !r.vpn;
+    $('reservelinje').textContent = r.vpn && !r.paa ? 'Du er på VPN. Tallene gjelder veien gjennom VPN-en, ikke linja di alene.' : r.paa && r.vpn ? 'Du er på VPN' + (r.fra ? ', siden ' + dato(r.fra) : '') + '. Tallene gjelder veien gjennom VPN-en, ikke Starlink direkte, og holdes utenfor Starlink-statistikken.' : r.paa ? 'Trafikken går ikke ut via Starlink nå' + (r.fra ? ', siden ' + dato(r.fra) : '') + '. Det kan være reservelinja i ruteren eller mobildeling. Målingene holdes utenfor Starlink-statistikken.' : '';
     $('i-batteri-naa').textContent = b.sparer ? 'Maskinen går på batteri nå, så programmet pinger hvert 30. sekund.' : '';
   });
 })();

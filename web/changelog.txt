@@ -1,5 +1,27 @@
 Starlink-vakt: hva som er nytt, nyeste øverst.
 
+## 0.9.5 (23. desember 2026)
+- VPN kjennes igjen. Går trafikken gjennom en VPN, sier minivinduet og oversikten «Du er på VPN» i stedet for «reservelinja», og «Veien» forteller at tallene gjelder veien gjennom tunnelen.
+- Minivinduet er bygget om i fire ruter: ping, fart nå for hele huset, data gjennom antennen i dag, og bruddene det siste døgnet med været ute. Uten Starlink viser det siste fartstest og hjemmenettet i stedet.
+- «Bra for …»: tre merker under dommen på forsiden sier om linja er bra, grei eller dårlig for strømming, videomøter og spill.
+- Bedre for deg som ikke har Starlink: fiber, kabel og mobilt bredbånd har fått egne grenser for grønt, gult og rødt, tekstene peker på internettleverandøren i stedet for Starlink, forsiden viser linja di mot andre med samme slags nett, og du får egne ruter for denne PC-en og ruteren.
+- Ny rute på forsiden: «Antennens egen ping». Den gjelder Starlink-linja alene, uten Wi-Fi, ruter og VPN.
+- Ny graf under «Har antennen fri sikt?»: hindret sikt time for time den siste uka, med nedbøren under. Én setning sier om sikten blir dårligere når det regner eller snør.
+- Brudd der antennen fikk ny programvare, merkes som planlagt og telles ikke som brudd på linja.
+- Fartstesten måler nå på samme måte som testen på starlink.iversenonline.no: flere strømmer samtidig og lengre oppvarming. Farten i historikken kan derfor hoppe litt opp fra denne versjonen.
+- Navnetjeneren: ny vurdering sier om oppslagene er trege sammenlignet med Cloudflare og Google.
+- Antennen prøves hvert halve minutt når den har svart før på maskinen din, ikke hvert femte. Står det «Svarer ikke nå», sier programmet at det prøver igjen.
+- Været for adressen din vises også når du åpner oversikten fra en annen maskin på hjemmenettet, for eksempel mot en Pi uten skjerm. Adressen vises fortsatt bare på maskinen selv.
+- Rettet: «Alt svarer som det skal» sto over røde tall i «Veien», pingen i minivinduet kunne være rød under «Linja er god», og Starlink-ruteren manglet ikon.
+
+## For nerder: 0.9.5
+- VPN oppdages på navnet til nettverkskortet maskinen bruker ut (wg, tun, tap, utun, ipsec og kjente VPN-navn). Ingenting sendes for å finne det ut.
+- Fartstesten starter med 6 strømmer ned og 4 opp og legger til to om gangen så lenge farten stiger mer enn 8 % på et sekund, opptil 16 og 10. De første 2 sekundene ned og 1,5 opp teller ikke. En test gjennom VPN regnes ikke med i vanlig fart for Starlink-linja.
+- Planlagt brudd: antennen meldte ny programvare fra to minutter før til et kvarter etter bruddet, bruddet varte under en halv time og hjemmenettet var oppe.
+- Hindret sikt mot været regnes fra minuttene og været som alt ligger på maskinen. Dommen krever minst 6 timer med nedbør og 24 uten.
+- «Bra for …» bruker ping, jitter og tap det siste kvarteret og medianen av siste ukes fartstester. Grensene er våre egne tommelfingerregler.
+- Nye tester for VPN-navn, planlagte brudd, hindret sikt mot været og værtallene til hjemmenettet.
+
 ## 0.9.4 (23. desember 2026)
 - Ny forside. «Nå» er delt i seks deler: linja akkurat nå, antennen, været hos deg, hjemme hos deg, døgnet og måneden din, og du og Norge. Én rad med brikker øverst viser dommen for hver del og hopper dit. Alt som sto på forsiden før, er med.
 - Antennen har fått sin egen del: fri sikt som en kuppel du kan dra rundt, strøm, siste oppstart og hva antennen selv har merket. På faste abonnement står nord, sør, øst og vest på kuppelen.

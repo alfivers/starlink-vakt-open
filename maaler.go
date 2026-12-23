@@ -107,6 +107,7 @@ type Brudd struct {
 	Andre *Andre `json:"andre,omitempty"`
 	// Fra merknadene (merknad.go), aldri skrevet til brudd.jsonl:
 	Logg bool   `json:"logg,omitempty"` // årsaken kommer fra antennens bruddlogg
+	Plan bool   `json:"plan,omitempty"` // antennen fikk ny programvare under bruddet: planlagt, teller ikke i dommen (0.9.5)
 	Egen string `json:"egen,omitempty"` // brukerens valg
 	Merk string `json:"merk,omitempty"` // brukerens egne ord
 }

@@ -84,6 +84,8 @@
     // Linja
     var L = window.vaktLinje(s, serie && serie.punkter), t = '', niva = '';
     if (s.fraLager) t = 'Gamle tall';
+    // På VPN går vår egen ping gjennom tunnelen. Antennens egen ping gjelder Starlink-linja alene, så den vises da.
+    else if (L.slag === 'maalt' && s.reserve && s.reserve.vpn) { var pp = d && d.pop_ping > 0 ? d.pop_ping : 0; t = pp ? 'På VPN · Starlink ' + Math.round(pp) + ' ms' : 'På VPN · ping ' + Math.round(L.ping) + ' ms'; niva = pp ? window.vaktGrense.ping(pp) : L.niva; }
     else if (L.slag === 'maalt') { t = 'Ping ' + Math.round(L.ping) + ' ms'; niva = L.niva; }
     else if (L.slag === 'brudd') { t = 'Brudd nå'; niva = 'daarlig'; }
     else if (L.slag === 'utennett') { t = 'Uten nett'; niva = 'daarlig'; }
@@ -91,7 +93,7 @@
     else t = { pause: 'På pause', starter: 'Starter', test: 'Tester farten' }[L.slag] || L.ord;
     dom('linja', t, niva, s.fraLager ? 'Programmet svarer ikke nå' : n.Tid ? 'Siste måling kl. ' + kl(n.Tid, true) : '');
     // Antennen
-    if (!d) dom('antennen', l.dish_feil ? 'Ikke funnet' : 'Leter', '', l.dish_feil ? 'Får ikke kontakt med antennen' : '');
+    if (!d) dom('antennen', l.dish_feil ? (l.dish_kjent ? 'Svarer ikke nå' : 'Ikke funnet') : 'Leter', '', l.dish_kjent ? 'Antennen har svart før. Programmet prøver igjen hvert halve minutt' : l.dish_feil ? 'Får ikke kontakt med antennen' : '');
     else {
       if (d.sperre) { t = 'Sperret'; niva = 'daarlig'; }
       else if (d.aarsak) { t = 'Ikke på nett'; niva = 'daarlig'; }
@@ -101,7 +103,7 @@
     }
     // Været
     var v = V && V.vaer, timer = s.mitt && s.mitt.timer, adr = s.mitt && s.mitt.adresse;
-    dom('vaer', v ? v.tittel : adr ? 'Henter varselet' : 'Uten adresse', v ? (v.merkes ? 'middels' : 'godt') : '', timer && timer[0] ? 'Varselet gjelder fra kl. ' + kl(timer[0].t) : '');
+    dom('vaer', v ? v.tittel : adr || timer ? 'Henter varselet' : 'Uten adresse', v ? (v.merkes ? 'middels' : 'godt') : '', timer && timer[0] ? 'Varselet gjelder fra kl. ' + kl(timer[0].t) : '');
     // Hjemme
     var w = wifi();
     if (w) dom('hjemme', 'Wi-Fi ' + w.signal + ' %', G.wifi(w.signal), abo ? 'Forbruket lest kl. ' + kl(aboTid / 1000) : '');
@@ -386,6 +388,14 @@
 
     // Du mot Norge
     var pl = window.vaktPlass, sk = $('dm-skala'), p = m.ping;
+    // Andre nett (0.9.5): sammenlign med dem som har samme slags nett og deler målingene sine.
+    var ak = (s.status || {}).nett || s.nett, gr = !erSl() && ((s.sammen && s.sammen.andre) || []).filter(function (x) { return x.kode === ak; })[0], e7 = s.egen7, f7 = s.fart7;
+    if (gr && gr.ping && e7 && e7.ping) {
+      var nv = gr.navn.toLowerCase(), bedre = e7.ping <= gr.ping, biter = ['Pingen din er ' + k(e7.ping, 0) + ' ms. Hos andre med ' + nv + ' er den ' + k(gr.ping, 0) + ' ms'];
+      if (f7 && f7.ned && gr.ned) biter.push('Farten din ned er ' + k(f7.ned, 0) + ' Mbit/s, hos de andre ' + k(gr.ned, 0));
+      sett($('dm-dom'), bedre ? 'Pingen din er like god eller bedre enn hos andre med ' + nv : 'Pingen din er høyere enn hos andre med ' + nv); sk.hidden = true;
+      sett($('dm-tekst'), biter.join('. ') + '.'); sett($('dm-fot'), 'Bygger på ' + flere(gr.n, 'linje', 'linjer') + ' med ' + nv + ' som deler målingene sine, siste 30 dager. Midtverdier.'); return;
+    }
     if (!erSl() || (N && N.starlink === false) || (V && V.annen)) { sett($('dm-dom'), 'Sammenligningen gjelder Starlink'); sk.hidden = true; sett($('dm-tekst'), 'Du måler et annet nett nå, så linja di sammenlignes ikke med Starlink i Norge.'); sett($('dm-fot'), ''); return; }
     if (p && p.bedre != null) {
       sett($('dm-dom'), 'Pingen din er bedre enn hos ' + Math.round(p.bedre / 10) + ' av 10'); sk.hidden = false; $('dm-prikk').style.left = Math.min(97, Math.max(3, p.bedre)) + '%';

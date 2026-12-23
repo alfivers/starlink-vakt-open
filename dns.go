@@ -54,6 +54,7 @@ type DNSStatus struct {
 	Filter bool    `json:"filter,omitempty"` // skadevarefilteret (1.1.1.2) er i bruk
 	Ms     float32 `json:"ms,omitempty"`     // svartid hos navnetjeneren som brukes
 	CfMs   float32 `json:"cf_ms,omitempty"`  // svartid direkte hos 1.1.1.2
+	GoMs   float32 `json:"go_ms,omitempty"`  // svartid direkte hos Google (8.8.8.8), til sammenligning (0.9.5)
 	V6     string  `json:"v6,omitempty"`     // «virker», «svarer ikke» eller tom (maskinen har ikke IPv6)
 }
 
@@ -164,6 +165,7 @@ func sjekkDNS(ctx context.Context, harV6 bool) *DNSStatus {
 	s.Filter = dnsFiltrert(adr)
 	s.Ms = dnsTid(ctx, egen)
 	s.CfMs = dnsTid(ctx, dnsMot(cfFilter4))
+	s.GoMs = dnsTid(ctx, dnsMot("8.8.8.8"))
 	mu.Lock()
 	tjener := s.Tjener
 	mu.Unlock()
