@@ -87,6 +87,8 @@ func (a *App) startWeb(ctx context.Context) error {
 	mux.HandleFunc("/api/puls/start", a.endring(a.apiPulsStart))
 	mux.HandleFunc("/api/jorda", a.apiJorda)
 	mux.HandleFunc("/api/jorda/start", a.endring(a.apiJordaStart))
+	mux.HandleFunc("/api/jorda/daglig", a.apiJordaDaglig)
+	mux.HandleFunc("/api/jorda/daglig/sett", a.endring(a.apiJordaDagligSett))
 	mux.HandleFunc("/api/kobletest", a.endring(a.apiKobletest))
 	mux.HandleFunc("/api/serie", tungForAndre(a.apiSerie))
 	mux.HandleFunc("/api/historikk", tungForAndre(a.apiHistorikk))
@@ -125,7 +127,7 @@ func (a *App) startWeb(ctx context.Context) error {
 	}))
 	mux.HandleFunc("/api/himmel", func(w http.ResponseWriter, r *http.Request) { // hindringskartet fra antennen, bare til oversikten
 		if h := a.lokal.himmelKart(); h != nil {
-			svarJSON(w, map[string]any{"r": h.R, "c": h.C, "d": intListe(h.D)})
+			svarJSON(w, map[string]any{"r": h.R, "c": h.C, "d": intListe(h.D), "nord": h.Nord})
 			return
 		}
 		svarJSON(w, map[string]any{"r": 0})
@@ -332,6 +334,33 @@ func fraHjemmenett(r *http.Request) bool {
 	return ip != nil && (ip.IsPrivate() || ip.IsLinkLocalUnicast())
 }
 
+// sammeDelnett: avsenderen står i samme delnett som adressen forbindelsen kom inn på. En privat adresse alene er
+// ikke nok: da ville alle på et jobbnett, et hotell eller bak en VPN sluppet inn når maskinen tas med dit.
+func sammeDelnett(r *http.Request) bool {
+	if !fraHjemmenett(r) {
+		return false
+	}
+	la, _ := r.Context().Value(http.LocalAddrContextKey).(*net.TCPAddr)
+	if la == nil { // bare i tester: en ekte forbindelse har alltid en lokal adresse
+		return true
+	}
+	h, _, _ := net.SplitHostPort(r.RemoteAddr)
+	ip := net.ParseIP(h)
+	aa, err := net.InterfaceAddrs()
+	if err != nil {
+		return false
+	}
+	for _, a := range aa {
+		if n, ok := a.(*net.IPNet); ok && n.IP.Equal(la.IP) {
+			return n.Contains(ip)
+		}
+	}
+	return false
+}
+
+// andreKall holder antallet samtidige oppslag fra andre maskiner nede, så målingene ikke forstyrres.
+var andreKall = make(chan struct{}, 8)
+
 // vakt sjekker alle forespørsler: riktig vertsnavn (stopper «DNS rebinding»), og sikkerhetshoder.
 func (a *App) vakt(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -356,8 +385,8 @@ func (a *App) vakt(next http.Handler) http.Handler {
 		// Fra hjemmenettet godtas bare en IP-adresse eller maskinens eget navn (stopper DNS-rebinding fra fremmede nettsider).
 		lanVert := net.ParseIP(host) != nil
 		if mn, err := os.Hostname(); err == nil && mn != "" {
-			mn, _, _ = strings.Cut(mn, ".")                                                                            // noen maskiner oppgir hele navnet
-			for _, hale := range []string{"", ".local", ".lan", ".home", ".home.arpa", ".localdomain", ".fritz.box"} { // navnene vanlige rutere gir
+			mn, _, _ = strings.Cut(mn, ".")                                                              // noen maskiner oppgir hele navnet
+			for _, hale := range []string{"", ".local", ".lan", ".home", ".home.arpa", ".localdomain"} { // navnene vanlige rutere gir
 				lanVert = lanVert || mn != "" && strings.EqualFold(strings.TrimSuffix(host, "."), mn+hale)
 			}
 		}
@@ -375,9 +404,24 @@ func (a *App) vakt(next http.Handler) http.Handler {
 		}
 		// Visning på hjemmenettet gjelder bare hjemmenettet: avsenderen må ha en privat adresse. Står maskinen på et
 		// nett med offentlige adresser, slipper ingen utenfra inn.
-		if !fraMaskinen(r) && !fraHjemmenett(r) {
+		if !fraMaskinen(r) && !sammeDelnett(r) {
 			http.Error(w, "", http.StatusForbidden)
 			return
+		}
+		// En fremmed nettside skal ikke kunne sette i gang oppslag her, selv om den ikke får lest svaret.
+		if s := r.Header.Get("Sec-Fetch-Site"); strings.HasPrefix(r.URL.Path, "/api/") && s != "" && s != "same-origin" && s != "none" {
+			http.Error(w, "", http.StatusForbidden)
+			return
+		}
+		if !fraMaskinen(r) {
+			select {
+			case andreKall <- struct{}{}:
+				defer func() { <-andreKall }()
+			default:
+				w.Header().Set("Retry-After", "2")
+				http.Error(w, "", http.StatusTooManyRequests)
+				return
+			}
 		}
 		hd := w.Header()
 		hd.Set("X-Content-Type-Options", "nosniff")
@@ -1082,6 +1126,11 @@ func (a *App) apiTilbakemelding(w http.ResponseWriter, r *http.Request, b []byte
 	}
 	if json.Unmarshal(b, &inn) != nil || len([]rune(strings.TrimSpace(inn.Melding))) < 5 {
 		svarJSON(w, map[string]any{"ok": false, "why": "Skriv litt mer før du sender."})
+		return
+	}
+	// Fra 0.9.4 må e-postadressen være med: uten den kan vi ikke svare, og de fleste meldinger trenger et svar.
+	if e := strings.TrimSpace(inn.Epost); !epostForm.MatchString(e) {
+		svarJSON(w, map[string]any{"ok": false, "why": "Skriv inn e-postadressen din, så vi kan svare deg."})
 		return
 	}
 	if len(inn.Melding) > 6000 || len(inn.Epost) > 120 {

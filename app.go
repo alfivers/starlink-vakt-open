@@ -68,6 +68,8 @@ type Config struct {
 	SakSlettet     map[string]int64 `json:"sak_slettet,omitempty"`    // saker brukeren har slettet, og når. Byttes ut, endres aldri
 	SakSlettTil    int64            `json:"sak_slett_til,omitempty"`  // «Slett alle»: saker som begynte til og med da, er slettet
 	UndersokSendt  int64            `json:"undersok_sendt,omitempty"` // når en undersøkelse sist ble sendt (unix): høyst én i døgnet, se undersok.go
+	JordaDagligAv  bool             `json:"jorda_av,omitempty"`       // ikke ta «Ping jorda rundt» av seg selv hver dag (0.9.4)
+	JordaAuto      int64            `json:"jorda_auto,omitempty"`     // når den daglige runden sist startet (unix): høyst én i døgnet, se jordadaglig.go
 	Hook           string           `json:"hook,omitempty"`           // lenken til Discord eller Slack. Vises og logges aldri, se hook.go
 	HookPaa        bool             `json:"hook_paa,omitempty"`       // brukeren har slått den på
 
@@ -127,6 +129,7 @@ type Status struct {
 	FartVenter string `json:"fart_venter,omitempty"` // hvorfor en planlagt fartstest venter
 	OppdTekst  string `json:"oppd_tekst,omitempty"`
 	OppdFeil   bool   `json:"oppd_feil,omitempty"`
+	OppdServer bool   `json:"oppd_server,omitempty"` // feilen lå i fila fra serveren, ikke på maskinen
 	NyVersjon  string `json:"ny_versjon,omitempty"`
 	NyNr       int    `json:"ny_nr,omitempty"`
 	Nytt       string `json:"nytt,omitempty"` // hva som er nytt i versjonen som venter på godkjenning
@@ -304,6 +307,7 @@ func (a *App) kjor(ctx context.Context) {
 	go a.innsiktLokke(ctx)
 	go a.hookLokke(ctx)
 	go a.batteriLokke(ctx)
+	go a.jordaDagligLokke(ctx)
 	go func() { // etter en time, når den forrige programfila også er ryddet bort (se oppdaterLokke)
 		select {
 		case <-ctx.Done():

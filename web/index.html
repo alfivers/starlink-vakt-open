@@ -6,6 +6,7 @@
 <title>Starlink-vakt</title>
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="forside.css">
 <script src="grenser.js" defer></script>
 <script src="vaerscene.js" defer></script>
 <script src="himmelscene.js" defer></script>
@@ -32,11 +33,14 @@
 <script src="nytt091.js" defer></script>
 <script src="undersok.js" defer></script>
 <script src="norge.js" defer></script>
+<script src="jorda.js" defer></script>
+<script src="forside.js" defer></script>
+<script src="faner.js" defer></script>
 </head>
 <body>
 <header class="topp">
   <a class="merke" href="https://starlink.iversenonline.no/" target="_blank" rel="noopener"><img src="icon.svg" alt="" width="32" height="32"><span><b>Starlink-vakt</b><small>fra starlink.iversenonline.no</small></span></a>
-  <span class="topp-h"><button type="button" class="nerdknapp oppd-klar" id="b-oppd-klar" hidden>Oppdatering klar</button><button type="button" class="nerdknapp" id="b-mini" title="Et lite vindu med ping, fart, antennen og været, øverst på skjermen. Det viktigste dukker opp av seg selv.">Minivindu</button><button type="button" class="nerdknapp" id="b-skjul" title="Lukker vinduet. Programmet måler videre, og ligger som et ikon ved klokka." hidden>Legg ved klokka</button><button class="nerdknapp" id="b-nerd" aria-pressed="false" title="Vis flere tekniske detaljer">Nerdemodus</button><button type="button" class="nerdknapp" id="b-pause" hidden>Pause alle målinger</button><span class="pille" id="statuspille">Starter …</span></span>
+  <span class="topp-h"><button type="button" class="nerdknapp oppd-klar" id="b-oppd-klar" hidden>Ny versjon klar · anbefalt</button><button type="button" class="nerdknapp" id="b-mini" title="Et lite vindu med ping, fart, antennen og været, øverst på skjermen. Det viktigste dukker opp av seg selv.">Minivindu</button><button type="button" class="nerdknapp" id="b-skjul" title="Lukker vinduet. Programmet måler videre, og ligger som et ikon ved klokka." hidden>Legg ved klokka</button><button class="nerdknapp" id="b-nerd" aria-pressed="false" title="Vis flere tekniske detaljer">Nerdemodus</button><button type="button" class="nerdknapp" id="b-pause" hidden>Pause alle målinger</button><span class="pille" id="statuspille">Starter …</span></span>
 </header>
 <nav class="side" id="sidemeny" aria-label="Meny" hidden>
   <a href="#f-status" class="paa" data-fane="oversikt"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span data-kort="Nå">Nå</span><em class="maaltall" id="m-naa" hidden></em></a>
@@ -196,29 +200,7 @@
     <p class="liten" id="nv-last" hidden>Oppdateringen gikk ikke. <a href="https://starlink.iversenonline.no/vakt.html" target="_blank" rel="noopener">Last ned på nytt</a> og åpne fila. Målingene dine beholdes.</p>
   </div>
 
-  <div class="kort" id="delmerkort" data-side="oversikt" hidden>
-    <h2>Vil du dele litt mer fra antennen?</h2>
-    <p>Vi lager statistikk for Nord-, Midt- og Sør-Norge: hvor mange GPS-satellitter antennene ser, hvor mange grader de peker feil, hvor mye de smelter snø, og hvilken programvareversjon de kjører. Posisjonen og retningen til antennen din sendes aldri.</p>
-    <div class="knapper"><button class="pri" type="button" id="b-delmer-ja">Ja, del dem</button><button type="button" id="b-delmer-nei">Nei takk</button></div>
-    <p class="liten" id="delmer-feil" role="status">Du kan ombestemme deg under Innstillinger, Deling og personvern.</p>
-  </div>
-
-  <div class="kort" id="fwkort" data-side="oversikt" hidden>
-    <h2>Vil du også dele programvareversjonen til antennen?</h2>
-    <p>Da kan vi vise om en ny versjon fra Starlink gjør linja bedre eller dårligere. Bare versjonsnummeret sendes, sammen med det du alt deler.</p>
-    <div class="knapper"><button class="pri" type="button" id="b-fw-ja">Ja, del den</button><button type="button" id="b-fw-nei">Nei takk</button></div>
-    <p class="liten" id="fw-feil" role="status">Du kan ombestemme deg under Innstillinger, Deling og personvern.</p>
-  </div>
-
-  <div class="kort" id="hjemdelkort" data-side="oversikt" hidden>
-    <h2>Vil du hjelpe «Norge Rundt» med litt mer?</h2>
-    <p>Da kan vi vise hvor mange som mister fart på Wi-Fi, og hvor langt det er til resten av verden fra Norge. Dette sendes: om maskinen går på kabel eller Wi-Fi, båndet, signalet og farten på koblingen (rundet av), og den siste målingen din av «Ping jorda rundt».</p>
-    <p class="liten">Navnet på nettet, enhetene dine og adressen til ruteren sendes aldri.</p>
-    <div class="knapper"><button class="pri" type="button" id="b-hjemdel-ja">Ja, del dem</button><button type="button" id="b-hjemdel-nei">Nei takk</button></div>
-    <p class="liten" id="hjemdel-feil" role="status">Du kan ombestemme deg under Innstillinger, Deling og personvern. Sier du nei senere, slettes tallene hos oss.</p>
-  </div>
-
-  <div class="kort" id="krasjkort" data-side="oversikt" hidden>
+  <div class="kort" id="krasjkort" data-side="oversikt" data-gr="topp" hidden>
     <h2>Programmet stoppet av en feil</h2>
     <div id="krasj-innhold">
       <p>Vil du sende rapporten til oss, så vi kan rette feilen? Den viser hvor i koden det stoppet, versjonen og systemet ditt. Brukernavn, maskinnavn og adresser er fjernet. Dette er hele teksten:</p>
@@ -228,9 +210,38 @@
     <p class="liten" id="krasj-feil" role="status"></p>
   </div>
 
-  <p class="nyttlinje" id="nyttlinje" data-side="oversikt" hidden><span id="nyttlinje-t"></span> <button type="button" class="lenkeknapp" id="b-nyttlinje">Se hva som er nytt</button><button type="button" class="lenkeknapp" id="b-nyttlukk">Lukk</button></p>
-  <p class="reserve" id="reservelinje" data-side="oversikt" role="status" hidden></p>
-  <div class="lv" id="f-status" data-side="oversikt">
+  <div class="kort" id="skrivekort" data-side="oversikt" data-gr="topp" hidden>
+    <h2>Får ikke lagret målingene</h2>
+    <p>Programmet får ikke skrevet til disken. Den kan være full eller skrivebeskyttet. Målingene vises her, men blir borte når programmet starter på nytt.</p>
+  </div>
+
+  <div class="kort" id="delmerkort" data-side="oversikt" data-gr="topp" hidden>
+    <h2>Vil du dele litt mer fra antennen?</h2>
+    <p>Vi lager statistikk for Nord-, Midt- og Sør-Norge: hvor mange GPS-satellitter antennene ser, hvor mange grader de peker feil, hvor mye de smelter snø, og hvilken programvareversjon de kjører. Posisjonen og retningen til antennen din sendes aldri.</p>
+    <div class="knapper"><button class="pri" type="button" id="b-delmer-ja">Ja, del dem</button><button type="button" id="b-delmer-nei">Nei takk</button></div>
+    <p class="liten" id="delmer-feil" role="status">Du kan ombestemme deg under Innstillinger, Deling og personvern.</p>
+  </div>
+
+  <div class="kort" id="fwkort" data-side="oversikt" data-gr="topp" hidden>
+    <h2>Vil du også dele programvareversjonen til antennen?</h2>
+    <p>Da kan vi vise om en ny versjon fra Starlink gjør linja bedre eller dårligere. Bare versjonsnummeret sendes, sammen med det du alt deler.</p>
+    <div class="knapper"><button class="pri" type="button" id="b-fw-ja">Ja, del den</button><button type="button" id="b-fw-nei">Nei takk</button></div>
+    <p class="liten" id="fw-feil" role="status">Du kan ombestemme deg under Innstillinger, Deling og personvern.</p>
+  </div>
+
+  <div class="kort" id="hjemdelkort" data-side="oversikt" data-gr="topp" hidden>
+    <h2>Vil du hjelpe «Norge Rundt» med litt mer?</h2>
+    <p>Da kan vi vise hvor mange som mister fart på Wi-Fi, og hvor langt det er til resten av verden fra Norge. Dette sendes: om maskinen går på kabel eller Wi-Fi, båndet, signalet og farten på koblingen (rundet av), og den siste målingen din av «Ping jorda rundt».</p>
+    <p class="liten">Navnet på nettet, enhetene dine og adressen til ruteren sendes aldri.</p>
+    <div class="knapper"><button class="pri" type="button" id="b-hjemdel-ja">Ja, del dem</button><button type="button" id="b-hjemdel-nei">Nei takk</button></div>
+    <p class="liten" id="hjemdel-feil" role="status">Du kan ombestemme deg under Innstillinger, Deling og personvern. Sier du nei senere, slettes tallene hos oss.</p>
+  </div>
+
+  <p class="nyttlinje" id="nyttlinje" data-side="oversikt" data-gr="topp" hidden><span id="nyttlinje-t"></span> <button type="button" class="lenkeknapp" id="b-nyttlinje">Se hva som er nytt</button><button type="button" class="lenkeknapp" id="b-nyttlukk">Lukk</button></p>
+
+  <p class="reserve" id="reservelinje" data-side="oversikt" data-gr="topp" role="status" hidden></p>
+
+  <div class="lv" id="f-status" data-side="oversikt" data-gr="topp">
   <div class="helt" id="f-scene">
     <div class="lv-foto" aria-hidden="true"><i></i></div>
     <canvas id="lv-c" aria-hidden="true"></canvas>
@@ -274,55 +285,147 @@
     <div class="spol-bla"><span id="spol-nr" role="status"></span><button type="button" id="spol-forrige">Forrige</button><button type="button" id="spol-neste">Neste</button></div>
     <div class="detalj" id="spol-detalj"></div>
   </div>
+  </div>
+
+  <nav class="delnav" data-side="oversikt" data-gr="nav" aria-label="Delene på siden">
+    <a href="#del-linja" data-hopp="linja"><i></i><b>Linja akkurat nå</b><small id="db-linja">–</small></a>
+    <a href="#del-antennen" data-hopp="antennen" class="sl-bare"><i></i><b>Antennen</b><small id="db-antennen">–</small></a>
+    <a href="#del-vaer" data-hopp="vaer"><i></i><b>Været hos deg</b><small id="db-vaer">–</small></a>
+    <a href="#del-hjemme" data-hopp="hjemme"><i></i><b>Hjemme hos deg</b><small id="db-hjemme">–</small></a>
+    <a href="#del-dogn" data-hopp="dogn"><i></i><b>Døgnet og måneden din</b><small id="db-dogn">–</small></a>
+    <a href="#del-norge" data-hopp="norge"><i></i><b>Du og Norge</b><small id="db-norge">–</small></a>
+  </nav>
+
+  <div class="kort raadkort" id="raadkort" data-side="oversikt" data-gr="tre">
+    <div><h2>Ukens ene råd</h2><p id="raad-tekst">Rådet kommer når programmet har målt litt.</p></div>
+    <button type="button" id="b-raad" hidden>Vis hvordan</button>
+  </div>
+
+  <div class="kort" id="videokort" data-side="oversikt" data-gr="tre">
+    <h2>Klar for</h2>
+    <ul class="fs-klar" id="klar-rader"></ul>
+    <h3>Videosamtale akkurat nå</h3>
+    <p class="tall" id="video-dom">–</p>
+    <p class="liten" id="video-tall">Vurderingen kommer etter noen minutter med målinger.</p>
+  </div>
+
+  <div class="kort" id="sakstatus" data-side="oversikt" data-gr="tre">
+    <div class="korthode"><h2>Åpne saker</h2><button type="button" id="b-alle-saker">Alle saker</button></div>
+    <ul class="sakkort" id="sak-kort"></ul>
+    <p class="liten" id="sak-kort-tom">Ingen åpne saker.</p>
+  </div>
+
+  <div class="delhode" data-side="oversikt" data-gr="linja">
+    <h2 id="del-linja">Linja akkurat nå</h2><em class="deldom" id="dd-linja" hidden></em>
+    <p>Målt fra PC-en din og lest fra antennen. Trykk på en rute for å se grafen.</p>
+    <small class="delfersk" id="df-linja"></small>
+    <button type="button" class="delskjul" data-skjul="linja" aria-expanded="true">Skjul</button>
+  </div>
+
+  <div class="lv rk-maal" data-side="oversikt" data-gr="linja">
   <div class="lv-maal" id="lv-maal" role="group" aria-label="Målinger nå"></div>
-  <div class="vinduer" id="vinduer" role="group" aria-label="I dag, hjemme og i Norge" hidden></div>
+  </div>
+
+  <div class="lv rk-graf" data-side="oversikt" data-gr="linja">
   <div class="lv-dypere">
     <div><div class="lv-hode"><h2 id="lv-tittel">Ping ut på internett</h2><div class="valg" id="lv-valg" role="group" aria-label="Tidsrom i grafen"><button type="button" data-p="15m" class="paa" aria-pressed="true">15 min</button><button type="button" data-p="1t" aria-pressed="false">Time</button><button type="button" data-p="24t" aria-pressed="false">Døgn</button><button type="button" data-p="7d" aria-pressed="false">7 dager</button><button type="button" data-p="30d" aria-pressed="false">Måned</button></div></div><p class="lv-verdi" id="lv-verdi"></p><canvas id="lv-graf" role="img" aria-label="Graf over de siste 15 minuttene"></canvas></div>
     <div><dl id="lv-fakta"></dl><button type="button" id="lv-videre"></button><p class="liten" id="lv-note"></p></div>
   </div>
   </div>
 
-  <div class="kort" id="jordakort" data-side="oversikt">
-    <div class="korthode"><h2>Ping jorda rundt</h2><button type="button" class="pri" id="b-jorda">Mål ping jorda rundt</button></div>
-    <p id="jorda-dom" role="status">Se hvor lang tid det tar å nå 14 steder i verden.</p>
-    <p class="liten" id="jorda-status" role="status"></p>
-    <div class="jorda-to" id="jorda-to" hidden>
-      <div><div class="kart" id="jordakart" hidden></div><button type="button" class="jorda-vis" id="b-jordakart" hidden>Vis kartet</button><p class="liten" id="jorda-sted" hidden>Velg stedet ditt under <a href="#ig-linje">Innstillinger</a>, så kommer kartet.</p></div>
-      <ul class="jordarader" id="jorda-rader"></ul>
-    </div>
-    <p class="knapper"><button type="button" class="lenkeknapp" data-til="jordahistkort">Se målingene over tid</button></p>
-    <details class="hjelp"><summary>Velg steder, og hva som skjer når du måler</summary>
-      <div class="regionvalg" id="regionvalg"></div>
-      <div class="knapper"><button type="button" id="b-jorda-alle">Velg alle</button></div>
-      <p class="liten">Programmet åpner en forbindelse til datasentrene hos Amazon (AWS) og ser hvor lang tid det tar. Det skjer bare når du trykker. Amazon ser da IP-adressen din, slik alle nettsteder du besøker gjør. Kartet kommer fra starlink.iversenonline.no. Målingene lagres bare på maskinen din.</p>
-    </details>
+  <div class="kort vaernaa" id="linjanaakort" data-side="oversikt" data-gr="linja" hidden>
+    <h2>Linja, målt nå</h2>
+    <div id="linjanaa-boks"></div>
+    <p class="liten">Målt med ping fra denne maskinen.</p>
   </div>
 
-  <div class="kort" id="fwnyttkort" data-side="oversikt" hidden>
+  <div class="kort" id="domkort" data-side="oversikt" data-gr="linja" hidden>
+    <h2>Hvor ligger feilen?</h2>
+    <p id="dom-tekst"></p>
+    <p id="omraade" hidden></p>
+    <ul class="vei-raad" id="dom-liste" hidden></ul>
+    <p class="liten" id="dom-tall"></p>
+    <p class="liten">Vurderingen bygger på den siste timen og er en pekepinn, ikke en fasit.</p>
+  </div>
+
+  <div class="kort" id="hendkort" data-side="oversikt" data-gr="linja" hidden>
+    <div class="korthode"><h2>Siste hendelser</h2><button type="button" data-til="loggkort">Hele loggen</button></div>
+    <ul class="fs-logg" id="hend-liste"></ul>
+    <p class="liten" id="hend-tom">Ingen hendelser i loggen ennå.</p>
+    <p class="liten">Loggen ligger bare på maskinen din.</p>
+  </div>
+
+  <div class="delhode sl-bare" data-side="oversikt" data-gr="antennen">
+    <h2 id="del-antennen">Antennen</h2><em class="deldom" id="dd-antennen" hidden></em>
+    <p>Lest direkte fra antennen. Programmet leser bare, det styrer ingenting.</p>
+    <small class="delfersk" id="df-antennen"></small>
+    <button type="button" class="delskjul" data-skjul="antennen" aria-expanded="true">Skjul</button>
+  </div>
+
+  <div class="kort sl-bare" id="antkort" data-side="oversikt" data-gr="antennen">
+    <div class="fs-fire">
+      <div class="fs-rute" id="ant-sikt"><h3>Har antennen fri sikt?</h3><p class="fs-sv" id="ant-sikt-dom">–</p>
+        <div class="fs-kuppel" id="kuppel-boks" hidden><svg id="kuppel" viewBox="50 0 220 200" tabindex="0" role="img" aria-label="Himmelen over antennen som en kuppel"></svg></div>
+        <p class="liten" id="ant-sikt-tekst"></p><button type="button" class="lenkeknapp" data-til="oynekort" id="b-ant-oyne" hidden>Se himmelen dag for dag</button></div>
+      <div class="fs-rute" id="ant-strom"><h3>Strøm</h3><div class="fs-tall" id="ant-strom-tall"></div><p class="liten" id="ant-strom-tekst"></p><button type="button" class="lenkeknapp" data-til="stromkort" id="b-ant-strom" hidden>Se strømmen</button></div>
+      <div class="fs-rute" id="ant-start"><h3>Siste oppstart</h3><p class="fs-sv" id="ant-start-dom">–</p><div class="fs-steg" id="ant-start-steg" role="img" hidden></div><div class="fs-stegt" id="ant-start-navn" aria-hidden="true" hidden></div><p class="liten" id="ant-start-tekst"></p></div>
+      <div class="fs-rute" id="ant-merket"><h3>Hva har antennen merket?</h3><p class="fs-sv" id="ant-merket-dom">–</p><div class="fs-tl" id="ant-merket-linje" role="img" hidden></div><div class="fs-stegt" id="ant-merket-akse" aria-hidden="true" hidden></div><p class="liten" id="ant-merket-tekst"></p></div>
+    </div>
+  </div>
+
+  <div class="kort vaernaa sl-bare" id="antnaakort" data-side="oversikt" data-gr="antennen" hidden>
+    <h2>Antennen akkurat nå</h2>
+    <div id="antnaa-boks"></div>
+    <p class="liten">Lest fra antennen flere ganger i minuttet.</p>
+  </div>
+
+  <div class="fliser sl-bare" id="flis-ant" data-side="oversikt" data-gr="antennen">
+    <div class="flis" id="f-trafikk" hidden><span class="etikett">Forbruk nå</span><b id="v-trafikk">–</b><small>Mbit/s ned / opp, fra antennen</small></div>
+    <div class="flis" id="f-retn" hidden><span class="etikett">Antennens retning</span><b id="v-retn">–</b><small id="v-retn-u"></small><a href="#justerkort" aria-label="Se mer om retningen til antennen">Se mer</a></div>
+    <div class="flis" id="f-selv" hidden><span class="etikett">Antennens selvsjekk</span><b id="v-selv">–</b><small id="v-selv-u"></small><a href="#selvkort" aria-label="Se mer om selvsjekken i antennen">Se mer</a></div>
+    <div class="flis" id="f-pop"><span class="etikett">Starlink-punkt</span><b id="v-pop">–</b><small id="v-pop-u"></small></div>
+  </div>
+
+  <div class="kort" id="fwnyttkort" data-side="oversikt" data-gr="antennen" hidden>
     <div class="korthode"><h2>Ny programvare i antennen</h2><button type="button" id="b-fwnytt">Se alle versjonene</button></div>
     <p id="fwn-dom" class="fwn-dom"></p>
     <div class="fwn-rader" id="fwn-rader"></div>
     <p class="liten" id="fwn-liten"></p>
   </div>
 
-  <div class="kort" id="fortellkort" data-side="oversikt" hidden>
-    <h2>Linja di siden i går</h2>
-    <div class="fortelling" id="fortell-tekst"></div>
+  <div class="kort" id="vinterkort" data-side="oversikt" data-gr="antennen" hidden>
+    <h2>Vintersjekk</h2>
+    <ul>
+      <li>Sitter festet godt, også i sterk vind?</li>
+      <li>Er kabelen hel, og ligger den der snøskuffa ikke når den?</li>
+      <li>Står snøsmeltingen på automatisk i Starlink-appen?</li>
+      <li>Har du sjekket for nye hindringer etter at trær er felt eller har vokst?</li>
+    </ul>
+    <div class="knapper"><button type="button" id="b-vinter">Sjekket for i vinter</button></div>
   </div>
 
-  <div class="kort raadkort" id="raadkort" data-side="oversikt">
-    <div><h2>Ukens ene råd</h2><p id="raad-tekst">Rådet kommer når programmet har målt litt.</p></div>
-    <button type="button" id="b-raad" hidden>Vis hvordan</button>
+  <div class="delhode" data-side="oversikt" data-gr="vaer">
+    <h2 id="del-vaer">Været hos deg</h2><em class="deldom" id="dd-vaer" hidden></em>
+    <p>Varsel fra Meteorologisk institutt. Adressen din blir på denne maskinen.</p>
+    <small class="delfersk" id="df-vaer"></small>
+    <button type="button" class="delskjul" data-skjul="vaer" aria-expanded="true">Skjul</button>
   </div>
 
-  <div class="kort vaernaa" id="vaernaakort" data-side="oversikt" hidden>
+  <div class="kort vaernaa" id="vaernaakort" data-side="oversikt" data-gr="vaer" hidden>
     <h2 id="vaernaa-tittel">Akkurat nå</h2>
     <div id="vaernaa-boks"></div>
     <div id="timevaer" class="timevaer" hidden></div>
     <p class="liten" id="vaernaa-kilde"></p>
   </div>
 
-  <div class="kort" id="adrkort" data-side="oversikt" hidden>
+  <div class="kort" id="fremkort" data-side="oversikt" data-gr="vaer">
+    <h2 id="uvaer-tittel">Været framover</h2>
+    <p id="uvaer-egen"></p>
+    <p id="uvaer-land"></p>
+    <p class="liten">Varselet for deg er fra Meteorologisk institutt. Resten av landet er målt av dem som deler målingene sine.</p>
+  </div>
+
+  <div class="kort" id="adrkort" data-side="oversikt" data-gr="vaer" hidden>
     <h2>Hvor står antennen?</h2>
     <label class="blokk">Adresse <input id="i-minadr" autocomplete="street-address" maxlength="120" placeholder="Gate og nummer, gjerne poststed"></label>
     <div class="knapper"><button type="button" class="pri" id="b-minadr-sok">Søk</button><button type="button" id="b-minadr-fjern" hidden>Fjern adressen</button><button type="button" id="b-minadr-lukk">Lukk</button></div>
@@ -337,87 +440,58 @@
     <div class="knapper"><button type="button" class="pri" id="b-flytt-ja">Velg nytt sted</button><button type="button" id="b-flytt-nei">Samme sted</button></div>
   </div>
 
-  <div class="kort" id="priskort" data-side="oversikt" hidden>
-    <h2>Nytt om priser</h2>
-    <p id="pris-tekst"></p>
-    <p class="liten"><a href="https://starlink.iversenonline.no/bestill.html" target="_blank" rel="noopener">Les mer på nettsiden</a></p>
-    <div class="knapper"><button type="button" id="b-pris">Skjønner</button></div>
+  <div class="delhode" data-side="oversikt" data-gr="hjemme">
+    <h2 id="del-hjemme">Hjemme hos deg</h2><em class="deldom" id="dd-hjemme" hidden></em>
+    <p>Forbruket ditt og Wi-Fi-en mellom denne maskinen og ruteren.</p>
+    <small class="delfersk" id="df-hjemme"></small>
+    <button type="button" class="delskjul" data-skjul="hjemme" aria-expanded="true">Skjul</button>
   </div>
 
-  <div class="kort" id="vinterkort" data-side="oversikt" hidden>
-    <h2>Vintersjekk</h2>
-    <ul>
-      <li>Sitter festet godt, også i sterk vind?</li>
-      <li>Er kabelen hel, og ligger den der snøskuffa ikke når den?</li>
-      <li>Står snøsmeltingen på automatisk i Starlink-appen?</li>
-      <li>Har du sjekket for nye hindringer etter at trær er felt eller har vokst?</li>
-    </ul>
-    <div class="knapper"><button type="button" id="b-vinter">Sjekket for i vinter</button></div>
-  </div>
-
-  <div class="kort" id="skrivekort" data-side="oversikt" hidden>
-    <h2>Får ikke lagret målingene</h2>
-    <p>Programmet får ikke skrevet til disken. Den kan være full eller skrivebeskyttet. Målingene vises her, men blir borte når programmet starter på nytt.</p>
-  </div>
-
-  <div class="kort" id="sakstatus" data-side="oversikt">
-    <div class="korthode"><h2>Åpne saker</h2><button type="button" id="b-alle-saker">Alle saker</button></div>
-    <ul class="sakkort" id="sak-kort"></ul>
-    <p class="liten" id="sak-kort-tom">Ingen åpne saker.</p>
-  </div>
-
-  <div class="kort" id="radarkort" data-side="oversikt">
-    <h2>Uværsradar</h2>
-    <p class="liten">Brudd og vær den siste timen. Dette viser hva som skjer nå, ikke et varsel.</p>
-    <div class="uvaer-del">
-      <div>
-        <h3>Siste time</h3>
-        <ul class="radarrader" id="radar-rader"></ul>
-        <p class="liten" id="radar-tom">Kommer etter første sending.</p>
-      </div>
-      <div>
-        <h3>Uvær på vei</h3>
-        <p id="uvaer-egen"></p>
-        <p id="uvaer-land"></p>
-      </div>
+  <div class="kort sl-bare" id="abokort" data-side="oversikt" data-gr="hjemme" hidden>
+    <div class="korthode"><h2>Passer abonnementet ditt?</h2><button type="button" data-til="forbrukkort">Åpne forbruket</button></div>
+    <p class="fs-sv" id="abo-dom">–</p>
+    <div class="fs-tre">
+      <div class="fs-boks"><span>Brukt denne måneden</span><b id="abo-mnd">–</b><small id="abo-mnd-u"></small></div>
+      <div class="fs-boks"><span>Travleste time siste døgn</span><b id="abo-topp">–</b><small id="abo-topp-u"></small></div>
+      <div class="fs-boks"><span>Bruk time for time, siste døgn</span><div class="fs-soyler" id="abo-timer" role="img"></div><small id="abo-timer-u"></small></div>
     </div>
+    <p id="abo-raad"></p>
+    <p class="liten" id="abo-kilde">Tallene er lest fra antennen og gjelder alt som går gjennom den, ikke bare denne maskinen. Programmet teller bare mens det kjører, så tid da maskinen var av, mangler. Tallene blir på maskinen din.</p>
   </div>
 
-  <div class="fliser" id="flisene" data-side="oversikt">
-    <div class="flis" id="f-trafikk" hidden><span class="etikett">Forbruk nå</span><b id="v-trafikk">–</b><small>Mbit/s ned / opp, fra antennen</small></div>
+  <div class="kort" id="wifikort" data-side="oversikt" data-gr="hjemme">
+    <div class="korthode"><h2>Wi-Fi og ruter</h2><button type="button" data-til="lokalkort">Åpne Nettet mitt</button></div>
+    <p class="fs-sv" id="fs-wifi-dom">–</p>
+    <div class="fs-tall" id="wifi-tall"></div>
+    <p class="liten" id="wifi-tekst"></p>
+    <p class="liten">Gjelder denne maskinen. Navnet på nettet og enhetene dine vises bare her, og sendes aldri.</p>
+  </div>
 
-    <div class="flis" id="f-retn" hidden><span class="etikett">Antennens retning</span><b id="v-retn">–</b><small id="v-retn-u"></small><a href="#justerkort" aria-label="Se mer om retningen til antennen">Se mer</a></div>
-    <div class="flis" id="f-selv" hidden><span class="etikett">Antennens selvsjekk</span><b id="v-selv">–</b><small id="v-selv-u"></small><a href="#selvkort" aria-label="Se mer om selvsjekken i antennen">Se mer</a></div>
+  <div class="delhode" data-side="oversikt" data-gr="dogn">
+    <h2 id="del-dogn">Døgnet og måneden din</h2><em class="deldom" id="dd-dogn" hidden></em>
+    <p>Hva som har skjedd, og når linja er best. Trykk på et brudd for å se hva som skjedde.</p>
+    <small class="delfersk" id="df-dogn"></small>
+    <button type="button" class="delskjul" data-skjul="dogn" aria-expanded="true">Skjul</button>
+  </div>
+
+  <div class="lv rk-vinduer" data-side="oversikt" data-gr="dogn">
+  <div class="vinduer" id="vinduer" role="group" aria-label="I dag, hjemme og i Norge" hidden></div>
+  </div>
+
+  <div class="fliser" id="flisene" data-side="oversikt" data-gr="dogn">
     <div class="flis"><span class="etikett">Oppetid siste døgn</span><b id="v-o1">–</b><small id="v-o7"></small></div>
     <div class="flis"><span class="etikett">Stabilitet, 7 dager</span><b id="v-stab">–</b><small id="v-stab-u"></small></div>
     <div class="flis"><span class="etikett">Siste fartstest</span><b id="v-fart">–</b><small id="v-fart-u"></small></div>
     <div class="flis"><span class="etikett">Fart, median 7 dager</span><b id="v-fart7">–</b><small id="v-fart7-u"></small></div>
-    <div class="flis" id="f-pop"><span class="etikett">Starlink-punkt</span><b id="v-pop">–</b><small id="v-pop-u"></small></div>
     <div class="flis"><span class="etikett">Venter på sending</span><b id="v-ko">–</b><small id="v-ko-u"></small></div>
   </div>
 
-  <div class="kort" id="sakerkort" data-side="saker">
-    <div class="korthode"><h2>Saker</h2><button type="button" id="b-slett-saker" hidden>Slett alle</button><button type="button" id="b-meld-feil">Meld fra om feil</button></div>
-    <p class="liten">Programmet oppretter en sak når noe skjer, finner årsaken når det kan, og foreslår ett tiltak. Saken er løst når det har vært rolig i et døgn. Du kan også lukke eller slette den selv. Sakene blir på maskinen din, og loggen under Historikk beholdes.</p>
-    <ul class="saker" id="sak-liste"></ul>
-    <p class="liten" id="sak-tom">Ingen saker ennå. Det er en god ting.</p>
+  <div class="kort" id="fortellkort" data-side="oversikt" data-gr="dogn" hidden>
+    <h2>Linja di siden i går</h2>
+    <div class="fortelling" id="fortell-tekst"></div>
   </div>
 
-  <div class="kort" id="domkort" data-side="oversikt" hidden>
-    <h2>Hvor ligger feilen?</h2>
-    <p id="dom-tekst"></p>
-    <p id="omraade" hidden></p>
-    <ul class="vei-raad" id="dom-liste" hidden></ul>
-    <p class="liten" id="dom-tall"></p>
-    <p class="liten">Vurderingen bygger på den siste timen og er en pekepinn, ikke en fasit.</p>
-  </div>
-  <div class="kort" id="videokort" data-side="oversikt">
-    <h2>Videosamtale akkurat nå</h2>
-    <p class="tall" id="video-dom">–</p>
-    <p class="liten" id="video-tall">Vurderingen kommer etter noen minutter med målinger.</p>
-  </div>
-
-  <div class="kort" id="tidslinjekort" data-side="oversikt">
+  <div class="kort" id="tidslinjekort" data-side="oversikt" data-gr="dogn">
     <h2>Det siste døgnet</h2>
     <div class="tidslinje" id="tidslinje" role="group" aria-label="Det siste døgnet, kvarter for kvarter"></div>
     <div class="tl-akse" id="tl-akse" aria-hidden="true"></div>
@@ -425,7 +499,14 @@
     <div class="detalj" id="tl-detalj" hidden></div>
   </div>
 
-  <div class="kort" id="monsterkort" data-side="oversikt" hidden>
+  <div class="kort" id="oppetidkort" data-side="oversikt" data-gr="dogn">
+    <div class="korthode"><h2>Oppetid dag for dag</h2>
+      <div class="valg" id="dagvalg" role="group" aria-label="Periode"><button type="button" data-d="30" class="paa">30 d</button><button type="button" data-d="90">90 d</button></div></div>
+    <div class="dagstripe" id="dagstripe" role="group" aria-label="Ett felt per dag"></div>
+    <p class="liten" id="dag-tekst">Grønt er minst 99,5 % oppetid, som er vanlig. Gult er minst 99 %, som er det Starlink oppgir. Rødt er under det, grått er uten måling.</p>
+  </div>
+
+  <div class="kort" id="monsterkort" data-side="oversikt" data-gr="dogn" hidden>
     <h2>Mønstre i linja di</h2>
     <p id="monster-dom"></p>
     <ul class="typerader" id="monster-rader"></ul>
@@ -437,14 +518,109 @@
     </details>
   </div>
 
-  <div class="kort" id="oppetidkort" data-side="oversikt">
-    <div class="korthode"><h2>Oppetid dag for dag</h2>
-      <div class="valg" id="dagvalg" role="group" aria-label="Periode"><button type="button" data-d="30" class="paa">30 d</button><button type="button" data-d="90">90 d</button></div></div>
-    <div class="dagstripe" id="dagstripe" role="group" aria-label="Ett felt per dag"></div>
-    <p class="liten" id="dag-tekst">Grønt er minst 99,5 % oppetid, som er vanlig. Gult er minst 99 %, som er det Starlink oppgir. Rødt er under det, grått er uten måling.</p>
+  <div class="kort" id="ukekort" data-side="oversikt" data-gr="dogn">
+    <h2>Uka di</h2>
+    <div class="lokal" id="uke-tall"><p class="liten">Kommer når programmet har målt en stund.</p></div>
+    <p id="uke-mot" hidden></p>
+    <div class="knapper"><button type="button" id="b-del-uka" aria-expanded="false" aria-controls="del-boks">Del uka di</button></div>
+    <div id="del-boks" hidden>
+      <div id="del-inn" hidden>
+        <canvas id="del-bilde" width="1200" height="630" role="img" aria-label="Bilde av uka di"></canvas>
+        <label class="kryss" id="del-kommune-rad"><input type="checkbox" id="del-kommune" checked><span>Vis kommunen min på bildet</span></label>
+        <div class="knapper"><button type="button" class="pri" id="b-del-kopier">Kopier bilde</button><button type="button" id="b-del-fb">Del på Facebook</button><button type="button" id="b-del-lagre">Lagre bilde</button></div>
+      </div>
+      <p class="liten" id="del-svar" role="status"></p>
+      <p class="liten">Bildet lages her på maskinen og sendes ingen steder før du deler det selv. Det viser aldri IP-adresse, postnummer, gate eller navnet på nettet ditt.</p>
+    </div>
+  </div>
+
+  <div class="delhode" data-side="oversikt" data-gr="norge">
+    <h2 id="del-norge">Du og Norge</h2><em class="deldom" id="dd-norge" hidden></em>
+    <p>Fra dem som deler målingene sine. Ingen kan se hvem som er hvem.</p>
+    <small class="delfersk" id="df-norge"></small>
+    <button type="button" class="delskjul" data-skjul="norge" aria-expanded="true">Skjul</button>
+  </div>
+
+  <div class="kort" id="norgenaakort" data-side="oversikt" data-gr="norge">
+    <div class="korthode"><h2>Norge den siste timen</h2><button type="button" data-til="norgekort">Åpne Norge Rundt</button></div>
+    <p class="fs-sv" id="nn-dom"><i class="fs-prikk" id="nn-prikk"></i><span id="nn-tittel">–</span></p>
+    <p id="nn-tekst"></p>
+    <div class="fs-nf" id="nn-tall"></div>
+    <div class="fs-ld" id="nn-deler"></div>
+    <p class="liten" id="nn-fot"></p>
+  </div>
+
+  <div class="kort" id="dumotkort" data-side="oversikt" data-gr="norge">
+    <div class="korthode"><h2>Du mot Norge</h2><button type="button" data-til="norgekort">Se alt</button></div>
+    <p class="fs-sv" id="dm-dom">–</p>
+    <div class="fs-vm" id="dm-skala" hidden><span>tregest</span><div class="fs-sk"><i id="dm-prikk"></i></div><span>raskest</span></div>
+    <p id="dm-tekst"></p>
+    <p class="liten" id="dm-fot"></p>
+  </div>
+
+  <div class="kort" id="samkort" data-side="oversikt" data-gr="norge"><h2>Sammenlignet med andre</h2><p id="sam-dom" hidden></p>
+    <div id="sam-ny" hidden>
+      <div class="valg" id="samvalg" role="group" aria-label="Sammenlign med"></div>
+      <ul class="samrader" id="samrader"></ul>
+      <div id="sam-typer"></div>
+      <div id="samtimer-boks" hidden><h3>Ping gjennom døgnet</h3><div class="samtimer" id="samtimer" role="img" aria-label="Din ping og andres ping for hvert klokkeslett"></div><p class="liten"><span class="nokkel meg"></span> Du (siste 28 dager) <span class="nokkel"></span> Starlink i Norge (siste 7 dager)</p></div>
+    </div><div id="sammen"><p class="liten">Kommer når nok Starlink-vakter i nærheten har målt.</p></div></div>
+
+  <div class="kort" id="jordakort" data-side="oversikt" data-gr="norge">
+    <div class="korthode"><h2>Ping jorda rundt</h2><button type="button" class="pri" id="b-jorda">Mål ping jorda rundt</button></div>
+    <p id="jorda-dom" role="status">Se hvor lang tid det tar å nå 14 steder i verden.</p>
+    <p class="liten" id="jorda-status" role="status"></p>
+    <div class="jorda-to" id="jorda-to" hidden>
+      <div><div class="kart" id="jordakart" hidden></div><button type="button" class="jorda-vis" id="b-jordakart" hidden>Vis kartet</button><p class="liten" id="jorda-sted" hidden>Velg stedet ditt under <a href="#ig-linje">Innstillinger</a>, så kommer kartet.</p></div>
+      <ul class="jordarader" id="jorda-rader"></ul>
+    </div>
+    <p class="knapper"><button type="button" class="lenkeknapp" data-til="jordahistkort">Se målingene over tid</button></p>
+    <details class="jorda-stat" id="jorda-stat"><summary>Statistikk dag for dag</summary>
+      <p class="liten" id="jorda-stat-tekst" role="status">Henter tallene …</p>
+      <div class="stattabell" id="jorda-stat-tab" hidden><table><thead><tr><th>Sted</th><th>Vanlig</th><th>Siste uke</th><th>Beste dag</th><th>Dårligste dag</th><th>Dager</th></tr></thead><tbody id="jorda-stat-rader"></tbody></table></div>
+      <div class="jd-graf" id="jorda-stat-graf" hidden></div>
+      <p class="liten" id="jorda-daglig-linje"></p>
+    </details>
+    <details class="hjelp"><summary>Velg steder, og hva som skjer når du måler</summary>
+      <div class="regionvalg" id="regionvalg"></div>
+      <div class="knapper"><button type="button" id="b-jorda-alle">Velg alle</button></div>
+      <p class="liten">Programmet åpner en forbindelse til datasentrene hos Amazon (AWS) og ser hvor lang tid det tar. Det skjer når du trykker. Har du målt selv én gang, måles det også én gang i døgnet av seg selv. Den daglige målingen bruker stedene du valgte sist, og kan slås av under Innstillinger. Amazon ser da IP-adressen din, slik alle nettsteder du besøker gjør. Kartet kommer fra starlink.iversenonline.no. Målingene lagres bare på maskinen din.</p>
+    </details>
+  </div>
+
+  <div class="kort" id="radarkort" data-side="oversikt" data-gr="norge">
+    <h2>Uværsradar</h2>
+    <p class="liten">Brudd og vær den siste timen. Dette viser hva som skjer nå, ikke et varsel.</p>
+    <h3>Siste time</h3>
+    <ul class="radarrader" id="radar-rader"></ul>
+    <p class="liten" id="radar-tom">Kommer etter første sending.</p>
+  </div>
+
+  <div class="kort" id="priskort" data-side="oversikt" data-gr="norge" hidden>
+    <h2>Nytt om priser</h2>
+    <p id="pris-tekst"></p>
+    <p class="liten"><a href="https://starlink.iversenonline.no/bestill.html" target="_blank" rel="noopener">Les mer på nettsiden</a></p>
+    <div class="knapper"><button type="button" id="b-pris">Skjønner</button></div>
+  </div>
+
+  <div class="kort verve" id="vervekort" data-side="oversikt" data-gr="norge" hidden>
+    <span class="annonse">Annonse</span>
+    <h2>Slik ville linja di vært på Starlink</h2>
+    <div id="verve-tall"><p class="liten">Tallene kommer etter første sending, om et par minutter.</p></div>
+    <p>Du måler et annet nett enn Starlink. Tallene over er fra dem som måler Starlink med dette programmet, så du kan sammenligne med din egen linje. Vurderer du Starlink, gir lenken vår rabatt på bestillingen.</p>
+    <div class="knapper"><a class="knapp pri" href="https://starlink.com/no?referral=RC-DF-17381389-28958-18&amp;app_source=share" target="_blank" rel="sponsored nofollow noopener">Se tilbudet hos Starlink</a><a class="knapp" href="https://starlink.iversenonline.no/bestill.html" target="_blank" rel="noopener">Les om rabatten først</a></div>
+    <p class="liten">Vi får en belønning fra Starlink hvis du bestiller med lenken. Beløp og vilkår bestemmes av Starlink og kan endres. Vi er ikke tilknyttet Starlink.</p>
+  </div>
+
+  <div class="kort" id="sakerkort" data-side="saker">
+    <div class="korthode"><h2>Saker</h2><em class="deldom" id="sak-dom" role="status" hidden></em><button type="button" id="b-slett-saker" hidden>Slett alle</button><button type="button" id="b-meld-feil">Meld fra om feil</button></div>
+    <p class="liten">Programmet oppretter en sak når noe skjer, finner årsaken når det kan, og foreslår ett tiltak. Saken er løst når det har vært rolig i et døgn. Du kan også lukke eller slette den selv. Sakene blir på maskinen din, og loggen under Historikk beholdes.</p>
+    <ul class="saker" id="sak-liste"></ul>
+    <p class="liten" id="sak-tom">Ingen saker ennå. Det er en god ting. Programmet oppretter en sak av seg selv når linja faller ut eller hakker.</p>
   </div>
 
   <div class="kort" id="lokalkort" data-side="nettet">
+    <span class="delfersk" id="nett-fersk" hidden></span>
     <h2><span id="lokal-tittel">Antennen og hjemmenettet</span></h2>
     <p class="rute-dom" id="vei-dom" role="status" hidden></p>
     <div class="veiliste" id="vei" hidden></div>
@@ -768,6 +944,7 @@
 
   <div class="vk" id="verktoyflis" data-side="verktoy">
     <h2>Verktøy</h2>
+    <p class="liten vk-ingress">Tester du starter selv. De måler og leser bare, og endrer ingenting på antennen eller ruteren.</p>
     <button type="button" class="vk-stor" data-til="undersokkort"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5L21 21M10.5 7.5v3.5l2 1.5"/></svg><span><b>Finn ut hvorfor nettet er tregt</b><small>Svar på fire spørsmål, og få svar med en gang</small></span><i class="vk-pil" aria-hidden="true"></i></button>
     <h3>Test linja</h3>
     <div class="vk-rute">
@@ -976,39 +1153,6 @@
     <p class="forklar liten">Brudd, antennen, varme, hjemmenettet, navnetjener, IP-adresse, fartstester og programmet, samlet på ett sted. Trykk «Se mer» for hva det betyr, tallene da det skjedde, været og hva annet som skjedde rundt samme tid. Loggen ligger bare på maskinen din, i inntil 90 dager.</p>
   </div>
 
-  <div class="kort" id="samkort" data-side="oversikt"><h2>Sammenlignet med andre</h2><p id="sam-dom" hidden></p>
-    <div id="sam-ny" hidden>
-      <div class="valg" id="samvalg" role="group" aria-label="Sammenlign med"></div>
-      <ul class="samrader" id="samrader"></ul>
-      <div id="sam-typer"></div>
-      <div id="samtimer-boks" hidden><h3>Ping gjennom døgnet</h3><div class="samtimer" id="samtimer" role="img" aria-label="Din ping og andres ping for hvert klokkeslett"></div><p class="liten"><span class="nokkel meg"></span> Du (siste 28 dager) <span class="nokkel"></span> Starlink i Norge (siste 7 dager)</p></div>
-    </div><div id="sammen"><p class="liten">Kommer når nok Starlink-vakter i nærheten har målt.</p></div></div>
-
-  <div class="kort" id="ukekort" data-side="oversikt">
-    <h2>Uka di</h2>
-    <div class="lokal" id="uke-tall"><p class="liten">Kommer når programmet har målt en stund.</p></div>
-    <p id="uke-mot" hidden></p>
-    <div class="knapper"><button type="button" id="b-del-uka" aria-expanded="false" aria-controls="del-boks">Del uka di</button></div>
-    <div id="del-boks" hidden>
-      <div id="del-inn" hidden>
-        <canvas id="del-bilde" width="1200" height="630" role="img" aria-label="Bilde av uka di"></canvas>
-        <label class="kryss" id="del-kommune-rad"><input type="checkbox" id="del-kommune" checked><span>Vis kommunen min på bildet</span></label>
-        <div class="knapper"><button type="button" class="pri" id="b-del-kopier">Kopier bilde</button><button type="button" id="b-del-fb">Del på Facebook</button><button type="button" id="b-del-lagre">Lagre bilde</button></div>
-      </div>
-      <p class="liten" id="del-svar" role="status"></p>
-      <p class="liten">Bildet lages her på maskinen og sendes ingen steder før du deler det selv. Det viser aldri IP-adresse, postnummer, gate eller navnet på nettet ditt.</p>
-    </div>
-  </div>
-
-  <div class="kort verve" id="vervekort" data-side="oversikt" hidden>
-    <span class="annonse">Annonse</span>
-    <h2>Slik ville linja di vært på Starlink</h2>
-    <div id="verve-tall"><p class="liten">Tallene kommer etter første sending, om et par minutter.</p></div>
-    <p>Du måler et annet nett enn Starlink. Tallene over er fra dem som måler Starlink med dette programmet, så du kan sammenligne med din egen linje. Vurderer du Starlink, gir lenken vår rabatt på bestillingen.</p>
-    <div class="knapper"><a class="knapp pri" href="https://starlink.com/no?referral=RC-DF-17381389-28958-18&amp;app_source=share" target="_blank" rel="sponsored nofollow noopener">Se tilbudet hos Starlink</a><a class="knapp" href="https://starlink.iversenonline.no/bestill.html" target="_blank" rel="noopener">Les om rabatten først</a></div>
-    <p class="liten">Vi får en belønning fra Starlink hvis du bestiller med lenken. Beløp og vilkår bestemmes av Starlink og kan endres. Vi er ikke tilknyttet Starlink.</p>
-  </div>
-
   <div class="kort" id="lesekort" data-side="innstillinger" hidden>
     <h2>Herfra kan du bare lese</h2>
     <p>Innstillingene endrer du på maskinen der programmet kjører. Har den ikke skjerm, kan du koble deg til fra denne maskinen:</p>
@@ -1070,6 +1214,7 @@
         <label class="rad"><span><b>Fartstest</b><small id="i-data"></small></span><select id="i-fart"><option value="0">Av</option><option value="8">Tre ganger i døgnet</option><option value="24">Én gang i døgnet (natt)</option><option value="6">Hver 6. time</option><option value="3">Hver 3. time</option><option value="1">Hver time</option></select></label>
         <label class="rad"><span><b>Tak for fartstestene</b></span><select id="i-fart-tak"><option value="0">Ikke noe tak</option><option value="5">5 GB i måneden</option><option value="10">10 GB i måneden</option><option value="20">20 GB i måneden</option><option value="50">50 GB i måneden</option><option value="100">100 GB i måneden</option></select></label>
         <label class="rad"><span><b>Vent når nettet er i bruk</b><small>Fartstesten utsettes i opptil to timer, for eksempel under en videosamtale.</small></span><input type="checkbox" role="switch" id="i-fart-smart" checked></label>
+        <label class="rad"><span><b>Ping jorda rundt hver dag</b><small>Én måling i døgnet, om natta, så du ser utviklingen over tid. Starter først når du har målt selv én gang. Åpner en forbindelse til datasentrene hos Amazon.</small></span><input type="checkbox" role="switch" id="i-jorda-daglig" checked></label>
         <label class="rad"><span><b>Spar strøm på batteri</b><small>Pinger sjeldnere, og venter med fartstester til maskinen lader.</small><small id="i-batteri-naa"></small></span><input type="checkbox" role="switch" id="i-batteri" checked></label>
         <label class="rad"><span><b>Mål hjemmenettet</b><small>Pinger ruteren og leser status fra antennen. Bare lesing.</small></span><input type="checkbox" role="switch" id="i-lokal"></label>
         <p class="liten" id="i-eget" hidden></p>
@@ -1099,7 +1244,7 @@
     <details class="gruppe" id="ig-program">
       <summary><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v12H3zM8 21h8M12 17v4"/></svg><span class="g-tekst"><span class="g-navn">Program og utseende</span><span class="g-naa" id="is-program"></span></span></summary>
       <div class="g-inn">
-        <label class="rad"><span><b>Oppdater automatisk</b><small>Installerer bare versjoner signert av oss. Er den av, får du beskjed og velger selv.</small></span><input type="checkbox" role="switch" id="i-auto"></label>
+        <label class="rad"><span><b>Oppdater automatisk</b><small>Installerer bare versjoner signert av oss. Vi anbefaler å ha den på. Er den av, sier programmet tydelig fra når en ny versjon er klar, og du velger selv.</small></span><input type="checkbox" role="switch" id="i-auto"></label>
         <label class="rad"><span><b>Start med maskinen</b></span><input type="checkbox" role="switch" id="i-autostart"></label>
         <label class="rad" id="i-mini-rad" hidden><span><b>Minivindu</b><small>Vises øverst på skjermen når du minimerer programmet.</small></span><input type="checkbox" role="switch" id="i-mini"></label>
         <label class="rad" id="i-klokke-rad" hidden><span><b>Legg ved klokka når jeg minimerer</b><small>I stedet for på oppgavelinja. Klikk på ikonet for å åpne igjen.</small></span><input type="checkbox" role="switch" id="i-klokke"></label>
@@ -1181,11 +1326,11 @@
 
   <div class="kort" id="tilbakemelding" data-side="innstillinger">
     <h2>Tilbakemelding til utvikler</h2>
-    <p class="liten">Fant du en feil, er noe uklart, eller savner du noe? Skriv det her. Meldingen går til oss som lager programmet. Sammen med teksten sendes programversjonen og operativsystemet, og diagnosen hvis du krysser av for den. Meldingen sendes sammen med enhets-ID-en din, så vi kan stoppe misbruk.</p>
+    <p class="liten">Fant du en feil, er noe uklart, eller savner du noe? Skriv det her. Meldingen går til oss som lager programmet. Sammen med teksten sendes e-postadressen din, programversjonen og operativsystemet, og diagnosen med teknisk informasjon om programmet hvis du krysser av for den. Meldingen sendes sammen med enhets-ID-en din, så vi kan stoppe misbruk.</p>
     <p id="tb-lan" hidden><b>Du ser oversikten fra en annen maskin, og da kan den ikke sende herfra.</b> Skriv til <a href="mailto:post@iversenonline.no?subject=Tilbakemelding%20til%20utvikler%20(Starlink-vakt)">post@iversenonline.no</a>, eller åpne oversikten på maskinen der programmet kjører.</p>
     <label class="blokk">Meldingen din <textarea id="tb-tekst" rows="5" maxlength="1500" placeholder="Skriv her …"></textarea></label>
-    <label class="blokk">E-post (valgfritt, bare hvis du vil ha svar) <input id="tb-epost" type="email" maxlength="120" autocomplete="email"></label>
-    <label class="kryss"><input type="checkbox" id="tb-diag"> <span>Legg ved diagnosen (tall om linja og utstyret, uten adresser)</span></label>
+    <label class="blokk">E-post (så vi kan svare deg) <input id="tb-epost" type="email" maxlength="120" autocomplete="email" required></label>
+    <label class="kryss"><input type="checkbox" id="tb-diag"> <span>Legg ved diagnosen og teknisk informasjon om programmet (tall om linja og utstyret, oppsettet og de siste linjene i programmets logg, uten adresser og navn). Du ser alt under før du sender.</span></label>
     <pre class="diagtekst" id="tb-diag-tekst" hidden></pre>
     <div class="knapper"><button type="button" class="pri" id="tb-send">Send</button><span class="liten" id="tb-status" role="status"></span></div>
   </div>

@@ -64,7 +64,7 @@
     merk('m-norge', plass && Date.now() - plass.t < 7 * 86400000 && s.deler !== false ? Math.round(plass.p / 10) + ' av 10' : '');
     if (s.godtatt && !s.fraLager && s.deler !== false && Date.now() - plassHentet > 6 * 3600000) { // ferdige samletall, hentes sjelden
       plassHentet = Date.now();
-      les('/api/norge').then(function (d) { window.vaktMidt = d && d.midt || 0; if (d && !(d.maalt >= 1440)) plassHentet = Date.now() - 5.5 * 3600000; var b = d && d.min && d.min.ping && d.min.ping.bedre; if (b == null) return; plass = { p: b, t: Date.now(), n: d.min.ping.antall, min: d.maalt }; window.vaktPlass = plass; husk('plass', plass); visMeny(); }).catch(function () {});
+      les('/api/norge').then(function (d) { window.vaktNorge = d || null; window.vaktMidt = d && d.midt || 0; if (d && !(d.maalt >= 1440)) plassHentet = Date.now() - 5.5 * 3600000; var b = d && d.min && d.min.ping && d.min.ping.bedre; if (b == null) return; plass = { p: b, t: Date.now(), n: d.min.ping.antall, min: d.maalt }; window.vaktPlass = plass; husk('plass', plass); visMeny(); }).catch(function () {});
     }
     $('m-norge').title = 'Pingen din er bedre enn så mange av 10 i Norge';
   }
@@ -143,23 +143,45 @@
   });
   $('b-fwnytt').addEventListener('click', function () { til('swkort'); });
 
-  // ---------- Uvær på vei ----------
-  var VORD = { tort: 'opphold', regn: 'regn', sno: 'snø', vind: 'sterk vind' }, bilder = [], landHentet = 0;
-  // Kartet er tatt bort (eieren ville ikke ha det). Fylkene står i lista «Siste time», og her står bare hvor det er uvær.
+  // ---------- Været framover (0.9.4) ----------
+  // Overskriften følger været. «Uvær» brukes bare når varselet viser sterk vind, mye nedbør eller torden, eller når
+  // fylker har brudd mens det er vær der. Grensene er de samme som ellers i programmet: liten kuling (10,8 m/s),
+  // vindkast på 17 m/s og 4 mm nedbør på en time (se nytt076.js og vinduer.go).
+  var VORD = { tort: 'opphold', regn: 'regn', sno: 'snø', vind: 'sterk vind' }, bilder = [], landHentet = 0, uvEgen = false, uvLand = false;
+  function erUvaer(x) { return x.vind >= 10.8 || x.kast >= 17 || x.nedbor >= 4 || /heavy|thunder/.test(x.sym || ''); }
+  function nedborOrd(x) { var y = x.sym || ''; return /sleet/.test(y) ? 'sludd' : /snow/.test(y) ? 'snø' : /rain/.test(y) || x.nedbor >= 0.2 ? 'regn' : ''; }
+  function ramse(l) { return l.length > 1 ? l.slice(0, -1).join(', ') + ' og ' + l[l.length - 1] : l.join(''); }
+  function naar(x) { return x.t * 1000 <= Date.now() ? 'nå' : 'fra kl. ' + kl(x.t); }
+  function visTittel() { $('uvaer-tittel').textContent = uvEgen || uvLand ? 'Uvær på vei' : 'Været framover'; }
+  // Kartet er tatt bort (eieren ville ikke ha det). Fylkene står i lista «Siste time», og her står hvordan været er i landet.
   function visLand() {
-    var b = bilder[bilder.length - 1], ute = ((b && b.f) || []).filter(function (f) { return f.vaer && f.vaer !== 'tort'; });
-    $('uvaer-land').textContent = !bilder.length ? 'For få deler målinger til å si noe om resten av landet nå.' : ute.length ? 'Uvær målt i ' + ute.map(function (f) { return f.navn + ' (' + VORD[f.vaer] + ', ' + f.brudd + ' av ' + f.av + ' med brudd)'; }).join(', ') + '.' : 'Ingen av fylkene vi har nok målinger fra, melder uvær.';
+    var b = bilder[bilder.length - 1], f = (b && b.f) || [], linjer = f.reduce(function (a, x) { return a + (x.av || 0); }, 0);
+    var ute = f.filter(function (x) { return x.vaer && x.vaer !== 'tort' && x.brudd > 0; }), t;
+    uvLand = ute.length > 0;
+    if (!f.length) t = 'I landet ellers: ingen har sendt målinger den siste timen, så vi vet ikke hvordan det er der nå.';
+    else {
+      if (ute.length) t = 'I landet ellers: brudd i ' + ramse(ute.map(function (x) { return x.navn + ' (' + VORD[x.vaer] + ', ' + x.brudd + ' av ' + x.av + ')'; })) + '.';
+      else {
+        var slag = ['regn', 'sno', 'vind'].map(function (v) { var n = f.filter(function (x) { return x.vaer === v; }).map(function (x) { return x.navn; }); return n.length ? VORD[v] + ' i ' + ramse(n) : ''; }).filter(Boolean);
+        var uten = f.filter(function (x) { return x.brudd > 0; });
+        t = 'I landet ellers: ' + (slag.length ? slag.join(', ') : 'opphold der vi har målinger') + '. ' + (uten.length ? 'Brudd i ' + ramse(uten.map(function (x) { return x.navn; })) + ', men ikke uvær der.' : 'Ingen har brudd.');
+      }
+      t += ' Bygger på ' + linjer + (linjer === 1 ? ' linje' : ' linjer') + ' i ' + f.length + (f.length === 1 ? ' fylke' : ' fylker') + ' den siste timen.';
+    }
+    $('uvaer-land').textContent = t; visTittel();
   }
   function hentLand() {
     landHentet = Date.now();
     les('/api/landet').then(function (d) { bilder = (d && d.bilder) || []; visLand(); }).catch(function () {});
   }
   function visVarsel() {
-    var l = ((s.mitt && s.mitt.timer) || []).filter(function (x) { return x.t * 1000 > Date.now() - 3600000; }).slice(0, 12), u = null;
-    l.forEach(function (x) { if (!u && (x.vind >= 10.8 || x.nedbor >= 2 || /heavy|thunder/.test(x.sym || ''))) u = x; });
-    $('uvaer-egen').textContent = !l.length ? 'Legg inn adressen din på forsiden, så ser du om det er uvær på vei til deg.' : !u ? 'Hos deg: ikke noe uvær i varselet de neste ' + l.length + ' timene.'
-      : 'Hos deg fra kl. ' + kl(u.t) + ': ' + [/thunder/.test(u.sym || '') ? 'torden' : '', u.vind >= 10.8 ? 'vind ' + Math.round(u.vind) + ' m/s' : '', u.nedbor > 0 ? (/snow/.test(u.sym || '') ? 'snø, ' : 'nedbør, ') + k(u.nedbor) + ' mm på en time' : ''].filter(Boolean).join(', ') + '. Fra Meteorologisk institutt.';
-    $('uvaer-egen').className = u ? 'middels' : '';
+    var l = ((s.mitt && s.mitt.timer) || []).filter(function (x) { return x.t * 1000 > Date.now() - 3600000; }).slice(0, 12), u = null, n = null;
+    l.forEach(function (x) { if (!u && erUvaer(x)) u = x; if (!n && nedborOrd(x)) n = x; });
+    uvEgen = !!u;
+    $('uvaer-egen').textContent = !l.length ? 'Legg inn adressen din øverst på siden, så ser du været framover hos deg.'
+      : u ? 'Hos deg ' + naar(u) + ': ' + [/thunder/.test(u.sym || '') ? 'torden' : '', u.vind >= 10.8 ? 'vind ' + Math.round(u.vind) + ' m/s' : u.kast >= 17 ? 'vindkast ' + Math.round(u.kast) + ' m/s' : '', u.nedbor > 0 ? (nedborOrd(u) || 'nedbør') + ', ' + k(u.nedbor) + ' mm på en time' : ''].filter(Boolean).join(', ') + '. Det kan gi korte hakk på linja.'
+      : 'Hos deg: ikke noe uvær i varselet de neste ' + l.length + (l.length === 1 ? ' timen' : ' timene') + '.' + (n ? ' ' + nedborOrd(n).charAt(0).toUpperCase() + nedborOrd(n).slice(1) + ' ' + naar(n) + (nedborOrd(n) === 'regn' ? '. Det merkes som regel ikke på linja.' : '.') : ' Ingen nedbør.');
+    $('uvaer-egen').className = u ? 'middels' : ''; visTittel();
   }
 
   // ---------- Satellittbyttet ----------

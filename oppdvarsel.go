@@ -43,9 +43,9 @@ func skalPaaminne(v OppdVarsel, nr int, na time.Time) bool {
 func paaminnTekst(versjon string, antall int) (tittel, tekst string) {
 	switch {
 	case antall == 0:
-		return "En viktig oppdatering er klar", "Starlink-vakt " + versjon + " er klar. Den tar under ett minutt, og målingene dine beholdes."
+		return "Ny versjon av Starlink-vakt", "Starlink-vakt " + versjon + " er klar. Vi anbefaler å oppdatere. Det tar under ett minutt, og målingene dine beholdes."
 	case antall < 3:
-		return "Oppdateringen venter fortsatt", "Starlink-vakt " + versjon + " har viktige rettelser."
+		return "Oppdateringen venter fortsatt", "Starlink-vakt " + versjon + " er klar, og vi anbefaler å oppdatere."
 	}
 	return "Du har en gammel versjon", "Starlink-vakt " + versjon + " venter på deg. Slå på automatisk oppdatering, så slipper du disse påminnelsene."
 }

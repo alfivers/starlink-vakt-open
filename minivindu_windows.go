@@ -20,14 +20,22 @@ var (
 	kMonitorFraRute = kUser32.NewProc("MonitorFromRect")
 	kDpiVindu       = kUser32.NewProc("GetDpiForWindow") // fra Windows 10 1607
 	kIsZoomed       = kUser32.NewProc("IsZoomed")
+	kHentStil       = kUser32.NewProc("GetWindowLongPtrW")
+	kSettStil       = kUser32.NewProc("SetWindowLongPtrW")
+	kVisVindu       = kUser32.NewProc("ShowWindow")
 )
 
 const (
-	wmSysKommando = 0x0112
-	scMinimer     = 0xF020
-	scGjenopprett = 0xF120
-	swpIkkeAktiv  = 0x0010
-	spiArbeid     = 0x0030
+	wmSysKommando  = 0x0112
+	scMinimer      = 0xF020
+	scGjenopprett  = 0xF120
+	swpIkkeAktiv   = 0x0010
+	spiArbeid      = 0x0030
+	gwlUtvidet     = ^uintptr(19) // GWL_EXSTYLE (-20)
+	wsVerktoy      = 0x00000080   // WS_EX_TOOLWINDOW: ikke egen knapp på oppgavelinja
+	wsAppVindu     = 0x00040000   // WS_EX_APPWINDOW
+	swSkjul        = 0
+	swVisUtenFokus = 4
 )
 
 type kRute struct{ V, T, H, B int32 } // venstre, topp, høyre, bunn
@@ -139,6 +147,7 @@ func (k *kurv) seMini() {
 	}
 	if h != k.mini.plassert {
 		k.mini.plassert = h
+		utenKnapp(h)
 		plasserMini(h, rute)
 		return
 	}
@@ -153,6 +162,18 @@ func (k *kurv) seMini() {
 			k.a.mu.Unlock()
 		}
 	}
+}
+
+// utenKnapp tar minivinduet bort fra oppgavelinja. Oversikten har knappen sin der, og ikonet ligger ved klokka:
+// en knapp til for det lille vinduet er bare i veien. Oppgavelinja leser stilen når vinduet vises, derfor skjul og vis.
+func utenKnapp(h uintptr) {
+	stil, _, _ := kHentStil.Call(h, gwlUtvidet)
+	if stil == 0 || stil&wsVerktoy != 0 && stil&wsAppVindu == 0 { // 0: fikk ikke lest stilen, la vinduet være
+		return
+	}
+	kVisVindu.Call(h, swSkjul)
+	kSettStil.Call(h, gwlUtvidet, stil&^wsAppVindu|wsVerktoy)
+	kVisVindu.Call(h, swVisUtenFokus)
 }
 
 func startMini(adr string) {

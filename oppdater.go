@@ -18,6 +18,7 @@ import (
 	"runtime"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 )
 
@@ -125,6 +126,10 @@ func (a *App) oppdaterLokke(ctx context.Context) {
 			a.settOppd("Ny versjon "+m.Versjon+" rulles ut gradvis, og din maskin får den snart. Vil du ikke vente, trykk «Se etter oppdatering».", nil)
 		case sjekk && iUtrulling(id, m.Andel) && !a.godtatt():
 			vent = 10 * time.Minute // midt i veiviseren byttes ikke programmet ut: prøv igjen når brukeren er i gang
+		case sjekk && !manuell && m.Nr == daarligVersjon(a.dir):
+			// Denne versjonen kom ikke i gang her, og den forrige ble lagt tilbake (startvakt.go). Den hentes ikke på nytt
+			// av seg selv. En nyere versjon installeres som vanlig.
+			a.settOppd("Versjon "+m.Versjon+" kom ikke i gang på denne maskinen, så den forrige ble lagt tilbake. Neste versjon installeres av seg selv, og denne prøves igjen om en uke.", m)
 		case sjekk && !manuell && m.Nr == feiletNr && time.Since(feiletTid) < oppdPause(feil):
 			// Samme versjon har feilet flere ganger (for eksempel stoppet av antivirus). Fila hentes ikke på nytt hver time.
 			a.settOppd("Ny versjon "+m.Versjon+" lot seg ikke installere automatisk. Programmet prøver igjen senere. Du kan også trykke «Oppdater nå».", m)
@@ -178,8 +183,17 @@ func (a *App) installerGodkjent(ctx context.Context, godkjentNr int, auto bool) 
 		return false
 	}
 	a.settOppd("Laster ned "+m.Versjon+" …", m)
+	selvtestTving.Store(!auto)
 	if err := installer(ctx, m); err != nil {
 		log.Println("Oppdatering:", err)
+		if errors.Is(err, errServerfil) { // feilen ligger hos oss: da skal ingen sendes ut for å laste ned for hånd
+			a.settOppd("Den nye versjonen lot seg ikke hente riktig fra serveren. Ikke last ned noe for hånd nå. Programmet prøver igjen av seg selv, og versjonen du har, kjører videre.", m)
+			a.oppdFeilet()
+			a.mu.Lock()
+			a.status.OppdServer = true
+			a.mu.Unlock()
+			return false
+		}
 		a.settOppd("Oppdateringen feilet: "+err.Error()+". Versjonen du har, kjører videre.", m)
 		a.oppdFeilet()
 		return false
@@ -199,7 +213,7 @@ func (a *App) settOppd(t string, m *manifest) {
 	a.mu.Lock()
 	a.status.OppdTekst = t
 	a.status.NyVersjon, a.status.NyNr, a.status.Nytt = "", 0, ""
-	a.status.OppdFeil = false
+	a.status.OppdFeil, a.status.OppdServer = false, false
 	if m != nil {
 		a.status.NyVersjon, a.status.NyNr = m.Versjon, m.Nr
 		a.status.Nytt = m.Nytt
@@ -382,11 +396,11 @@ func installer(ctx context.Context, m *manifest) error {
 	}
 	b, err := hentFil(ctx, oppdAdresse+f.Navn, f.Str)
 	if err != nil {
-		return err
+		return fmt.Errorf("%w: %v", errServerfil, err)
 	}
 	sum := sha256.Sum256(b)
 	if int64(len(b)) != f.Str || !strings.EqualFold(hex.EncodeToString(sum[:]), f.SHA256) {
-		return errors.New("fila stemmer ikke med signaturen")
+		return fmt.Errorf("%w: fila stemmer ikke med signaturen", errServerfil)
 	}
 	exe, err := os.Executable()
 	if err != nil {
@@ -411,9 +425,18 @@ func kjorSelvtest() int {
 	if _, err := webFiler.ReadFile("web/app.js"); err != nil {
 		return 4
 	}
+	if os.Getenv("STARLINK_VAKT_TVING") == "" && selvtestSperret() { // «Oppdater nå» fra brukeren går likevel
+		return 5
+	}
 	fmt.Println("starlink-vakt selvtest ok nr=" + versjonNr)
 	return 0
 }
+
+// errServerfil: fila kom ikke riktig fram fra serveren (nedlasting, størrelse eller kontrollsum).
+var errServerfil = errors.New("fila fra serveren")
+
+// selvtestTving: brukeren har selv bedt om installeringen. Da prøves også en versjon som ble rullet tilbake.
+var selvtestTving atomic.Bool
 
 // proevNyVersjon skriver den nye fila ved siden av den gamle og kjører selvtesten. Starter den ikke, eller
 // melder den et annet versjonsnummer enn manifestet, blir den ikke installert, og den gamle kjører videre.
@@ -431,7 +454,11 @@ func proevNyVersjon(ctx context.Context, exe string, b []byte, nr int) error {
 	}
 	c, stopp := context.WithTimeout(ctx, 30*time.Second)
 	defer stopp()
-	ut, err := exec.CommandContext(c, test, "-selvtest").Output()
+	kmd := exec.CommandContext(c, test, "-selvtest")
+	if selvtestTving.Load() {
+		kmd.Env = append(os.Environ(), "STARLINK_VAKT_TVING=1")
+	}
+	ut, err := kmd.Output()
 	if err != nil {
 		return errors.New("den nye versjonen startet ikke på denne maskinen")
 	}

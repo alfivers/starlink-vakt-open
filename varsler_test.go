@@ -2,6 +2,7 @@ package main
 
 import (
 	"net"
+	"strings"
 	"testing"
 )
 
@@ -143,5 +144,30 @@ func TestDNSTolking(t *testing.T) {
 	}
 	if !dnsFiltrert([]string{"0.0.0.0"}) || !dnsFiltrert([]string{"::"}) || dnsFiltrert([]string{"104.18.4.35", "2606:4700::6812:423"}) || dnsFiltrert(nil) {
 		t.Error("testen av skadevarefilteret ble tolket feil")
+	}
+}
+
+func TestVarselTeksterKortesPent(t *testing.T) {
+	if s := kortVarsel("Kort tekst.", 255); s != "Kort tekst." {
+		t.Errorf("en kort tekst skal stå urørt: %q", s)
+	}
+	lang := strings.Repeat("Første setning er her. ", 20)
+	if s := kortVarsel(lang, 100); len([]rune(s)) > 100 || !strings.HasSuffix(s, ".") {
+		t.Errorf("skal kuttes ved slutten av en setning: %q", s)
+	}
+	if s := kortVarsel(strings.Repeat("ord ", 100), 50); len([]rune(s)) > 50 || !strings.HasSuffix(s, "…") {
+		t.Errorf("uten punktum kuttes det ved et ord: %q", s)
+	}
+	if varselVarighet(120) != "2 min" || varselVarighet(125) != "2 min 5 sek" || varselVarighet(3600) != "1 t" || varselVarighet(3720) != "1 t 2 min" {
+		t.Error("varigheten skal ikke vise «0 sek» eller «0 min»")
+	}
+	if snoRaad("") != "" || snoRaad("paa") != "" || !strings.Contains(snoRaad("auto"), "Automatisk") || !strings.Contains(snoRaad("av"), "slått av") {
+		t.Error("rådet om snøsmelting skal bygge på det antennen sier")
+	}
+	if g, ro := varselRo("ant_strup"); g != "ant_strup" || ro != 7*24*3600 {
+		t.Error("fartsgrensen varsles høyst én gang i uka")
+	}
+	if v := tilbakeVarsel([]Brudd{{S: 1, D: 35}}); v == nil {
+		t.Error("et brudd det ble varslet om, skal få «Du er på nett igjen»")
 	}
 }

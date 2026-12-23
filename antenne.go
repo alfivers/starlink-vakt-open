@@ -311,6 +311,9 @@ type Himmel struct {
 	R int     `json:"r"`
 	C int     `json:"c"`
 	D []uint8 `json:"d"`
+	// Nord: antennen sier at kartet står etter himmelretningene (nord øverst, øst til høyre). Det gjelder faste
+	// abonnement. På abonnement for bruk i fart følger kartet antennen selv, og da vet vi ikke hvor nord er.
+	Nord bool `json:"n,omitempty"`
 }
 
 // pbFloater leser en liste med desimaltall (pakket eller ett og ett).
@@ -416,7 +419,7 @@ func tolkHimmel(b []byte) *Himmel {
 	}) || k == nil {
 		return nil
 	}
-	var r, c uint64
+	var r, c, ramme uint64
 	var snr []float32
 	pbLes(k, func(nr, wt int, v uint64, d []byte) {
 		switch nr {
@@ -426,12 +429,16 @@ func tolkHimmel(b []byte) *Himmel {
 			c = v
 		case 3:
 			snr = pbFloater(snr, wt, v, d, himmelMaks*himmelMaks)
+		case 6: // map_reference_frame: 1 = etter jorda (nord øverst), 2 = etter antennen
+			if wt == 0 {
+				ramme = v
+			}
 		}
 	})
 	if r < 8 || c < 8 || r > himmelMaks || c > himmelMaks || uint64(len(snr)) != r*c {
 		return nil
 	}
-	h := &Himmel{R: int(r), C: int(c), D: make([]uint8, len(snr))}
+	h := &Himmel{R: int(r), C: int(c), D: make([]uint8, len(snr)), Nord: ramme == 1}
 	for i, x := range snr {
 		if x >= 0 && x <= 1 {
 			h.D[i] = uint8(math.Round(float64(x)*100)) + 1

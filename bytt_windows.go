@@ -40,9 +40,23 @@ func byttFil(exe string, b []byte) error {
 	return nil
 }
 
+// rullTilbake legger den forrige programfila tilbake. Den som kjører, kan ikke slettes, men den kan få nytt navn.
+func rullTilbake(exe string) error {
+	os.Remove(exe + ".bad")
+	if err := os.Rename(exe, exe+".bad"); err != nil {
+		return err
+	}
+	if err := os.Rename(exe+".old", exe); err != nil {
+		os.Rename(exe+".bad", exe)
+		return err
+	}
+	return nil
+}
+
 func ryddGammel() {
 	if exe, err := os.Executable(); err == nil {
 		os.Remove(exe + ".old")
+		os.Remove(exe + ".bad")
 		os.Remove(exe + ".new")
 	}
 }

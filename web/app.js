@@ -606,10 +606,10 @@
   }
   document.addEventListener('vakt-hent-serie', function () { hentSerie().catch(function () {}); }); // et merke er satt eller slettet
   function settTekst(id, t) { var e = $(id); if (e) e.textContent = t; }
-  function visSerie() { tegnAlt(); visBrudd(); visVaerFlis(); visUke(); document.dispatchEvent(new CustomEvent('vakt-serie', { detail: serie })); }
+  function visSerie() { tegnAlt(); visBrudd(); visVaerFlis(); visUke(); window.vaktSerien = serie; document.dispatchEvent(new CustomEvent('vakt-serie', { detail: serie })); }
   // Siste tall huskes i nettleseren, så oversikten har noe å vise med en gang den åpnes. Nøkkelen lagres aldri.
   function husk(navn, data) {
-    try { var k = JSON.parse(JSON.stringify(data)); delete k.token; localStorage.setItem('vakt-' + navn, JSON.stringify(k)); } catch (e) { /* fullt eller sperret: da lar vi det være */ }
+    try { var k = JSON.parse(JSON.stringify(data)); delete k.token; delete k.id; delete k.min_ip; delete k.mitt; localStorage.setItem('vakt-' + navn, JSON.stringify(k)); } catch (e) { /* fullt eller sperret: da lar vi det være */ }
   }
   function hentHusket(navn) { try { return JSON.parse(localStorage.getItem('vakt-' + navn)); } catch (e) { return null; } }
   // Annet nett enn Starlink: det brukeren valgte i veiviseren, eller det serveren fant ut fra adressen.
@@ -732,7 +732,7 @@
       var nv = $('nyversjon');
       if (st.ny_nr && s.kan_endre) { // om kortet vises nå eller i morgen, avgjøres i nytt082.js
         venterNr = st.ny_nr;
-        settTekst('nv-tittel', 'Ny versjon tilgjengelig: ' + st.ny_versjon + ' (du har ' + s.versjon + ')');
+        settTekst('nv-tittel', 'Ny versjon er klar: ' + st.ny_versjon + ' (du har ' + s.versjon + '). Vi anbefaler å oppdatere');
         settTekst('nv-nytt', st.nytt || 'Ingen beskrivelse.');
       } else nv.hidden = true;
       settTekst('v-info', 'Versjon ' + s.versjon + ' (' + s.os + '). Ping med ' + (st.ping_metode === 'icmp' ? 'den innebygde ping-funksjonen i operativsystemet (ICMP)' : 'TCP-tilkobling (vanlig ping er ikke tillatt på maskinen)') + '.' + (st.send_feil ? ' Siste sending: ' + st.send_feil + '.' : ''));
@@ -1030,6 +1030,7 @@
   $('tb-send').addEventListener('click', function () {
     var tekst = $('tb-tekst').value.trim(), st = $('tb-status');
     if (tekst.length < 5) { st.textContent = 'Skriv litt mer før du sender.'; $('tb-tekst').focus(); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test($('tb-epost').value.trim())) { st.textContent = 'Skriv inn e-postadressen din, så vi kan svare deg.'; $('tb-epost').focus(); return; }
     $('tb-send').disabled = true; st.textContent = 'Sender …';
     post('/api/tilbakemelding', { melding: tekst, epost: $('tb-epost').value.trim(), diagnose: $('tb-diag').checked && !$('tb-diag-tekst').hidden })
       .then(function (r) { $('tb-send').disabled = false; if (!r.ok) { st.textContent = r.why || 'Det gikk ikke. Prøv igjen senere.'; return; } $('tb-tekst').value = ''; st.textContent = 'Takk! Meldingen er sendt.'; })

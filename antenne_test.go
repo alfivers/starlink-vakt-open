@@ -132,3 +132,20 @@ func TestTolkHimmel(t *testing.T) {
 		t.Error("urimelig stort kart ble godtatt")
 	}
 }
+
+// Himmelretningene tegnes bare når antennen sier at kartet står etter jorda (ramme 1), ikke etter antennen (2).
+func TestHimmelNordBareMedJordramme(t *testing.T) {
+	f := make([]float32, 64)
+	for _, c := range []struct {
+		ramme uint64
+		nord  bool
+	}{{1, true}, {2, false}, {0, false}} {
+		h := tolkHimmel(pbBlokk(2008, pbTall(1, 8), pbTall(2, 8), pbPakket(3, f...), pbTall(6, c.ramme)))
+		if h == nil || h.Nord != c.nord {
+			t.Fatalf("ramme %d: ventet nord=%v, fikk %+v", c.ramme, c.nord, h)
+		}
+	}
+	if h := tolkHimmel(pbBlokk(2008, pbTall(1, 8), pbTall(2, 8), pbPakket(3, f...))); h == nil || h.Nord {
+		t.Fatal("uten ramme skal nord ikke være satt")
+	}
+}

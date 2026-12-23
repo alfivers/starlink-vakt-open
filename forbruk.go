@@ -312,13 +312,19 @@ func (a *App) sjekkGrense() {
 	forbruket.mu.Lock()
 	ned, opp := forbruket.maaned(na)
 	over := ned+opp >= float64(grense)*1e9 && forbruket.Varslet != m
-	if over {
-		forbruket.Varslet = m
-	}
 	forbruket.mu.Unlock()
-	if over {
-		a.meld(Varsel{T: na.Unix(), Type: "forbruk", Tittel: "Datagrensen er passert",
-			Tekst: fmt.Sprintf("Husstanden har brukt over %d GB denne måneden.", grense)})
+	if !over {
+		return
+	}
+	a.mu.Lock()
+	av := a.cfg.VarselAv
+	a.mu.Unlock()
+	// Ble varselet ikke vist («ikke forstyrr» eller nok varsler i dag), prøves det igjen senere, ikke først neste måned.
+	if a.meld(Varsel{T: na.Unix(), Type: "forbruk", Tittel: "Datagrensen er passert",
+		Tekst: fmt.Sprintf("Husstanden har brukt over %d GB denne måneden.", grense), Kort: "forbrukkort"}) || av {
+		forbruket.mu.Lock()
+		forbruket.Varslet = m
+		forbruket.mu.Unlock()
 	}
 }
 

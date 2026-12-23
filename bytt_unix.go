@@ -43,6 +43,11 @@ func byttFil(exe string, b []byte) error {
 	return nil
 }
 
+// rullTilbake legger den forrige programfila tilbake, i ett trekk.
+func rullTilbake(exe string) error {
+	return os.Rename(exe+".old", exe)
+}
+
 func ryddGammel() {
 	if exe, err := os.Executable(); err == nil {
 		os.Remove(exe + ".new")

@@ -26,6 +26,9 @@ func nettleserNavn(progID string) string {
 
 var versjonForm = regexp.MustCompile(`^\d{1,3}\.\d{1,3}\.\d{1,3}$`)
 
+// epostForm: en adresse det går an å svare til. Serveren sjekker den grundigere.
+var epostForm = regexp.MustCompile(`^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$`)
+
 // PrisNytt er en kort beskjed redaktøren har lagt ut om endrede priser eller kampanjer hos Starlink.
 type PrisNytt struct {
 	Dato  string `json:"dato"` // 2026-12-20

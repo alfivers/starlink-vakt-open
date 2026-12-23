@@ -136,15 +136,16 @@ func (a *App) apiJordaStart(w http.ResponseWriter, _ *http.Request, b []byte) {
 	jorda.Lock()
 	if !jorda.kjorer {
 		jorda.kjorer, jorda.res = true, map[string]float64{}
-		go a.kjorJorda(valgt)
+		go a.kjorJorda(valgt, false)
 	}
 	jorda.Unlock()
 	svarJSON(w, map[string]any{"ok": true})
 }
 
 // kjorJorda åpner og lukker en forbindelse tre ganger til hvert valgte senter. Ingenting sendes over den.
-func (a *App) kjorJorda(valgt []string) {
-	r := JordaRunde{Res: map[string]float64{}, AL: a.annenLinje()}
+// auto er sant for den daglige runden (se jordadaglig.go).
+func (a *App) kjorJorda(valgt []string, auto bool) {
+	r := JordaRunde{Res: map[string]float64{}, AL: a.annenLinje(), Auto: auto}
 	for _, id := range valgt {
 		v := tcpTid(id)
 		r.Res[id] = v

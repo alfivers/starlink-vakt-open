@@ -262,6 +262,9 @@ func (a *App) apiDiagnose(w http.ResponseWriter, r *http.Request) {
 	if s := r.URL.Query().Get("side"); versjonForm.MatchString(s) && s != versjon {
 		tekst += "Vinduet viser kode fra versjon " + s + "\n"
 	}
+	if r.URL.Query().Get("utvikler") == "1" { // tilbakemeldingen til utvikleren: brukeren ser hele vedlegget før det sendes
+		tekst += a.utviklerTekst()
+	}
 	a.mu.Lock()
 	a.sistDiagnose = tekst
 	a.mu.Unlock()

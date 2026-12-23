@@ -1,0 +1,104 @@
+/* Starlink-vakt 0.9.4: forsiden («Nå») delt i seks deler. Hører til forside.js.
+   Kortene ligger fortsatt rett under #oversikt, så fanene, «Tilpass» og festede kort virker som før.
+   Rekkefølgen settes med order, så den holder også når et festet kort flytter de andre et hakk. */
+#oversikt.naa{display:flex;flex-wrap:wrap;column-gap:14px;align-items:stretch}
+#oversikt.naa>*{flex:0 0 100%;min-width:0;max-width:100%;order:10}
+#oversikt.naa>#nyversjon{order:1}
+#oversikt.naa>[data-gr="topp"]{order:10}#oversikt.naa>#nyttlinje,#oversikt.naa>#reservelinje{order:11}#oversikt.naa>#f-status{order:12}
+#oversikt.naa>.festet{order:15}
+#oversikt.naa>.delnav{order:20}
+#oversikt.naa>[data-gr="tre"]{order:30;flex:1 1 28%}#oversikt.naa>#raadkort{flex:1.3 1 28%}
+#oversikt.naa>[data-gr="linja"]{order:43}#oversikt.naa>.delhode[data-gr="linja"]{order:40}#oversikt.naa>.rk-maal{order:41}#oversikt.naa>.rk-graf{order:42}
+#oversikt.naa>#domkort,#oversikt.naa>#hendkort{order:44;flex:1 1 40%}
+#oversikt.naa>[data-gr="antennen"]{order:52}#oversikt.naa>.delhode[data-gr="antennen"]{order:50}#oversikt.naa>#antkort{order:51}
+#oversikt.naa>#flis-ant{order:53}#oversikt.naa>#fwnyttkort{order:54}#oversikt.naa>#vinterkort{order:55}
+#oversikt.naa>[data-gr="vaer"]{order:61}#oversikt.naa>.delhode[data-gr="vaer"]{order:60}#oversikt.naa>#fremkort{order:62}#oversikt.naa>#adrkort{order:63}#oversikt.naa>#flyttkort{order:64}
+#oversikt.naa>[data-gr="hjemme"]{order:71}#oversikt.naa>.delhode[data-gr="hjemme"]{order:70}
+#oversikt.naa>#abokort{flex:1.7 1 50%}#oversikt.naa>#wifikort{flex:1 1 30%}
+#oversikt.naa>[data-gr="dogn"]{order:83}#oversikt.naa>.delhode[data-gr="dogn"]{order:80}#oversikt.naa>.rk-vinduer{order:81}#oversikt.naa>#flisene{order:82}
+#oversikt.naa>#tidslinjekort,#oversikt.naa>#oppetidkort{order:84;flex:1 1 40%}#oversikt.naa>#monsterkort,#oversikt.naa>#ukekort{order:85;flex:1 1 40%}
+#oversikt.naa>[data-gr="norge"]{order:93}#oversikt.naa>.delhode[data-gr="norge"]{order:90}#oversikt.naa>#norgenaakort{order:91;flex:1.8 1 50%}#oversikt.naa>#dumotkort{order:91;flex:1 1 28%}#oversikt.naa>#samkort{order:92}
+#oversikt.naa>#radarkort{order:94}#oversikt.naa>#priskort{order:95}#oversikt.naa>#vervekort{order:96}
+@media (max-width:1080px){#oversikt.naa>#raadkort{flex-basis:100%}#oversikt.naa>[data-gr="tre"]{flex-basis:40%}#oversikt.naa>#abokort,#oversikt.naa>#wifikort,#oversikt.naa>#norgenaakort,#oversikt.naa>#dumotkort{flex-basis:100%}}
+@media (max-width:760px){#oversikt.naa>[data-gr]{flex-basis:100%}}
+
+/* En del som er skjult: bare overskriften står igjen */
+#oversikt.sk-linja>[data-gr="linja"]:not(.delhode),#oversikt.sk-antennen>[data-gr="antennen"]:not(.delhode),#oversikt.sk-vaer>[data-gr="vaer"]:not(.delhode),
+#oversikt.naa.sk-vaer>#flyttkort,#oversikt.sk-hjemme>[data-gr="hjemme"]:not(.delhode),#oversikt.sk-dogn>[data-gr="dogn"]:not(.delhode),#oversikt.sk-norge>[data-gr="norge"]:not(.delhode){display:none!important}
+
+/* Rutene, vinduene og grafen har flyttet ut av bildet øverst, og står i hver sin del */
+.rk-maal .lv-maal,.rk-vinduer .vinduer,.rk-graf .lv-dypere{margin-top:0}
+
+/* Brikkene under «Spill av døgnet»: én per del. Raden følger med nedover. */
+.delnav{position:sticky;top:61px;z-index:3;display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:8px;margin:0 0 14px;padding:8px 0;background:#070b18f0;backdrop-filter:blur(8px)}
+.delnav a{flex:1 0 auto;display:grid;grid-template-columns:9px auto;align-items:center;justify-content:start;gap:0 8px;min-height:44px;padding:5px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--fg);font-size:13px;line-height:18px;text-decoration:none;white-space:nowrap}
+.delnav a:hover{border-color:var(--acc)}.delnav a b{font-weight:600}.delnav a small{grid-column:2;color:var(--mute);font-size:12px;overflow:hidden;text-overflow:ellipsis}
+.delnav a i{grid-row:1 / span 2}
+.delnav a i,.fs-prikk{flex:none;display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--mute)}
+.delnav a.godt i,.fs-prikk.godt{background:var(--ok)}.delnav a.middels i,.fs-prikk.middels{background:var(--warn)}.delnav a.daarlig i,.fs-prikk.daarlig{background:var(--bad)}
+@media (max-width:900px){.delnav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.delnav a{flex:none}}
+@media (max-width:520px){.delnav{top:0}}
+
+/* Overskriften på hver del: tittel, dom, forklaring, hvor ferske tallene er, og «Skjul» */
+.delhode{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin:14px 0 10px;scroll-margin-top:64px}
+.delhode h2{flex:none;margin:0;font-size:19px;white-space:nowrap;scroll-margin-top:64px}
+.delhode p{flex:1 1 240px;min-width:0;margin:0;color:var(--mute);font-size:13px}
+.deldom{flex:none;font-style:normal;font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--panel2);color:var(--fg2);white-space:nowrap}
+.deldom.godt{background:#4ade801f;color:var(--ok)}.deldom.middels{background:#ffb74d24;color:var(--warn)}.deldom.daarlig{background:#ef535024;color:var(--bad)}
+.delfersk{flex:none;margin-left:auto;color:var(--mute);font-size:12px;white-space:nowrap}
+.delskjul{flex:none;min-height:32px;padding:3px 12px;border-radius:8px;background:none;color:var(--mute);font-size:13px}
+@media (max-width:760px){.delhode h2{white-space:normal;flex:1 1 auto}.delhode p{flex-basis:100%;order:3}.delfersk{order:4;margin-left:0;white-space:normal;flex:1 1 0}.delskjul{order:5}}
+
+/* Felles for de nye kortene */
+.fs-sv{margin:2px 0 10px;font-size:18px;font-weight:650;line-height:1.3;color:var(--fg)}
+.fs-sv.godt{color:var(--ok)}.fs-sv.middels{color:var(--warn)}.fs-sv.daarlig{color:var(--bad)}
+.fs-sv .fs-prikk{width:12px;height:12px;margin-right:10px}
+.fs-rute h3,.fs-fire h3{margin:0;font-size:13px;font-weight:500;color:var(--mute)}
+.fs-tall{display:flex;flex-wrap:wrap;gap:8px 22px;margin:8px 0}.fs-tall div{min-width:0}.fs-tall b{display:block;font-size:21px;font-weight:650;font-variant-numeric:tabular-nums}.fs-tall span{font-size:12px;color:var(--mute)}
+.fs-tall:empty{display:none}
+
+/* Klar for */
+.fs-klar{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px;padding:0}
+.fs-klar li{padding:6px 11px;border-radius:9px;background:var(--panel2);font-size:13px}.fs-klar li b{margin-left:6px;font-weight:600}
+.fs-klar li.ok b{color:var(--ok)}.fs-klar li.gul b{color:var(--warn)}.fs-klar li.rod b{color:var(--bad)}
+#videokort h3{margin:0 0 4px;font-size:13px;font-weight:500;color:var(--mute)}
+
+/* Siste hendelser */
+.fs-logg{list-style:none;margin:0;padding:0;font-size:14px}
+.fs-logg li{display:grid;grid-template-columns:104px 10px minmax(0,1fr);gap:8px;align-items:baseline;padding:7px 0;border-top:1px solid var(--line)}.fs-logg li:first-child{border-top:0}
+.fs-logg time{color:var(--mute);font-size:12px;white-space:nowrap}.fs-logg i{width:8px;height:8px;border-radius:50%;background:var(--acc);align-self:center}.fs-logg i.rod{background:var(--bad)}.fs-logg i.gul{background:var(--warn)}
+.fs-logg span{min-width:0;overflow-wrap:anywhere}.fs-logg small{display:block;color:var(--mute);font-size:12px}
+
+/* Antennen: fire ruter i ett kort */
+.fs-fire{display:grid;grid-template-columns:1.25fr 1fr 1fr 1.2fr;gap:14px}
+.fs-rute{min-width:0;padding:14px 16px;border-radius:14px;background:var(--panel2)}.fs-rute .liten{margin:10px 0 0;font-size:13px}.fs-rute .fs-sv{font-size:17px;margin-bottom:0}
+.fs-kuppel svg{display:block;width:100%;height:auto;margin-top:6px;cursor:grab;touch-action:none;border-radius:10px}.fs-kuppel svg.drar{cursor:grabbing}
+.fs-kuppel svg:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.fs-steg{display:flex;gap:3px;height:9px;margin-top:14px}.fs-steg i{min-width:4px;border-radius:4px;background:var(--acc)}.fs-steg i.sist{background:var(--ok)}
+.fs-stegt{display:flex;justify-content:space-between;gap:6px;margin-top:6px;font-size:12px;color:var(--mute)}
+.fs-tl{position:relative;height:22px;margin-top:14px;border-radius:6px;background:var(--panel);overflow:hidden}.fs-tl i{position:absolute;top:0;height:100%;min-width:3px;border-radius:3px}
+.fs-tl .start{background:var(--warn)}.fs-tl .egne{background:var(--bad)}.fs-tl .ant{background:var(--acc)}
+.fs-fork{display:grid;gap:4px;margin:10px 0 0;padding:0;list-style:none;font-size:12px;color:var(--mute)}.fs-fork i{display:inline-block;width:9px;height:9px;margin-right:6px;border-radius:3px}
+.fs-fork .start{background:var(--warn)}.fs-fork .egne{background:var(--bad)}.fs-fork .ant{background:var(--acc)}
+@media (max-width:1080px){.fs-fire{grid-template-columns:1fr 1fr}}
+@media (max-width:620px){.fs-fire{grid-template-columns:minmax(0,1fr)}}
+#flis-ant:not(:has(.flis:not([hidden]))){display:none}
+
+/* Været framover */
+#fremkort .middels{color:var(--warn)}#fremkort p{margin:0 0 8px}
+
+/* Passer abonnementet ditt? */
+.fs-tre{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:14px;margin:0 0 12px}
+.fs-boks{min-width:0;padding:12px 16px;border-radius:14px;background:var(--panel2)}.fs-boks span{display:block;font-size:12px;color:var(--mute)}
+.fs-boks b{display:block;margin:2px 0;font-size:22px;font-weight:650;font-variant-numeric:tabular-nums}.fs-boks small{display:block;font-size:12px;color:var(--mute)}
+.fs-soyler{display:flex;align-items:flex-end;gap:3px;height:52px;margin:8px 0 4px}.fs-soyler i{flex:1;min-height:2px;border-radius:2px 2px 0 0;background:var(--acc);opacity:.75}.fs-soyler i.topp{background:var(--warn);opacity:1}.fs-soyler i.tom{background:var(--line);opacity:1}
+@media (max-width:760px){.fs-tre{grid-template-columns:minmax(0,1fr)}}
+
+/* Norge den siste timen, og Du mot Norge */
+.fs-nf{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:10px;margin:10px 0}
+.fs-nf div{min-width:0;padding:10px 12px;border-radius:10px;background:var(--panel2)}.fs-nf span{display:block;font-size:12px;color:var(--mute)}.fs-nf b{display:block;font-size:20px;font-weight:650;font-variant-numeric:tabular-nums}.fs-nf small{display:block;margin-top:3px;font-size:12px;color:var(--fg2)}
+.fs-ld{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 10px}
+.fs-ld div{min-width:0;padding:9px 12px;border-radius:10px;background:var(--panel2);font-size:14px}.fs-ld .fs-prikk{margin-right:7px}.fs-ld small{display:block;margin-top:2px;font-size:12px;color:var(--mute)}
+.fs-vm{display:flex;align-items:center;gap:10px;margin:10px 0;font-size:12px;color:var(--mute)}
+.fs-sk{flex:1;position:relative;height:8px;border-radius:4px;background:linear-gradient(90deg,#ef5350,#ffb74d,#4ade80)}
+.fs-sk i{position:absolute;top:-5px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:var(--fg);border:3px solid var(--panel)}

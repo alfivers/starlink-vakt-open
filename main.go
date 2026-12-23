@@ -132,6 +132,7 @@ func main() {
 		return
 	}
 	fmt.Println("Starlink-vakt", versjon, "– laget av starlink.iversenonline.no. Brukes på eget ansvar.")
+	startVakt(dir) // kom ikke forrige oppstart i gang? Da legges forrige versjon tilbake, eller det ses etter en rettelse
 	app, err := nyApp(dir)
 	if err != nil {
 		fatal("%v", err)
@@ -158,6 +159,7 @@ func main() {
 				return
 			}
 		}
+		startPent() // porten er opptatt: ikke en feil i denne versjonen
 		fatal("Klarte ikke å starte oversikten på port %d: %v", app.port, err)
 	}
 	fmt.Println("Oversikten:", adr)
@@ -170,6 +172,7 @@ func main() {
 	go kjorKurv(ctx, app, adr)
 
 	app.kjor(ctx)
+	startPent() // avsluttet av brukeren: ikke en mislykket oppstart
 	app.lagre()
 	ventPaaKurv()
 	etterAvslutt() // etter en oppdatering: den nye versjonen tar over her

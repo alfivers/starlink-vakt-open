@@ -378,8 +378,8 @@ func (k *kurv) varsle(tittel, tekst string, advarsel bool) {
 		return
 	}
 	d := k.data(nifInfo)
-	u16(d.InfoTittel[:], tittel)
-	u16(d.Info[:], tekst)
+	u16(d.InfoTittel[:], kortVarsel(tittel, len(d.InfoTittel)-1))
+	u16(d.Info[:], kortVarsel(tekst, len(d.Info)-1)) // Windows viser høyst 255 tegn
 	d.InfoFlagg = niifInfo
 	if advarsel {
 		d.InfoFlagg = niifAdvar

@@ -40,6 +40,7 @@ hoved() {
 
   chmod +x "$ny"
   mv -f "$ny" "$mappe/starlink-vakt"
+  rm -f "$mappe/starlink-vakt.old" # en gammel kopi skal ikke kunne legges tilbake senere
   if "$mappe/starlink-vakt" -autostart; then
     # Koden lages før programmet startes, og vises helt til slutt, så den ikke forsvinner oppover i vinduet.
     kode="$("$mappe/starlink-vakt" -kode | grep -v systemctl || true)"

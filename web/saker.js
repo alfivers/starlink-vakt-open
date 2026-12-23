@@ -8,6 +8,7 @@
   function husk(n, v) { try { localStorage.setItem('vakt-' + n, JSON.stringify(v)); } catch (e) {} }
   function til(id) { history.replaceState(null, '', '#' + id); window.dispatchEvent(new HashChangeEvent('hashchange')); }
   function tid(t) { var d = new Date(t * 1000); return d.toLocaleDateString('nb-NO', { day: 'numeric', month: 'short' }) + ' ' + d.toLocaleTimeString('nb-NO', { hour: '2-digit', minute: '2-digit' }); }
+  function tidTil(fra, t) { var a = new Date(fra * 1000), b = new Date(t * 1000); return a.toDateString() === b.toDateString() ? b.toLocaleTimeString('nb-NO', { hour: '2-digit', minute: '2-digit' }) : tid(t); } // samme dag: bare klokkeslettet
   var s = null, sideVer = '';
 
   // ---------- Saker ----------
@@ -19,7 +20,7 @@
     var steg = el('ol', 'sak-steg');
     [['Oppdaget', true], ['Årsak funnet', !!k.aarsak], ['Ett tiltak', true], [k.selv ? 'Lukket' : 'Løst', k.status === 'lost']].forEach(function (x) { steg.appendChild(el('li', x[1] ? 'gjort' : '', x[0])); });
     li.appendChild(steg);
-    li.appendChild(el('small', '', 'Fra ' + tid(k.fra) + (k.til ? ' til ' + tid(k.til) : k.selv ? '' : ', pågår ennå') + (k.antall > 1 ? ' · ' + k.antall + ' ganger' : '') + (k.gaar_igjen ? ' · går igjen denne uka' : '')));
+    li.appendChild(el('small', '', 'Fra ' + tid(k.fra) + (k.til ? ' til ' + tidTil(k.fra, k.til) : k.selv ? '' : ', pågår ennå') + (k.antall > 1 ? ' · ' + k.antall + ' ganger' : '') + (k.gaar_igjen ? ' · går igjen denne uka' : '')));
     var sikker = k.sikkerhet === 'maalt' ? ' (målt)' : k.sikkerhet === 'antatt' ? ' (antatt)' : '';
     li.appendChild(el('p', '', 'Årsak: ' + (k.aarsak || 'ikke funnet') + sikker));
     li.appendChild(el('p', '', 'Tiltak: ' + k.tiltak));
@@ -53,6 +54,10 @@
     var alle = d.saker || [], aapne = alle.filter(function (k) { return k.status !== 'lost'; });
     var ul = $('sak-liste'); ul.textContent = ''; alle.forEach(function (k) { ul.appendChild(sakRad(k)); });
     $('sak-tom').hidden = !!alle.length; $('b-slett-saker').hidden = !alle.length;
+    // Dommen øverst: det verste først, slik delene på forsiden gjør det.
+    var paa = aapne.filter(function (k) { return k.status === 'aapen'; }).length, sd = $('sak-dom');
+    sd.textContent = paa ? paa + (paa === 1 ? ' sak pågår' : ' saker pågår') : aapne.length ? aapne.length + (aapne.length === 1 ? ' sak følges opp' : ' saker følges opp') : alle.length ? 'Alle saker er løst' : 'Ingen saker';
+    sd.className = 'deldom ' + (paa ? 'daarlig' : aapne.length ? 'middels' : 'godt'); sd.hidden = false;
     var kort = $('sak-kort'); kort.textContent = '';
     aapne.slice(0, 3).forEach(function (k) {
       var li = el('li'), st = STATUS[k.status]; li.appendChild(el('b', '', k.nr + ' · ' + k.tittel)); li.appendChild(el('span', 'pille ' + st[1], st[0])); kort.appendChild(li);
@@ -120,7 +125,7 @@
       ul.appendChild(li);
     });
     $('radar-tom').hidden = !!l.length;
-    $('radar-tom').textContent = s.deler === false ? 'Slå på deling for å se hvordan det går hos andre.' : 'Et fylke får egen linje når minst tre der har sendt den siste timen, så ingen kan lese naboens linje.';
+    $('radar-tom').textContent = s.deler === false ? 'Slå på deling for å se hvordan det går hos andre.' : 'Et fylke får egen linje når noen der har sendt den siste timen. Tallet sier hvor mange det bygger på.';
   }
 
   // ---------- Sammenlignet per abonnement og antenne ----------
@@ -145,7 +150,7 @@
     var pre = $('tb-diag-tekst');
     if (!$('tb-diag').checked) { pre.hidden = true; pre.textContent = ''; return; }
     pre.hidden = false; pre.textContent = 'Lager diagnosen …';
-    fetch('/api/diagnose?side=' + encodeURIComponent(sideVer), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) { pre.textContent = d.tekst; })
+    fetch('/api/diagnose?utvikler=1&side=' + encodeURIComponent(sideVer), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) { pre.textContent = d.tekst; })
       .catch(function () { $('tb-diag').checked = false; pre.textContent = 'Fikk ikke laget diagnosen.'; });
   }
   $('tb-diag').addEventListener('change', visDiagnose);

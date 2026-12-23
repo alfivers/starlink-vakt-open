@@ -31,7 +31,7 @@
     if (l.ruter_ms > 0) r.push(['Svartid til ruteren', l.ruter_ms.toFixed(1).replace('.', ',') + ' ms']);
     var t = raad(w, s.fart7), ny = JSON.stringify([w.signal, r, t]); if (ny === sum) return; sum = ny;
     $('wifi-tegn').textContent = ''; $('wifi-tegn').appendChild(window.vaktStreker(w.signal));
-    $('wifi-signal').textContent = 'Wi-Fi ' + w.signal + ' %'; $('wifi-dom').textContent = { godt: 'Godt signal', middels: 'Brukbart signal', daarlig: 'Svakt signal' }[nivaa(w.signal)] || '';
+    $('wifi-signal').textContent = 'Wi-Fi ' + w.signal + ' %'; (document.querySelector('.wifi-topp #wifi-dom') || $('wifi-dom')).textContent = { godt: 'Godt signal', middels: 'Brukbart signal', daarlig: 'Svakt signal' }[nivaa(w.signal)] || '';
     var d = $('wifi-rader'); d.textContent = ''; r.forEach(function (x) { var q = el('div'); q.appendChild(el('dt', '', x[0])); q.appendChild(el('dd', '', x[1])); d.appendChild(q); });
     $('wifi-raad').textContent = t;
   }

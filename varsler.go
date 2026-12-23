@@ -5,12 +5,13 @@ package main
 // Reglene er laget for at det bare skal plinge når noe er unormalt. Korte hakk og litt ujevn ping er vanlig
 // på Starlink, fordi antennen bytter satellitt hele tiden. Slikt står i loggen og grafene, uten pling.
 //   - Høyst 6 varsler i timen og 20 i døgnet til sammen. De siste seks i døgnet er spart til brudd og storm.
-//   - Brudd: varsles først når det har vart i 30 sekunder, høyst ett hvert kvarter. «Tilbake» etter minst ett minutt.
+//   - Brudd: varsles først når det har vart i 30 sekunder, høyst ett hvert kvarter. «Tilbake» sies for hvert brudd det ble varslet om.
 //   - Pakketap, høy ping og høy jitter: måles over ti minutter. Ett varsel per periode med uro (ikke noe nytt før
 //     linja har vært normal i en halvtime), og høyst 4 i døgnet. Ping og jitter måles mot det som er normalt på
 //     akkurat denne linja de siste sju dagene, med faste gulv (100 ms ping og 50 ms jitter).
 //     Gulvene bygger på 5 400 hastighetstester på Starlink: halvparten har jitter under 11 ms, 19 av 20 under 44 ms.
-//   - Antennen (ny programvare, fartsgrense, treg kabel): høyst én gang i døgnet hver.
+//   - Antennen: ny programvare høyst én gang i døgnet. Fartsgrense og treg kabel høyst én gang i uka,
+//     for de varer gjerne lenge og er ofte noe brukeren selv har valgt.
 //   - Andre hendelser fra antennen (anthendelser.go): den samme høyst én gang i timen, og høyst 8 i døgnet til sammen.
 //   - Svakt Wi-Fi: når signalet er under 60 % og koblingen under 100 Mbit/s i ti minutter. Høyst én gang i døgnet.
 //   - Morgenoppsummering: én gang om morgenen, bare hvis noe skjedde i natt.
@@ -91,8 +92,12 @@ func varselVarighet(sek int) string {
 	switch {
 	case sek < 60:
 		return sekunderTekst(sek)
+	case sek < 3600 && sek%60 == 0:
+		return fmt.Sprintf("%d min", sek/60)
 	case sek < 3600:
 		return fmt.Sprintf("%d min %d sek", sek/60, sek%60)
+	case sek%3600 < 60:
+		return fmt.Sprintf("%d t", sek/3600)
 	}
 	return fmt.Sprintf("%d t %d min", sek/3600, sek%3600/60)
 }
@@ -114,7 +119,7 @@ func varselRo(typ string) (gruppe string, ro int64) {
 		return typ, 0 // både når linja går en annen vei, og når den er tilbake
 	case "sno", "oppdatering":
 		return typ, 20 * 3600
-	case "kabel_veksler":
+	case "kabel_veksler", "ant_strup", "kabel":
 		return typ, 7 * 24 * 3600
 	case "ny_ip", "ny_punkt":
 		return typ, 3600
@@ -124,7 +129,7 @@ func varselRo(typ string) (gruppe string, ro int64) {
 	if strings.HasPrefix(typ, antVarselForan) { // hendelser fra antennen (anthendelser.go)
 		return typ, 3600
 	}
-	return typ, 24 * 3600 // antennen: ny programvare, fartsgrense, kabel
+	return typ, 24 * 3600 // antennen: ny programvare
 }
 
 // last henter loggen fra forrige kjøring.
@@ -315,7 +320,7 @@ func (a *App) meld(x Varsel) bool {
 	a.mu.Unlock()
 	paa := !c.VarselAv
 	switch gruppe, _ := varselRo(x.Type); gruppe {
-	case "brudd", "tilbake", "oppdatering":
+	case "brudd", "tilbake", "oppdatering", "reserve", "forbruk", "ny_enhet": // de to siste har sin egen bryter
 	case "storm", "storm_naa", "sno", "sol":
 		paa = paa && !c.VarselVaerAv
 	case "kvalitet", "wifi_svak":
@@ -503,7 +508,7 @@ func (a *App) varselLokke(ctx context.Context) {
 			}
 			if n.Brudd && !varsletBrudd && !iRo && na-n.BruddFra >= bruddVarselSek {
 				varsletBrudd = true
-				tekst := "Ingen svar siden kl. " + time.Unix(n.BruddFra, 0).Format("15:04") + ". Jeg passer på og sier fra når du er på nett igjen."
+				tekst := "Ingen svar siden kl. " + time.Unix(n.BruddFra, 0).Format("15:04") + ". Programmet sier fra når du er på nett igjen."
 				if t := varselAarsak[n.Aarsak]; t != "" {
 					tekst += " Det ser ut til å være " + t + "."
 				}
@@ -602,7 +607,27 @@ func wifiVarsel(mm []Minutt, na int64) *Varsel {
 	if len(signal) < 8 {
 		return nil
 	}
-	return &Varsel{Type: "wifi_svak", Tittel: "Svakt Wi-Fi på denne maskinen", Tekst: fmt.Sprintf("Signalet er %.0f %% og koblingen til ruteren %.0f Mbit/s. Det er Wi-Fi som bremser, ikke linja. Flytt deg nærmere ruteren, eller bruk kabel.", median(signal), median(fart)), Kort: "lokalkort"}
+	return &Varsel{Type: "wifi_svak", Tittel: "Svakt Wi-Fi på denne maskinen", Tekst: fmt.Sprintf("Signalet er %.0f %% og koblingen til ruteren %.0f Mbit/s. Da er det trolig Wi-Fi som bremser mer enn linja. Prøv nærmere ruteren, eller med kabel.", median(signal), median(fart)), Kort: "lokalkort"}
+}
+
+// kortVarsel korter teksten til det systemet kan vise, ved slutten av en setning når det går, ellers ved et ord.
+func kortVarsel(s string, maks int) string {
+	r := []rune(s)
+	if len(r) <= maks {
+		return s
+	}
+	r = r[:maks-1]
+	for i := len(r) - 1; i > maks/2; i-- {
+		if r[i] == '.' || r[i] == '!' || r[i] == '?' {
+			return string(r[:i+1])
+		}
+	}
+	for i := len(r) - 1; i > maks/2; i-- {
+		if r[i] == ' ' {
+			return string(r[:i]) + "…"
+		}
+	}
+	return string(r) + "…"
 }
 
 // linjaSvarer: maskinen har nett, og en ping har svart de siste sekundene.
@@ -610,13 +635,14 @@ func linjaSvarer(n Naa, na int64, utenNett bool) bool {
 	return !utenNett && !n.Brudd && (n.A > 0 || n.B > 0) && na-n.Tid < 15
 }
 
-// tilbakeVarsel lager «Du er på nett igjen» for det siste bruddet. Korte brudd får ikke et eget varsel.
+// tilbakeVarsel lager «Du er på nett igjen» for det siste bruddet. Det kalles bare når «Nettet falt ut» ble vist,
+// og da er det lovet. Brudd som er for korte til å varsles, får ikke et eget varsel.
 func tilbakeVarsel(bb []Brudd) *Varsel {
 	if len(bb) == 0 {
 		return nil
 	}
 	b := bb[len(bb)-1]
-	if b.D < 60 {
+	if b.D < bruddVarselSek {
 		return nil
 	}
 	tekst := "Det var borte i " + varselVarighet(b.D) + "."
@@ -644,7 +670,7 @@ func (a *App) vurderAntenne() {
 		if hva == "" {
 			hva = d.StrupOpp
 		}
-		a.meld(Varsel{Type: "ant_strup", Tittel: "Starlink har begrenset farten", Tekst: "Farten er " + hva + ". Det er ikke en feil hos deg.", Kort: "lokalkort"})
+		a.meld(Varsel{Type: "ant_strup", Tittel: "Farten er begrenset", Tekst: "Farten er " + hva + ". Det er ikke en feil på linja.", Kort: "lokalkort"})
 	}
 	if d.Kabel > 0 && d.Kabel < 1000 {
 		a.meld(Varsel{Type: "kabel", Tittel: "Kabelen til ruteren går sakte", Tekst: fmt.Sprintf("Kabelen mellom antennen og ruteren er koblet opp på %d Mbit/s. Sjekk pluggene, og bytt kabel hvis det varer.", d.Kabel), Kort: "lokalkort"})

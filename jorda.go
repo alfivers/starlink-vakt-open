@@ -13,9 +13,10 @@ import (
 
 // JordaRunde er én måling. AL er sant når trafikken ikke gikk via Starlink (VPN eller reservelinje).
 type JordaRunde struct {
-	T   int64              `json:"t"`
-	Res map[string]float64 `json:"res"` // millisekunder, 0 = fikk ikke svar
-	AL  bool               `json:"al,omitempty"`
+	T    int64              `json:"t"`
+	Res  map[string]float64 `json:"res"` // millisekunder, 0 = fikk ikke svar
+	AL   bool               `json:"al,omitempty"`
+	Auto bool               `json:"a,omitempty"` // den daglige runden programmet tar selv (0.9.4), se jordadaglig.go
 }
 
 // JordaSted er tallene for ett datasenter over tid.
@@ -28,7 +29,8 @@ type JordaSted struct {
 }
 
 const (
-	jordaMaks    = 400
+	jordaMaks    = 800 // runder som huskes, de egne og de daglige til sammen
+	jordaDager   = 400 // eldre runder enn dette slettes
 	jordaPunkter = 40
 )
 
@@ -69,10 +71,7 @@ func (j *JordaLogg) legg(r JordaRunde) {
 	}
 	j.mu.Lock()
 	defer j.mu.Unlock()
-	j.Runder = append(j.Runder, r)
-	if n := len(j.Runder) - jordaMaks; n > 0 {
-		j.Runder = append([]JordaRunde(nil), j.Runder[n:]...)
-	}
+	j.Runder = jordaBeskjaer(append(j.Runder, r))
 	if b, err := json.Marshal(j.Runder); err == nil && j.fil != "" {
 		if err := skrivTrygt(j.fil, b); err != nil {
 			log.Println("Jorda rundt: kunne ikke lagre:", err)

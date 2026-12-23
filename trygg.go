@@ -45,7 +45,7 @@ func stengSkriving(ja bool) {
 var egneFiler = map[string]bool{
 	"brudd.jsonl": true, "enheter.json": true, "fart.jsonl": true, "forbruk.json": true, "hendelser.json": true, "himmel.json": true, "innsikt.json": true, "jorda.json": true,
 	"innstillinger.json": true, "innstillinger.json.bak": true, "kobletest.json": true, "krasj.txt": true, "krasj-rapport.txt": true,
-	"landet.json": true, "manifest-sett.txt": true, "meny.txt": true, "merker.json": true, "merknader.jsonl": true,
+	"landet.json": true, "manifest-sett.txt": true, "start.json": true, "meny.txt": true, "merker.json": true, "merknader.jsonl": true,
 	"nettid.json": true, "oppsettkode.txt": true, "sendt.json": true, "strom.json": true, "vaer.jsonl": true, "vakt.log": true,
 	"vakt.log.1": true, "varsler.json": true,
 }

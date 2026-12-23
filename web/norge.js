@@ -108,7 +108,7 @@
       if (r && r.fylker && r.fylker.length) {
         k = kort(g, 'Fylkene den siste timen'); var u = el('ul', null, 'nr-fylker');
         r.fylker.forEach(function (x) { var li = el('li'); li.appendChild(el('i', null, x.brudd === 0 ? 'ok' : x.brudd / x.av >= 0.3 ? 'bad' : 'warn')); li.appendChild(el('b', x.navn)); li.appendChild(el('span', (x.brudd ? x.brudd + ' av ' + x.av + ' med brudd' : 'Ingen brudd, ' + linjer(x.av)) + (VAER[x.vaer] ? ' · ' + VAER[x.vaer].toLowerCase() : ''))); u.appendChild(li); });
-        k.appendChild(u); fot(k, 'Et fylke vises når minst tre linjer måler der, så ingen kan se naboen sin.');
+        k.appendChild(u); fot(k, 'Et fylke vises når minst én linje måler der. Tallet sier hvor mange det bygger på.');
       }
       if (d.punkt && d.punkt.length) {
         k = kort(g, 'Hvor går trafikken ut på internett?', d.punkt.length === 1 ? 'Alle går ut i ' + d.punkt[0].navn : 'De fleste går ut i ' + d.punkt[0].navn);
@@ -207,6 +207,7 @@
         k = kort(g, 'Hvor langt er det til resten av verden?', d.jorda[0].navn + ' er nærmest, med ' + tall(d.jorda[0].ms) + ' ms');
         soyler(k, d.jorda.map(function (r) { return { navn: r.navn, under: linjer(r.n), v: r.ms, tekst: tall(r.ms) + ' ms', kl: r.ms < 60 ? 'ok' : r.ms < 180 ? 'warn' : 'bad' }; }));
         fot(k, 'Ping fra Starlink i Norge til datasentre rundt om i verden.');
+        if (window.vaktJordaNorge) window.vaktJordaNorge(k, d.jorda); // legger til dine egne tall, se jorda.js
       }
       if (sporr || !h && !(d.jorda || []).length) {
         k = kort(g, h ? 'Bli med på disse tallene' : 'Dette er helt nytt', h ? '' : 'Tallene kommer når de første har sagt ja');
@@ -227,7 +228,7 @@
     rot.appendChild(f);
     var g = el('div', null, 'nr-rutenett'); TEMA[tema][1](g, d, s);
     if (!g.children.length) kort(g, TEMA[tema][0], 'Ingen målinger her ennå'); rot.appendChild(g);
-    rot.appendChild(el('p', 'Fra ' + linjer(d.enheter) + ' som deler målingene sine, siste ' + d.dager + ' dager. Bare samletall: ingen kan se linja til en enkelt bruker.', 'nr-fot'));
+    rot.appendChild(el('p', 'Fra ' + linjer(d.enheter) + ' som deler målingene sine, siste ' + d.dager + ' dager. Ingen navn eller adresser vises. Der få deler, bygger tallet på få linjer.', 'nr-fot'));
   }
   function feil() { hentet = 0; if (data) return; rot.textContent = ''; rot.appendChild(el('p', 'Fikk ikke hentet tallene nå. Prøv igjen om litt.', 'liten')); }
   function last() {

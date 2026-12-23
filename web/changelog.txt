@@ -1,5 +1,29 @@
 Starlink-vakt: hva som er nytt, nyeste øverst.
 
+## 0.9.4 (23. desember 2026)
+- Ny forside. «Nå» er delt i seks deler: linja akkurat nå, antennen, været hos deg, hjemme hos deg, døgnet og måneden din, og du og Norge. Én rad med brikker øverst viser dommen for hver del og hopper dit. Alt som sto på forsiden før, er med.
+- Antennen har fått sin egen del: fri sikt som en kuppel du kan dra rundt, strøm, siste oppstart og hva antennen selv har merket. På faste abonnement står nord, sør, øst og vest på kuppelen.
+- Nytt kort: «Passer abonnementet ditt?» viser hvor mye av linja huset bruker i den travleste timen.
+- Norge den siste timen på forsiden, med landsdelene og hvor mange linjer tallene bygger på.
+- «Uvær på vei» står bare når varselet faktisk viser uvær. Ellers heter kortet «Været framover».
+- «Ping jorda rundt» kan måles hver dag av seg selv, med statistikk per sted: vanlig verdi, siste uke, beste og dårligste dag. Det starter først når du har målt selv én gang, og kan slås av under Innstillinger.
+- Sikrere oppdatering: kommer en ny versjon ikke i gang på maskinen din, legger programmet den forrige tilbake av seg selv. Virker ikke det, ser det etter en rettelse med en gang.
+- Har du slått av automatisk oppdatering, sier programmet tydeligere fra når en ny versjon er klar, og at vi anbefaler den.
+- Varsler: «Tilbake på nett» kommer nå etter hvert brudd du fikk varsel om. Varsler om begrenset fart og treg kabel gjentas ikke hver dag. Lange farevarsler kuttes ved en setning, ikke midt i et ord.
+- Windows: minivinduet får ikke lenger sin egen knapp på oppgavelinja. Det holder med én.
+- Minivinduet: større ping med farge, og tallene dempes når målingen står på pause eller programmet starter.
+- Tilbakemelding til utvikleren: e-postadressen må fylles ut, så vi kan svare. Krysser du av, følger teknisk informasjon om programmet med. Du ser alt før du sender.
+- Saker viser øverst hvor mange som pågår, og Nettet mitt viser Wi-Fi-signalet riktig igjen.
+- Strammere sikkerhet: «Vis på hjemmenettet» gjelder bare maskiner i samme nett som din, andre nettsider kan ikke gjøre oppslag i programmet, og nettleseren husker ikke lenger adressen din mellom øktene.
+
+## For nerder: 0.9.4
+- Oppstartsvakten teller oppstarter i `start.json`: fire på et kvarter uten to minutter i drift gir tilbakerulling til forrige programfil, som prøves med selvtest først. En tilbakerullet versjon holdes unna i en uke.
+- Nødoppdateringen ved oppstart går gjennom de samme kontrollene som ellers: signert manifest, kontrollsum, samme utgiver og selvtest.
+- Det tekniske vedlegget vaskes for IP-adresser, MAC-adresser, hjemmemappe, brukernavn, maskinnavn og navn i anførselstegn før det vises.
+- Hindringskartet leses med referanseramme. Himmelretningene tegnes bare når kartet står etter jorda.
+- Den daglige jorda-runden går på et fast minutt mellom kl. 03 og 06, forskjellig per maskin, og hopper over ved pause, brudd, VPN og fartstest. Det som deles, er uendret.
+- Nye tester for oppstartsvakten, vaskingen, varseltekstene, den daglige runden og hindringskartet.
+
 ## 0.9.3 (22. desember 2026)
 - Uværsradaren er ryddet: «Siste time» og «Uvær på vei» står side om side.
 - Kan ikke målingene lagres, for eksempel fordi disken er full, sier programmet fra. Før skjedde det i stillhet.

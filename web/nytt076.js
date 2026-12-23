@@ -216,7 +216,8 @@
     else if (varmer) tittel += ': antennen smelter snø';
     else if (sterkVind(x)) tittel += ': mye vind';
 
-    var boks = $('vaernaa-boks'); boks.textContent = '';
+    // Fra 0.9.4 ligger antennen og linja i hver sin del på forsiden. Bare været står igjen i dette kortet.
+    var boks = $('vaernaa-boks'), egne = { Antennen: $('antnaa-boks'), Linja: $('linjanaa-boks') }; boks.textContent = ''; egne.Antennen.textContent = ''; egne.Linja.textContent = '';
     grupper.forEach(function (gr) {
       if (!gr.fliser.length) return;
       var o = document.createElement('h3'), m = document.createElement('small'), rute = document.createElement('div');
@@ -228,19 +229,20 @@
         var tegning = f.tegn.ring != null ? ring(f.tegn.ring) : f.tegn.pil != null ? pil(f.tegn.pil) : ikon(f.tegn.ikon);
         c.appendChild(tegning); c.appendChild(a); c.appendChild(b); c.appendChild(u); if (f.tegn.graf) c.appendChild(minigraf(f.tegn)); rute.appendChild(c);
       });
-      boks.appendChild(o); boks.appendChild(rute);
+      if (egne[gr.navn]) egne[gr.navn].appendChild(rute); else { boks.appendChild(o); boks.appendChild(rute); }
     });
     kort.hidden = !boks.childNodes.length;
+    $('antnaakort').hidden = !egne.Antennen.childNodes.length; $('linjanaakort').hidden = !egne.Linja.childNodes.length;
     $('vaernaa-tittel').textContent = tittel;
     var annet = ((s.status && s.status.nett) || s.nett || 'sl') !== 'sl' && !d; // fiber og annet nett har ingen antenne å savne
-    $('vaernaa-kilde').textContent = (annet ? '«Målt» kommer fra pingen din.' : '«Målt» kommer fra antennen og pingen din.') + ' «Varsel» er fra Meteorologisk institutt.' + (d || annet ? '' : ' Antennen svarer ikke, så tallene derfra mangler.');
+    $('vaernaa-kilde').textContent = 'Været er varsel fra Meteorologisk institutt.' + (d || annet ? '' : ' Antennen svarer ikke, så tallene derfra mangler.');
   }
   document.addEventListener('vakt-serie', function (e) { serie = e.detail; visVaerNaa(); });
 
   document.addEventListener('vakt-status', function (e) {
     s = e.detail.s; token = e.detail.token;
     $('kodekort').hidden = !(s.trenger_kode && !e.detail.token);
-    var feil = !!(s.status && s.status.oppd_feil);
+    var feil = !!(s.status && s.status.oppd_feil && !s.status.oppd_server); // feil i fila fra serveren: da skal ingen lastes ned for hånd
     $('oppd-last').hidden = !feil; $('nv-last').hidden = !feil;
     visFlyttet(); visVinter(); visDvale(); visPris(); visVaerNaa();
   });

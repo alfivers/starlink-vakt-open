@@ -181,9 +181,9 @@
   }
 
   function hent() {
-    if (henter || !s || !s.godtatt || s.fraLager || document.hidden || !rot || !rot.parentNode.offsetParent || Date.now() - hentet < 30000) return;
+    if (henter || !s || !s.godtatt || s.fraLager || document.hidden || !rot || !$('f-scene').offsetParent || Date.now() - hentet < 30000) return;
     henter = true; hentet = Date.now();
-    fetch('/api/vinduer', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (x) { if (x && x.brudd) { d = x; vis(); } }).catch(function () { hentet = Date.now() - 20000; }).then(function () { henter = false; });
+    fetch('/api/vinduer', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (x) { if (x && x.brudd) { d = x; window.vaktVinduer = x; vis(); } }).catch(function () { hentet = Date.now() - 20000; }).then(function () { henter = false; });
   }
   document.addEventListener('vakt-status', function (e) { s = e.detail.s; hent(); vis(); });
   document.addEventListener('visibilitychange', hent); window.addEventListener('hashchange', hent);

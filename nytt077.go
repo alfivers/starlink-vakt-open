@@ -114,7 +114,7 @@ func fareVarsel(f Fare, sted string, na int64) Varsel {
 			Tekst: "Fra " + ukedager[t.Weekday()] + " kl. " + t.Format("15") + ". " + f.Tekst}
 	}
 	return Varsel{Type: "storm_naa", Nokkel: "naa|" + nokkel, Tittel: f.Navn + " nå" + sn, Alvor: f.Niva >= 3, Kort: "statkort",
-		Tekst: "Hakker linja, kan det være været, men vi følger med. " + f.Tekst}
+		Tekst: "Hakker linja, kan det være været. Programmet følger med. " + f.Tekst}
 }
 
 // snoVarsel legger sammen nedbøren som kommer som snø de neste 12 timene. 1 mm er omtrent 1 cm snø.
@@ -133,7 +133,18 @@ func snoVarsel(timer []Vaer, sted string, na int64) *Varsel {
 		sn = " · " + sted
 	}
 	return &Varsel{Type: "sno", Tittel: "Mye snø på vei" + sn, Kort: "lokalkort",
-		Tekst: fmt.Sprintf("Det er ventet omtrent %.0f cm snø de neste 12 timene. Sjekk at snøsmeltingen i Starlink-appen står på Automatisk, så kan du sove godt.", math.Round(mm))}
+		Tekst: fmt.Sprintf("Det er ventet omtrent %.0f cm snø de neste 12 timene.", math.Round(mm))}
+}
+
+// snoRaad sier det vi vet om snøsmeltingen i antennen. Uten antenne, eller når innstillingen ikke kan leses, sies ingenting.
+func snoRaad(smelting string) string {
+	switch smelting {
+	case "auto":
+		return " Snøsmeltingen står på Automatisk, så antennen smelter den selv."
+	case "av":
+		return " Snøsmeltingen er slått av. Den kan slås på i Starlink-appen."
+	}
+	return ""
 }
 
 // solVarsel melder fra ved kraftig solstorm (Kp 7 og høyere).
@@ -149,7 +160,7 @@ func solVarsel(timer []Vaer, na int64) *Varsel {
 		return nil
 	}
 	return &Varsel{Type: "sol", Tittel: "Solstorm akkurat nå", Kort: "statkort",
-		Tekst: fmt.Sprintf("Kraftig solstorm (Kp %.0f). Som regel merkes den lite på Starlink, men vi følger med. Se gjerne etter nordlys.", kp)}
+		Tekst: fmt.Sprintf("Kraftig solstorm (Kp %.0f). Som regel merkes den lite på Starlink. Programmet følger med. Se gjerne etter nordlys.", kp)}
 }
 
 // mittSted gir punktet farevarslene hentes for, og navnet på stedet hvis vi har det.
@@ -234,6 +245,9 @@ func (a *App) vaerVarselLokke(ctx context.Context) {
 		}
 		mittVaer.mu.Unlock()
 		if v := snoVarsel(timer, sted, na); v != nil {
+			if d := a.lokal.status().Dish; d != nil {
+				v.Tekst += snoRaad(d.Smelting)
+			}
 			a.meld(*v)
 		}
 		if v := solVarsel(a.lager.alleVaer(na-3*3600), na); v != nil {

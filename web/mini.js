@@ -30,7 +30,7 @@
     var boks = el('div', 'mini'), prikk = el('i'), dom = el('b', '', 'Henter …'), aapne = el('button', 'mini-aapne', 'Oppskaler'),
       hode = legg(el('div', 'mini-hode'), prikk, dom, aapne),
       vTit = el('b'), vTx = el('p'), vOg = el('small'), viktig = legg(el('div', 'mini-viktig'), vTit, vTx, vOg),
-      pi = el('strong', '', '–'), piE = el('small', '', 'ms'), ned = el('span'), opp = el('span'), enhet = el('small', '', 'Mbit/s'), tall = legg(el('div', 'mini-tall'), legg(el('span'), pi, piE), ned, legg(el('span'), opp, enhet)),
+      pi = el('strong', '', '–'), piE = el('small', '', 'ms ping'), ned = el('span'), opp = el('span'), enhet = el('small', '', 'Mbit/s'), tall = legg(el('div', 'mini-tall'), legg(el('span'), pi, piE), ned, legg(el('span'), opp, enhet)),
       kv = el('canvas'), varme = felt('varme', 'Snøsmelting'), strom = felt('strom', 'Strømmen antennen bruker'), ute = felt('ute', 'Ute nå'),
       ant = legg(el('div', 'mini-ant'), varme, strom, ute), tap = el('span'), jit = el('span'), brudd = el('span'), bunn = legg(el('div', 'mini-bunn'), tap, jit, brudd);
     aapne.type = 'button'; aapne.title = 'Åpne hele Starlink-vakt igjen'; viktig.hidden = true; viktig.setAttribute('role', 'status'); dom.setAttribute('role', 'status'); kv.setAttribute('role', 'img');
@@ -52,7 +52,9 @@
         var x = (m.t - fra) / 3600 * b, y = hv(m); if (!(y > 0)) { forrige = 0; return; }
         y = h - 1 - y / topp * (h - 3); if (forrige && m.t - forrige < 150) g.lineTo(x, y); else g.moveTo(x, y); forrige = m.t;
       });
-      g.stroke(); g.fillStyle = '#ef5350';
+      g.stroke();
+      if (h >= 44 && b >= 150) { g.fillStyle = '#9aa8c7'; g.font = '10px system-ui, sans-serif'; g.textBaseline = 'top'; g.fillText('Ping siste time', 0, 0); }
+      g.fillStyle = '#ef5350';
       pk.forEach(function (m) { if (m.o > 0) g.fillRect((m.t - fra) / 3600 * b - 1, 0, 3, h); });
       kv.setAttribute('aria-label', v.length ? 'Ping den siste timen, fra ' + Math.round(Math.min.apply(null, v)) + ' til ' + Math.round(Math.max.apply(null, v)) + ' ms' : 'Ingen målinger den siste timen');
     }
@@ -60,8 +62,10 @@
       if (!s) return;
       var L = window.vaktLinje(s, mer && mer.punkter), n = s.naa || {}, lk = s.lokal || {}, a = lk.dish, ute_ = L.slag === 'brudd', kjent = L.slag === 'maalt' || L.slag === 'test';
       prikk.className = ute_ ? 'bad' : L.slag === 'pause' || L.slag === 'starter' ? '' : L.slag === 'maalt' ? { godt: 'ok', middels: 'warn', daarlig: 'bad' }[L.niva] : L.slag === 'test' ? 'ok' : 'warn';
-      sett(dom, L.ord);
-      var v = kjent ? n.A || n.B || 0 : 0; sett(pi, v > 0 ? String(Math.round(v)) : '–'); piE.hidden = !(v > 0);
+      sett(dom, L.slag === 'starter' ? 'Starter målingen …' : L.ord);
+      // Tallene er gamle når programmet står på pause, nettopp har startet eller maskinen er uten nett: da dempes de.
+      boks.classList.toggle('mini-stille', L.slag === 'pause' || L.slag === 'starter' || L.slag === 'utennett');
+      var v = kjent ? n.A || n.B || 0 : 0; sett(pi, v > 0 ? String(Math.round(v)) : '–'); piE.hidden = !(v > 0); pi.className = v > 0 ? window.vaktGrense.ping(v) : ''; pi.parentNode.title = v > 0 ? 'Ping ut på internett akkurat nå' : 'Ingen ping å vise akkurat nå';
       ned.hidden = opp.hidden = enhet.hidden = !a; if (a) { sett(ned, '↓ ' + fart(a.ned)); sett(opp, '↑ ' + fart(a.opp)); ned.title = 'Trafikk ned nå, Mbit/s'; opp.title = 'Trafikk opp nå, Mbit/s'; }
       varme.hidden = !(a && a.varsler && a.varsler.indexOf('is_heating') >= 0); sett(varme.verdi, 'Smelter');
       var watt = a && lk.hist && lk.hist.watt; strom.hidden = !(watt > 0); sett(strom.verdi, k(watt || 0, 0) + ' W');
@@ -69,7 +73,7 @@
       if (!ute.hidden) { sett(ute.verdi, String(Math.round(vr.temp)).replace('-', '−').replace(/^−0$/, '0') + ' °C' + (vo ? ', ' + vo : '')); ute.tegn.setAttribute('d', vo === 'snø' ? TEGN.sno : TEGN.ute); }
       ant.hidden = varme.hidden && strom.hidden && ute.hidden;
       var t = window.vaktSiste(mer && mer.punkter, 60);
-      tap.hidden = jit.hidden = !t; if (t) { sett(tap, 'Tap ' + k(t.tap, 1) + ' %'); sett(jit, 'Jitter ' + k(t.jitter, 0) + ' ms'); }
+      tap.hidden = jit.hidden = !t; if (t) { sett(tap, 'Tap ' + k(t.tap, 1) + ' %'); sett(jit, 'Jitter ' + k(t.jitter, 0) + ' ms'); tap.title = 'Pakketap, snitt den siste timen'; jit.title = 'Jitter (hvor mye pingen hopper), snitt den siste timen'; }
       brudd.hidden = !mer; if (mer) { sett(brudd, mer.brudd ? mer.brudd + ' brudd i døgnet' : 'Ingen brudd i døgnet'); brudd.title = mer.brudd ? 'Til sammen ' + varighet(mer.ute) + ' de siste 24 timene' : ''; }
 
       // Det viktigste øverst. Et brudd går foran alt annet.
@@ -91,7 +95,7 @@
     function hent() {
       w.fetch(location.origin + '/api/status', { cache: 'no-store' }).then(json).then(function (x) { svikt = 0; s = x; vis(); tikk(); }).catch(function () {
         if (++svikt < 2) return;
-        prikk.className = ''; sett(dom, 'Programmet svarer ikke'); sett(pi, '–'); viktig.hidden = true; boks.classList.remove('har-viktig');
+        prikk.className = ''; sett(dom, 'Programmet svarer ikke'); sett(pi, '–'); pi.className = ''; piE.hidden = true; boks.classList.add('mini-stille'); viktig.hidden = true; boks.classList.remove('har-viktig');
       });
     }
     function hentMer() { w.fetch(location.origin + '/api/mini-data', { cache: 'no-store' }).then(json).then(function (x) { mer = x; vis(); tikk(); }).catch(function () { }); }

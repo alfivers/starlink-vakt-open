@@ -15,7 +15,7 @@
   function rad(ul, tittel, verdi, under, klasse) { var li = el('li', klasse || ''); li.appendChild(el('b', '', tittel)); li.appendChild(el('span', '', verdi)); if (under) li.appendChild(el('small', '', under)); ul.appendChild(li); return li; }
 
   var toastTid = 0;
-  function toast(t, ms) { var b = $('toast'); b.textContent = t; b.hidden = false; clearTimeout(toastTid); toastTid = setTimeout(function () { b.hidden = true; }, ms || 3500); }
+  function toast(t, ms) { var b = $('toast'), feil = /^Fikk ikke/.test(t); b.textContent = t; b.classList.toggle('feil', feil); b.hidden = false; clearTimeout(toastTid); toastTid = setTimeout(function () { b.hidden = true; }, ms || (feil ? 7000 : 3500)); } // feil står lenger og er røde
   window.vaktToast = toast; // én beskjed om gangen, også fra levende.js
   function jobber(knapp, paa) { knapp.classList.toggle('jobber', paa); knapp.disabled = paa || !(s && s.kan_endre); }
   // Knapper som starter noe på serveren blir grå mens det pågår. Vis da at de jobber, og si fra når det er ferdig.
@@ -31,7 +31,7 @@
   function til(id) { history.replaceState(null, '', '#' + id); window.dispatchEvent(new HashChangeEvent('hashchange')); }
   hver('[data-til]', function (k) { k.addEventListener('click', function () { til(k.getAttribute('data-til')); }); });
   function fart() { window.vaktFart(); }
-  function diagnose() { til('innstillinger'); $('ig-verktoy').open = true; $('i-diagnose').click(); toast('Diagnosen er kopiert'); }
+  function diagnose() { til('innstillinger'); $('ig-verktoy').open = true; $('i-diagnose').click(); } // om kopieringen gikk, står ved knappen
 
   var handlinger = { sjekk: sjekk, fart: fart, diagnose: diagnose };
   hver('[data-handling]', function (k) { k.addEventListener('click', function () { handlinger[k.getAttribute('data-handling')](); }); });
@@ -248,7 +248,7 @@
   // ---------- Kort på skjermen: velg og flytt ----------
   var FASTE = ['nyversjon', 'domkort', 'sakerkort', 'innstillinger', 'omkort', 'tilbakemelding'];
   function kortListe() { return Array.prototype.filter.call(document.querySelectorAll('#oversikt > [data-side][id]'), function (k) { return FASTE.indexOf(k.id) < 0 && k.getAttribute('data-side') !== 'innstillinger'; }); }
-  var KORTNAVN = { handlinger: 'Hurtigknapper', 'f-status': 'Linja nå', flisene: 'Nøkkeltall', sakstatus: 'Åpne saker', verktoyflis: 'Verktøyknapper', ukegrafer: 'Ping gjennom uka', histover: 'Oversikt over perioden', histping: 'Ping i perioden', histfart: 'Fart i perioden' }; // faste navn går foran overskriften i kortet
+  var KORTNAVN = { handlinger: 'Hurtigknapper', 'f-status': 'Linja nå', flisene: 'Nøkkeltall', 'flis-ant': 'Nøkkeltall for antennen', antkort: 'Antennen: sikt, strøm og oppstart', fremkort: 'Været framover', sakstatus: 'Åpne saker', verktoyflis: 'Verktøyknapper', ukegrafer: 'Ping gjennom uka', histover: 'Oversikt over perioden', histping: 'Ping i perioden', histfart: 'Fart i perioden' }; // faste navn går foran overskriften i kortet
   function kortNavn(k) { var h = k.querySelector('h2'); return KORTNAVN[k.id] || (h ? h.textContent : k.id); }
   var standard = kortListe().map(function (k) { return k.id; });
   var FANER = { oversikt: 'Nå', saker: 'Saker', nettet: 'Nettet mitt', historikk: 'Historikk', norge: 'Norge Rundt', verktoy: 'Verktøy' };

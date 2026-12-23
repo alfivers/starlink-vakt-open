@@ -307,7 +307,7 @@
     var n = [sted[0].toFixed(2), sted[1].toFixed(2), til[0], til[1]].join(',');
     if (n === kartNokkel || fane !== 'nettet') return;
     kartNokkel = n;
-    var f2 = el('iframe'); f2.title = 'Kart over veien fra deg til Starlink-punktet'; f2.loading = 'lazy'; f2.referrerPolicy = 'no-referrer';
+    var f2 = el('iframe'); f2.title = 'Kart over veien fra deg til Starlink-punktet'; f2.loading = 'lazy'; f2.referrerPolicy = 'no-referrer'; f2.setAttribute('sandbox', 'allow-scripts allow-same-origin');
     f2.src = NETT + '/vakt-kart.html#vei=1&lat=' + sted[0].toFixed(2) + '&lon=' + sted[1].toFixed(2) + '&plat=' + til[0] + '&plon=' + til[1];
     kart.textContent = ''; kart.appendChild(f2);
   }
@@ -445,7 +445,7 @@
     // Kartet hentes fra nettsiden, så det lastes først når du måler eller ber om det.
     var kart = $('jordakart'); kart.hidden = !(sted && p && jordaMaalt); $('jorda-sted').hidden = !!sted || !p; $('b-jordakart').hidden = !(sted && p) || jordaMaalt;
     if (kart.hidden || p === jordaNokkel) return; jordaNokkel = p;
-    var f = el('iframe'); f.title = 'Verdenskart med tiden til datasentrene du valgte'; f.loading = 'lazy'; f.referrerPolicy = 'no-referrer';
+    var f = el('iframe'); f.title = 'Verdenskart med tiden til datasentrene du valgte'; f.loading = 'lazy'; f.referrerPolicy = 'no-referrer'; f.setAttribute('sandbox', 'allow-scripts allow-same-origin');
     f.src = NETT + '/vakt-kart.html#jorda=1&lat=' + sted[0].toFixed(2) + '&lon=' + sted[1].toFixed(2) + '&p=' + encodeURIComponent(p);
     kart.textContent = ''; kart.appendChild(f);
   }

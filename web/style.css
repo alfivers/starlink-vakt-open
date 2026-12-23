@@ -877,3 +877,34 @@ dialog#us-boks{width:min(720px,94vw)}
 @media(max-height:175px){.mini-kropp .mini canvas{display:none}}
 @media(max-height:140px){.mini-kropp .mini-bunn{display:none!important}}
 @media (max-width:860px){.side a em.maaltall{position:static;margin:0;font-size:10px;line-height:1}.side a{justify-content:flex-start}}
+/* 0.9.4: «Ping jorda rundt» dag for dag (jorda.js) */
+details.jorda-stat{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}details.jorda-stat>summary{cursor:pointer;color:var(--acc);font-size:14px;min-height:32px;display:flex;align-items:center;gap:6px;list-style:none}details.jorda-stat>summary::-webkit-details-marker{display:none}
+details.jorda-stat>summary::before{content:"";width:7px;height:7px;border-right:2px solid var(--acc);border-bottom:2px solid var(--acc);transform:rotate(-45deg);margin:0 4px 0 2px}details.jorda-stat[open]>summary::before{transform:rotate(45deg)}
+#jorda-stat-tab{max-height:none;overflow-x:auto;margin:8px 0}#jorda-stat-tab td{white-space:nowrap}
+.jd-sted{background:none;border:0;border-bottom:1px dashed var(--line);border-radius:0;padding:2px 0;min-height:28px;color:var(--fg);font:inherit;cursor:pointer;text-align:left}.jd-sted:hover,.jd-sted[aria-pressed="true"]{color:var(--acc);border-bottom-color:var(--acc)}.jd-sted[aria-pressed="true"]{font-weight:600}
+.jd-graf{margin-top:10px}.jd-graf[hidden]{display:none}.jd-tittel{margin:0 0 4px;font-weight:600;font-size:14px}.jd-svg{display:block;width:100%;height:auto;max-height:240px}
+.jd-rute{stroke:var(--line);stroke-width:1}.jd-midt{stroke:var(--mute);stroke-width:1;stroke-dasharray:5 5}.jd-linje{fill:none;stroke:var(--acc);stroke-width:2;stroke-linejoin:round}
+.jd-prikk{fill:var(--acc)}.jd-prikk.jd-best{fill:var(--ok)}.jd-prikk.jd-verst{fill:var(--gold)}.jd-akse{fill:var(--mute);font-size:12px}.jd-akse.jd-h{text-anchor:end}.jd-akse.jd-m{text-anchor:middle}
+
+/* 0.9.4: en beskjed om at noe ikke gikk, er rød og står lenger (nytt.js) */
+.toast.feil{background:#b3261e}
+
+/* 0.9.4: de andre fanene og minivinduet (faner.js, saker.js, mini.js). Én samlet blokk. */
+/* Fanenes overskrift er like stor overalt, slik «Historikk» og «Norge Rundt» har den */
+.vk>h2,.innst>h2{font-size:24px;margin:2px 0 6px}.vk-ingress{margin:0 0 14px}
+/* Saker: dommen står ved overskriften, og knappene samlet til høyre */
+#sakerkort .korthode{justify-content:flex-start}#b-meld-feil,#b-slett-saker:not([hidden]){margin-left:auto}#b-slett-saker:not([hidden])+#b-meld-feil{margin-left:0}
+.sak-hode b{min-width:0;overflow-wrap:anywhere}
+/* Nettet mitt: hvor ferske tallene er, til høyre for overskriften */
+#nett-fersk{float:right;margin:3px 0 0 12px}@media(max-width:520px){#nett-fersk{float:none;display:block;margin:0 0 4px;white-space:normal}}
+/* Menyen: navnet på fanen brytes ikke i to linjer når den er valgt */
+@media(min-width:861px){.side a>span{white-space:nowrap}.side a em.maaltall{font-size:11px}}
+/* Minivinduet: pingen er det viktigste tallet og har farge etter nivå. Gamle tall dempes. Tåler å bli smalt og lavt. */
+.mini-tall strong{font-size:34px}.mini-tall strong.godt{color:var(--ok)}.mini-tall strong.middels{color:var(--warn)}.mini-tall strong.daarlig{color:var(--bad)}
+.mini-tall>span{white-space:nowrap}.mini-ant,.mini-bunn,.mini-tall{min-width:0;overflow:hidden}
+.mini-stille .mini-tall,.mini-stille canvas,.mini-stille .mini-ant,.mini-stille .mini-bunn{opacity:.5}
+.mini-aapne:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+@media(max-width:300px){.mini{padding:8px 10px;gap:4px}.mini-tall{gap:8px;font-size:14px}.mini-tall strong{font-size:28px}.mini-tall small{margin-left:3px;font-size:11px}.mini-ant,.mini-bunn{gap:6px}.mini-felt{gap:3px}.mini-felt svg{width:14px;height:14px}.mini-aapne{padding:1px 6px}}
+@media(max-width:240px){.mini-bunn span:nth-child(2){display:none}.mini-hode{font-size:14px}}
+@media(max-height:150px){.mini{padding-top:6px;padding-bottom:6px;gap:2px}.mini-tall strong{font-size:26px}}
+@media(max-height:110px){.mini-kropp .mini-ant{display:none!important}}
