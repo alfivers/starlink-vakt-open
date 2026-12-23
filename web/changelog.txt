@@ -8,6 +8,8 @@ Starlink-vakt: hva som er nytt, nyeste øverst.
 - Ny rute på forsiden: «Antennens egen ping». Den gjelder Starlink-linja alene, uten Wi-Fi, ruter og VPN.
 - Ny graf under «Har antennen fri sikt?»: hindret sikt time for time den siste uka, med nedbøren under. Én setning sier om sikten blir dårligere når det regner eller snør.
 - Strøm-ruta på forsiden har fått stolper for strømforbruket dag for dag de siste to ukene. Dager med snøsmelting er oransje.
+- Nytt kort: «Når kommer bruddene?» viser bruddene de siste 30 dagene etter time på døgnet, og sier fra når de samler seg på faste tidspunkt.
+- Loggen sier fra når linja svarer, men nettsider ikke åpner, og når maskinen bytter mellom 2,4 og 5 GHz på Wi-Fi.
 - Brudd der antennen fikk ny programvare, merkes som planlagt og telles ikke som brudd på linja.
 - Fartstesten måler nå på samme måte som testen på starlink.iversenonline.no: flere strømmer samtidig og lengre oppvarming. Farten i historikken kan derfor hoppe litt opp fra denne versjonen.
 - Navnetjeneren: ny vurdering sier om oppslagene er trege sammenlignet med Cloudflare og Google.
@@ -21,7 +23,9 @@ Starlink-vakt: hva som er nytt, nyeste øverst.
 - Planlagt brudd: antennen meldte ny programvare fra to minutter før til et kvarter etter bruddet, bruddet varte under en halv time og hjemmenettet var oppe.
 - Hindret sikt mot været regnes fra minuttene og været som alt ligger på maskinen. Dommen krever minst 6 timer med nedbør og 24 uten.
 - «Bra for …» bruker ping, jitter og tap det siste kvarteret og medianen av siste ukes fartstester. Grensene er våre egne tommelfingerregler.
-- Nye tester for VPN-navn, planlagte brudd, hindret sikt mot været og værtallene til hjemmenettet.
+- Mønster i bruddene: det letes etter tre sammenhengende timer med minst halvparten av bruddene. Det kreves minst 6 brudd, og 4 i vinduet.
+- Nettsjekken: feiler den krypterte tilkoblingen til vg.no, prøves den igjen etter et halvt minutt. Feiler den da også mens en vanlig tilkobling ut virker, føres det i loggen.
+- Nye tester for VPN-navn, planlagte brudd, hindret sikt mot været, mønster i bruddene, båndbytte og værtallene til hjemmenettet.
 
 ## 0.9.4 (23. desember 2026)
 - Ny forside. «Nå» er delt i seks deler: linja akkurat nå, antennen, været hos deg, hjemme hos deg, døgnet og måneden din, og du og Norge. Én rad med brikker øverst viser dommen for hver del og hopper dit. Alt som sto på forsiden før, er med.

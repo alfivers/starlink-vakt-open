@@ -129,6 +129,7 @@ type ekstraTall struct {
 	ipv6    string // «virker», «har adresse, men får ikke kontakt» eller «nei»
 	begge   bool   // IPv4 og IPv6 er sammenlignet dette minuttet
 	v4, v6  float32
+	webNede bool // linja svarer, men nettsider åpner ikke (0.9.5)
 }
 
 var ekstra ekstraTall
@@ -164,7 +165,7 @@ func kobleTid(ctx context.Context, slag, adr string) float32 {
 func (e *ekstraTall) status() map[string]any {
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	return map[string]any{"dns_ms": e.sistDNS, "tls_ms": e.sistTLS, "ipv6": e.ipv6}
+	return map[string]any{"dns_ms": e.sistDNS, "tls_ms": e.sistTLS, "ipv6": e.ipv6, "web_nede": e.webNede}
 }
 
 // ekstraLokke måler navneoppslag to ganger i minuttet, kryptert tilkobling til vg.no hvert femte minutt, og
@@ -172,7 +173,7 @@ func (e *ekstraTall) status() map[string]any {
 // har godtatt vilkårene, når målingene står på pause eller når maskinen er uten nett.
 func ekstraLokke(ctx context.Context, klar func() bool) {
 	opp := &net.Resolver{PreferGo: true} // spør navnetjeneren direkte, uten mellomlageret i systemet
-	var runde int
+	var runde, webFeil int
 	for {
 		if !ventTilFase(ctx, 20*time.Second+170*time.Millisecond, 30*time.Second) {
 			return
@@ -192,7 +193,7 @@ func ekstraLokke(ctx context.Context, klar func() bool) {
 			ekstra.sistDNS = float32(ms)
 			ekstra.mu.Unlock()
 		}
-		if runde%10 == 1 { // hvert femte minutt
+		if runde%10 == 1 || webFeil > 0 { // hvert femte minutt, og et halvt minutt etter et forsøk som feilet
 			d := &tls.Dialer{NetDialer: &net.Dialer{Timeout: 4 * time.Second}, Config: &tls.Config{MinVersion: tls.VersionTLS12}}
 			c, stopp := context.WithTimeout(ctx, 6*time.Second)
 			t0 := time.Now()
@@ -205,6 +206,7 @@ func ekstraLokke(ctx context.Context, klar func() bool) {
 				ekstra.tls, ekstra.sistTLS = ms, float32(ms)
 				ekstra.mu.Unlock()
 			}
+			webFeil = webSjekk(ctx, err == nil, webFeil)
 		}
 		if runde%2 == 1 { // én gang i minuttet: samme tjeneste over begge, og de bytter på å gå først
 			v6, prov := "nei", harIPv6()
@@ -226,6 +228,29 @@ func ekstraLokke(ctx context.Context, klar func() bool) {
 			ekstra.mu.Unlock()
 		}
 	}
+}
+
+// webSjekk (0.9.5) fanger «linja svarer, men nettsider åpner ikke». Feiler den krypterte tilkoblingen to ganger på
+// rad mens en vanlig tilkobling ut virker, føres det i loggen én gang, og igjen når det virker.
+func webSjekk(ctx context.Context, ok bool, feil int) int {
+	if ok {
+		if feil >= 2 {
+			hendelser.legg(Hendelse{T: time.Now().Unix(), Gruppe: "nett", Tittel: "Nettsider åpner igjen"})
+		}
+		ekstra.mu.Lock()
+		ekstra.webNede = false
+		ekstra.mu.Unlock()
+		return 0
+	}
+	if feil == 1 && kobleTid(ctx, "tcp4", "1.1.1.1:443") > 0 {
+		hendelser.legg(Hendelse{T: time.Now().Unix(), Gruppe: "nett", Tittel: "Linja svarer, men nettsider åpner ikke", Alvor: true,
+			Tekst: "Programmet fikk ikke åpnet en kryptert tilkobling til " + vgVert + " to ganger på rad, mens linja ellers svarer.",
+			Raad:  "Da ligger feilen sjelden i antennen. Se etter VPN, brannmur, foreldrekontroll eller annet filter, og prøv en annen navnetjener."})
+		ekstra.mu.Lock()
+		ekstra.webNede = true
+		ekstra.mu.Unlock()
+	}
+	return min(feil+1, 3)
 }
 
 // Femtensekundersmønsteret: Starlink bytter satellitt på faste tidspunkter hvert 15. sekund. Da får pingen ofte en

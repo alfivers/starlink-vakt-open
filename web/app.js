@@ -803,6 +803,7 @@
     var ul = $('dom-liste'), punkter = [];
     if (s.hjem) punkter.push(s.hjem.tittel + ': ' + s.hjem.tekst);
     (d.antenne || []).forEach(function (t) { punkter.push('Antennen: ' + t); });
+    if (d.web_nede) punkter.unshift('Linja svarer, men nettsider åpner ikke. Da ligger feilen sjelden i antennen: se etter VPN, brannmur eller filter, og prøv en annen navnetjener.');
     if (d.monster) punkter.push(d.monster);
     if (d.langvarig) punkter.push(d.langvarig);
     ul.textContent = ''; ul.hidden = !punkter.length;

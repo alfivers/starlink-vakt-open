@@ -31,6 +31,7 @@
 <script src="levende.js" defer></script>
 <script src="vinduer.js" defer></script>
 <script src="sikt.js" defer></script>
+<script src="bruddmonster.js" defer></script>
 <script src="nytt091.js" defer></script>
 <script src="undersok.js" defer></script>
 <script src="norge.js" defer></script>
@@ -490,6 +491,14 @@
   <div class="kort" id="fortellkort" data-side="oversikt" data-gr="dogn" hidden>
     <h2>Linja di siden i går</h2>
     <div class="fortelling" id="fortell-tekst"></div>
+  </div>
+
+  <div class="kort" id="monsterkort" data-side="oversikt" data-gr="dogn" hidden>
+    <h2>Når kommer bruddene?</h2>
+    <div class="bm-stolper" id="bm-stolper" role="img"></div>
+    <div class="bm-akse" aria-hidden="true"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
+    <p class="liten" id="bm-dom"></p>
+    <p class="liten" id="bm-fot"></p>
   </div>
 
   <div class="kort" id="tidslinjekort" data-side="oversikt" data-gr="dogn">

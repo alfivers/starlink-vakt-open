@@ -285,8 +285,10 @@ func (l *Lokal) veiLokke(ctx context.Context, p pinger, valgt func() (string, bo
 			wifiLest = time.Now()
 			w := lesWifi()
 			l.mu.Lock()
+			forrige := l.wifi
 			l.wifi = w
 			l.mu.Unlock()
+			baandBytte(forrige, w, nytt)
 		}
 		l.mu.Lock()
 		gw := l.ruter
@@ -359,4 +361,23 @@ func (l *Lokal) veiLokke(ctx context.Context, p pinger, valgt func() (string, bo
 		}
 		l.mu.Unlock()
 	}
+}
+
+// baandBytte (0.9.5) fører i loggen når maskinen går fra ett Wi-Fi-bånd til et annet på det samme nettet. Et bytte
+// til 2,4 GHz forklarer ofte hvorfor farten falt. Ved bytte av nett sies det ingenting: da er alt nytt uansett.
+func baandBytte(for_, na *Wifi, nyttNett bool) {
+	if tx := baandTekst(for_, na, nyttNett); tx != "" {
+		h := Hendelse{T: time.Now().Unix(), Gruppe: "nett", Tittel: tx}
+		if na.Baand == "2,4 GHz" {
+			h.Raad = "2,4 GHz rekker lenger, men er tregere og mer utsatt for støy. Skjer det ofte, står maskinen langt fra ruteren eller et mesh-punkt."
+		}
+		hendelser.legg(h)
+	}
+}
+
+func baandTekst(for_, na *Wifi, nyttNett bool) string {
+	if nyttNett || for_ == nil || na == nil || for_.Baand == "" || na.Baand == "" || for_.Baand == na.Baand {
+		return ""
+	}
+	return "Maskinen byttet fra " + for_.Baand + " til " + na.Baand
 }
