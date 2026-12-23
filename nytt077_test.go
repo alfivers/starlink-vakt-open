@@ -34,7 +34,7 @@ func TestFarevarsel(t *testing.T) {
 	if v := fareVarsel(f[0], "Smøla", na); v.Type != "storm" || !strings.Contains(v.Tittel, "på vei · Smøla") || !strings.Contains(v.Tekst, "mandag") {
 		t.Fatalf("på forhånd: %+v", v)
 	}
-	if v := fareVarsel(f[0], "", f[0].Start+60); v.Type != "storm_naa" || !v.Alvor || !strings.Contains(v.Tekst, "vi følger med") {
+	if v := fareVarsel(f[0], "", f[0].Start+60); v.Type != "storm_naa" || !v.Alvor || !strings.Contains(v.Tekst, "Programmet følger med") {
 		t.Fatalf("når den er her: %+v", v)
 	}
 }
