@@ -52,12 +52,16 @@ func (a *App) fartLokke(ctx context.Context) {
 	nyttForsok := false   // en planlagt test som feilet, prøves én gang til etter et kvarter
 	var ventTil time.Time // en planlagt test venter på ledig linje, høyst til dette tidspunktet
 	hoppet := false       // forrige planlagte test ble hoppet over fordi linja var i bruk
+	tattIgjen := false    // den daglige testen er tatt igjen etter en natt der maskinen var av
 	ferdigVentet := func() {
 		ventTil = time.Time{}
 		a.settFartVenter("")
 	}
 	for {
 		vent := a.nesteFart()
+		if !tattIgjen && a.dagligForsinket(time.Now()) {
+			vent = min(vent, 10*time.Minute)
+		}
 		if !ventTil.IsZero() {
 			vent = min(vent, fartVentHver)
 		}
@@ -79,7 +83,7 @@ func (a *App) fartLokke(ctx context.Context) {
 				ferdigVentet()
 				continue // alle målinger er satt på pause
 			}
-			planlagt = true
+			planlagt, tattIgjen = true, true
 			a.mu.Lock()
 			av, tak := a.cfg.FartHver == 0, a.cfg.FartTak
 			a.mu.Unlock()
@@ -87,7 +91,7 @@ func (a *App) fartLokke(ctx context.Context) {
 				ferdigVentet()
 				continue
 			}
-			if overTak(tak, a.lager.alleFart(maanedStart(time.Now()))) {
+			if mnd := maanedStart(time.Now()); overTak(tak, a.lager.alleFart(mnd), fartFeilet.mbI(mnd)) {
 				log.Println("Fartstest hoppet over: datataket for måneden er nådd")
 				ferdigVentet()
 				continue
@@ -130,12 +134,13 @@ func (a *App) fartLokke(ctx context.Context) {
 		default:
 		}
 		if err != nil {
+			fartFeilet.legg(maanedStart(time.Now()), f.MB)
 			fartLive.ferdig(err)
 			log.Println("Fartstest feilet:", err)
 			nyttForsok = planlagt && !igjen
 			continue
 		}
-		f.AL = a.annenLinje() || a.paaStarlink() && vpnNaa() // en test gjennom VPN sier ikke hva Starlink-linja klarer
+		f.AL = a.ikkeStarlinkNaa() // en test gjennom VPN sier ikke hva Starlink-linja klarer
 		rekord := rekordVarsel(f, a.lager.alleFart(0))
 		a.lager.leggTilFart(f)
 		if rekord != nil {
@@ -145,6 +150,16 @@ func (a *App) fartLokke(ctx context.Context) {
 		a.bestillSending()   // resultatet sendes med en gang
 		log.Printf("Fartstest: %.0f ned, %.0f opp, %.0f ms", f.Ned, f.Opp, f.Ping)
 	}
+}
+
+// dagligForsinket er sann når den daglige testen ikke har gått på over et døgn. Den går om natta, og en PC som er av da,
+// ville ellers aldri fått en test.
+func (a *App) dagligForsinket(na time.Time) bool {
+	a.mu.Lock()
+	daglig := a.cfg.FartHver == 24
+	a.mu.Unlock()
+	s := a.lager.sisteFart()
+	return daglig && s != nil && na.Sub(time.Unix(s.T, 0)) > 30*time.Hour
 }
 
 // nesteFart regner ut når neste planlagte test skal gå. Minuttet er fast for hver enhet (spredt ut fra ID),
@@ -182,16 +197,17 @@ func maalFart(ctx context.Context, m *Maaler) (Fart, error) {
 	f.T = time.Now().Unix()
 	f.Ping = hvilePing(m.lager.minutter(f.T-5*60), m.naa().A)
 	ned, nb, pn, err := overfor(ctx, true)
+	f.MB = float32(float64(nb) / 1e6) // også når testen feiler: det er brukt
 	if err != nil {
 		return f, err
 	}
 	fartLive.nedFerdig(ned)
 	opp, ob, po, err := overfor(ctx, false)
+	f.MB = float32(float64(nb+ob) / 1e6)
 	if err != nil {
 		return f, err
 	}
 	f.Ned, f.Opp = float32(ned), float32(opp)
-	f.MB = float32(float64(nb+ob) / 1e6)
 	f.PNed, f.POpp = pn, po
 	if c, ok := sisteColo.Load().(string); ok {
 		f.Colo = c

@@ -48,8 +48,8 @@
   // ---------- Dvale om natten ----------
   function visDvale() {
     var p = $('dvale-tekst'), st = s && s.strom;
-    if (!st || !(st.watt > 0) || !(st.kr_spot_kwh > 0 || st.kr_norge_kwh > 0)) { p.hidden = true; return; }
-    var timer = parseInt($('i-dvale').value, 10), kwh = st.watt * timer * 30 / 1000, pris = st.kr_spot_kwh > 0 ? st.kr_spot_kwh : st.kr_norge_kwh;
+    if (!st || !(st.watt > 0) || !(st.har_spot || st.kr_norge_kwh > 0)) { p.hidden = true; return; }
+    var timer = parseInt($('i-dvale').value, 10), kwh = st.watt * timer * 30 / 1000, pris = st.har_spot ? Math.max(0, st.kr_spot_kwh) : st.kr_norge_kwh;
     p.hidden = false;
     p.textContent = 'Sover antennen ' + timer + ' timer hver natt, sparer du omtrent ' + Math.round(kwh) + ' kWh, rundt ' + Math.round(kwh * pris) + ' kr i måneden. Anslaget bruker målt snittforbruk (' + Math.round(st.watt) + ' W). Forbruket om natten og i dvale kan avvike. Nettet er borte mens den sover, og programmet teller det som brudd. Dvale stilles inn i Starlink-appen.';
   }

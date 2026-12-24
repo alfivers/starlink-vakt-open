@@ -16,6 +16,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -144,13 +145,13 @@ func (a *App) startWeb(ctx context.Context) error {
 			w.Header().Set("Content-Type", "text/csv; charset=utf-8")
 			w.Header().Set("Content-Disposition", `attachment; filename="starlink-vakt-logg.csv"`)
 			fmt.Fprintln(w, csvBOM+"tid;gruppe;hendelse;forklaring;tall")
-			ren := strings.NewReplacer(";", ",", "\n", " ", "\r", " ")
+			ren := csvTekst
 			for _, h := range hendelser.alle() {
 				var tall []string
 				for _, x := range h.Tall {
 					tall = append(tall, x[0]+": "+x[1])
 				}
-				fmt.Fprintf(w, "%s;%s;%s;%s;%s\n", time.Unix(h.T, 0).Format("2006-01-02 15:04:05"), h.Gruppe, ren.Replace(h.Tittel), ren.Replace(h.Tekst), ren.Replace(strings.Join(tall, " | ")))
+				fmt.Fprintf(w, "%s;%s;%s;%s;%s\n", time.Unix(h.T, 0).Format("2006-01-02 15:04:05"), h.Gruppe, ren(h.Tittel), ren(h.Tekst), ren(strings.Join(tall, " | ")))
 			}
 			return
 		}
@@ -530,11 +531,11 @@ func (a *App) apiStatus(w http.ResponseWriter, r *http.Request) {
 		"postnr": cfg.Postnr, "nett": cfg.Nett, "plan": cfg.Plan, "kit": cfg.Kit, "fart_hver": cfg.FartHver, "auto_oppdater": cfg.AutoOppdater, "deler": !cfg.IkkeDel, "del_mer": cfg.DelMer, "del_fw": cfg.DelFW, "del_hjem": cfg.DelHjem, "pause": maalPause.Load(),
 		"lan": cfg.LAN, "status": st, "naa": naa, "lokal_paa": !cfg.LokalAv,
 		"oppetid":    sn.oppetid,
-		"siste_fart": a.lager.sisteFart(), "fart7": sn.fart7, "fart_linja": fartForLinja(sn.fart7, sn.fartAL, a.annenLinje() || a.paaStarlink() && vpnNaa()), "egen7": sn.egen7, "sammen": sam, "kan_endre": fraMaskinen(r),
+		"siste_fart": a.lager.sisteFart(), "fart7": sn.fart7, "fart_linja": fartForLinja(sn.fart7, sn.fartAL, a.ikkeStarlinkNaa()), "egen7": sn.egen7, "sammen": sam, "kan_endre": fraMaskinen(r),
 		"skrivefeil": skrivefeilNaa(), "autostart": harAutostart(), "pris_nytt": a.hentPrisNytt(), "trenger_kode": !fraMaskinen(r) && a.oppsettAktiv(), "id": cfg.ID, "punkt": pkt, "ko_timer": a.iKo(t),
-		"ruter": cfg.Ruter, "tilkobling": cfg.Tilkobling, "fart_tak": cfg.FartTak, "ant_hver": cfg.AntHver, "wifi_hver": cfg.WifiHver, "eget": egetForbruk(), "brukt_mb": bruktMB(a.lager.alleFart(maanedStart(time.Now()))), "kobletest": a.kobleStatus(), "lokal": a.lokalMedSml(), "sted": sted, "ping_hver": cfg.PingHver,
+		"ruter": cfg.Ruter, "tilkobling": cfg.Tilkobling, "fart_tak": cfg.FartTak, "ant_hver": cfg.AntHver, "wifi_hver": cfg.WifiHver, "eget": egetForbruk(), "brukt_mb": bruktMB(a.lager.alleFart(maanedStart(time.Now()))) + fartFeilet.mbI(maanedStart(time.Now())), "kobletest": a.kobleStatus(), "lokal": a.lokalMedSml(), "sted": sted, "ping_hver": cfg.PingHver,
 		"dns": dnsSist.status(), "varsler": varslene.status(), "strom": a.stromStatus(cfg), "strom_sone": cfg.StromSone, "strom_nett": cfg.StromNett,
-		"varsel": map[string]bool{"paa": !cfg.VarselAv, "kval": !cfg.VarselKvalAv, "ant": !cfg.VarselAntAv, "morgen": !cfg.VarselMorgenAv, "vaer": !cfg.VarselVaerAv},
+		"varsel": map[string]bool{"paa": !cfg.VarselAv, "kval": !cfg.VarselKvalAv, "ant": !cfg.VarselAntAv, "morgen": !cfg.VarselMorgenAv, "vaer": !cfg.VarselVaerAv, "natt": cfg.VarselNatt},
 	}
 	ut["ping_snitt"], ut["veier"], ut["reserve"] = sn.ping, sn.veier, reserveStatus()
 	ut["behold"], ut["fart_smart"] = a.lager.beholdNaa(), !cfg.FartSmartAv
@@ -626,7 +627,7 @@ func (a *App) apiSerie(w http.ResponseWriter, r *http.Request) {
 	}
 	svarJSON(w, map[string]any{"p": p, "merker": merker, "auto_merker": selv, "normalt": normalomraade(mm28), "punkter": punkter, "brudd": bruddP, "alle_brudd": brudd30,
 		"fart": a.lager.alleFart(t - 90*86400), "varme": vk, "fordeling": fordeling, "vaer": a.lager.alleVaer(t - 48*3600), "varsel": hentVarsel(t), "vaer30": a.lager.alleVaer(t - 30*86400), "timer48": timer(a.lager.minutter(t - 48*3600)),
-		"dogn": samle(a.lager.minutter(t-86400-900), 900), "timer": dogntimer(mm28), "dager": dager(a.lager.minutter(t-90*86400), a.lager.alleBrudd(t-90*86400))}) // det siste døgnet i kvarter, til tidslinja, uansett valgt periode
+		"dogn": samle(a.lager.minutter(t-86400-900), 900), "timer": dogntimer(mm28), "dager": a.lager.dagerBak(time.Unix(t, 0), 90)}) // det siste døgnet i kvarter, til tidslinja, uansett valgt periode
 }
 
 // samle slår sammen minutter til lengre biter (15 min eller 1 time) for de lange periodene.
@@ -716,6 +717,15 @@ func (a *App) apiEksport(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// csvTekst holder teksten i én rute. Navn på enheter kommer fra nettet, og et regneark skal vise dem, ikke regne dem ut.
+func csvTekst(t string) string {
+	t = strings.NewReplacer(";", ",", "\n", " ", "\r", " ", "\t", " ", `"`, "'").Replace(t)
+	if t != "" && strings.ContainsRune("=+-@", rune(t[0])) {
+		return "'" + t
+	}
+	return t
+}
+
 // csvBOM gjør at Excel leser æ, ø og å riktig.
 const csvBOM = "\ufeff"
 
@@ -738,6 +748,7 @@ type innst struct {
 	VarselKval   *bool      `json:"varsel_kval"`   // pakketap, høy ping og høy jitter
 	VarselAnt    *bool      `json:"varsel_ant"`    // det antennen melder
 	VarselMorgen *bool      `json:"varsel_morgen"` // oppsummering om morgenen
+	VarselNatt   *bool      `json:"varsel_natt"`   // stille om natta
 	VarselVaer   *bool      `json:"varsel_vaer"`   // storm, snø og solstorm
 	StromSone    *string    `json:"strom_sone"`    // prisområde for strøm, tom = gjett
 	StromNett    *int       `json:"strom_nett"`    // nettleie i øre/kWh
@@ -878,6 +889,9 @@ func (a *App) bruk(b []byte) (bool, string) {
 	}
 	if in.VarselAnt != nil {
 		a.cfg.VarselAntAv = !*in.VarselAnt
+	}
+	if in.VarselNatt != nil {
+		a.cfg.VarselNatt = *in.VarselNatt
 	}
 	if in.VarselMorgen != nil {
 		a.cfg.VarselMorgenAv = !*in.VarselMorgen
@@ -1214,7 +1228,8 @@ func (a *App) sendMelding(ctx context.Context, tekst, epost, vedlegg string) (bo
 func (a *App) lokalMedSml() LokalStatus {
 	s := a.lokal.status()
 	if h := s.Hist; h != nil {
-		h.Sml = sammenlignBrudd(a.lager.alleBrudd(h.Fra), h.Brudd, h.Fra)
+		vaaken := slices.DeleteFunc(slices.Clone(h.Brudd), func(b DishBrudd) bool { return !a.lager.maalteVed(b.S) })
+		h.Sml = sammenlignBrudd(a.lager.alleBrudd(h.Fra), vaaken, h.Fra)
 		if n := len(h.Brudd); n > 50 {
 			h.Brudd = h.Brudd[n-50:]
 		}

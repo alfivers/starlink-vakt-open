@@ -13,7 +13,7 @@ func TestToppBrukere(t *testing.T) {
 	if len(l) != 3 || l[0].Navn != "TV" || l[0].Mbit != 80 || l[1].Navn != "PC" || l[1].Mbit != 40 || l[2].Navn != "Uten navn" || l[2].Mbit != 16 {
 		t.Fatalf("%+v", l)
 	}
-	if tk := brukerTekst(l); tk != "Mest akkurat nå: TV (80 Mbit/s), PC (40 Mbit/s), Uten navn (16 Mbit/s)." {
+	if tk := brukerTekst(l); tk != "Mest på Wi-Fi nå: TV (80 Mbit/s), PC (40 Mbit/s), Uten navn (16 Mbit/s)." {
 		t.Error(tk)
 	}
 	if toppBrukere(a, b, 0) != nil || brukerTekst(nil) != "" {

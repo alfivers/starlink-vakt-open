@@ -62,6 +62,7 @@ type Varsel struct {
 	Kort   string `json:"kort,omitempty"`
 	Vist   bool   `json:"vist,omitempty"`   // spratt opp ved klokka (ellers bare loggført)
 	Nokkel string `json:"nokkel,omitempty"` // samme nøkkel varsles bare én gang (farevarsler)
+	demp   bool   // stille om natta: loggføres, men vises ikke
 }
 
 type Varsler struct {
@@ -207,7 +208,7 @@ func (v *Varsler) leggTil(x Varsel, paa bool, na int64) bool {
 	for _, g := range v.logg {
 		if g.Vist && g.T > na-86400 {
 			dogn++
-			if strings.HasPrefix(g.Type, antVarselForan) {
+			if strings.HasPrefix(g.Type, antVarselForan) || g.Type == "hoy_bruk" {
 				ant++
 			}
 		}
@@ -226,8 +227,8 @@ func (v *Varsler) leggTil(x Varsel, paa bool, na int64) bool {
 	} else {
 		tak -= varselSpart
 	}
-	x.Vist = paa && na >= v.stilleTil && dogn < tak && vist < maksTime && (gruppe != "kvalitet" || kval < kvalMaksDogn) &&
-		(!strings.HasPrefix(gruppe, antVarselForan) || ant < antVarselMaksDgn)
+	x.Vist = paa && !x.demp && na >= v.stilleTil && dogn < tak && vist < maksTime && (gruppe != "kvalitet" || kval < kvalMaksDogn) &&
+		(!strings.HasPrefix(gruppe, antVarselForan) && gruppe != "hoy_bruk" || ant < antVarselMaksDgn)
 	if x.Vist || !paa {
 		v.sist[gruppe] = na // vist, eller slått av av brukeren: da gjelder hele roen
 	} else {
@@ -346,7 +347,9 @@ func (a *App) meld(x Varsel) bool {
 	default:
 		paa = paa && !c.VarselAntAv
 	}
-	return varslene.leggTil(x, paa, time.Now().Unix())
+	na := time.Now()
+	x.demp = c.VarselNatt && nattStille(x.Type, na)
+	return varslene.leggTil(x, paa, na.Unix())
 }
 
 // kvalitetsVarsel avgjør om tallene for de siste ti minuttene er verdt et varsel. Høyst ett om gangen:

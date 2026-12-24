@@ -173,6 +173,7 @@ func main() {
 	app.kjor(ctx)
 	startPent() // avsluttet av brukeren: ikke en mislykket oppstart
 	app.lagre()
+	app.skrivAlt()
 	app.merkSlutt()
 	ventPaaKurv()
 	etterAvslutt() // etter en oppdatering: den nye versjonen tar over her

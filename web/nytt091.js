@@ -65,7 +65,8 @@
     }).catch(function () { if (Date.now() - fp.fra > 90000) fpSlutt('Mistet kontakten med programmet. Prøv igjen.'); else fp.tid = setTimeout(fpHent, 1500); });
   }
   window.vaktFart = function () {
-    if (!s || !s.kan_endre || s.pause) return;
+    if (!s || !s.kan_endre) return;
+    if (s.pause) { window.vaktToast('Målingene står på pause. Trykk «Start alle målinger» først.'); return; }
     til('f-status'); $('fartpanel').hidden = false; $('f-scene').setAttribute('data-fart', '1');
     ['fp-tall', 'fp-ned', 'fp-opp', 'fp-ping', 'fp-last'].forEach(function (id) { $(id).textContent = '–'; });
     $('fp-retning').textContent = 'Starter'; $('fp-melding').textContent = 'Tar omtrent 20 sekunder.'; $('fp-melding').classList.remove('lagret'); $('fp-knapper').hidden = true;

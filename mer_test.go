@@ -88,7 +88,7 @@ func TestSmaaTall(t *testing.T) {
 			t.Errorf("sekund %d", sek)
 		}
 	}
-	d := dager([]Minutt{{T: 1_800_000_000, L: 2}, {T: 1_800_000_060, L: 4}}, []Brudd{{S: 1_800_000_010, D: 7}})
+	d := dager([]Minutt{{T: 1_800_000_000, L: 2, O: 7}, {T: 1_800_000_060, L: 4}})
 	if len(d) != 1 || d[0].Min != 2 || d[0].Tap != 3 || d[0].Brudd != 7 {
 		t.Errorf("dager: %+v", d)
 	}

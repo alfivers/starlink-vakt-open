@@ -13,10 +13,14 @@ import (
 // De eneste adressene programmet pinger. Faste i koden, kan ikke endres utenfra.
 var pingMaal = [2]net.IP{net.IPv4(1, 1, 1, 1).To4(), net.IPv4(8, 8, 8, 8).To4()}
 
-// vg.no pinges i tillegg hvert 10. sekund, som et norsk mål. Navnet slås opp i DNS, og pingen går med den
+// vg.no pinges i tillegg hvert 30. sekund, som et norsk mål. Det er en vanlig nettside og ikke en måletjeneste, så den
+// belastes mindre enn de to andre når mange bruker programmet (0.9.7). Navnet slås opp i DNS, og pingen går med den
 // samme innebygde ping-funksjonen i operativsystemet som 1.1.1.1 og 8.8.8.8. Svarer vg.no ikke på ping,
 // måles tiden til en TCP-tilkobling på port 443 i stedet. Tas ikke med i pakketap og brudd.
-const vgVert = "vg.no"
+const (
+	vgVert = "vg.no"
+	vgHver = 30 // sekunder
+)
 
 func pingVG(ctx context.Context, p pinger, seq uint16) float32 {
 	// Navneoppslaget gjøres 430 ms etter hele sekundet, i luka mellom pingen til vg.no og det tredje målet, så det
@@ -323,7 +327,7 @@ func (m *Maaler) kjor(ctx context.Context) {
 				} else if s%hver == hver/2 {
 					maal = 1
 				}
-				if s%max(hver, 10) == 0 { // vg.no: like ofte som valgt, men aldri oftere enn hvert 10. sekund
+				if s%max(hver, vgHver) == 0 { // vg.no: like ofte som valgt, men aldri oftere enn hvert 30. sekund
 					sendVG = true
 				}
 			}
@@ -595,12 +599,24 @@ func (x *minuttSamler) alt() []ferdigMinutt {
 // tas vare på fram til siste ping. Mister maskinen selv nettet, vet vi ikke om linja var nede, og det forkastes.
 func (m *Maaler) avbryt(taVare bool) {
 	m.mu.Lock()
-	defer m.mu.Unlock()
+	var b *Brudd
 	if taVare && m.bruddFra > 0 && m.tapSist > m.bruddFra {
 		k, kd := m.lokal.aarsak(m.bruddFra, m.tapSist)
-		m.lager.leggTilBrudd(Brudd{S: m.bruddFra, D: int(m.tapSist - m.bruddFra), K: k, KD: kd, AL: m.bruddAL})
+		b = &Brudd{S: m.bruddFra, D: int(m.tapSist - m.bruddFra), K: k, KD: kd, AL: m.bruddAL}
 	}
+	m.mu.Unlock()
+	m.bruddSlutt(b)
+}
+
+// bruddSlutt lagrer bruddet (nil = ingenting å lagre) og avslutter det. Disken røres uten låsen, ellers står
+// oversikten stille så lenge. Bruddet er ikke over for de andre før det ligger i lista.
+func (m *Maaler) bruddSlutt(b *Brudd) {
+	if b != nil {
+		m.lager.leggTilBrudd(*b)
+	}
+	m.mu.Lock()
 	m.rad, m.bruddFra = 0, 0
+	m.mu.Unlock()
 }
 
 // Ett dødt mål: minst så mange pinger mot hvert mål i minuttet, tap over doedtMaalTap prosent mot det ene og
@@ -626,6 +642,13 @@ func (m *Maaler) avbrytUtenNett() (tattVare bool) {
 }
 
 func (m *Maaler) registrer(s *pingSvar) {
+	if b, over := m.tell(s); over {
+		m.bruddSlutt(b)
+	}
+}
+
+// tell fører én ping. over er sann når pingen avslutter et brudd, og b er bruddet som skal lagres.
+func (m *Maaler) tell(s *pingSvar) (b *Brudd, over bool) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.sist[s.maal] = s.ms
@@ -654,16 +677,17 @@ func (m *Maaler) registrer(s *pingSvar) {
 			// Den første tapte pingen kan være flere sekunder eldre enn de neste: da gjelder den.
 			m.bruddFra, m.bruddAL = m.tapFra, m.alSist
 		}
-		return
+		return nil, false
 	}
+	m.rad = 0
 	if m.bruddFra > 0 {
 		if d := int(s.tid.Unix() - m.bruddFra); d > 0 { // er klokka stilt tilbake under bruddet, vet vi ikke hvor lenge det varte
 			k, kd := m.lokal.aarsak(m.bruddFra, s.tid.Unix())
-			m.lager.leggTilBrudd(Brudd{S: m.bruddFra, D: d, K: k, KD: kd, AL: m.bruddAL})
+			b = &Brudd{S: m.bruddFra, D: d, K: k, KD: kd, AL: m.bruddAL}
 		}
-		m.bruddFra = 0
+		return b, true
 	}
-	m.rad = 0
+	return nil, false
 }
 
 // Naa er det oversikten viser øverst.
@@ -827,6 +851,9 @@ func sammendrag(buf []pingSvar, rad int, forrigeInn *[2]float64) (Minutt, int) {
 	}
 	mn.A = float32(median(per[0]))
 	mn.B = float32(median(per[1]))
+	if mn.A == 0 && mn.B > 0 && mn.LA >= doedtMaalTap && mn.LB <= friskMaalTap {
+		mn.A = mn.B // 1.1.1.1 er sperret på dette nettet: pingen til 8.8.8.8 er pingen på linja. LA sier fortsatt fra
+	}
 	mn.X = float32(persentil(alle, 95))
 	if jn > 0 {
 		mn.J = float32(jsum / float64(jn))

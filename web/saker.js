@@ -50,10 +50,11 @@
       .then(function (d) { if (!d.ok) throw new Error('finnes ikke'); sisteSaker = Date.now(); visSaker(d); var h = $('sakerkort').querySelector('h2'); h.tabIndex = -1; h.focus({ preventScroll: true }); })
       .catch(function () { knapp.disabled = false; knapp.textContent = 'Gikk ikke. Prøv igjen'; });
   }
+  var tomTekst = $('sak-tom').textContent; // settes tilbake når en midlertidig feil er over
   function visSaker(d) {
     var alle = d.saker || [], aapne = alle.filter(function (k) { return k.status !== 'lost'; });
     var ul = $('sak-liste'); ul.textContent = ''; alle.forEach(function (k) { ul.appendChild(sakRad(k)); });
-    $('sak-tom').hidden = !!alle.length; $('b-slett-saker').hidden = !alle.length;
+    $('sak-tom').textContent = tomTekst; $('sak-tom').hidden = !!alle.length; $('b-slett-saker').hidden = !alle.length;
     // Dommen øverst: det verste først, slik delene på forsiden gjør det.
     var paa = aapne.filter(function (k) { return k.status === 'aapen'; }).length, sd = $('sak-dom');
     sd.textContent = paa ? paa + (paa === 1 ? ' sak pågår' : ' saker pågår') : aapne.length ? aapne.length + (aapne.length === 1 ? ' sak følges opp' : ' saker følges opp') : alle.length ? 'Alle saker er løst' : 'Ingen saker';
@@ -68,7 +69,7 @@
   function hentSaker() {
     sisteSaker = Date.now();
     fetch('/api/saker', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(visSaker).catch(function () {
-      $('sak-tom').textContent = 'Saker vises bare på maskinen der programmet kjører.'; $('sak-tom').hidden = false;
+      $('sak-tom').textContent = s && s.kan_endre ? 'Fikk ikke hentet sakene. Prøver igjen om litt.' : 'Saker vises bare på maskinen der programmet kjører.'; $('sak-tom').hidden = false;
     });
   }
   $('b-alle-saker').addEventListener('click', function () { til('sakerkort'); });
@@ -83,7 +84,7 @@
   function raadListe() {
     var l = s.lokal || {}, d = l.dish, w = l.wifi, ut = [];
     function r(id, gjelder, tekst, kort) { if (gjelder) ut.push({ id: id, tekst: tekst, kort: kort }); }
-    r('sikt', d && d.hindring >= 0.5, 'Noe står i veien for antennen en del av tiden. Flytt den høyere eller bort fra trær og tak.', 'lokalkort');
+    r('sikt', d && window.vaktGrense.hindring(d.hindring) !== 'godt', 'Noe står i veien for antennen en del av tiden. Flytt den høyere eller bort fra trær og tak.', 'lokalkort');
     r('dobbel', window.vaktDobbel, 'To rutere ruter begge to. Sett den ene i bromodus, så blir spill og samtaler roligere.', 'lokalkort');
     r('hjem', s.hjem, s.hjem ? s.hjem.tekst : '', 'lokalkort');
     r('kabel', d && d.kabel && d.kabel < 1000, 'Kabelen til ruteren går bare i ' + (d && d.kabel) + ' Mbit/s. Trykk pluggene godt inn, eller bytt kabel.', 'lokalkort');

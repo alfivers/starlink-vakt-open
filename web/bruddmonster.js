@@ -2,7 +2,7 @@
 // Timene der bruddene samler seg, er oransje. Planlagte brudd og brudd i hjemmenettet er ikke med.
 'use strict';
 (function () {
-  var kort = document.getElementById('monsterkort'), boks = document.getElementById('bm-stolper'); if (!kort || !boks) return;
+  var kort = document.getElementById('bruddtidkort'), boks = document.getElementById('bm-stolper'); if (!kort || !boks) return;
   var sist = 0;
   function to(n) { return (n < 10 ? '0' : '') + n; }
   function tid(s) { return s < 60 ? s + ' sek' : s < 3600 ? Math.round(s / 60) + ' min' : (s / 3600).toFixed(1).replace('.', ',') + ' t'; }

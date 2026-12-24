@@ -11,6 +11,7 @@ import (
 	"math"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -51,6 +52,7 @@ type Config struct {
 	VarselKvalAv   bool             `json:"varsel_kval_av,omitempty"`   // ikke varsle om pakketap, høy ping og høy jitter
 	VarselAntAv    bool             `json:"varsel_ant_av,omitempty"`    // ikke varsle om det antennen melder
 	VarselMorgenAv bool             `json:"varsel_morgen_av,omitempty"` // ingen oppsummering om morgenen
+	VarselNatt     bool             `json:"varsel_natt,omitempty"`      // stille mellom kl. 23 og 07, se nattstille.go
 	VarselVaerAv   bool             `json:"varsel_vaer_av,omitempty"`   // ingen varsler om storm, snø og solstorm
 	StromSone      string           `json:"strom_sone,omitempty"`       // prisområde for strøm, NO1 til NO5. Tom = gjett ut fra postnummeret
 	StromNett      *int             `json:"strom_nett,omitempty"`       // nettleie i øre/kWh. Ikke satt = 45
@@ -177,6 +179,7 @@ func nyApp(dir string) (*App, error) {
 		}
 		a.cfg.Fart3 = true
 	}
+	paaKort.Store(erMinnekort(dir))
 	a.lager = nyttLager(dir)
 	a.lager.settBehold(a.cfg.Behold)
 	a.lager.ryddTrygt()
@@ -204,7 +207,7 @@ func nyApp(dir string) (*App, error) {
 		}
 		return a.cfg.PingHver
 	}
-	a.maal.reserve = a.annenLinje
+	a.maal.reserve = a.ikkeStarlinkNaa
 	a.maal.lokal = a.lokal
 	a.cfg.Lat, a.cfg.Lon = rundSted(a.cfg.Lat, a.cfg.Lon)
 	if a.cfg.Ruter != "" && ruterAdresse(a.cfg.Ruter) == nil {
@@ -363,10 +366,11 @@ func (a *App) kurvOppetid() string {
 	for _, m := range mm {
 		o += float64(m.O)
 	}
-	ut := strings.Replace(fmt.Sprintf("Oppe i dag: %.2f %%", 100*(1-o/float64(len(mm)*60))), ".", ",", 1)
-	if bb := a.lager.alleBrudd(naa.Unix() - 7*86400); len(bb) > 0 {
-		b := bb[len(bb)-1]
-		ut += "\nSiste brudd: " + time.Unix(b.S, 0).Format("02.01. 15:04")
+	ut := strings.Replace(fmt.Sprintf("Oppe i dag: %.2f %%", ned2(oppetidPst(o, float64(len(mm)*60)))), ".", ",", 1)
+	for _, b := range slices.Backward(a.lager.alleBrudd(naa.Unix() - 7*86400)) {
+		if !b.Plan {
+			return ut + "\nSiste brudd: " + time.Unix(b.S, 0).Format("02.01. 15:04")
+		}
 	}
 	return ut
 }

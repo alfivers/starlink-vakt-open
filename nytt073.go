@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"sync"
 	"time"
 )
@@ -165,11 +166,12 @@ func bruktMB(ff []Fart) float64 {
 }
 
 // overTak er sant når neste planlagte fartstest ville sprenge taket. Tester brukeren starter selv, går uansett.
-func overTak(takGB int, ff []Fart) bool {
+// feilet er data brukt av tester som ikke ble ferdige.
+func overTak(takGB int, ff []Fart, feilet float64) bool {
 	if takGB <= 0 || len(ff) == 0 {
 		return false
 	}
-	return bruktMB(ff)+float64(ff[len(ff)-1].MB) > float64(takGB)*1000
+	return bruktMB(ff)+feilet+float64(ff[len(ff)-1].MB) > float64(takGB)*1000
 }
 
 // apiEnkel gir noen få tall som flat JSON, til Home Assistant og lignende. Bare lesing.
@@ -183,8 +185,11 @@ func (a *App) apiEnkel(w http.ResponseWriter, _ *http.Request) {
 		}
 		ut["jitter"], ut["tap"], ut["brudd"] = m.J, m.L, m.O > 0
 	}
-	if f := a.lager.sisteFart(); f != nil {
-		ut["ned"], ut["opp"] = f.Ned, f.Opp
+	for _, f := range slices.Backward(a.lager.alleFart(0)) {
+		if !f.AL { // en test gjennom en VPN eller reservelinje sier ikke hva Starlink-linja klarer
+			ut["ned"], ut["opp"] = f.Ned, f.Opp
+			break
+		}
 	}
 	if mm := a.lager.minutter(t - 86400); len(mm) > 0 {
 		o := 0.0

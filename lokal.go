@@ -680,6 +680,10 @@ func (l *Lokal) dishLokke(ctx context.Context, valgt func() (string, bool), temp
 
 func (l *Lokal) status() LokalStatus {
 	l.mu.Lock()
+	spoer := l.tilkobling == "" && l.wifi != nil
+	l.mu.Unlock()
+	kabel := spoer && gaarPaaKabel() // kan starte et annet program på Mac: aldri med låsen holdt
+	l.mu.Lock()
 	defer l.mu.Unlock()
 	s := LokalStatus{Paa: l.paa, RuterKilde: l.ruterKilde, RuterMaate: l.rsvar.maate, DishFeil: l.dishFeil, DishKjent: l.dishFeil != "" && antenneKjent()}
 	if l.ruter != nil {
@@ -711,7 +715,7 @@ func (l *Lokal) status() LokalStatus {
 		s.Vei[0].Tap, s.Vei[0].Jit, s.Vei[0].N = leddTall(h)
 	}
 	lest := l.wifi
-	if l.tilkobling == "" && lest != nil && gaarPaaKabel() {
+	if l.tilkobling == "" && kabel {
 		lest = nil // trafikken går i kabelen, så Wi-Fi-signalet er uten betydning
 	}
 	if v := medTilkobling(l.tilkobling, lest); v != nil {

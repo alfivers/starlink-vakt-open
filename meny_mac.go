@@ -152,7 +152,6 @@ func macMeny(ctx context.Context, a *App, adr string) {
 			}
 		}
 	}
-	skriv()
 	defer os.Remove(fil)
 	go func() {
 		for {
@@ -164,6 +163,29 @@ func macMeny(ctx context.Context, a *App, adr string) {
 			}
 		}
 	}()
+	// Skriptet avslutter seg selv når livstegnet i fila er for gammelt, og det blir det når maskinen har sovet. Da vises
+	// ikonet på nytt (0.9.7). Dør det med en gang flere ganger på rad, er det noe annet, og da gir vi oss.
+	for feil := 0; feil < 3 && ctx.Err() == nil; {
+		start := time.Now()
+		os.WriteFile(fil, []byte(a.menyTilstand()), 0o600) // et ferskt livstegn, ellers avslutter skriptet straks igjen
+		if !macIkon(ctx, a, adr, fil) {
+			return
+		}
+		if time.Since(start) < time.Minute {
+			feil++
+		} else {
+			feil = 0
+		}
+		select {
+		case <-ctx.Done():
+		case <-time.After(3 * time.Second):
+		}
+	}
+	<-ctx.Done()
+}
+
+// macIkon kjører skriptet til det avslutter. Det er usant når skriptet ikke lot seg starte.
+func macIkon(ctx context.Context, a *App, adr, fil string) bool {
 	c := exec.CommandContext(ctx, "/usr/bin/osascript", "-l", "JavaScript", "-e", menySkript, fil)
 	ut, err := c.StdoutPipe()
 	if err == nil {
@@ -171,7 +193,7 @@ func macMeny(ctx context.Context, a *App, adr string) {
 	}
 	if err != nil {
 		log.Println("Ikonet i menylinja:", err)
-		return
+		return false
 	}
 	sc := bufio.NewScanner(ut)
 	for sc.Scan() {
@@ -201,5 +223,5 @@ func macMeny(ctx context.Context, a *App, adr string) {
 	if err := c.Wait(); err != nil && ctx.Err() == nil {
 		log.Println("Ikonet i menylinja stoppet:", err)
 	}
-	<-ctx.Done()
+	return true
 }

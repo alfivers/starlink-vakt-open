@@ -31,6 +31,9 @@ type Lager struct {
 	behold  atomic.Int32 // dager dagfilene beholdes, se settBehold
 	filLaas sync.Mutex   // fila og lista med brudd og fartstester endres samtidig
 
+	ventMu sync.Mutex
+	vent   []Minutt // minutter som ikke er skrevet ennå, se skriving.go
+
 	snittMu sync.Mutex // snittene øverst i oversikten, se snittene.go
 	snitt   *snittTall
 	snittNr [4]int64
@@ -128,10 +131,13 @@ func lesLinjer(p string, f func([]byte)) {
 }
 
 func leggTilLinje(p string, v any) {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return
+	if b, err := json.Marshal(v); err == nil {
+		leggTilBytes(p, append(b, '\n'))
 	}
+}
+
+// leggTilBytes legger hele linjer til slutt i fila.
+func leggTilBytes(p string, b []byte) {
 	skrivLaas.Lock()
 	defer skrivLaas.Unlock()
 	if skrivStengt {
@@ -148,7 +154,7 @@ func leggTilLinje(p string, v any) {
 			b = append([]byte{'\n'}, b...) // forrige linje ble avbrutt: ikke ødelegg denne også
 		}
 	}
-	_, err = fh.Write(append(b, '\n'))
+	_, err = fh.Write(b)
 	if e := fh.Close(); err == nil {
 		err = e
 	}
@@ -177,7 +183,7 @@ func (l *Lager) leggTilMinutt(m Minutt) {
 	if forrige > 0 && time.Unix(forrige, 0).YearDay() != time.Unix(m.T, 0).YearDay() {
 		l.ryddTrygt() // ny dag: også en maskin som står på i årevis, rydder
 	}
-	leggTilLinje(l.dagFil(time.Unix(m.T, 0)), m)
+	l.skrivMinutt(m)
 	l.mu.Lock()
 	l.min = append(l.min, m)
 	grense := time.Now().AddDate(0, 0, -minnetDager).Unix()
@@ -275,6 +281,7 @@ func (l *Lager) bruddFra(fra int64, medReserve bool) []Brudd {
 // hverLagret går gjennom alle minuttene som er lagret, eldst først, rett fra dagfilene. Minnet har bare den siste
 // måneden, så eksporten leser herfra. Minuttene over en reservelinje er med.
 func (l *Lager) hverLagret(f func(Minutt)) {
+	l.skrivVentende()
 	navn, _ := filepath.Glob(filepath.Join(l.dir, "maal", "????-??-??.jsonl"))
 	sort.Strings(navn)
 	for _, p := range navn {
@@ -356,6 +363,9 @@ func (l *Lager) rydd() {
 
 // slettAlt fjerner alle lokale målinger (brukes av «Slett dataene mine»).
 func (l *Lager) slettAlt() {
+	l.ventMu.Lock()
+	l.vent = nil
+	l.ventMu.Unlock()
 	l.mu.Lock()
 	l.min, l.brudd, l.fart, l.vaer = nil, nil, nil, map[int64]Vaer{}
 	l.merk = map[int64]Merknad{}

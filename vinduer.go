@@ -271,7 +271,7 @@ func (l *Lager) delMnd(na, fra time.Time, dager int, trafikk []ForbrukTid) (d De
 		}
 	})
 	for _, b := range l.alleBrudd(fra.Unix()) {
-		if b.S < til.Unix() {
+		if b.S < til.Unix() && !b.Plan {
 			d.Brudd++
 		}
 	}
@@ -310,15 +310,16 @@ func (s *Strom) kronerIdag(na time.Time, st *StromStatus) float64 {
 		return -1
 	}
 	d := s.Dager[n-1]
-	pris := st.KrSpotKwh
+	pris, har := st.KrSpotKwh, st.HarSpot
 	if d.WhP > 0 {
+		har = true
 		mva := 1.25
 		if st.Sone == "NO4" {
 			mva = 1
 		}
 		pris = (d.Spot-d.Stot)/(d.WhP/1000)*mva + float64(st.Nett)/100
 	}
-	if pris <= 0 {
+	if !har { // spotprisen er ikke hentet. Er den hentet, kan den være null eller under
 		pris = st.KrNorgeKwh
 	}
 	return d.Wh / 1000 * pris
@@ -452,7 +453,7 @@ func (a *App) vinduTall(na time.Time) map[string]any {
 		"oppe":  map[string]any{"idag": oppetid(etter(idag)), "d7": d7, "d30": d30},
 		"klar":  klarFor(a.lager.alleMinutter(t-15*60), kf["ned"], kf["opp"]), // det du bruker nå, uansett linje
 		"dogn":  dogn, "natt": natt,
-		"mnd":  map[string]any{"oppe": mndOppe, "brudd": md.Antall, "ute": md.Ute, "mot": vindu.maaned, "dager": dageneFor(mm, bb, na)},
+		"mnd":  map[string]any{"oppe": mndOppe, "borte": borteFraStarlink(a.lager.alleMinutter(forste)), "brudd": md.Antall, "ute": md.Ute, "mot": vindu.maaned, "dager": dageneFor(mm, bb, na)},
 		"wifi": linjePunkter(etter(t-86400), "wifi", t-86400, 1800),
 	}
 	vindu.l, vindu.nr, vindu.svar = a.lager, t/60, ut
@@ -468,11 +469,7 @@ func (a *App) apiVinduer(w http.ResponseWriter, r *http.Request) {
 	}
 	var timer []VaerTime
 	if egen { // været der brukeren bor, vises bare på maskinen selv
-		mittVaer.mu.Lock()
-		if mittVaer.adr != nil {
-			timer = append(timer, mittVaer.timer...)
-		}
-		mittVaer.mu.Unlock()
+		timer = egneTimer(na.Unix())
 	}
 	if len(timer) == 0 {
 		for _, v := range hentVarsel(na.Unix()) {

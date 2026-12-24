@@ -468,6 +468,19 @@ func (l *Lokal) hentHistorikk(ctx context.Context, web bool) {
 	if k, err := spoerDish(ctx, web, dishSporKart); err == nil {
 		himmel = tolkHimmel(k)
 	}
+	// Disken røres bare uten låsen. Den holdes av alt som viser tall fra antennen, og et tregt minnekort kan bruke sekunder.
+	l.mu.Lock()
+	varmer := l.dish != nil && slices.Contains(l.dish.Varsler, "is_heating")
+	l.mu.Unlock()
+	stromen.leggTil(na, float64(watt), varmer)
+	brudd := l.settHistorikk(na, watt, maks, nye, himmel)
+	if l.vedBrudd != nil {
+		l.vedBrudd(brudd) // årsakene følger med til programmets egne brudd
+	}
+}
+
+// settHistorikk tar vare på svaret, og gir en kopi av antennens bruddlogg.
+func (l *Lokal) settHistorikk(na int64, watt, maks float32, nye []DishBrudd, himmel *Himmel) []DishBrudd {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if l.hist == nil {
@@ -475,7 +488,6 @@ func (l *Lokal) hentHistorikk(ctx context.Context, web bool) {
 	}
 	h := l.hist
 	h.Tid, h.Watt, h.WattMaks = na, watt, maks
-	stromen.leggTil(na, float64(watt), l.dish != nil && slices.Contains(l.dish.Varsler, "is_heating"))
 	for _, n := range nye { // antennen gir de samme bruddene flere ganger: behold ett av hvert
 		finnes := false
 		for i := range h.Brudd {
@@ -496,13 +508,11 @@ func (l *Lokal) hentHistorikk(ctx context.Context, web bool) {
 	}
 	h.Brudd = append([]DishBrudd(nil), h.Brudd[fra:]...)
 	h.Fra = max(h.Fra, na-histBehold)
-	if l.vedBrudd != nil {
-		l.vedBrudd(h.Brudd) // årsakene følger med til programmets egne brudd
-	}
 	if himmel != nil {
 		l.himmel = himmel
 	}
 	h.Himmel = l.himmel != nil
+	return slices.Clone(h.Brudd)
 }
 
 // himmelKart gir det siste hindringskartet, eller nil.

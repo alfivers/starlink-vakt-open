@@ -24,7 +24,9 @@ type Dag struct {
 	Tap   float32 `json:"tap"`   // pakketap i prosent
 }
 
-func dager(mm []Minutt, brudd []Brudd) []Dag {
+// dager summerer minuttene per dag. Sekundene uten nett tas fra minuttene, som i Historikk, så et brudd over midnatt
+// deles riktig på de to dagene.
+func dager(mm []Minutt) []Dag {
 	var ut []Dag
 	plass := map[string]int{}
 	finn := func(t int64) *Dag {
@@ -40,10 +42,8 @@ func dager(mm []Minutt, brudd []Brudd) []Dag {
 	for _, m := range mm {
 		d := finn(m.T)
 		d.Min++
+		d.Brudd += m.O
 		d.Tap += (m.L - d.Tap) / float32(d.Min) // løpende snitt
-	}
-	for _, b := range brudd {
-		finn(b.S).Brudd += b.D
 	}
 	return ut
 }

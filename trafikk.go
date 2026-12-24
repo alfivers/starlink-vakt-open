@@ -13,8 +13,9 @@ import (
 
 var kabel struct {
 	sync.Mutex
-	verdi bool
-	til   time.Time
+	verdi  bool
+	til    time.Time
+	henter bool
 }
 
 // virtueltKort: navnet tyder på VPN eller virtuelt kort, som kan gå oppå et trådløst.
@@ -35,11 +36,18 @@ func gaarPaaKabel() bool {
 	if time.Now().Before(kabel.til) {
 		return kabel.verdi
 	}
-	kabel.verdi, kabel.til = false, time.Now().Add(30*time.Second)
-	if k := utKortet(); k != nil {
-		kabel.verdi = !virtueltKort(k.Name) && erKabelKort(k.Index, k.Name)
+	if kabel.henter { // en annen spør alt: det forrige svaret er godt nok
+		return kabel.verdi
 	}
-	return kabel.verdi
+	kabel.henter = true
+	kabel.Unlock()
+	v := false
+	if k := utKortet(); k != nil {
+		v = !virtueltKort(k.Name) && erKabelKort(k.Index, k.Name)
+	}
+	kabel.Lock()
+	kabel.verdi, kabel.til, kabel.henter = v, time.Now().Add(30*time.Second), false
+	return v
 }
 
 // utKortet er nettverkskortet trafikken mot internett går gjennom, eller nil.

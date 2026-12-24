@@ -44,7 +44,7 @@ func (x *Innsikt) gpsMaalt(sat int, ok bool, na int64) {
 	}
 	g := &x.Gps[len(x.Gps)-1]
 	g.Min, g.Maks, g.Sum, g.N = min(g.Min, sat), max(g.Maks, sat), g.Sum+sat, g.N+1
-	if g.N%10 == 1 {
+	if g.N == 1 { // én gang i timen. Resten skrives når programmet avsluttes
 		x.lagre()
 	}
 }
@@ -447,7 +447,7 @@ func kveldsPing(mm []Minutt, sone *time.Location) *Monster {
 func kveldsFart(ff []Fart, fra int64, sone *time.Location) *Monster {
 	var kveld, tidlig []float64
 	for _, f := range ff {
-		if f.T < fra || f.Ned <= 0 {
+		if f.AL || f.T < fra || f.Ned <= 0 {
 			continue
 		}
 		switch h := time.Unix(f.T, 0).In(sone).Hour(); {

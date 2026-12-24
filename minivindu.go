@@ -176,16 +176,7 @@ func settFarer(l []Fare) {
 
 // vaerTimer gir været fra timen vi er i og framover: for adressen når den er lagt inn, ellers for området.
 func vaerTimer(na int64) []VaerTime {
-	ut := []VaerTime{}
-	mittVaer.mu.Lock()
-	if mittVaer.adr != nil {
-		for _, t := range mittVaer.timer {
-			if t.T > na-3600 {
-				ut = append(ut, t)
-			}
-		}
-	}
-	mittVaer.mu.Unlock()
+	ut := egneTimer(na) // tom når adressen mangler, eller varselet for den er gått ut
 	if len(ut) > 0 {
 		return ut
 	}

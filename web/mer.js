@@ -9,7 +9,7 @@
   function tall(v, d) { return Number(v).toFixed(d == null ? 1 : d).replace('.', ','); }
   function klokke(t, dato) { var d = new Date(t * 1000), k = d.toLocaleTimeString('nb-NO', { hour: '2-digit', minute: '2-digit' }); return dato ? d.toLocaleDateString('nb-NO', { day: 'numeric', month: 'short' }) + ' ' + k : k; }
   function varighet(sek) { return sek < 60 ? sek + ' sek' : sek < 3600 ? Math.round(sek / 60) + ' min' : Math.floor(sek / 3600) + ' t ' + Math.round(sek % 3600 / 60) + ' min'; }
-  function velg(sel, knapp) { hver(sel, function (x) { x.classList.toggle('paa', x === knapp); }); }
+  function velg(sel, knapp) { hver(sel, function (x) { x.classList.toggle('paa', x === knapp); x.setAttribute('aria-pressed', String(x === knapp)); }); }
 
   // ---------- Fanene ----------
   var fane = 'oversikt';
@@ -141,7 +141,7 @@
   $('logg-tom').addEventListener('click', function () {
     var k = this;
     if (Date.now() - sikker > 5000) { sikker = Date.now(); k.textContent = 'Trykk en gang til for å tømme'; setTimeout(function () { k.textContent = 'Tøm loggen'; }, 5000); return; }
-    post('/api/hendelser/tom').then(function () { sikker = 0; k.textContent = 'Tøm loggen'; logg = []; loggNokkel = ''; tegnLogg(); });
+    post('/api/hendelser/tom').then(function () { sikker = 0; k.textContent = 'Tøm loggen'; logg = []; loggNokkel = ''; tegnLogg(); }).catch(function () { window.vaktToast('Fikk ikke tømt loggen. Prøv igjen.'); });
   });
   setInterval(function () { if (fane === 'historikk' && !document.hidden) hentLogg(); }, 10000);
 
@@ -160,7 +160,7 @@
     b.textContent = '';
     for (var i = antallDager - 1; i >= 0; i--) {
       var dato = new Date(Date.now() - i * 86400000), n = dato.getFullYear() + '-' + String(dato.getMonth() + 1).padStart(2, '0') + '-' + String(dato.getDate()).padStart(2, '0');
-      var d = per[n], pst = d && d.min ? Math.max(0, 100 - 100 * d.brudd / (d.min * 60)) : null;
+      var d = per[n], pst = d && d.min ? Math.floor(Math.max(0, 100 - 100 * d.brudd / (d.min * 60)) * 100 + 1e-6) / 100 : null; // rundes ned: 100 % betyr ingen brudd
       var tekst = dato.toLocaleDateString('nb-NO', { weekday: 'short', day: 'numeric', month: 'short' }) + ': ' +
         (pst == null ? 'ingen måling' : 'oppetid ' + tall(pst, 2) + ' % · uten nett ' + varighet(d.brudd) + ' · pakketap ' + tall(d.tap, 2) + ' % · målt ' + tall(d.min / 60) + ' t');
       var k = el('button', 'tl ' + (pst == null ? 'tom' : { godt: 'ok', middels: 'warn', daarlig: 'bad' }[window.vaktGrense.oppetid(pst)]));
@@ -232,8 +232,10 @@
     boks.hidden = p.hidden = !(finnes.length && s.egen7 && s.egen7.ping > 0);
     if (boks.hidden) return;
     var valgt = finnes.filter(function (g) { return g[0] === samGruppe; })[0] || finnes[0], x = sam[valgt[0]];
-    var valg = $('samvalg'); valg.textContent = '';
+    var valg = $('samvalg'), nokkel = finnes.map(function (g) { return g[0]; }).join() + '|' + valgt[0], lik = valg.getAttribute('data-nokkel') === nokkel;
+    if (!lik) { valg.setAttribute('data-nokkel', nokkel); valg.textContent = ''; } // samme knapper som sist blir stående, så tastaturet ikke mister plassen
     finnes.forEach(function (g) {
+      if (lik) return;
       var b = el('button', g === valgt ? 'paa' : '', g[1]); b.type = 'button'; b.setAttribute('aria-pressed', g === valgt);
       b.addEventListener('click', function () { samGruppe = g[0]; visSamDom(); });
       valg.appendChild(b);
@@ -289,7 +291,7 @@
       var p = el('p', 'liten grunn', 'Har du ikke Starlink? Velg nettet ditt, så tilpasser programmet seg: ');
       [['fiber', 'Fiber'], ['mobil', 'Mobilt bredbånd'], ['kabel', 'Kabel eller DSL'], ['annet', 'Annet nett'], ['sl', 'Jeg har Starlink']].forEach(function (v) {
         var b = el('button', 'knapp liten', v[1]); b.type = 'button';
-        b.addEventListener('click', function () { fetch('/api/innstillinger', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Vakt': token }, body: JSON.stringify({ nett: v[0] }) }).then(function () { location.reload(); }); });
+        b.addEventListener('click', function () { fetch('/api/innstillinger', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Vakt': token }, body: JSON.stringify({ nett: v[0] }) }).then(function (r) { if (!r.ok) throw 0; location.reload(); }).catch(function () { window.vaktToast('Fikk ikke lagret det. Prøv igjen.'); }); });
         p.appendChild(b); p.appendChild(document.createTextNode(' '));
       });
       boks.appendChild(p);
@@ -337,8 +339,8 @@
   function visKoble() {
     var k = (s && s.kobletest) || { res: {} }, status = $('koble-status');
     hver('.kobletest', function (b) { b.disabled = !!k.kjorer || !s.kan_endre; });
-    status.textContent = k.kjorer ? 'Tester ' + (k.kjorer === 'wifi' ? 'Wi-Fi' : 'kabel') + ' … ' + k.pct + ' %' : '';
-    if (k.kjorer) { kobleGikk = true; clearTimeout(kobleVent); kobleVent = setTimeout(hentKoble, 2000); }
+    if (!k.kjorer && kobleGikk) { kobleGikk = false; status.textContent = ''; } // ellers står grunnen til at testen ikke startet
+    if (k.kjorer) { status.textContent = 'Tester ' + (k.kjorer === 'wifi' ? 'Wi-Fi' : 'kabel') + ' … ' + k.pct + ' %'; kobleGikk = true; clearTimeout(kobleVent); kobleVent = setTimeout(hentKoble, 2000); }
     var ul = $('koble-rader'), r = k.res || {}; ul.textContent = '';
     [['kabel', 'Kabel'], ['wifi', 'Wi-Fi']].forEach(function (t) {
       var x = r[t[0]]; if (!x) return;
@@ -419,7 +421,7 @@
     $('puls-tekst').textContent = d.kjorer ? 'Måler … ' + Math.round(ms.length / d.antall * 60) + ' av 60 sekunder' : ok.length ? 'Laveste ' + tall(Math.min.apply(null, ok)) + ' ms, høyeste ' + tall(Math.max.apply(null, ok)) + ' ms, ' + (ms.length - ok.length) + ' tapte av ' + ms.length + '.' : '';
   }
   function hentPuls() { les('/api/puls').then(function (d) { sisteP = d; $('b-puls').disabled = d.kjorer || !s.kan_endre; if (d.start) tegnPuls(d); if (d.kjorer) setTimeout(hentPuls, 1000); }).catch(function () {}); }
-  $('b-puls').addEventListener('click', function () { $('b-puls').disabled = true; send('/api/puls/start').then(function () { setTimeout(hentPuls, 300); }).catch(function () { $('b-puls').disabled = false; }); });
+  $('b-puls').addEventListener('click', function () { $('b-puls').disabled = true; send('/api/puls/start').then(function () { setTimeout(hentPuls, 300); }).catch(function () { $('b-puls').disabled = false; window.vaktToast('Fikk ikke startet målingen. Prøv igjen.'); }); });
   window.addEventListener('resize', function () { if (sisteP && sisteP.start) tegnPuls(sisteP); });
 
   // ---------- Jorda rundt ----------

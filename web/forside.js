@@ -280,7 +280,7 @@
     if (!ro) requestAnimationFrame(function steg(t) {
       requestAnimationFrame(steg);
       if (t - sist < 50) return; var dt = Math.min(200, t - sist); sist = t;
-      if (!harKart || dra || t < hvil || document.hidden || !synlig || !sv.clientWidth || $('f-scene').classList.contains('hviler')) return;
+      if (!harKart || dra || t < hvil || document.hidden || !synlig || !sv.clientWidth || document.body.classList.contains('hviler')) return;
       snu += dt / 1000 * 0.22; tegn();
     });
     return { kart: kart };
@@ -409,7 +409,7 @@
       sett($('dm-tekst'), pl.n ? 'Pingen din mot ' + flere(pl.n, 'annen linje', 'andre linjer') + '.' : 'Gjelder pingen din.'); sett($('dm-fot'), 'Lengst til høyre er best.');
     } else {
       sk.hidden = true; sett($('dm-dom'), s.deler === false ? 'Vises når du deler målingene dine' : window.vaktMidt > 0 ? Math.round(window.vaktMidt) + ' ms er vanlig i Norge' : 'Kommer etter 3 timer med målinger');
-      sett($('dm-tekst'), s.deler === false ? 'Sammenligningen bygger på at du deler anonyme sammendrag. Du kan slå det på under Innstillinger.' : 'Plassen din kommer når linja di er målt i 3 timer.'); sett($('dm-fot'), '');
+      sett($('dm-tekst'), s.deler === false ? 'Sammenligningen bygger på at du deler sammendrag uten navn. Du kan slå det på under Innstillinger.' : 'Plassen din kommer når linja di er målt i 3 timer.'); sett($('dm-fot'), '');
     }
   }
 

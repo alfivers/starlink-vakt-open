@@ -122,6 +122,5 @@ func (a *App) apiMerknad(w http.ResponseWriter, _ *http.Request, body []byte) {
 		http.Error(w, "", http.StatusBadRequest)
 		return
 	}
-	glemHistorikk()
 	svarJSON(w, map[string]any{"ok": true})
 }

@@ -31,7 +31,7 @@
     fetch('/api/jorda/daglig/sett', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Vakt': token }, body: JSON.stringify({ paa: paa }) })
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(function (r) { if (!r.ok) throw new Error(r.why || ''); if (data) data.paa = paa; if (boks && boks.open) tegn(); })
-      .catch(function () { bryter.checked = !paa; });
+      .catch(function () { bryter.checked = !paa; window.vaktToast('Fikk ikke lagret det. Prøv igjen.'); });
   });
 
   // ---------- Statistikken i kortet ----------

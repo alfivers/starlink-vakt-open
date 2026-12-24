@@ -49,6 +49,7 @@ type Forbruk struct {
 	Varslet string       `json:"varslet,omitempty"` // perioden det er varslet om at kvoten er brukt opp
 	Tidlig  string       `json:"tidlig,omitempty"`  // og perioden det er varslet om at det er lite igjen (0.9.7)
 	tid     int64        // når det sist ble talt opp
+	lagret  int64        // når fila sist ble skrevet
 }
 
 // FartTall er farten gjennom antennen i en periode, i Mbit/s.
@@ -241,9 +242,16 @@ func tolkDishTrafikk(b []byte) (teller uint64, ned, opp []float32) {
 // leggTil fører bare de sekundene som er nye siden sist. Listene er en ringbuffer der sekund nummer i
 // ligger på plass i delt på lengden.
 func (f *Forbruk) leggTil(na int64, teller uint64, ned, opp []float32) {
+	if b := f.foer(na, teller, ned, opp); b != nil {
+		skrivTrygt(f.fil, b) // uten låsen, så oversikten slipper å vente på disken
+	}
+}
+
+// foer regner inn de nye sekundene, og gir innholdet til fila når den skal skrives.
+func (f *Forbruk) foer(na int64, teller uint64, ned, opp []float32) []byte {
 	n := uint64(len(ned))
 	if n == 0 || len(opp) != len(ned) || teller == 0 {
-		return
+		return nil
 	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -281,11 +289,7 @@ func (f *Forbruk) leggTil(na int64, teller uint64, ned, opp []float32) {
 	if len(f.Timer) > forbrukTimer {
 		f.Timer = append([]ForbrukTid(nil), f.Timer[len(f.Timer)-forbrukTimer:]...)
 	}
-	if f.fil != "" {
-		if b, err := json.Marshal(f); err == nil {
-			skrivTrygt(f.fil, b)
-		}
-	}
+	return f.tilFil(na)
 }
 
 // maaned gir summen for måneden t ligger i.
@@ -324,6 +328,7 @@ func (a *App) sjekkGrense() {
 		if v.Type == "forbruk" {
 			forbruket.Varslet = m
 		}
+		forbruket.lagret = 0 // skrives neste gang, så varselet ikke kommer på nytt etter en omstart
 		forbruket.mu.Unlock()
 	}
 }

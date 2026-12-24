@@ -2,7 +2,7 @@ Starlink-vakt: hva som er nytt, nyeste øverst.
 
 ## 0.9.7 (24. desember 2026)
 - Nytt: Nyheter og Personvern i menyen. Teksten hentes fra nettsiden vår når du åpner fanen.
-- Nytt: varsel om høy trafikk. Går det minst 90 % av det abonnementet gir, ned gjennom antennen i to minutter, sier programmet fra. Høyst én gang i timen. Har du Starlink-ruter, står det også hvilke tre enheter som bruker mest.
+- Nytt: varsel om høy trafikk. Går det minst 90 % av det abonnementet gir, ned gjennom antennen i to minutter, sier programmet fra. Høyst én gang i timen. Har du Starlink-ruter, står det også hvilke tre enheter på Wi-Fi som bruker mest.
 - Nytt: datakvote for Roaming, Lite og andre med en grense. Skriv inn kvoten og når perioden begynner under «Forbruk i huset», så ser du hvor mye som er igjen og når den er brukt opp i samme takt. Du får varsel ved 80 og 100 %.
 - Nytt: strømbrudd skilles fra nettbrudd. Mistet antennen strømmen, står det i loggen og på bruddet, og ofte også om det gjaldt hele huset eller bare antennen.
 - Nytt: varsel når en fartstest slår rekorden på linja di.
@@ -17,6 +17,23 @@ Starlink-vakt: hva som er nytt, nyeste øverst.
 - Rettet: mange korte brudd på rad gir nå varsel om dårlig linje.
 - Rettet: svarer ikke det ene målet for ping, regnes det ikke lenger som hakk på linja.
 - Rettet: får ikke programmet lagret et valg på disken, sier det fra.
+- Nytt: stille om natta. Slå det på under Innstillinger, Varsler, så spretter ingenting opp mellom kl. 23 og 07, bortsett fra farevarsler om været.
+- Nytt: korte brudd på noen sekunder står nå i loggen. Kommer det mange på rad, samles de i én linje.
+- Nytt: bruddet viser hvordan linja var de siste fem minuttene før den falt ut.
+- Nytt: «Denne måneden» viser hvor lenge trafikken gikk utenom Starlink, for eksempel over reservelinje eller VPN.
+- Bedre: programmet skriver mye sjeldnere til disken, særlig på Raspberry Pi med minnekort.
+- Bedre: siden henger ikke lenger mens programmet venter på antennen, ruteren eller disken.
+- Bedre: tid på VPN og annet nett holdes utenfor tallene for Starlink.
+- Bedre: farten i Historikk er medianen av testene, så én rar test ikke drar tallet.
+- Bedre: den daglige fartstesten tas igjen hvis maskinen var av på det faste tidspunktet.
+- Bedre: svarer ikke programmet, sier siden det i stedet for å vise gamle tall som om de var ferske.
+- Bedre: «Bra for …» og «Klar for» bruker de samme grensene. Får ikke siden lagret et valg, sier den fra.
+- Bedre: «Tøm» og «Avslutt» spør én gang før de gjør noe, og Enter virker i de små skjemaene.
+- Rettet: kortet «Mønstre i linja di» var skjult for alle siden 0.9.5. Nå er det tilbake.
+- Rettet: oppetid for 90 dager bygger nå på alle dagene, ikke bare den siste måneden.
+- Rettet: strømpriser på null og under null regnes med.
+- Rettet: Personvern i menyen begynner nå med det som gjelder programmet.
+- Rettet: på Mac kunne ikonet i menylinja bli borte etter dvale. Nå kommer det tilbake.
 
 ## For nerder: 0.9.7
 - Nytt endepunkt /api/side henter nyheter.html og personvern.html fra nettsiden, høyst én gang i timen, og gir dem videre som ren tekst. Siden får aldri HTML utenfra.
@@ -29,6 +46,13 @@ Starlink-vakt: hva som er nytt, nyeste øverst.
 - Rekord: minst fem tidligere tester på samme linje, og minst 2 % raskere ned enn den beste.
 - Under et brudd prøves en kryptert tilkobling hvert femte sekund. Virker den tre ganger på rad, er det bare ICMP som er sperret, og målingen går over til TCP. ICMP prøves igjen hver halvtime.
 - Loggfila deles ved 2 MB mens programmet kjører.
+- Minnekort: på Linux ser programmet om dataene ligger på et SD-kort. Da lagres minuttene hvert tiende minutt og forbruk, strøm og innsikt hver halvtime, og alt skrives når programmet avsluttes. Går strømmen, kan de siste minuttene mangle. Hendelsesloggen legger til nye linjer i stedet for å skrive hele fila på nytt.
+- Korte brudd: kortere enn grensen for varsel, minst 3 sekunder. Etter det første samles nye i inntil 15 minutter.
+- vg.no pinges hvert 30. sekund, og hvert 10. mens siden er åpen. Før var det hvert 10. og hvert 5.
+- Svarer ikke 1.1.1.1, brukes tallene fra 8.8.8.8 i grafen, og siden sier hvilket mål som ikke svarer.
+- Mislykkede fartstester teller med i datataket for måneden.
+- Meldingen til Discord eller Slack prøves på nytt i rundt ti minutter, og sendes ikke for planlagte oppdateringer av antennen.
+- Skriptet bak ikonet på Mac startes på nytt når det stopper, høyst tre ganger på rad.
 - Oppetid rundes ned, så 100 % betyr ingen brudd.
 
 ## 0.9.6 (23. desember 2026)

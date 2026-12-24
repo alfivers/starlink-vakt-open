@@ -189,6 +189,9 @@ func (l *Lager) dag(d, naa time.Time) *dagSamling {
 	if x, ok := histMinne.dager[navn]; ok && ferdig {
 		return x
 	}
+	if !ferdig {
+		l.skrivVentende()
+	}
 	x := &dagSamling{}
 	lesLinjer(navn, func(b []byte) {
 		var m Minutt
@@ -214,6 +217,9 @@ func glemHistorikk() {
 	histMinne.Lock()
 	histMinne.dager = map[string]*dagSamling{}
 	histMinne.Unlock()
+	dagMinne.Lock()
+	dagMinne.dager = map[string]Dag{}
+	dagMinne.Unlock()
 }
 
 func midnatt(t time.Time) time.Time {
@@ -261,7 +267,7 @@ func summer(s *samling, sekunder int64, brudd []Brudd, fart []Fart, fra, til int
 		u.Dekning = en(math.Min(100, float64(s.min*60)/float64(sekunder)*100))
 	}
 	if s.min > 0 {
-		u.Oppe = math.Floor(math.Max(0, 1-float64(s.ute)/float64(s.min*60))*100000) / 1000
+		u.Oppe = oppetidPst(float64(s.ute), float64(s.min*60))
 		u.Jitter = en(s.jitter / float64(s.min))
 		u.Tap = to(s.tap / float64(s.min))
 	}
@@ -276,19 +282,19 @@ func summer(s *samling, sekunder int64, brudd []Brudd, fart []Fart, fra, til int
 		u.Lengste = max(u.Lengste, b.D)
 	}
 	u.Rolig = lengsteRolig(mm, brudd, fra, til)
+	var ned, opp []float64 // vanlig fart er midten av testene, som ellers i programmet. Én treg test skal ikke trekke den ned
 	for _, f := range fart {
 		if f.T < fra || f.T >= til || f.AL {
 			continue
 		}
 		u.Tester++
-		u.Ned += float64(f.Ned)
-		u.Opp += float64(f.Opp)
+		ned, opp = append(ned, float64(f.Ned)), append(opp, float64(f.Opp))
 		u.NedMaks = math.Max(u.NedMaks, float64(f.Ned))
 		u.OppMaks = math.Max(u.OppMaks, float64(f.Opp))
 		u.LastetMB += float64(f.MB)
 	}
 	if u.Tester > 0 {
-		u.Ned, u.Opp = en(u.Ned/float64(u.Tester)), en(u.Opp/float64(u.Tester))
+		u.Ned, u.Opp = en(median(ned)), en(median(opp))
 	}
 	u.NedMaks, u.OppMaks, u.LastetMB = en(u.NedMaks), en(u.OppMaks), math.Round(u.LastetMB)
 	return u
@@ -317,6 +323,7 @@ func (l *Lager) hverMinutt(naa time.Time, fra, til int64, f func(Minutt)) {
 		}
 		return
 	}
+	l.skrivVentende()
 	for d := midnatt(time.Unix(fra, 0)); d.Unix() < til; d = d.AddDate(0, 0, 1) {
 		lesLinjer(l.dagFil(d), func(b []byte) {
 			var m Minutt

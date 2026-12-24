@@ -232,7 +232,7 @@
   }
   // Står vinduet åpent uten at noen bruker det, hviler bildet, så en eldre maskin ikke arbeider for ingenting (0.9.1).
   var hviler = false, rort = 0, hvilt = 0;
-  function hvilSjekk() { var h = Date.now() - rort > 180000; if (h !== hviler) { hviler = h; $('f-scene').classList.toggle('hviler', h); } }
+  function hvilSjekk() { var h = Date.now() - rort > 180000; if (h !== hviler) { hviler = h; document.body.classList.toggle('hviler', h); } }
   function ror() { rort = Date.now(); if (hviler) hvilSjekk(); }
   ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart', 'focus'].forEach(function (x) { window.addEventListener(x, ror, { passive: true }); });
   document.addEventListener('visibilitychange', ror); ror(); setInterval(hvilSjekk, 10000);

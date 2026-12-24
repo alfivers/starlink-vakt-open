@@ -16,7 +16,7 @@
 #oversikt.naa>[data-gr="hjemme"]{order:71}#oversikt.naa>.delhode[data-gr="hjemme"]{order:70}
 #oversikt.naa>#abokort{flex:1.7 1 50%}#oversikt.naa>#wifikort{flex:1 1 30%}
 #oversikt.naa>[data-gr="dogn"]{order:83}#oversikt.naa>.delhode[data-gr="dogn"]{order:80}#oversikt.naa>.rk-vinduer{order:81}#oversikt.naa>#flisene{order:82}
-#oversikt.naa>#tidslinjekort,#oversikt.naa>#oppetidkort{order:84;flex:1 1 40%}#oversikt.naa>#monsterkort,#oversikt.naa>#ukekort{order:85;flex:1 1 40%}
+#oversikt.naa>#tidslinjekort,#oversikt.naa>#oppetidkort{order:84;flex:1 1 40%}#oversikt.naa>#bruddtidkort,#oversikt.naa>#monsterkort,#oversikt.naa>#ukekort{order:85;flex:1 1 40%}
 #oversikt.naa>[data-gr="norge"]{order:93}#oversikt.naa>.delhode[data-gr="norge"]{order:90}#oversikt.naa>#norgenaakort{order:91;flex:1.8 1 50%}#oversikt.naa>#dumotkort{order:91;flex:1 1 28%}#oversikt.naa>#samkort{order:92}
 #oversikt.naa>#radarkort{order:94}#oversikt.naa>#priskort{order:95}#oversikt.naa>#vervekort{order:96}
 @media (max-width:1080px){#oversikt.naa>#raadkort{flex-basis:100%}#oversikt.naa>[data-gr="tre"]{flex-basis:40%}#oversikt.naa>#abokort,#oversikt.naa>#wifikort,#oversikt.naa>#norgenaakort,#oversikt.naa>#dumotkort{flex-basis:100%}}

@@ -8,6 +8,7 @@ import (
 	"html"
 	"net/http"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -108,6 +109,26 @@ func lesTekst(side string) []SideBit {
 	return ut
 }
 
+// programmetForst flytter avsnittet om Starlink-vakt øverst. Resten av siden gjelder nettsiden, og får en egen overskrift.
+func programmetForst(biter []SideBit) []SideBit {
+	fra := slices.IndexFunc(biter, func(b SideBit) bool { return b.T == "h2" && b.Tekst == "Starlink-vakt" })
+	if fra < 0 {
+		return biter
+	}
+	til := len(biter)
+	if n := slices.IndexFunc(biter[fra+1:], func(b SideBit) bool { return b.T == "h2" }); n >= 0 {
+		til = fra + 1 + n
+	}
+	ut := append([]SideBit{{T: "h2", Tekst: "Når du bruker programmet"}}, biter[fra+1:til]...)
+	ut = append(ut, SideBit{T: "h2", Tekst: "Når du bruker nettsiden"})
+	for i, b := range biter {
+		if (i < fra || i >= til) && b.T != "h1" {
+			ut = append(ut, b)
+		}
+	}
+	return ut
+}
+
 // hentSide gir teksten fra en av de to sidene. Er nettsiden nede, vises den forrige kopien.
 // Det hentes høyst én gang i timen, og etter en feil høyst hvert andre minutt, uansett hvor mange som spør.
 func hentSide(ctx context.Context, navn string, les func(context.Context, string, int64) ([]byte, error)) ([]SideBit, bool) {
@@ -128,7 +149,7 @@ func hentSide(ctx context.Context, navn string, les func(context.Context, string
 	if err == nil && navn == "nyheter" {
 		biter = lesNyheter(string(b))
 	} else if err == nil {
-		biter = lesTekst(string(b))
+		biter = programmetForst(lesTekst(string(b)))
 	}
 	if len(biter) == 0 {
 		x.feilet = time.Now()

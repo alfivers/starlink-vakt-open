@@ -56,7 +56,8 @@ type Fare struct {
 var fareTyper = map[string]bool{"gale": true, "wind": true, "blowingSnow": true, "snow": true, "ice": true, "lightning": true, "polarLow": true}
 
 // tolkFare leser svaret. Varsler for havområder, øvelser og varsler som er over, tas ikke med.
-func tolkFare(r io.Reader, na int64) []Fare {
+// Et svar som ikke lar seg lese, gir false: da gjelder de forrige varslene.
+func tolkFare(r io.Reader, na int64) ([]Fare, bool) {
 	var v struct {
 		Features []struct {
 			P struct {
@@ -74,7 +75,7 @@ func tolkFare(r io.Reader, na int64) []Fare {
 		} `json:"features"`
 	}
 	if json.NewDecoder(io.LimitReader(r, 2<<20)).Decode(&v) != nil {
-		return nil
+		return nil, false
 	}
 	var ut []Fare
 	for _, f := range v.Features {
@@ -92,7 +93,7 @@ func tolkFare(r io.Reader, na int64) []Fare {
 		}
 		ut = append(ut, Fare{Hendelse: p.Event, Navn: navn, Uvaer: rensMerknad(p.Uvaer), Tekst: rensMerknad(p.Tekst), Niva: niva, Start: i[0].Unix(), Slutt: i[1].Unix()})
 	}
-	return ut
+	return ut, true
 }
 
 var ukedager = [...]string{"søndag", "mandag", "tirsdag", "onsdag", "torsdag", "fredag", "lørdag"}
@@ -201,7 +202,7 @@ func hentFare(ctx context.Context, lat, lon float64, na int64) (l []Fare, ok boo
 	if res.StatusCode != http.StatusOK && res.StatusCode != http.StatusNonAuthoritativeInfo {
 		return nil, false
 	}
-	return tolkFare(res.Body, na), true
+	return tolkFare(res.Body, na)
 }
 
 // vaerVarselLokke ser etter vær som er verdt å varsle om, hvert 20. minutt.
@@ -235,15 +236,13 @@ func (a *App) vaerVarselLokke(ctx context.Context) {
 			}
 			innsikt.stormMaalt(ff, na)
 		}
-		timer := hentVarsel(na) // fra serveren
-		mittVaer.mu.Lock()
-		if mittVaer.adr != nil && len(mittVaer.timer) > 0 { // adressen gir et mer presist værvarsel
+		timer := hentVarsel(na)                   // fra serveren
+		if egne := egneTimer(na); len(egne) > 0 { // adressen gir et mer presist værvarsel
 			timer = nil
-			for _, x := range mittVaer.timer {
+			for _, x := range egne {
 				timer = append(timer, Vaer{T: x.T, Temp: x.Temp, Nedbor: x.Nedbor})
 			}
 		}
-		mittVaer.mu.Unlock()
 		if v := snoVarsel(timer, sted, na); v != nil {
 			if d := a.lokal.status().Dish; d != nil {
 				v.Tekst += snoRaad(d.Smelting)

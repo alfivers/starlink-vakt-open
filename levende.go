@@ -20,7 +20,7 @@ const (
 	levSek     = 900 // så mange sekunder huskes
 	levHold    = 6 * time.Second
 	levHistSek = 10 // så ofte leses antennens egen historikk mens vinduet er åpent
-	levVGSek   = 5
+	levVGSek   = 10
 	levDishSek = 2
 	faseLev    = 120 * time.Millisecond // etter hele sekundet, der de vanlige pingene går
 )
@@ -321,7 +321,7 @@ func (a *App) levendeLokke(ctx context.Context) {
 				ping(levB, 110*time.Millisecond, func() (time.Duration, error) { return p.ping(pingMaal[1], nr, pingTimeout) })
 			}
 		}
-		if sek%levVGSek == 0 && sek%max(hver, 10) != 0 {
+		if sek%levVGSek == 0 && sek%max(hver, vgHver) != 0 {
 			go func() {
 				levende.legg(levV, sek, pingVG(ctx, p, nr))
 			}()

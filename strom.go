@@ -6,6 +6,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 )
@@ -67,7 +68,9 @@ type Strom struct {
 	Dager []StromDag `json:"dager"`
 	Pris  stromPris  `json:"pris"`
 	sist  int64      // forrige måling
-	sone  string
+
+	lagret int64 // når fila sist ble skrevet
+	sone   string
 }
 
 var stromen = &Strom{}
@@ -95,8 +98,16 @@ func (s *Strom) settSone(sone string) {
 		sone = "NO1"
 	}
 	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.sone != "" && s.sone != sone { // prisene så langt i måneden gjelder det gamle området
+		mnd := time.Now().Format("2006-01")
+		for i := range s.Dager {
+			if strings.HasPrefix(s.Dager[i].D, mnd) {
+				s.Dager[i].WhP, s.Dager[i].Spot, s.Dager[i].Stot = 0, 0, 0
+			}
+		}
+	}
 	s.sone = sone
-	s.mu.Unlock()
 }
 
 // toem sletter strømtallene (brukes når brukeren sletter alt).
@@ -139,12 +150,15 @@ func (s *Strom) leggTil(na int64, watt float64, varmer bool) {
 		d.WhV += wh
 		d.SekV += sek
 	}
-	if tt := s.Pris.Omr[s.sone]; s.Pris.Dato == dato && t.Hour() < len(tt) && tt[t.Hour()] > 0 {
+	if pris, ok := prisNaa(s.Pris.Omr[s.sone], t); ok && s.Pris.Dato == dato {
 		d.WhP += wh
-		d.Spot += wh / 1000 * tt[t.Hour()]
-		d.Stot += wh / 1000 * stotte(tt[t.Hour()], t.Year())
+		d.Spot += wh / 1000 * pris
+		d.Stot += wh / 1000 * stotte(pris, t.Year())
 	}
-	s.lagre()
+	if skrivesNaa(s.lagret, na) {
+		s.lagret = na
+		s.lagre()
+	}
 }
 
 // StromStatus er det oversikten viser. Kroner er med mva. (unntatt i NO4) og nettleie.
@@ -158,6 +172,7 @@ type StromStatus struct {
 	KwhMnd     float64     `json:"kwh_mnd"`            // anslag for hele måneden
 	SpotSnitt  float64     `json:"spot_snitt"`         // kr/kWh uten mva. og nettleie, slik antennen faktisk brukte strømmen
 	SpotDag    bool        `json:"spot_dag,omitempty"` // spotprisen er dagens snitt, fordi vi mangler timepriser for måneden
+	HarSpot    bool        `json:"har_spot,omitempty"` // spotprisen er kjent. Den kan være null eller under
 	KrSpot     float64     `json:"kr_spot"`            // anslag for måneden med spotpris
 	KrNorge    float64     `json:"kr_norge"`           // anslag for måneden med Norgespris
 	KrSpotKwh  float64     `json:"kr_spot_kwh"`
@@ -222,6 +237,7 @@ func (s *Strom) status(na time.Time, sone string, gjettet bool, nettOre int, wat
 	}
 	var stKwh float64 // støtte per kWh uten mva.
 	if whp >= 100 {
+		ut.HarSpot = true
 		ut.SpotSnitt = spot / (whp / 1000)
 		stKwh = stot / (whp / 1000)
 	} else if tt := s.Pris.Omr[sone]; len(tt) > 0 && s.Pris.Dato == na.Format("2006-01-02") {
@@ -230,9 +246,9 @@ func (s *Strom) status(na time.Time, sone string, gjettet bool, nettOre int, wat
 			sum += p
 			stKwh += stotte(p, na.Year()) / float64(len(tt))
 		}
-		ut.SpotSnitt, ut.SpotDag = sum/float64(len(tt)), true
+		ut.SpotSnitt, ut.SpotDag, ut.HarSpot = sum/float64(len(tt)), true, true
 	}
-	if ut.SpotSnitt > 0 {
+	if ut.HarSpot {
 		ut.KrSpotKwh = (ut.SpotSnitt-stKwh)*mva + nett
 		ut.KrSpot = ut.KwhMnd * ut.KrSpotKwh
 		ut.KrStotte = ut.KwhMnd * stKwh * mva

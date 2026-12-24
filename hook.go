@@ -109,10 +109,14 @@ func (a *App) hookLokke(ctx context.Context) {
 	var sendt []int64
 	forsok := 0
 	for {
+		vent := 10 * time.Second
+		if forsok >= 5 {
+			vent = 30 * time.Second
+		}
 		select {
 		case <-ctx.Done():
 			return
-		case <-time.After(10 * time.Second):
+		case <-time.After(vent):
 		}
 		na := time.Now().Unix()
 		lenke, paa := a.hookValg()
@@ -124,7 +128,7 @@ func (a *App) hookLokke(ctx context.Context) {
 			continue
 		}
 		for _, b := range a.lager.hvertBrudd(sett - 2*86400) {
-			if b.S+int64(b.D) <= sett || b.D < hookMinst {
+			if b.S+int64(b.D) <= sett || b.D < hookMinst || b.Plan { // antennen som oppdaterer seg, er ikke et brudd å melde
 				continue
 			}
 			for len(sendt) > 0 && sendt[0] < na-86400 {
@@ -132,8 +136,8 @@ func (a *App) hookLokke(ctx context.Context) {
 			}
 			if len(sendt) < hookMaksDgn {
 				if err := hookSend(ctx, hookKlient, lenke, hookTekst(b)); err != nil {
-					if forsok++; forsok < 5 {
-						break // prøves igjen om ti sekunder
+					if forsok++; forsok < 25 { // rundt ti minutter: nett og navneoppslag kan henge etter et brudd
+						break // prøves igjen
 					}
 				} else {
 					sendt = append(sendt, na)

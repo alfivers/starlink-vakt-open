@@ -31,13 +31,13 @@ window.vaktGrense = (function () {
   return G;
 })();
 // «Bra for …» (0.9.5): tre enkle dommer ut fra ping, jitter, tap og farten fra fartstestene. Grensene er våre egne
-// tommelfingerregler, ikke en standard. f er medianen av siste ukes fartstester (kan mangle).
+// tommelfingerregler, ikke en standard. De er de samme som i klarFor i vinduer.go, så ingen kort sier hver sin ting. f er medianen av siste ukes fartstester (kan mangle).
 window.vaktBraFor = function (L, f) {
   var p = L.ping, j = L.jitter || 0, t = L.tap || 0, ned = f && f.ned, opp = f && f.opp, ord = ['Bra', 'Greit', 'Dårlig'], kl = ['godt', 'middels', 'daarlig'];
   function trinn(a, b) { return a ? 0 : b ? 1 : 2; }
-  var spill = trinn(p <= 50 && j <= 15 && t <= 0.5, p <= 100 && j <= 30 && t <= 2);
-  var mote = trinn(p <= 150 && j <= 30 && t <= 1 && !(opp > 0 && opp < 3), p <= 250 && j <= 50 && t <= 3 && !(opp > 0 && opp < 1));
-  var strom = trinn(t <= 2 && !(ned > 0 && ned < 25), t <= 5 && !(ned > 0 && ned < 8));
+  var spill = trinn(p <= 50 && j <= 15 && t <= 1, p <= 100 && j <= 30 && t <= 2);
+  var mote = trinn(p <= 100 && j <= 30 && t <= 2 && !(opp > 0 && opp < 3), p <= 200 && j <= 50 && t <= 5 && !(opp > 0 && opp < 1.5));
+  var strom = trinn(t <= 5 && !(ned > 0 && ned < 25), t <= 10 && !(ned > 0 && ned < 8));
   return [['Strømming', strom, 'Film og TV i god kvalitet trenger fart ned og lite tap' + (ned > 0 ? '. Farten din ned er ' + Math.round(ned) + ' Mbit/s' : '')], ['Videomøter', mote, 'Møter trenger jevn ping og litt fart opp' + (opp > 0 ? '. Farten din opp er ' + Math.round(opp) + ' Mbit/s' : '')], ['Spill', spill, 'Spill trenger lav og jevn ping. Pingen din er ' + Math.round(p) + ' ms, jitter ' + Math.round(j) + ' ms']]
     .map(function (x) { return { navn: x[0], ord: ord[x[1]], niva: kl[x[1]], hvorfor: x[2] }; });
 };

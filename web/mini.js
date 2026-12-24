@@ -25,7 +25,7 @@
     }
     function fyll(r, navn, verdi, enhet, under, niva) { sett(r.n, navn); sett(r.v, verdi); sett(r.e, enhet || ''); sett(r.u, under || ''); r.v.className = niva || ''; r.title = navn + ': ' + verdi + (enhet ? ' ' + enhet : '') + (under ? '. ' + under : ''); }
     function gb(x) { return x >= 1e12 ? k(x / 1e12, 2) + ' TB' : x >= 1e9 ? k(x / 1e9, 1) + ' GB' : Math.round(x / 1e6) + ' MB'; }
-    function kl(t) { var x = new Date(t * 1000); return ('0' + x.getHours()).slice(-2) + '.' + ('0' + x.getMinutes()).slice(-2); }
+    function kl(t) { var x = new Date(t * 1000); return ('0' + x.getHours()).slice(-2) + ':' + ('0' + x.getMinutes()).slice(-2); }
     var boks = el('div', 'mini'), prikk = el('i'), dom = el('b', '', 'Henter …'), merke = el('span', 'mini-merke'), aapne = el('button', 'mini-aapne', 'Oppskaler'),
       hode = legg(el('div', 'mini-hode'), prikk, dom, merke, aapne),
       vTit = el('b'), vTx = el('p'), vOg = el('small'), viktig = legg(el('div', 'mini-viktig'), vTit, vTx, vOg),

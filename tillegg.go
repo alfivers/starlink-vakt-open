@@ -107,10 +107,7 @@ func regnUke(mm []Minutt) *ukeTallene {
 		return nil
 	}
 	u.Ping, u.Tap, u.Jitter = median(p), tap/float64(u.Min), jit/float64(u.Min)
-	u.Oppetid = 100 * (1 - float64(u.Brudd)/float64(u.Min*60))
-	if u.Oppetid < 0 {
-		u.Oppetid = 0
-	}
+	u.Oppetid = oppetidPst(float64(u.Brudd), float64(u.Min*60))
 	return u
 }
 

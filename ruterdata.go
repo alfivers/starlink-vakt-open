@@ -417,7 +417,7 @@ func (g *Logg) fraStarlink(ux []UXHendelse) {
 func (l *Lokal) srutLokke(ctx context.Context, valgt func() (string, bool)) {
 	feil := 0
 	vent := 8 * time.Second
-	var nesteHist time.Time
+	var nesteHist, sistTap time.Time
 	for {
 		select {
 		case <-ctx.Done():
@@ -455,7 +455,7 @@ func (l *Lokal) srutLokke(ctx context.Context, valgt func() (string, bool)) {
 		feil, vent = 0, srutHver
 		s.Tid = na.Unix()
 		l.mu.Lock()
-		if l.srut != nil {
+		if l.srut != nil && na.Sub(sistTap) < 3*srutHistHver { // eldre tapsgrafer ville sett ferske ut
 			s.Tap = l.srut.Tap
 		}
 		l.mu.Unlock()
@@ -463,7 +463,7 @@ func (l *Lokal) srutLokke(ctx context.Context, valgt func() (string, bool)) {
 			nesteHist = na.Add(srutHistHver)
 			if h, err := spoerRuter(ctx, ruterSporHist); err == nil {
 				if tap, ux, ok := tolkRuterHist(h, na.Unix()); ok {
-					s.Tap = tap
+					s.Tap, sistTap = tap, na
 					if l.vedLogg != nil {
 						l.vedLogg(ux)
 					}

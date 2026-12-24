@@ -31,7 +31,7 @@
   function til(id) { history.replaceState(null, '', '#' + id); window.dispatchEvent(new HashChangeEvent('hashchange')); }
   hver('[data-til]', function (k) { k.addEventListener('click', function () { til(k.getAttribute('data-til')); }); });
   function fart() { window.vaktFart(); }
-  function diagnose() { til('innstillinger'); $('ig-verktoy').open = true; $('i-diagnose').click(); } // om kopieringen gikk, står ved knappen
+  function diagnose() { til('innstillinger'); $('ig-verktoy').open = true; $('i-diagnose').click(); $('i-diagnose').scrollIntoView({ block: 'center' }); } // om kopieringen gikk, står ved knappen
 
   var handlinger = { sjekk: sjekk, fart: fart, diagnose: diagnose };
   hver('[data-handling]', function (k) { k.addEventListener('click', function () { handlinger[k.getAttribute('data-handling')](); }); });
@@ -46,7 +46,7 @@
     if (w && !w.ukjent) p(w.signal >= 60, 'Wi-Fi', 'Signal ' + w.signal + ' %' + (w.baand ? ' på ' + w.baand : ''));
     if (d) {
       var alvor = (d.varsler || []).filter(function (v) { return !/heating|power_save|install/.test(v); });
-      p(!alvor.length && !d.aarsak, 'Antennen', d.aarsak ? 'Melder: ' + d.aarsak : alvor.length ? 'Har meldinger, se «Antennen og hjemmenettet»' : 'Ingen feil');
+      p(!alvor.length && !d.aarsak, 'Antennen', d.aarsak ? 'Melder: ' + ((window.vaktKodeNavn || {})[d.aarsak] || d.aarsak) : alvor.length ? 'Har meldinger, se «Antennen og hjemmenettet»' : 'Ingen feil');
       p(window.vaktGrense.hindring(d.hindring) === 'godt', 'Fri sikt', 'Hindret ' + tall(d.hindring, 2) + ' % av tiden');
       if (d.kabel) p(d.kabel >= 1000, 'Kabel til ruteren', d.kabel + ' Mbit/s');
     } else if (l.dish_feil) p(false, 'Antennen', l.dish_feil);
@@ -150,7 +150,7 @@
   }
   function visHvem(h) {
     var p = $('fb-hvem'), ok = h && h.liste && h.liste.length; p.hidden = !ok; if (!ok) return;
-    p.textContent = 'Brukte mest da trafikken var høy, ' + dagMnd(h.t) + ' kl. ' + klokke(h.t) + ': ' + h.liste.map(function (x) { return x.navn + ' (' + Math.round(x.mbit) + ' Mbit/s)'; }).join(', ') + '.';
+    p.textContent = 'Brukte mest på Wi-Fi da trafikken var høy, ' + dagMnd(h.t) + ' kl. ' + klokke(h.t) + ': ' + h.liste.map(function (x) { return x.navn + ' (' + Math.round(x.mbit) + ' Mbit/s)'; }).join(', ') + '.';
   }
   ['fb-grense', 'fb-dag'].forEach(function (id) { $(id).addEventListener('input', function () { kvoteRort = true; }); });
   $('b-kvote').addEventListener('click', function () {
@@ -236,7 +236,13 @@
       $('dek-status').textContent = ''; $('dek-rom').value = ''; visDekning(); toast(rom + ': ' + d.wifi.signal + ' %');
     }).catch(function () { $('dek-status').textContent = 'Fikk ikke målt.'; });
   });
-  $('b-dek-tom').addEventListener('click', function () { husk('dekning', []); visDekning(); });
+  window.vaktToTrykk($('b-dek-tom'), 'Trykk en gang til for å tømme', function () { husk('dekning', []); visDekning(); });
+  // Hvilken knapp som er valgt, sies også til skjermlesere fra start.
+  hver('#periode button,#dagvalg button,#loggfilter button,#bruddsort button', function (k) { k.setAttribute('aria-pressed', String(k.classList.contains('paa'))); });
+  // Enter gjør det samme som knappen ved siden av feltet.
+  [['i-kode', 'b-kode'], ['fb-grense', 'b-kvote'], ['fb-dag', 'b-kvote'], ['mesh-navn', 'b-meshnavn'], ['dek-rom', 'b-dek'], ['g-postnr', 'vv-neste'], ['hook-lenke', 'b-hook-paa']].forEach(function (p) {
+    if ($(p[0]) && $(p[1])) $(p[0]).addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $(p[1]).click(); } });
+  });
 
   // ---------- Kanaler ----------
   $('b-kanal').addEventListener('click', function () {

@@ -43,7 +43,7 @@
 <body>
 <header class="topp">
   <a class="merke" href="https://starlink.iversenonline.no/" target="_blank" rel="noopener"><img src="icon.svg" alt="" width="32" height="32"><span><b>Starlink-vakt</b><small>fra starlink.iversenonline.no</small></span></a>
-  <span class="topp-h"><button type="button" class="nerdknapp oppd-klar" id="b-oppd-klar" hidden>Ny versjon klar · anbefalt</button><button type="button" class="nerdknapp" id="b-mini" title="Et lite vindu med ping, fart, antennen og været, øverst på skjermen. Det viktigste dukker opp av seg selv.">Minivindu</button><button type="button" class="nerdknapp" id="b-skjul" title="Lukker vinduet. Programmet måler videre, og ligger som et ikon ved klokka." hidden>Legg ved klokka</button><button class="nerdknapp" id="b-nerd" aria-pressed="false" title="Vis flere tekniske detaljer">Nerdemodus</button><button type="button" class="nerdknapp" id="b-pause" hidden>Pause alle målinger</button><span class="pille" id="statuspille">Starter …</span></span>
+  <span class="topp-h"><button type="button" class="nerdknapp oppd-klar" id="b-oppd-klar" hidden>Ny versjon klar · anbefalt</button><button type="button" class="nerdknapp" id="b-mini" title="Et lite vindu med ping, fart, antennen og været, øverst på skjermen. Det viktigste dukker opp av seg selv.">Minivindu</button><button type="button" class="nerdknapp" id="b-skjul" title="Lukker vinduet. Programmet måler videre, og ligger som et ikon ved klokka." hidden>Legg ved klokka</button><button class="nerdknapp" id="b-nerd" aria-pressed="false" title="Vis flere tekniske detaljer">Nerdemodus</button><button type="button" class="nerdknapp" id="b-pause" hidden>Pause alle målinger</button><button type="button" class="pille" id="statuspille">Starter …</button></span>
 </header>
 <nav class="side" id="sidemeny" aria-label="Meny" hidden>
   <a href="#f-status" class="paa" data-fane="oversikt"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span data-kort="Nå">Nå</span><em class="maaltall" id="m-naa" hidden></em></a>
@@ -159,7 +159,7 @@
       <label class="bare-sl">Abonnement <select id="g-plan"><option value="-" selected disabled>Velg …</option><option value="100">Bolig 100</option><option value="200">Bolig 200</option><option value="max">Bolig Max</option><option value="lite">Bolig Lite</option><option value="roam">Roaming</option><option value="">Vet ikke</option></select></label>
       <label class="bare-sl">Antenne <select id="g-kit"><option value="-" selected disabled>Velg …</option><option>Standard</option><option>Mini</option><option>Performance</option><option value="">Vet ikke</option></select></label>
     </div>
-    <p class="liten">Valgfritt: postnummeret gir været for midten av kommunen. Vil du ha riktigere vær, kan du søke opp adressen din eller peke omtrent der du bor. Søket går til Kartverket. Adressen lagres bare på denne maskinen, og først når du er ferdig her. Været for stedet hentes fra Meteorologisk institutt, som får posisjonen. Vi får bare postnummeret og en rute på ca. 3 x 5 km, aldri punktet du trykker på. Kartet hentes fra starlink.iversenonline.no og OpenStreetMap når du åpner det.</p>
+    <p class="liten">Postnummeret trengs når du deler målingene, og gir været for midten av kommunen. Vil du ha riktigere vær, kan du søke opp adressen din eller peke omtrent der du bor. Søket går til Kartverket. Adressen lagres bare på denne maskinen, og først når du er ferdig her. Været for stedet hentes fra Meteorologisk institutt, som får posisjonen. Vi får bare postnummeret og en rute på ca. 3 x 5 km, aldri punktet du trykker på. Kartet hentes fra starlink.iversenonline.no og OpenStreetMap når du åpner det.</p>
     <div class="adr"><label>Adressen din <input id="g-adr" maxlength="120" autocomplete="street-address" placeholder="f.eks. Storgata 1, Horten"></label><button type="button" id="g-adr-sok">Søk</button></div>
     <ul class="adr-treff" id="g-adr-treff" hidden></ul>
     <div class="knapper"><button type="button" id="g-kart">Velg sted på kart</button><span class="liten stedtekst" id="g-sted">Ikke valgt</span></div>
@@ -350,7 +350,7 @@
     <p id="dom-tekst"></p>
     <p id="omraade" hidden></p>
     <ul class="vei-raad" id="dom-liste" hidden></ul>
-    <p class="liten" id="dom-tall"></p>
+    <p class="liten nerd-bare" id="dom-tall"></p>
     <p class="liten">Vurderingen bygger på den siste timen og er en pekepinn, ikke en fasit.</p>
   </div>
 
@@ -399,7 +399,7 @@
     <p class="liten" id="fwn-liten"></p>
   </div>
 
-  <div class="kort" id="vinterkort" data-side="oversikt" data-gr="antennen" hidden>
+  <div class="kort sl-bare" id="vinterkort" data-side="oversikt" data-gr="antennen" hidden>
     <h2>Vintersjekk</h2>
     <ul>
       <li>Sitter festet godt, også i sterk vind?</li>
@@ -497,7 +497,7 @@
     <div class="fortelling" id="fortell-tekst"></div>
   </div>
 
-  <div class="kort" id="monsterkort" data-side="oversikt" data-gr="dogn" hidden>
+  <div class="kort" id="bruddtidkort" data-side="oversikt" data-gr="dogn" hidden>
     <h2>Når kommer bruddene?</h2>
     <div class="bm-stolper" id="bm-stolper" role="img"></div>
     <div class="bm-akse" aria-hidden="true"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
@@ -1225,6 +1225,7 @@
           <label class="rad"><span><b>Antennen</b><small>Strømbrudd, omstart, høy trafikk, ny programvare, varme, kabel, hindringer, fartsgrense og ny IP-adresse. Høyst åtte i døgnet.</small></span><input type="checkbox" role="switch" id="i-varsel-ant"></label>
           <label class="rad"><span><b>Morgenoppsummering</b><small>Bare hvis noe skjedde i natt.</small></span><input type="checkbox" role="switch" id="i-varsel-morgen"></label>
           <label class="rad"><span><b>Vær</b><small>Farevarsler, mye snø og kraftig solstorm. Meteorologisk institutt får stedet ditt, omtrentlig hvis du ikke har lagt inn adressen.</small></span><input type="checkbox" role="switch" id="i-varsel-vaer"></label>
+          <label class="rad"><span><b>Stille om natta</b><small>Ingen varsler mellom kl. 23 og 07, bortsett fra farevarsler om været. Det som skjer, står i loggen og i morgenoppsummeringen.</small></span><input type="checkbox" role="switch" id="i-varsel-natt"></label>
           <div class="rad"><span><b>Prøv et varsel</b><small id="i-prov-svar" role="status">Se at varslene kommer fram på maskinen din.</small></span><button type="button" id="i-prov">Send prøvevarsel</button></div>
         </div>
         <details class="under" id="ig-hook">

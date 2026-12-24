@@ -43,7 +43,7 @@ func stengSkriving(ja bool) {
 
 // egneFiler er alt programmet lager i datamappen, utenom dagfilene i maal.
 var egneFiler = map[string]bool{
-	"adresse.json": true, "brudd.jsonl": true, "enheter.json": true, "fart.jsonl": true, "forbruk.json": true, "hendelser.json": true, "himmel.json": true, "innsikt.json": true, "jorda.json": true,
+	"adresse.json": true, "brudd.jsonl": true, "enheter.json": true, "fart.jsonl": true, "forbruk.json": true, "hendelser.json": true, hendelseNyFil: true, "himmel.json": true, "innsikt.json": true, "jorda.json": true,
 	"innstillinger.json": true, "innstillinger.json.bak": true, "kobletest.json": true, "krasj.txt": true, "krasj-rapport.txt": true,
 	"landet.json": true, "manifest-sett.txt": true, "start.json": true, "meny.txt": true, "merker.json": true, "merknader.jsonl": true,
 	"nettid.json": true, "oppsettkode.txt": true, "sendt.json": true, "slutt.txt": true, "strom.json": true, "vaer.jsonl": true, "vakt.log": true,

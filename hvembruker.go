@@ -3,6 +3,7 @@ package main
 // Hvem bruker linja nå (0.9.7): når trafikken er høy, spørres Starlink-ruteren hvor mye hver enhet har lastet ned, to
 // ganger med noen sekunders mellomrom. Forskjellen er farten. De tre som bruker mest, står i varselet og i kortet
 // «Forbruk i huset». Det spørres høyst én gang i timen, og bare når varselet om høy trafikk skal vises.
+// Ruteren teller bare enheter på Wi-Fi. Det som går på kabel, er derfor ikke med, og teksten sier det.
 //
 // Navnene blir på maskinen. De skrives ikke i hendelsesloggen og er aldri med i noe som sendes.
 
@@ -69,7 +70,7 @@ func brukerTekst(l []Bruker) string {
 	for _, b := range l {
 		d = append(d, fmt.Sprintf("%s (%.0f Mbit/s)", b.Navn, b.Mbit))
 	}
-	return "Mest akkurat nå: " + strings.Join(d, ", ") + "."
+	return "Mest på Wi-Fi nå: " + strings.Join(d, ", ") + "."
 }
 
 var sisteBrukere struct {

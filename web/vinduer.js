@@ -9,7 +9,7 @@
   function pst(x) { return k(Math.floor(x * 100) / 100, x >= 100 ? 0 : 2); } // rundes ned, så 99,996 ikke blir 100
   function gb(x) { return x >= 1e12 ? k(x / 1e12, 2) + ' TB' : x >= 1e9 ? k(x / 1e9, 1) + ' GB' : Math.round(x / 1e6) + ' MB'; }
   function to(x) { return (x < 10 ? '0' : '') + x; }
-  function kl(t) { var x = new Date(t * 1000); return to(x.getHours()) + '.' + to(x.getMinutes()); }
+  function kl(t) { var x = new Date(t * 1000); return to(x.getHours()) + ':' + to(x.getMinutes()); }
   function tid(x) {
     x = Math.round(x); if (x < 60) return x + ' sek';
     if (x < 3600) return Math.floor(x / 60) + ' min' + (x < 600 && x % 60 ? ' ' + x % 60 + ' sek' : '');
@@ -170,6 +170,7 @@
     else sett('mnd', m.oppe >= 0 ? pst(m.oppe) : '–', m.oppe >= 0 ? '% oppetid' : '', '');
     if (m.oppe >= 0 && lv && egen && sl) ra2.push(['Oppetid', pst(m.oppe) + ' %']);
     ra2.push(['Brudd', String(m.brudd)], ['Uten nett', m.ute ? tid(m.ute) : 'Aldri']);
+    if (sl && m.borte && m.borte.min > 0) ra2.push(['Utenom Starlink', tid(m.borte.min * 60) + (m.borte.ganger > 1 ? ', ' + m.borte.ganger + ' ganger' : '')]); // reservelinje, mobildeling eller VPN
     if (mot) {
       var db = mot.naa.brudd - mot['for'].brudd, dd = mot.naa.data - mot['for'].data;
       ra2.push([mot.dager === 1 ? 'Den første dagen mot ' + mot.navn : 'De første ' + mot.dager + ' dagene mot ' + mot.navn, '', 'hode']);

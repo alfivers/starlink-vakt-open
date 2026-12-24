@@ -39,6 +39,7 @@ type Logg struct {
 	fil string
 	l   []Hendelse
 
+	nye  int   // linjer i fila med de nyeste hendelsene, se skriving.go
 	tomt int64 // når brukeren sist tømte loggen (også i innstillingene, så det huskes etter omstart)
 }
 
@@ -48,11 +49,33 @@ func (g *Logg) last(fil string) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	g.fil = fil
-	if b, err := os.ReadFile(fil); err == nil && len(b) < 4<<20 {
-		var l []Hendelse
-		if json.Unmarshal(b, &l) == nil {
-			g.l = append(l, g.l...)
+	var l []Hendelse
+	if b, err := os.ReadFile(fil); err == nil && len(b) < 4<<20 && json.Unmarshal(b, &l) != nil {
+		l = nil
+	}
+	n := len(l)
+	lesLinjer(g.nyFil(), func(b []byte) {
+		var h Hendelse
+		if json.Unmarshal(b, &h) != nil || h.T == 0 {
+			return
 		}
+		g.nye++
+		// Gikk strømmen rett etter at hele loggen var skrevet, står hendelsen begge steder.
+		if !slices.ContainsFunc(l[:n], func(x Hendelse) bool { return x.T == h.T && x.Tittel == h.Tittel && x.Tekst == h.Tekst }) {
+			l = append(l, h)
+		}
+	})
+	if len(l) > n {
+		slices.SortStableFunc(l, func(a, b Hendelse) int { return cmp.Compare(a.T, b.T) })
+	}
+	g.l = append(l, g.l...)
+}
+
+// skrivHele skriver hele loggen på nytt og tømmer fila med de nyeste. Kalles med låsen holdt.
+func (g *Logg) skrivHele() {
+	if b, err := json.Marshal(g.l); err == nil && skrivTrygt(g.fil, b) == nil {
+		os.Remove(g.nyFil())
+		g.nye = 0
 	}
 }
 
@@ -75,10 +98,16 @@ func (g *Logg) leggInn(x []Hendelse, sorter bool) {
 	for len(g.l) > 0 && (len(g.l) > hendelseMaks || g.l[0].T < grense) {
 		g.l = g.l[1:]
 	}
-	if g.fil != "" {
-		if b, err := json.Marshal(g.l); err == nil {
-			skrivTrygt(g.fil, b)
-		}
+	if g.fil == "" {
+		return
+	}
+	// Bare de nye linjene skrives. Hele loggen er stor, og skrives først når det har samlet seg en del.
+	if g.nye += len(x); g.nye > hendelseNye {
+		g.skrivHele()
+		return
+	}
+	for _, h := range x {
+		leggTilLinje(g.nyFil(), h)
 	}
 }
 
@@ -98,9 +127,10 @@ func (g *Logg) alle() []Hendelse {
 func (g *Logg) toem() {
 	g.mu.Lock()
 	defer g.mu.Unlock()
-	g.l, g.tomt = nil, time.Now().Unix()
+	g.l, g.nye, g.tomt = nil, 0, time.Now().Unix()
 	if g.fil != "" {
 		os.Remove(g.fil)
+		os.Remove(g.nyFil())
 	}
 }
 
@@ -487,6 +517,7 @@ func (a *App) vakthold(ctx context.Context) {
 	}
 	hendelser.legg(start)
 	s := overvaker{ro: na + roSek}
+	korte := korteBrudd{sist: na}
 	for {
 		select {
 		case <-ctx.Done():
@@ -514,6 +545,9 @@ func (a *App) vakthold(ctx context.Context) {
 		}
 		medTall(ut, a.hendelseTall)
 		hendelser.legg(ut...)
+		if k := korte.steg(a.lager.hvertBrudd(min(korte.sist, na)), s.bruddFra, na, na < s.ro); k != nil {
+			hendelser.leggSortert([]Hendelse{*k})
+		}
 		if h != nil {
 			huskStrom(hendelser.alle())
 			glemHistorikk()

@@ -123,6 +123,9 @@ func (a *App) annenLinje() bool {
 	return paa || a.mistenkerReserve(time.Now().Unix())
 }
 
+// ikkeStarlinkNaa er sann når målingene ikke gjelder Starlink-linja: trafikken går en annen vei, eller gjennom en VPN.
+func (a *App) ikkeStarlinkNaa() bool { return a.annenLinje() || a.paaStarlink() && vpnNaa() }
+
 // vurderReserve oppdaterer tilstanden og skriver i loggen når den endrer seg.
 func (a *App) vurderReserve(hva string, na int64) {
 	endret, varte := reserven.sett(hva, na)

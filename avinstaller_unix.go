@@ -30,7 +30,7 @@ func plattformFlagg(valg string) (int, bool) {
 	exec.Command("systemctl", "--user", "stop", "starlink-vakt.service").Run()
 	settAutostart(false)
 	fjernIkon()
-	exec.Command("systemctl", "--user", "daemon-reload").Run()
+	systemctl("daemon-reload")
 	if err := fjernFiler(exe, strings.EqualFold(strings.TrimSpace(svar), "j")); err != nil {
 		fmt.Println("Tjenesten er fjernet, men ikke alle filene:", err)
 		return 1, true

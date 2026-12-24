@@ -515,7 +515,7 @@ func (a *App) byggUndersok(ctx context.Context, svar undersokSvar, naa time.Time
 		lt := linjeTall(mm7, bb7, t-7*86400, t+1)
 		s.l("Målte minutter: %d. Ping (median): %s ms. Jitter: %s ms. Pakketap: %s %%. Brudd utenfor hjemmenettet: %d, til sammen %s.",
 			lt.Min, uN(lt.Ping, 0), uN(lt.Jitter, 1), uN(lt.Tap, 2), lt.Brudd, varselVarighet(lt.Ute))
-		for _, d := range dager(mm7, bb7) {
+		for _, d := range dager(mm7) {
 			s.l("  %s: %d minutter målt, nede %d s, tap %s %%", d.D, d.Min, d.Brudd, uN(float64(d.Tap), 2))
 		}
 		sn := a.lager.snittene(t)

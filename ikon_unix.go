@@ -80,7 +80,7 @@ func aapneApp() int {
 	data := filepath.Join(filepath.Dir(exe), "data")
 	port := lagretPort(data)
 	if !kjorerAllerede(port) {
-		if exec.Command("systemctl", "--user", "start", "starlink-vakt.service").Run() != nil {
+		if systemctl("start", "starlink-vakt.service") != nil {
 			c := exec.Command(exe, "-ikke-aapne")
 			c.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
 			c.Start()

@@ -27,8 +27,11 @@ func TestFarevarsel(t *testing.T) {
 	{"properties":{"event":"wind","eventAwarenessName":"Kraftige vindkast","description":"Ventet 30 m/s.","awareness_level":"3; orange; Severe","geographicDomain":"land","status":"Actual"},"when":{"interval":["2026-12-21T10:00:00+00:00","2026-12-21T19:00:00+00:00"]}},
 	{"properties":{"event":"gale","eventAwarenessName":"Kuling","awareness_level":"2; yellow; Moderate","geographicDomain":"marine"},"when":{"interval":["2026-12-20T10:00:00+00:00","2026-12-20T19:00:00+00:00"]}},
 	{"properties":{"event":"snow","eventAwarenessName":"Snø","awareness_level":"2; yellow; Moderate","geographicDomain":"land"},"when":{"interval":["2026-12-19T10:00:00+00:00","2026-12-19T19:00:00+00:00"]}}]}`
-	f := tolkFare(strings.NewReader(svar), na)
-	if len(f) != 1 || f[0].Niva != 3 {
+	if _, ok := tolkFare(strings.NewReader("<html>"), na); ok {
+		t.Error("et ødelagt svar skal ikke slette varslene")
+	}
+	f, ok := tolkFare(strings.NewReader(svar), na)
+	if !ok || len(f) != 1 || f[0].Niva != 3 {
 		t.Fatalf("bare vindvarselet på land som ikke er over: %+v", f)
 	}
 	if v := fareVarsel(f[0], "Smøla", na); v.Type != "storm" || !strings.Contains(v.Tittel, "på vei · Smøla") || !strings.Contains(v.Tekst, "mandag") {
