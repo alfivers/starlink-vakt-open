@@ -14,6 +14,7 @@ import (
 
 const (
 	kortMinutter = 10      // så mange minutter samles før de skrives
+	kortVentMaks = 1440    // og så mange beholdes når disken er full eller skrivebeskyttet
 	kortFilHver  = 30 * 60 // sekunder mellom hver gang en stor fil skrives på nytt
 )
 
@@ -53,7 +54,10 @@ func (l *Lager) skrivVentende() {
 			}
 			n++
 		}
-		leggTilBytes(p, b.Bytes())
+		if !leggTilBytes(p, b.Bytes()) { // behold minuttene og prøv igjen ved neste minutt
+			l.vent = l.vent[max(0, len(l.vent)-kortVentMaks):]
+			return
+		}
 		l.vent = l.vent[n:]
 	}
 	l.vent = nil

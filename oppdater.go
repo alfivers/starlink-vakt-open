@@ -124,7 +124,7 @@ func (a *App) oppdaterLokke(ctx context.Context) {
 		case !manuell && !iUtrulling(id, m.Andel):
 			// trinnvis utrulling: en liten del får den først, så en feil ikke rammer alle
 			a.settOppd("Ny versjon "+m.Versjon+" rulles ut gradvis, og din maskin får den snart. Vil du ikke vente, trykk «Se etter oppdatering».", nil)
-		case sjekk && iUtrulling(id, m.Andel) && !a.godtatt():
+		case sjekk && iUtrulling(id, m.Andel) && !a.harSamtykke():
 			vent = 10 * time.Minute // midt i veiviseren byttes ikke programmet ut: prøv igjen når brukeren er i gang
 		case sjekk && !manuell && m.Nr == daarligVersjon(a.dir):
 			// Denne versjonen kom ikke i gang her, og den forrige ble lagt tilbake (startvakt.go). Den hentes ikke på nytt
@@ -448,10 +448,10 @@ func proevNyVersjon(ctx context.Context, exe string, b []byte, nr int) error {
 	if runtime.GOOS == "windows" {
 		test = strings.TrimSuffix(exe, ".exe") + ".test.exe"
 	}
+	defer os.Remove(test) // også når skrivingen feiler: en full disk etterlater en halv fil
 	if err := os.WriteFile(test, b, 0o755); err != nil {
 		return err
 	}
-	defer os.Remove(test)
 	if err := sjekkUtgiver(exe, test); err != nil { // før den nye fila får kjøre
 		return err
 	}

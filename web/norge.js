@@ -10,6 +10,7 @@
   function flere(n, en, fl) { return tall(n) + ' ' + (n === 1 ? en : fl); }
   function linjer(n) { return flere(n, 'linje', 'linjer'); }
   function smaa(s) { return s.charAt(0).toLowerCase() + s.slice(1); }
+  function oppe(v) { return v == null ? null : window.vaktOppe(v); } // oppetid rundes ned
   function sek(v) { return v < 0.5 ? 'under 1 sek' : tall(v) + ' sek'; }
   function sum(rader, felt) { return rader.reduce(function (s, r) { return s + (r[felt] || 0); }, 0); }
   // Et kort: spørsmålet lite, svaret stort, bildet under, og hva det bygger på nederst.
@@ -72,9 +73,9 @@
     naa.appendChild(el('p', r ? flere(r.norge.av, 'linje målte', 'linjer målte') + ' den siste timen. ' + (ute === 0 ? 'Ingen av dem hadde brudd på over ett minutt.' : tall(r.norge.av - ute) + ' av dem var uten brudd.') : linjer(d.enheter) + ' deler målingene sine.', 'nr-under'));
     h.appendChild(naa);
     var g = el('div', null, 'nr-fire'), m = s.min || {};
-    [['Ping', t.ping, 'ms', 0, m.ping], ['Ned', t.ned, 'Mbit/s', 0, m.ned], ['Opp', t.opp, 'Mbit/s', 0], ['Oppetid', t.oppetid, '%', 2, m.oppetid]].forEach(function (x) {
+    [['Ping', t.ping, 'ms', 0, m.ping], ['Ned', t.ned, 'Mbit/s', 0, m.ned], ['Opp', t.opp, 'Mbit/s', 0], ['Oppetid', oppe(t.oppetid), '%', 2, m.oppetid]].forEach(function (x) {
       var f = el('div', null, 'nr-flis'), v = el('b', tall(x[1], x[3])); v.appendChild(el('small', ' ' + x[2]));
-      f.appendChild(el('span', x[0])); f.appendChild(v); f.appendChild(el('span', x[4] ? 'Du: ' + tall(x[4].min, x[3]) + ' ' + x[2] : 'Vanlig i Norge', 'nr-du')); g.appendChild(f);
+      f.appendChild(el('span', x[0])); f.appendChild(v); f.appendChild(el('span', x[4] ? 'Du: ' + tall(x[0] === 'Oppetid' ? oppe(x[4].min) : x[4].min, x[3]) + ' ' + x[2] : 'Vanlig i Norge', 'nr-du')); g.appendChild(f);
     });
     h.appendChild(g); return h;
   }
@@ -95,7 +96,7 @@
         k = kort(g, 'Du mot Norge');
         if (m.ping) plass(k, 'Ping', m.ping, 'ms', 0);
         if (m.ned) plass(k, 'Nedlasting, samme abonnement', m.ned, 'Mbit/s', 0);
-        if (m.oppetid) plass(k, 'Oppetid', m.oppetid, '%', 2);
+        if (m.oppetid) plass(k, 'Oppetid', { bedre: m.oppetid.bedre, min: oppe(m.oppetid.min), midt: oppe(m.oppetid.midt), antall: m.oppetid.antall }, '%', 2);
         fot(k, 'Linja di de siste 30 dagene. Lengst til høyre er best.');
       } else kort(g, 'Du mot Norge', s.starlink === false ? 'Sammenligningen her gjelder Starlink. På forsiden ser du linja di mot andre med samme slags nett.' : 'Kommer når linja di er målt litt lenger');
       if (d.aarsak) {
@@ -187,7 +188,7 @@
       }
       if (d.fastvare && d.fastvare.length) {
         k = kort(g, 'Programvaren i antennene');
-        soyler(k, d.fastvare.map(function (r) { return { navn: r.fw, under: 'ping ' + tall(r.ping) + ' ms · oppetid ' + tall(r.oppetid, 2) + ' %', v: r.n, tekst: linjer(r.n) }; }));
+        soyler(k, d.fastvare.map(function (r) { return { navn: r.fw, under: 'ping ' + tall(r.ping) + ' ms · oppetid ' + tall(oppe(r.oppetid), 2) + ' %', v: r.n, tekst: linjer(r.n) }; }));
         fot(k, 'Fra dem som har sagt ja til å dele den.');
       }
     }],

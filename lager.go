@@ -60,8 +60,9 @@ type Fart struct {
 func nyttLager(dir string) *Lager {
 	l := &Lager{dir: dir, vaer: map[int64]Vaer{}}
 	os.MkdirAll(filepath.Join(dir, "maal"), 0o700)
-	grense := time.Now().AddDate(0, 0, -minnetDager)
-	for d := grense; !d.After(time.Now()); d = d.AddDate(0, 0, 1) {
+	naa := time.Now()
+	grense := naa.AddDate(0, 0, -minnetDager)
+	for _, d := range dagerTil(grense, naa) {
 		lesLinjer(l.dagFil(d), func(b []byte) {
 			var m Minutt
 			if json.Unmarshal(b, &m) == nil && m.T > 0 {
@@ -104,6 +105,17 @@ func nyttLager(dir string) *Lager {
 	return l
 }
 
+// dagerTil gir hver dag fra og med fra til og med til, alle kl. 12. Det klokkeslettet finnes alltid. Mellom kl. 02 og 03
+// finnes ikke når klokka stilles fram, og en runde som begynte der, kom en time for sent resten av veien og mistet dagen i dag.
+func dagerTil(fra, til time.Time) []time.Time {
+	kl12 := func(t time.Time) time.Time { return time.Date(t.Year(), t.Month(), t.Day(), 12, 0, 0, 0, t.Location()) }
+	var ut []time.Time
+	for d := kl12(fra); !d.After(kl12(til)); d = d.AddDate(0, 0, 1) {
+		ut = append(ut, d)
+	}
+	return ut
+}
+
 func (l *Lager) dagFil(d time.Time) string {
 	return filepath.Join(l.dir, "maal", d.Format("2006-01-02")+".jsonl")
 }
@@ -136,17 +148,18 @@ func leggTilLinje(p string, v any) {
 	}
 }
 
-// leggTilBytes legger hele linjer til slutt i fila.
-func leggTilBytes(p string, b []byte) {
+// leggTilBytes legger hele linjer til slutt i fila. Svaret er usant bare når ingenting kom på disken, så det samme
+// trygt kan prøves en gang til.
+func leggTilBytes(p string, b []byte) bool {
 	skrivLaas.Lock()
 	defer skrivLaas.Unlock()
 	if skrivStengt {
-		return
+		return true
 	}
 	fh, err := os.OpenFile(p, os.O_CREATE|os.O_RDWR|os.O_APPEND, 0o600)
 	if err != nil {
 		meldSkrivefeil(p, err)
-		return
+		return false
 	}
 	if st, err := fh.Stat(); err == nil && st.Size() > 0 {
 		var siste [1]byte
@@ -154,13 +167,14 @@ func leggTilBytes(p string, b []byte) {
 			b = append([]byte{'\n'}, b...) // forrige linje ble avbrutt: ikke ødelegg denne også
 		}
 	}
-	_, err = fh.Write(b)
+	n, err := fh.Write(b)
 	if e := fh.Close(); err == nil {
 		err = e
 	}
 	if err != nil {
 		meldSkrivefeil(p, err)
 	}
+	return err == nil || n > 0
 }
 
 func (l *Lager) leggTilMinutt(m Minutt) {
@@ -260,6 +274,17 @@ func (l *Lager) alleBrudd(fra int64) []Brudd { return l.bruddFra(fra, false) }
 
 // hvertBrudd tar også med bruddene over en reservelinje. Til loggen og varslene, der alt som skjedde skal med.
 func (l *Lager) hvertBrudd(fra int64) []Brudd { return l.bruddFra(fra, true) }
+
+// sisteBrudd gir start og slutt på det siste bruddet som er lagret, også over en reservelinje. 0 = ingen.
+func (l *Lager) sisteBrudd() (fra, til int64) {
+	l.mu.RLock()
+	defer l.mu.RUnlock()
+	if n := len(l.brudd); n > 0 {
+		b := l.brudd[n-1]
+		return b.S, b.S + int64(b.D)
+	}
+	return 0, 0
+}
 
 func (l *Lager) bruddFra(fra int64, medReserve bool) []Brudd {
 	sw, strom := swSkifter(), lesStromMerker() // før låsen tas, så de to låsene aldri holdes samtidig

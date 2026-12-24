@@ -20,6 +20,7 @@ import (
 const (
 	hendelseMaks  = 3000       // linjer som huskes
 	hendelseAlder = 90 * 86400 // eldre enn dette kastes
+	hendelseHull  = 30 * 86400 // er det så langt mellom to hendelser, kan klokka ha stått feil
 )
 
 // Hendelse er én linje i loggen. Gruppe er brudd, kvalitet, antenne, nett eller program.
@@ -95,6 +96,9 @@ func (g *Logg) leggInn(x []Hendelse, sorter bool) {
 		slices.SortStableFunc(g.l, func(a, b Hendelse) int { return cmp.Compare(a.T, b.T) })
 	}
 	grense := g.l[len(g.l)-1].T - hendelseAlder
+	if g.l[0].T < grense && harHull(g.l, grense) {
+		grense = 0
+	}
 	for len(g.l) > 0 && (len(g.l) > hendelseMaks || g.l[0].T < grense) {
 		g.l = g.l[1:]
 	}
@@ -109,6 +113,18 @@ func (g *Logg) leggInn(x []Hendelse, sorter bool) {
 	for _, h := range x {
 		leggTilLinje(g.nyFil(), h)
 	}
+}
+
+// harHull er sann når det er et langt hull i den delen av loggen som skal beholdes. Sto klokka langt fram en stund, ser
+// alt fra før gammelt ut, og da kastes ingenting for alderens skyld. Har maskinen bare vært av lenge, ryddes det igjen
+// når hullet selv er gammelt.
+func harHull(l []Hendelse, grense int64) bool {
+	for i := 1; i < len(l); i++ {
+		if d := l[i].T - l[i-1].T; l[i].T >= grense && (d > hendelseHull || d < -hendelseHull) {
+			return true
+		}
+	}
+	return false
 }
 
 // husk setter når loggen sist ble tømt, slik det står i innstillingene fra forrige kjøring.
@@ -150,6 +166,8 @@ type tilstand struct {
 	Brudd    bool
 	BruddFra int64
 	Aarsak   string
+	MaaltFra int64 // start og slutt på det siste bruddet som er lagret (0 = ingen)
+	MaaltTil int64
 	Antenne  string // ja eller nei
 	Grunn    string // antennens egen årsak til brudd, «-» når den ikke har noen
 	Varsler  []string
@@ -318,9 +336,13 @@ func (s *overvaker) steg(n tilstand, na int64) []Hendelse {
 			t = "Målingene ble satt på pause mens linja var nede. Bruddet er målt fram til da."
 		}
 		ny("brudd", bruddUferdig, t, false)
+	} else if !n.Brudd && s.brudd && (n.MaaltFra < s.bruddFra || n.MaaltFra > na) {
+		// Måleren forkastet bruddet, så det finnes ikke i lista. Da skal det heller ikke stå som nedetid i loggen.
+		s.brudd = false
+		ny("brudd", bruddUferdig, "Maskinen byttet trolig nett, Wi-Fi eller VPN akkurat da. Derfor regnes det ikke som brudd på linja.", false)
 	} else if !n.Brudd && s.brudd {
 		s.brudd = false
-		t := "Borte i " + varselVarighet(int(na-s.bruddFra)) + "."
+		t := "Borte i " + varselVarighet(int(n.MaaltTil-s.bruddFra)) + "." // målt, ikke regnet fra runden her
 		if a := varselAarsak[s.aarsak]; a != "" {
 			t += " Årsak: " + a + "." // årsaken er ofte ikke kjent før bruddet har vart en stund
 		}
@@ -453,6 +475,7 @@ func (a *App) les() tilstand {
 	var t tilstand
 	n := a.maal.naa()
 	t.Brudd, t.BruddFra, t.Aarsak = n.Brudd, n.BruddFra, n.Aarsak // gruppen (hindring, nett …), ikke antennens kode
+	t.MaaltFra, t.MaaltTil = a.lager.sisteBrudd()                 // etter naa: et brudd som er over, er alt lagret
 	t.Nettet = "nei"
 	if harNett() {
 		t.Nettet = "ja"

@@ -150,6 +150,26 @@ func TestSperretPingErIkkeBrudd(t *testing.T) {
 	if m.hentMetode() != "tcp" || meldt != "tcp" || !m.byttet.Load() || m.naa().Brudd || len(l.hvertBrudd(0)) != 0 {
 		t.Errorf("metode %s, meldt %q, brudd %v, i loggen %d", m.hentMetode(), meldt, m.naa().Brudd, len(l.hvertBrudd(0)))
 	}
+
+	// Mens oppstarten venter på det første svaret, byttes det før det i det hele tatt blir et brudd (0.9.8).
+	n := nyMaaler(l)
+	n.p, n.metode = dovPinger{}, "icmp"
+	for i := 0; i < 5; i++ { // pingene svarer, og ingen venter: ingenting å bytte
+		n.sjekkSperret(context.Background(), ja)
+	}
+	n.starter.Store(true)
+	n.sjekkSperret(context.Background(), ja)
+	n.sjekkSperret(context.Background(), ja)
+	n.sjekkSperret(context.Background(), nei) // nettet er nede: tellingen begynner på nytt
+	n.sjekkSperret(context.Background(), ja)
+	n.sjekkSperret(context.Background(), ja)
+	if n.hentMetode() != "icmp" {
+		t.Fatal("byttet uten tre svar på rad")
+	}
+	n.sjekkSperret(context.Background(), ja)
+	if n.hentMetode() != "tcp" || !n.byttet.Load() || n.naa().Brudd || len(l.hvertBrudd(0)) != 0 {
+		t.Errorf("under oppstart: metode %s, brudd %v, i loggen %d", n.hentMetode(), n.naa().Brudd, len(l.hvertBrudd(0)))
+	}
 }
 
 // Klokka stilles to timer tilbake: minuttene skal fortsatt lagres.

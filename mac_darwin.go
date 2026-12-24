@@ -117,6 +117,9 @@ func (macPinger) ping(ip net.IP, seq uint16, timeout time.Duration) (time.Durati
 	buf := make([]byte, 512)
 	for {
 		n, from, err := syscall.Recvfrom(fd, buf, 0)
+		if err == syscall.EINTR && time.Since(t0) < timeout {
+			continue // et signal avbrøt ventingen: det er ikke en tapt pakke
+		}
 		if err != nil {
 			return 0, errors.New("tapt")
 		}

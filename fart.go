@@ -71,6 +71,8 @@ func (a *App) fartLokke(ctx context.Context) {
 		}
 		nyttForsok = false
 		planlagt := false
+		maal := time.Now().Round(0).Add(vent) // et klokkeslett, for ventingen står stille mens Mac og Linux sover
+	steg:
 		select {
 		case <-ctx.Done():
 			return
@@ -78,7 +80,13 @@ func (a *App) fartLokke(ctx context.Context) {
 		case <-a.fartEndret:
 			ferdigVentet()
 			continue // regn ut ventetiden på nytt med det nye valget
-		case <-time.After(vent):
+		case <-time.After(fartSteg(time.Now(), maal)):
+			if rest := maal.Sub(time.Now().Round(0)); rest > vent { // klokka er stilt tilbake: regn ut på nytt
+				nyttForsok = igjen
+				continue
+			} else if rest > 0 {
+				goto steg
+			}
 			if maalPause.Load() {
 				ferdigVentet()
 				continue // alle målinger er satt på pause
@@ -150,6 +158,14 @@ func (a *App) fartLokke(ctx context.Context) {
 		a.bestillSending()   // resultatet sendes med en gang
 		log.Printf("Fartstest: %.0f ned, %.0f opp, %.0f ms", f.Ned, f.Opp, f.Ping)
 	}
+}
+
+// fartStegMaks er det lengste det ventes om gangen. Har maskinen sovet forbi tidspunktet, går testen høyst så lenge etter.
+const fartStegMaks = 10 * time.Minute
+
+// fartSteg gir hvor lenge det skal ventes før klokka sees på igjen. 0 = tidspunktet er nådd.
+func fartSteg(na, maal time.Time) time.Duration {
+	return max(0, min(maal.Round(0).Sub(na.Round(0)), fartStegMaks))
 }
 
 // dagligForsinket er sann når den daglige testen ikke har gått på over et døgn. Den går om natta, og en PC som er av da,

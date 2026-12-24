@@ -19,6 +19,7 @@ type BruddTall struct {
 	Lengste  int64      `json:"lengste"`
 	Naar     [][2]int64 `json:"naar"`               // start og lengde
 	Planlagt int        `json:"planlagt,omitempty"` // brudd der antennen oppdaterte seg: vises, men telles ikke (0.9.5)
+	Siste    int64      `json:"siste"`              // når det siste bruddet som telles, begynte, slik det står i Naar. 0 = ingen
 }
 
 func bruddTall(bb []Brudd, fra, til int64) BruddTall {
@@ -36,6 +37,7 @@ func bruddTall(bb []Brudd, fra, til int64) BruddTall {
 		u.Antall++
 		u.Ute += e - s
 		u.Lengste = max(u.Lengste, e-s)
+		u.Siste = max(u.Siste, s)
 	}
 	return u
 }

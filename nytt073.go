@@ -168,10 +168,14 @@ func bruktMB(ff []Fart) float64 {
 // overTak er sant når neste planlagte fartstest ville sprenge taket. Tester brukeren starter selv, går uansett.
 // feilet er data brukt av tester som ikke ble ferdige.
 func overTak(takGB int, ff []Fart, feilet float64) bool {
-	if takGB <= 0 || len(ff) == 0 {
+	if takGB <= 0 {
 		return false
 	}
-	return bruktMB(ff)+feilet+float64(ff[len(ff)-1].MB) > float64(takGB)*1000
+	neste := 0.0 // omtrent det forrige test brukte. Har ingen lyktes denne måneden, teller bare det som er brukt
+	if n := len(ff); n > 0 {
+		neste = float64(ff[n-1].MB)
+	}
+	return bruktMB(ff)+feilet+neste > float64(takGB)*1000
 }
 
 // apiEnkel gir noen få tall som flat JSON, til Home Assistant og lignende. Bare lesing.

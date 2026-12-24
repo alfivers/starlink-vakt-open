@@ -323,7 +323,7 @@
 
   <div class="delhode" data-side="oversikt" data-gr="linja">
     <h2 id="del-linja">Linja akkurat nå</h2><em class="deldom" id="dd-linja" hidden></em>
-    <p>Målt fra PC-en din og lest fra antennen. Trykk på en rute for å se grafen.</p>
+    <p>Målt fra PC-en din<span class="sl-bare"> og lest fra antennen</span>. Trykk på en rute for å se grafen.</p>
     <small class="delfersk" id="df-linja"></small>
     <button type="button" class="delskjul" data-skjul="linja" aria-expanded="true">Skjul</button>
   </div>
@@ -432,7 +432,7 @@
   </div>
 
   <div class="kort" id="adrkort" data-side="oversikt" data-gr="vaer" hidden>
-    <h2>Hvor står antennen?</h2>
+    <h2 class="sl-bare">Hvor står antennen?</h2><h2 class="annet-bare">Hva er adressen din?</h2>
     <label class="blokk">Adresse <input id="i-minadr" autocomplete="street-address" maxlength="120" placeholder="Gate og nummer, gjerne poststed"></label>
     <div class="knapper"><button type="button" class="pri" id="b-minadr-sok">Søk</button><button type="button" id="b-minadr-fjern" hidden>Fjern adressen</button><button type="button" id="b-minadr-lukk">Lukk</button></div>
     <ul class="adrtreff" id="minadr-treff"></ul>
@@ -509,7 +509,7 @@
     <h2>Det siste døgnet</h2>
     <div class="tidslinje" id="tidslinje" role="group" aria-label="Det siste døgnet, kvarter for kvarter"></div>
     <div class="tl-akse" id="tl-akse" aria-hidden="true"></div>
-    <p class="liten" id="tl-tekst">Grønt er som vanlig på Starlink, gult er flere hakk, merkbart pakketap eller et kort brudd, rødt er brudd på over ni sekunder, grått er uten måling. Trykk på et felt for å se hva som skjedde.</p>
+    <p class="liten" id="tl-tekst">Grønt er som vanlig<span class="sl-bare"> på Starlink</span>, gult er flere hakk, merkbart pakketap eller et kort brudd, rødt er brudd på over ni sekunder, grått er uten måling. Trykk på et felt for å se hva som skjedde.</p>
     <div class="detalj" id="tl-detalj" hidden></div>
   </div>
 
@@ -517,7 +517,7 @@
     <div class="korthode"><h2>Oppetid dag for dag</h2>
       <div class="valg" id="dagvalg" role="group" aria-label="Periode"><button type="button" data-d="30" class="paa">30 d</button><button type="button" data-d="90">90 d</button></div></div>
     <div class="dagstripe" id="dagstripe" role="group" aria-label="Ett felt per dag"></div>
-    <p class="liten" id="dag-tekst">Grønt er minst 99,5 % oppetid, som er vanlig. Gult er minst 99 %, som er det Starlink oppgir. Rødt er under det, grått er uten måling.</p>
+    <p class="liten" id="dag-tekst">Grønt er minst 99,5 % oppetid, som er vanlig. Gult er minst 99 %<span class="sl-bare">, som er det Starlink oppgir</span>. Rødt er under det, grått er uten måling.</p>
   </div>
 
   <div class="kort" id="monsterkort" data-side="oversikt" data-gr="dogn" hidden>
@@ -999,7 +999,7 @@
     <h3>Antennen og hjelp</h3>
     <div class="vk-rute">
       <button type="button" class="sl-bare" data-til="justerkort"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5c0 7 5 12 12 12zM10 11l5-5M9 16l-3 5M9 21H4"/></svg><span><b>Juster antennen</b><small>Retning og helning</small></span></button>
-      <button type="button" data-handling="diagnose"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h11v13H8zM5 8v13h11"/></svg><span><b>Kopier diagnose</b><small>Til Starlink-support</small></span></button>
+      <button type="button" data-handling="diagnose"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h11v13H8zM5 8v13h11"/></svg><span><b>Kopier diagnose</b><small>Til <span class="sl-bare">Starlink-</span>support</small></span></button>
     </div>
   </div>
 
@@ -1067,7 +1067,7 @@
     <p class="forklar liten">Lyset bruker tid selv om alt annet var perfekt: opp til satellitten og ned til bakkestasjonen, begge veier, og videre i fiber til Starlink-punktet. Resten er kø, planlegging og utstyr. Tallene er anslag.</p>
   </div>
 
-  <div class="kort" id="snokort" data-side="nettet" hidden>
+  <div class="kort sl-bare" id="snokort" data-side="nettet" hidden>
     <h2>Snødetektiven</h2>
     <p id="sno-dom"></p>
     <div class="samtimer" id="sno-graf" role="img" aria-label="Timer med varme på antennen og snø, dag for dag"></div>

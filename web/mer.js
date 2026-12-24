@@ -8,7 +8,7 @@
   function el(navn, klasse, tekst) { var e = document.createElement(navn); if (klasse) e.className = klasse; if (tekst != null) e.textContent = tekst; return e; }
   function tall(v, d) { return Number(v).toFixed(d == null ? 1 : d).replace('.', ','); }
   function klokke(t, dato) { var d = new Date(t * 1000), k = d.toLocaleTimeString('nb-NO', { hour: '2-digit', minute: '2-digit' }); return dato ? d.toLocaleDateString('nb-NO', { day: 'numeric', month: 'short' }) + ' ' + k : k; }
-  function varighet(sek) { return sek < 60 ? sek + ' sek' : sek < 3600 ? Math.round(sek / 60) + ' min' : Math.floor(sek / 3600) + ' t ' + Math.round(sek % 3600 / 60) + ' min'; }
+  function varighet(sek) { return sek < 60 ? sek + ' sek' : sek < 3600 ? Math.floor(sek / 60) + ' min' : Math.floor(sek / 3600) + ' t ' + Math.floor(sek % 3600 / 60) + ' min'; }
   function velg(sel, knapp) { hver(sel, function (x) { x.classList.toggle('paa', x === knapp); x.setAttribute('aria-pressed', String(x === knapp)); }); }
 
   // ---------- Fanene ----------
@@ -193,11 +193,12 @@
   // ---------- Videosamtale akkurat nå ----------
   function visVideo() {
     if (!s || !$('video-dom')) return;
-    var n = s.naa || {}, q = (serie && serie.dogn) || [], siste = q[q.length - 1], p = n.A > 0 ? n.A : n.B;
-    var dom = $('video-dom'), forklar = $('video-tall');
+    var n = s.naa || {}, dom = $('video-dom'), forklar = $('video-tall');
+    if (s.pause) { dom.textContent = 'På pause'; dom.className = 'tall'; forklar.textContent = 'Målingene står stille. Vurderingen kommer når de er i gang igjen.'; return; }
     if (n.Brudd) { dom.textContent = 'Nei: linja er nede'; dom.className = 'tall daarlig'; forklar.textContent = 'Samtalen vil stoppe til linja er tilbake.'; return; }
-    if (!siste || !(p > 0)) return;
-    var jit = siste.j || 0, tap = siste.l || 0, opp = s.siste_fart ? s.siste_fart.opp : 0;
+    var q = window.vaktSiste(serie && (serie.siste || serie.punkter), 15); // siste kvarter, som i «Klar for»
+    if (!q || !(q.ping > 0)) { dom.textContent = '–'; dom.className = 'tall'; forklar.textContent = 'Vurderingen kommer etter noen minutter med målinger.'; return; }
+    var p = q.ping, jit = q.jitter || 0, tap = q.tap || 0, opp = (s.fart_linja && s.fart_linja.opp) || 0;
     var galt = [];
     if (p > 100) galt.push('høy ping');
     if (jit > 30) galt.push('ujevn ping');
@@ -222,7 +223,7 @@
       ['Pakketap', e.tap, x.tap, true, 0.2, function (v) { return tall(v) + ' %'; }],
       ['Fart ned', f.ned, x.ned, false, x.ned * 0.1, function (v) { return helt(v, 'Mbit/s'); }],
       ['Fart opp', f.opp, x.opp, false, x.opp * 0.1, function (v) { return helt(v, 'Mbit/s'); }],
-      ['Oppetid (alle i Norge)', o.d7, sam.oppetid, false, 0.05, function (v) { return String(v.toFixed(2)).replace('.', ',') + ' %'; }]
+      ['Oppetid (alle i Norge)', o.d7, sam.oppetid, false, 0.05, function (v) { return String(window.vaktOppe(v).toFixed(2)).replace('.', ',') + ' %'; }]
     ].filter(function (m) { return typeof m[1] === 'number' && typeof m[2] === 'number' && (m[1] > 0 || m[0] === 'Pakketap'); });
   }
   function visSamDom() {
@@ -470,6 +471,7 @@
   $('b-jorda-alle').addEventListener('click', function () { hver('#regionvalg input', function (i) { i.checked = true; }); });
 
   // ---------- Snødetektiven ----------
+  var snoAnt = false; // om kortet er hentet etter at antennen svarte
   function visSno() {
     les('/api/sno').then(function (d) {
       var dg = d.dager || [], timer = 0, ekstra = 0, snodager = 0, begge = 0;
@@ -477,7 +479,7 @@
       $('snokort').hidden = !(timer > 0 || snodager > 0); if ($('snokort').hidden) return;
       $('sno-dom').textContent = timer > 0
         ? 'Siste 14 dager har antennen varmet i ' + tall(timer) + (tall(timer) === '1,0' ? ' time' : ' timer') + ', og det har kostet omtrent ' + tall(ekstra, 2) + ' kWh ekstra. Det snødde ' + snodager + (snodager === 1 ? ' dag' : ' dager') + ', og varmen var på ' + begge + ' av dem.'
-        : 'Det har snødd ' + snodager + ' av de siste 14 dagene uten at antennen har slått på varmen.';
+        : 'Det har snødd ' + snodager + ' av de siste 14 dagene' + (s && s.lokal && s.lokal.dish ? ' uten at antennen har slått på varmen.' : '. Antennen er ikke lest, så vi vet ikke om varmen har vært på.');
       var mt = Math.max.apply(null, dg.map(function (x) { return x.varme_t; }).concat([1])), ms = Math.max.apply(null, dg.map(function (x) { return x.sno; }).concat([1])), boks = $('sno-graf'); boks.textContent = '';
       dg.forEach(function (x, n) {
         var k = el('div'); k.title = x.d + ': varme ' + tall(x.varme_t) + ' t, snø ' + tall(x.sno) + ' mm' + (x.temp == null ? '' : ', kaldest ' + tall(x.temp) + ' °C');
@@ -525,7 +527,10 @@
   document.addEventListener('vakt-status', function (e) {
     var forste = !s || s.fraLager; s = e.detail.s; token = e.detail.token;
     visVideo(); visSamDom(); visRute(); visAntenneGrunn(); visOmraade(); visKoble(); visFysikk(); $('b-puls').disabled = !s.kan_endre || !!(sisteP && sisteP.kjorer);
-    if (forste) { hentPuls(); hentJorda(); visSno(); }
+    var ant = !s.fraLager && !!(s.lokal && s.lokal.dish); // antennen kan svare først en stund etter at siden er lastet
+    if (forste) { hentPuls(); hentJorda(); }
+    if (forste || (ant && !snoAnt)) visSno();
+    if (ant) snoAnt = true;
     if (!veilSjekket && !s.fraLager && s.godtatt) { veilSjekket = true; forsteVeil(); }
     if (forste && fane === 'historikk') hentLogg();
   });

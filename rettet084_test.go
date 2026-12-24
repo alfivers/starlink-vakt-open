@@ -35,8 +35,8 @@ func TestBruddAarsakILoggen(t *testing.T) {
 	for i := int64(15); i <= 60; i += 5 { // runden går hvert 5. sekund. Et hopp på et minutt er dvale
 		u.steg(m, na+i)
 	}
-	m.Brudd, m.Aarsak = false, ""
-	if h := u.steg(m, na+65); len(h) != 1 || h[0].Tekst != "Borte i 1 min 5 sek. Årsak: "+varselAarsak["lokal"]+"." {
+	m.Brudd, m.Aarsak, m.MaaltFra, m.MaaltTil = false, "", na, na+62
+	if h := u.steg(m, na+65); len(h) != 1 || h[0].Tekst != "Borte i 1 min 2 sek. Årsak: "+varselAarsak["lokal"]+"." {
 		t.Errorf("fikk %v", h)
 	}
 }

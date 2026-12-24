@@ -29,7 +29,7 @@ func TestOvervaker(t *testing.T) {
 	if navn["Antennen melder: is heating"] {
 		t.Error("varmen skal meldes for seg")
 	}
-	n.Brudd = false
+	n.Brudd, n.MaaltFra, n.MaaltTil = false, na, na+8
 	if h := s.steg(n, na+10); len(h) != 1 || h[0].Tittel != "Linja er tilbake" {
 		t.Errorf("fikk %v", h)
 	}

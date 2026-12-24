@@ -49,7 +49,7 @@
       p(!alvor.length && !d.aarsak, 'Antennen', d.aarsak ? 'Melder: ' + ((window.vaktKodeNavn || {})[d.aarsak] || d.aarsak) : alvor.length ? 'Har meldinger, se «Antennen og hjemmenettet»' : 'Ingen feil');
       p(window.vaktGrense.hindring(d.hindring) === 'godt', 'Fri sikt', 'Hindret ' + tall(d.hindring, 2) + ' % av tiden');
       if (d.kabel) p(d.kabel >= 1000, 'Kabel til ruteren', d.kabel + ' Mbit/s');
-    } else if (l.dish_feil) p(false, 'Antennen', l.dish_feil);
+    } else if (l.dish_feil && ((s.status || {}).nett || s.nett || 'sl') === 'sl') p(false, 'Antennen', l.dish_feil); // andre nett har ingen antenne
     return ut;
   }
   function fyll(ul, punkter) {

@@ -236,6 +236,9 @@ func (m *Maaler) kjor(ctx context.Context) {
 			samler.glemTap()
 		}
 		m.radMin, m.forrigeMs = 0, [2]float64{}
+		m.mu.Lock()
+		m.bareTLS = 0 // tellingen gjaldt nettet maskinen var på
+		m.mu.Unlock()
 		start.begynn(t)
 		m.starter.Store(true)
 	}
@@ -289,6 +292,7 @@ func (m *Maaler) kjor(ctx context.Context) {
 				if adr != "" {
 					stans(t)
 				}
+				m.nyLinje()
 				adr, icmpIgjen = ny, t.Add(10*time.Second)
 			}
 			if m.byttet.Swap(false) {
@@ -311,7 +315,9 @@ func (m *Maaler) kjor(ctx context.Context) {
 			hurtig := m.rad > 0 || start.venter // finn raskt ut om nettet er oppe
 			iBrudd := m.bruddFra > 0
 			m.mu.Unlock()
-			if iBrudd && metode == "icmp" && t.Sub(tlsSist) >= sperretHver { // er det linja, eller er det pingen som er sperret?
+			// Er det linja, eller er det pingen som er sperret? Det sees det etter også mens oppstarten venter på det første
+			// svaret, ellers rekker et nett som sperrer ping, å stå som brudd i loggen før metoden byttes.
+			if (iBrudd || start.venter && t.Sub(start.fra) >= sperretHver) && metode == "icmp" && t.Sub(tlsSist) >= sperretHver {
 				tlsSist = t
 				go m.sjekkSperret(ctx, tlsSvarer)
 			}
@@ -639,6 +645,19 @@ func (m *Maaler) avbrytUtenNett() (tattVare bool) {
 	m.mu.Unlock()
 	m.avbryt(sikkert)
 	return sikkert
+}
+
+// nyLinje ser etter på nytt om linja går en annen vei enn Starlink, når maskinen har byttet adresse. Ellers ble et brudd
+// rett etter at VPN ble slått av eller på, ført på linja det forrige minuttet gikk over.
+func (m *Maaler) nyLinje() {
+	if m.reserve == nil {
+		return
+	}
+	glemVpn()
+	al := m.reserve() // spør måleren selv, så låsen kan ikke være holdt
+	m.mu.Lock()
+	m.alSist = al
+	m.mu.Unlock()
 }
 
 func (m *Maaler) registrer(s *pingSvar) {

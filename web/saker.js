@@ -54,7 +54,8 @@
   function visSaker(d) {
     var alle = d.saker || [], aapne = alle.filter(function (k) { return k.status !== 'lost'; });
     var ul = $('sak-liste'); ul.textContent = ''; alle.forEach(function (k) { ul.appendChild(sakRad(k)); });
-    $('sak-tom').textContent = tomTekst; $('sak-tom').hidden = !!alle.length; $('b-slett-saker').hidden = !alle.length;
+    $('sak-tom').textContent = tomTekst; $('sak-tom').hidden = !!alle.length;
+    var sl = $('b-slett-saker'); sl.hidden = !alle.length; sl.disabled = false; sl.textContent = 'Slett alle'; // kan stå avslått eller med feiltekst fra sist
     // Dommen øverst: det verste først, slik delene på forsiden gjør det.
     var paa = aapne.filter(function (k) { return k.status === 'aapen'; }).length, sd = $('sak-dom');
     sd.textContent = paa ? paa + (paa === 1 ? ' sak pågår' : ' saker pågår') : aapne.length ? aapne.length + (aapne.length === 1 ? ' sak følges opp' : ' saker følges opp') : alle.length ? 'Alle saker er løst' : 'Ingen saker';

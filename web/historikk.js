@@ -6,12 +6,12 @@
   function el(navn, klasse, tekst) { var e = document.createElement(navn); if (klasse) e.className = klasse; if (tekst != null) e.textContent = tekst; return e; }
   function sv(navn, a) { var e = document.createElementNS('http://www.w3.org/2000/svg', navn); for (var k in a) e.setAttribute(k, a[k]); return e; }
   function tall(v, d) { return Number(v || 0).toLocaleString('nb-NO', { minimumFractionDigits: 0, maximumFractionDigits: d == null ? 1 : d }); }
-  function varighet(s) { s = Math.round(s); return s < 60 ? s + ' sek' : s < 3600 ? Math.floor(s / 60) + ' min ' + (s % 60) + ' s' : s < 86400 ? Math.floor(s / 3600) + ' t ' + Math.round(s % 3600 / 60) + ' min' : Math.floor(s / 86400) + ' d ' + Math.round(s % 86400 / 3600) + ' t'; }
+  function varighet(s) { s = Math.round(s); return s < 60 ? s + ' sek' : s < 3600 ? Math.floor(s / 60) + ' min ' + (s % 60) + ' s' : s < 86400 ? Math.floor(s / 3600) + ' t ' + Math.floor(s % 3600 / 60) + ' min' : Math.floor(s / 86400) + ' d ' + Math.floor(s % 86400 / 3600) + ' t'; }
   function dato(t, opt) { return new Date(t * 1000).toLocaleDateString('nb-NO', opt || { day: 'numeric', month: 'short' }); }
   function klokke(t) { return new Date(t * 1000).toLocaleTimeString('nb-NO', { hour: '2-digit', minute: '2-digit' }); }
   var UKE = ['mandag', 'tirsdag', 'onsdag', 'torsdag', 'fredag', 'lørdag', 'søndag'];
   var NAVN = { '1t': 'timen', '24t': 'døgnet', '7d': 'uka', '30d': 'måneden', '6m': 'halvåret', '1aa': 'året' };
-  var AARSAK = { hindring: 'Hindringer foran antennen', sok: 'Antennen søkte etter satellitt', nett: 'Nettet hos Starlink', antenne: 'Antennen', ruter: 'Ruteren', lokal: 'Hjemmenettet', ukjent: 'Ukjent' };
+  var AARSAK = { hindring: 'Hindringer foran antennen', sok: 'Antennen søkte etter satellitt', nett: 'Nettet hos Starlink', antenne: 'Antennen', ruter: 'Ruteren', lokal: 'Hjemmenettet', ute: 'Utenfor huset', ukjent: 'Ukjent' };
   var per = '24t', n = 0, H = null, nr = 0;
 
   function punktTid(p) {
@@ -99,10 +99,12 @@
     var s = H.sum, f = H.for && H.for.min > s.min / 4 ? H.for : null, b = $('stat-fire'), navn = NAVN[per], a = s.oppetid;
     $('stat-puls').className = 'nr-puls ro' + (!s.min ? ' ukjent' : a >= 99.5 ? '' : a >= 99 ? ' warn' : ' bad'); // samme grenser som på forsiden
     $('stat-pulst').textContent = (n ? 'Tidligere: ' : 'Siste ') + { '1t': 'time', '24t': 'døgn', '7d': 'uke', '30d': 'måned', '6m': 'halvår', '1aa': 'år' }[per];
-    $('stat-stor').textContent = !s.min ? 'Ingen målinger her' : !s.brudd ? 'Ingen brudd' : tall(s.brudd, 0) + ' brudd';
-    $('stat-under').textContent = !s.min ? 'Programmet må stå på for å samle tall.' : (s.brudd ? 'Nettet var borte i ' + varighet(s.ute) + ' til sammen. Det lengste varte ' + varighet(s.lengste) + '.' : 'Nettet var oppe hele tiden vi målte.') + (s.dekning < 90 ? ' Målt ' + tall(s.dekning, 0) + ' % av ' + navn + '.' : '');
+    // Bruddene telles etter når de begynte, og først når de er over. Tiden nede kan derfor være over null uten brudd her.
+    var naa = window.vaktStatus && window.vaktStatus.naa, nede = n === 0 && !!(naa && naa.Brudd);
+    $('stat-stor').textContent = !s.min ? 'Ingen målinger her' : !s.brudd && !s.ute ? 'Ingen brudd' : s.brudd ? tall(s.brudd, 0) + ' brudd' : nede ? 'Brudd nå' : 'Brudd fra før';
+    $('stat-under').textContent = !s.min ? 'Programmet må stå på for å samle tall.' : (s.brudd ? 'Nettet var borte i ' + varighet(s.ute) + ' til sammen. Det lengste varte ' + varighet(s.lengste) + '.' : s.ute ? 'Nettet var borte i ' + varighet(s.ute) + '. ' + (nede ? 'Bruddet pågår ennå.' : 'Bruddet begynte før denne perioden.') : 'Nettet var oppe hele tiden vi målte.') + (s.dekning < 90 ? ' Målt ' + tall(s.dekning, 0) + ' % av ' + navn + '.' : '');
     b.textContent = '';
-    [['Oppetid', s.min ? tall(a, 2) : '–', '%', f && endring(a, f.oppetid, ' pp', false, 2)], ['Ping', s.ping ? tall(s.ping, 0) : '–', 'ms', f && endring(s.ping, f.ping, ' ms', true, 0)],
+    [['Oppetid', s.min ? tall(window.vaktOppe(a), 2) : '–', '%', f && endring(a, f.oppetid, ' pp', false, 2)], ['Ping', s.ping ? tall(s.ping, 0) : '–', 'ms', f && endring(s.ping, f.ping, ' ms', true, 0)],
       ['Ned', s.tester ? tall(s.ned, 0) : '–', 'Mbit/s', f && s.tester && f.tester ? endring(s.ned, f.ned, '', false, 0) : null], ['Opp', s.tester ? tall(s.opp, 0) : '–', 'Mbit/s', f && s.tester && f.tester ? endring(s.opp, f.opp, '', false, 0) : null]].forEach(function (x) {
       var d = el('div', 'nr-flis'), v = el('b', null, x[1]); if (x[1] !== '–') v.appendChild(el('small', null, ' ' + x[2]));
       d.appendChild(el('span', null, x[0])); d.appendChild(v); d.appendChild(el('span', 'endr ' + (x[3] ? x[3].k : ''), x[3] ? x[3].t : x[1] === '–' ? 'ikke målt' : 'ingen å sammenligne med')); b.appendChild(d);
@@ -147,17 +149,18 @@
       if (y && y[1].ping - y[0].ping >= 2) ut.push('Av ukedagene har ' + UKE[y[0].t] + ' lavest ping og ' + UKE[y[1].t] + ' høyest.');
     }
     var a = Object.keys(H.aarsaker).sort(function (x, z) { return H.aarsaker[z] - H.aarsaker[x]; })[0];
-    if (a) ut.push('Vanligste årsak til brudd i ' + navn + ': ' + (AARSAK[a] || a).toLowerCase() + ' (' + H.aarsaker[a] + ').');
+    var an = AARSAK[a] || a || '';
+    if (a) ut.push('Vanligste årsak til brudd i ' + navn + ': ' + an.charAt(0).toLowerCase() + an.slice(1) + ' (' + H.aarsaker[a] + ').');
     ut.forEach(function (t) { ul.appendChild(el('li', null, t)); });
   }
   function funfacts() {
-    var s = H.sum, ul = $('stat-fakta'), ut = []; ul.textContent = '';
-    if (s.ping) {
+    var s = H.sum, ul = $('stat-fakta'), ut = [], sl = !document.body.classList.contains('ikke-sl'); ul.textContent = ''; // satellittene angår bare Starlink
+    if (sl && s.ping) {
       // Lys i vakuum går ca. 300 km per millisekund. Starlinks laveste baner ligger rundt 550 km.
       ut.push('På ' + tall(s.ping, 0) + ' ms rekker lyset omtrent ' + tall(s.ping * 300, 0) + ' km. Turen opp til satellitten og ned igjen, begge veier, er bare rundt 2 200 km, så resten er bakkenett og ventetid.');
     }
     if (s.pinger > 100) ut.push(tall(s.pinger, 0) + ' ping er ett hvert ' + tall(s.min * 60 / s.pinger) + '. sekund mens programmet har målt.');
-    if (s.min > 60) ut.push('En Starlink-satellitt går rundt jorda på omtrent 95 minutter. Mens du målte, rakk hver av dem rundt ' + tall(s.min / 95, s.min < 950 ? 1 : 0) + ' runder.');
+    if (sl && s.min > 60) ut.push('En Starlink-satellitt går rundt jorda på omtrent 95 minutter. Mens du målte, rakk hver av dem rundt ' + tall(s.min / 95, s.min < 950 ? 1 : 0) + ' runder.');
     if (s.test_mb > 100) ut.push('Fartstestene har brukt ' + tall(s.test_mb / 1000) + ' GB, omtrent like mye som ' + tall(s.test_mb / 3000, 1) + ' timer film i HD.');
     if (s.ned) ut.push('Med ' + tall(s.ned, 0) + ' Mbit/s tar en film på 5 GB rundt ' + varighet(40000 / s.ned) + '.');
     ut.forEach(function (t) { ul.appendChild(el('li', null, t)); });

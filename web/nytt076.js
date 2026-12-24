@@ -167,7 +167,7 @@
       frem = (serie.varsel || []).filter(function (t) { return t.t > na; }).slice(0, 12);
     }
     var d = s.lokal && s.lokal.dish, h = (s.lokal && s.lokal.hist) || {}, varsler = (d && d.varsler) || [], varmer = varsler.indexOf('is_heating') >= 0;
-    var st = s.strom || {}, naa = s.naa || {}, punkter = (serie && serie.punkter) || [], p = punkter[punkter.length - 1];
+    var st = s.strom || {}, naa = s.naa || {}, punkter = (serie && (serie.siste || serie.punkter)) || [], p = punkter[punkter.length - 1];
     if (p && p.t < na - 300) p = null;
     var grupper = [], g;
     function gruppe(navn, merke) { g = { navn: navn, merke: merke, fliser: [] }; grupper.push(g); }
@@ -186,7 +186,7 @@
       flis('Trafikk', tall(d.ned || 0) + ' / ' + tall(d.opp || 0), 'Mbit/s ned / opp akkurat nå', '', { ikon: 'trafikk', graf: 'ned', graf2: 'opp' });
       if (d.pop_ping > 0) flis('Til Starlink-punktet', Math.round(d.pop_ping) + ' ms', 'Antennens egen ping' + (d.pop_tap > 0 ? ' · ' + tall(d.pop_tap) + ' % tap' : ''), '', { ikon: 'parabol', graf: 'pop' });
       if (d.retning) flis('Peker mot', kompass(d.asimut), Math.round((d.asimut + 360) % 360) + '° · ' + Math.round(d.hoyde) + '° over horisonten' + (d.helning ? ' · helning ' + Math.round(d.helning) + '°' : ''), '', { pil: d.asimut });
-      if (d.kabel > 0) flis('Kabel', d.kabel >= 1000 ? tall(d.kabel / 1000, 0) + ' Gbit/s' : d.kabel + ' Mbit/s', 'Antennen til ruteren', d.kabel < 1000 ? 'middels' : '', { ikon: 'kabel' });
+      if (d.kabel > 0) flis('Kabel', d.kabel >= 1000 ? tall(d.kabel / 1000, d.kabel % 1000 ? 1 : 0) + ' Gbit/s' : d.kabel + ' Mbit/s', 'Antennen til ruteren', d.kabel < 1000 ? 'middels' : '', { ikon: 'kabel' });
       var varm = varsler.some(function (v) { return /thermal/.test(v); });
       flis('Temperatur i antennen', varm ? 'For varm' : 'Normal', '', varm ? 'daarlig' : '', { ikon: 'temp' });
       if (d.smelting) flis('Strømsparing om natta', d.stromspar ? 'På' : 'Av', 'Valgt i Starlink-appen', '', { ikon: 'natt' });

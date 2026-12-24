@@ -14,7 +14,7 @@ func TestRegnKoble(t *testing.T) {
 
 func TestOverTak(t *testing.T) {
 	ff := []Fart{{MB: 2000}, {MB: 2000}}
-	if overTak(0, ff, 0) || overTak(10, ff, 0) || !overTak(5, ff, 0) || overTak(5, nil, 0) || !overTak(10, ff, 9000) {
+	if overTak(0, ff, 0) || overTak(10, ff, 0) || !overTak(5, ff, 0) || overTak(5, nil, 0) || !overTak(10, ff, 9000) || !overTak(5, nil, 6000) {
 		t.Fatal("taket regnes feil")
 	}
 }

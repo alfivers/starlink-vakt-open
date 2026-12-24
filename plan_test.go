@@ -23,7 +23,7 @@ func TestPlanlagtBrudd(t *testing.T) {
 		t.Error("uten kjente bytter skal ingenting være planlagt")
 	}
 	tall := bruddTall([]Brudd{{S: 100, D: 50}, {S: 300, D: 200, Plan: true}}, 0, 1000)
-	if tall.Antall != 1 || tall.Ute != 50 || tall.Planlagt != 1 || len(tall.Naar) != 2 {
+	if tall.Antall != 1 || tall.Ute != 50 || tall.Planlagt != 1 || len(tall.Naar) != 2 || tall.Siste != 100 {
 		t.Errorf("planlagte brudd skal vises, men ikke telles: %+v", tall)
 	}
 }

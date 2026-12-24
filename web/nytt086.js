@@ -31,7 +31,7 @@
     var om = $('selv-om'); om.textContent = '';
     [['Modell', d.hw], ['Programvare', d.sw], ['API-versjon', d.api], ['Land', d.land && (LAND[d.land] ? LAND[d.land] + ' (' + d.land + ')' : d.land)], ['Oppetid', d.oppe > 0 && varighet(d.oppe)],
       ['Oppdaterer seg', d.oppd_kl > 0 && 'Etter kl. ' + (d.oppd_kl < 10 ? '0' : '') + d.oppd_kl + ', slik antennen oppgir det'], ['Venter med oppdatering', d.oppd_vent && 'Ja, i tre dager'],
-      ['Startet i alt', d.starter > 0 && d.starter + ' ganger'], ['Signal', d.signal > 0 && Math.round(d.signal) + ' %'],
+      ['Startet i alt', d.starter > 0 && d.starter + (d.starter === 1 ? ' gang' : ' ganger')], ['Signal', d.signal > 0 && Math.round(d.signal) + ' %'],
       ['Temperatur', (d.varsler || []).some(function (v) { return /thermal/.test(v); }) ? 'For varm' : 'Normal'],
       ['Plassering (GPS)', d.gps_ok ? 'Funnet' + (d.gps_sat ? ', ' + d.gps_sat + ' satellitter' : '') : 'Ikke funnet']
     ].forEach(function (x) { if (!x[1]) return; var li = el('li'); li.appendChild(el('b', '', x[0])); li.appendChild(el('span', '', String(x[1]))); om.appendChild(li); });

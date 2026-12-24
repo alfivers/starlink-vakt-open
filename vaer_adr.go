@@ -279,6 +279,14 @@ func (a *App) apiMinAdresse(w http.ResponseWriter, r *http.Request, b []byte) {
 			svarJSON(w, map[string]any{"ok": false, "why": "Klarte ikke å slette adressen."})
 			return
 		}
+		// Ruta kom fra adressen, og skal ikke sendes videre når adressen er fjernet.
+		a.mu.Lock()
+		a.cfg.Lat, a.cfg.Lon = 0, 0
+		a.mu.Unlock()
+		if a.lagre() != nil {
+			svarJSON(w, map[string]any{"ok": false, "why": "Klarte ikke å slette adressen."})
+			return
+		}
 		svarJSON(w, map[string]any{"ok": true})
 		return
 	}

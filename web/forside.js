@@ -82,7 +82,7 @@
   function visDommer() {
     var n = s.naa || {}, l = s.lokal || {}, d = l.dish, st = s.status || {}, V = window.vaktVinduer;
     // Linja
-    var L = window.vaktLinje(s, serie && serie.punkter), t = '', niva = '';
+    var L = window.vaktLinje(s, serie && (serie.siste || serie.punkter)), t = '', niva = '';
     if (s.fraLager) t = 'Gamle tall';
     // På VPN går vår egen ping gjennom tunnelen. Antennens egen ping gjelder Starlink-linja alene, så den vises da.
     else if (L.slag === 'maalt' && s.reserve && s.reserve.vpn) { var pp = d && d.pop_ping > 0 ? d.pop_ping : 0; t = pp ? 'På VPN · Starlink ' + Math.round(pp) + ' ms' : 'På VPN · ping ' + Math.round(L.ping) + ' ms'; niva = pp ? window.vaktGrense.ping(pp) : L.niva; }
@@ -195,7 +195,7 @@
       steg.forEach(function (x, i) { var b = el('i', i === steg.length - 1 ? 'sist' : ''); b.style.flex = String(Math.max(1, t[x[0]] - forr)); forr = t[x[0]]; sb.appendChild(b); sn.appendChild(el('span', '', x[1])); });
       sb.setAttribute('aria-label', steg.map(function (x) { return x[1] + ' etter ' + tid(t[x[0]]); }).join(', '));
     }
-    sett($('ant-start-tekst'), [d.oppe > 0 ? 'Startet ' + dagKl(Date.now() / 1000 - d.oppe) : '', d.oppstart ? 'Årsak: ' + d.oppstart : '', d.starter > 0 ? 'Startet ' + d.starter + ' ganger i alt' : ''].filter(Boolean).join('. ') + (d.oppe > 0 || d.oppstart ? '.' : ''));
+    sett($('ant-start-tekst'), [d.oppe > 0 ? 'Startet ' + dagKl(Date.now() / 1000 - d.oppe) : '', d.oppstart ? 'Årsak: ' + d.oppstart : '', d.starter > 0 ? 'Startet ' + flere(d.starter, 'gang', 'ganger') + ' i alt' : ''].filter(Boolean).join('. ') + (d.oppe > 0 || d.oppstart ? '.' : ''));
     // Hva har antennen merket?
     var m = h.sml, tl = $('ant-merket-linje'), ak = $('ant-merket-akse');
     tl.hidden = ak.hidden = !m;

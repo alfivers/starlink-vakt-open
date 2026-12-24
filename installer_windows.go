@@ -338,7 +338,7 @@ func avinstaller() int {
 	ping := sysFil("ping.exe") // full sti, ellers leter kommandolinjen i mappen den står i først
 	kommando := ping + ` -n 4 127.0.0.1 >nul & del /q "` + m + `\starlink-vakt.exe*" & rmdir "` + m + `"`
 	if svar == 6 { // prøver noen ganger, i tilfelle fila fortsatt er i bruk et øyeblikk
-		kommando = `for /l %i in (1,1,10) do (rmdir /s /q "` + m + `" 2>nul & if not exist "` + m + `" exit & ` + ping + ` -n 2 127.0.0.1 >nul)`
+		kommando = `for /l %i in (1,1,10) do (rmdir /s /q "` + m + `" 2>nul & (if not exist "` + m + `" exit) & ` + ping + ` -n 2 127.0.0.1 >nul)`
 	}
 	c := exec.Command(sysFil("cmd.exe"))
 	c.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CmdLine: `cmd.exe /c ` + kommando}

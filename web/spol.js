@@ -7,7 +7,7 @@
   function el(t, kl, tx) { var e = document.createElement(t); if (kl) e.className = kl; if (tx != null) e.textContent = tx; return e; }
   function k(x, d) { return Number(x).toFixed(d == null ? 1 : d).replace('.', ','); }
   function kl(t) { return new Date(t * 1000).toLocaleTimeString('nb-NO', { hour: '2-digit', minute: '2-digit' }); }
-  function varighet(x) { return x < 60 ? x + ' sek' : x < 3600 ? Math.floor(x / 60) + ' min' + (x % 60 ? ' ' + x % 60 + ' sek' : '') : Math.floor(x / 3600) + ' t ' + Math.round(x % 3600 / 60) + ' min'; }
+  function varighet(x) { return x < 60 ? x + ' sek' : x < 3600 ? Math.floor(x / 60) + ' min' + (x % 60 ? ' ' + x % 60 + ' sek' : '') : Math.floor(x / 3600) + ' t ' + Math.floor(x % 3600 / 60) + ' min'; }
   function median(v) { v = v.filter(function (x) { return x > 0; }).sort(function (a, b) { return a - b; }); return v.length ? v[v.length >> 1] : 0; }
   var AARSAK = { hindring: 'noe i veien for antennen', nett: 'Starlink-nettet', antenne: 'antennen selv', lokal: 'hjemmenettet', ute: 'utenfor huset' };
   function vaerVed(l, t) { var b = null; (l || []).forEach(function (v) { if (v.t <= t && t - v.t < 2 * 3600 && (!b || v.t > b.t)) b = v; }); return b; }
@@ -151,7 +151,7 @@
     var land = null; d.land.forEach(function (x) { if (!land || Math.abs(x.t - b.s) < Math.abs(land.t - b.s)) land = x; });
     if (land && Math.abs(land.t - b.s) < 3600) {
       var med = land.f.filter(function (f) { return f.brudd > 0; });
-      plass.appendChild(el('p', 'liten', med.length ? 'Andre fylker med brudd i samme time: ' + med.map(function (f) { return f.navn + ' (' + f.brudd + ' av ' + f.av + ')'; }).join(', ') + '.' : 'Ingen av de ' + land.f.length + ' fylkene vi har nok målinger fra, hadde brudd i samme time.'));
+      plass.appendChild(el('p', 'liten', med.length ? 'Andre fylker med brudd i samme time: ' + med.map(function (f) { return f.navn + ' (' + f.brudd + ' av ' + f.av + ')'; }).join(', ') + '.' : land.f.length === 1 ? 'Det ene fylket vi har nok målinger fra, hadde ikke brudd i samme time.' : 'Ingen av de ' + land.f.length + ' fylkene vi har nok målinger fra, hadde brudd i samme time.'));
     }
     (d.hendelser || []).slice(0, 6).forEach(function (x) { plass.appendChild(el('p', 'liten', kl(x.t) + '  ' + x.tittel)); });
   }

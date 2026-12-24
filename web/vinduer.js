@@ -68,9 +68,9 @@
     var egen = s.kan_endre;
 
     // Stabilitet
-    var b = d.brudd, ute = nede && naa.BruddFra ? na - naa.BruddFra : 0, maalt = d.oppe.idag >= 0;
+    var b = d.brudd, sisteB = b.siste > 0 ? b.siste : b.naar.length ? b.naar[b.naar.length - 1][0] : 0, ute = nede && naa.BruddFra ? na - naa.BruddFra : 0, maalt = d.oppe.idag >= 0;
     if (!maalt && !b.antall) sett('brudd', '–', '', 'Kommer etter første minutt med målinger');
-    else sett('brudd', String(b.antall), b.antall ? '· ' + tid(b.ute) + ' til sammen' : '', b.antall > 1 ? 'Lengste ' + tid(b.lengste) + ' · siste kl. ' + kl(b.naar[b.naar.length - 1][0]) : b.antall ? 'Kl. ' + kl(b.naar[0][0]) : 'Ingen brudd så langt');
+    else sett('brudd', String(b.antall), b.antall ? '· ' + tid(b.ute) + ' til sammen' : '', b.antall > 1 ? 'Lengste ' + tid(b.lengste) + ' · siste kl. ' + kl(sisteB) : b.antall ? 'Kl. ' + kl(b.siste > 0 ? b.siste : b.naar[0][0]) : 'Ingen brudd så langt');
     var dogn = Math.max(3600, d.na - d.midnatt), P = function (t) { return Math.max(0, Math.min(100, (t - d.midnatt) / dogn * 100)); };
     // Streken er dagen fra midnatt til nå, med brudd i rødt. Uten brudd sier den ingenting, og da vises den ikke.
     if (!R.brudd.akse) { R.brudd.akse = el('span', 'vd-akse'); ['Midnatt', 'Rødt er brudd', 'Nå'].forEach(function (x) { R.brudd.akse.appendChild(el('span', '', x)); }); R.brudd.b.insertBefore(R.brudd.akse, R.brudd.m); }
@@ -145,7 +145,7 @@
       var maks = Math.max.apply(null, g.ping), sum = g.ping.join(); if (R.dogn.gsum !== sum) { R.dogn.gsum = sum; R.dogn.x.textContent = ''; g.ping.forEach(function (p, h) { var i = el('i', h === g.best ? 'ok' : h === g.treg ? 'gul' : ''); i.style.height = p > 0 ? Math.max(8, Math.round(p / maks * 100)) + '%' : '2px'; R.dogn.x.appendChild(i); }); }
     } else { R.dogn.v.hidden = false; sett('dogn', '–', '', 'Kommer etter 3 timer med målinger'); }
     var n = d.natt; R.natt.t.textContent = n.paagaar ? 'Natta så langt' : 'Natta som gikk';
-    if (n.maalt < 30) sett('natt', '–', '', 'Programmet målte ikke i natt');
+    if (n.maalt < 30) sett('natt', '–', '', n.paagaar ? 'Kommer når det er målt i en halvtime' : 'Programmet målte ikke i natt');
     else sett('natt', n.antall ? n.antall + ' brudd' : 'Ingen brudd', n.antall ? '· ' + tid(n.ute) : '', [n.ping > 0 ? n.ping + ' ms' : '', n.antenne ? n.oppd ? 'antennen fikk ny programvare' : 'antennen ble ikke oppdatert' : '', n.maalt < 360 && !n.paagaar ? 'målt i ' + tid(n.maalt * 60) : ''].filter(Boolean).join(' · '));
 
     if (!varsel) { varsel = el('p', 'liten vd-annen'); rot.parentNode.insertBefore(varsel, rot); }

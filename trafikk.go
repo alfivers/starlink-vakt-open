@@ -50,6 +50,16 @@ func gaarPaaKabel() bool {
 	return v
 }
 
+// kabelHusket gir det siste svaret uten å vente, til måleløkka. Er det for gammelt, hentes et nytt i bakgrunnen.
+func kabelHusket() bool {
+	kabel.Lock()
+	defer kabel.Unlock()
+	if !kabel.henter && time.Now().After(kabel.til) {
+		go gaarPaaKabel()
+	}
+	return kabel.verdi
+}
+
 // utKortet er nettverkskortet trafikken mot internett går gjennom, eller nil.
 func utKortet() *net.Interface {
 	c, err := net.Dial("udp4", "1.1.1.1:53") // sender ingenting: bare spør maskinen hvilken vei trafikken går

@@ -46,7 +46,7 @@
 
   // ---------- Bilde av uka ----------
   var PLAN = { 100: 'Bolig 100', 200: 'Bolig 200', max: 'Bolig Max', lite: 'Bolig Lite', roam: 'Roaming' };
-  var NETT = { fiber: 'Fiber', mobil: '4G/5G', kabel: 'Kabel-TV-nett' };
+  var NETT = { fiber: 'Fiber', mobil: '4G/5G', kabel: 'Kabel eller DSL' };
   var FARGE = { bla: '#38bdf8', hoy: '#ffb74d', rod: '#ef5350', tom: '#22305a', tekst: '#e8edf9', dus: '#a9b7d6' };
   var lerret = $('del-bilde'), hist = null;
   function komma(v, d) { return Number(v).toFixed(d || 0).replace('.', ','); }

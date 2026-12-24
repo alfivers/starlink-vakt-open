@@ -96,7 +96,10 @@
       visMerker(r.merker || []); document.dispatchEvent(new CustomEvent('vakt-hent-serie')); return true;
     }).catch(function (e) { $('merke-feil').textContent = e.message; sistMerker = ''; return false; });
   }
-  function naaTid() { $('merke-tid').value = iDag(Date.now() / 1000); }
+  var tidRort = false; // brukeren har selv endret «Når?»
+  function naaTid() { tidRort = false; $('merke-tid').value = iDag(Date.now() / 1000); }
+  $('merke-tid').addEventListener('input', function () { tidRort = true; });
+  $('merke-skjema').addEventListener('focusin', function () { if (!tidRort) naaTid(); }); // siden kan ha stått åpen lenge
   $('merke-skjema').addEventListener('submit', function (e) {
     e.preventDefault();
     var v = $('merke-tid').value, t = v ? Math.floor(new Date(v).getTime() / 1000) : 0;

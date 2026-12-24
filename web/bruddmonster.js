@@ -5,7 +5,7 @@
   var kort = document.getElementById('bruddtidkort'), boks = document.getElementById('bm-stolper'); if (!kort || !boks) return;
   var sist = 0;
   function to(n) { return (n < 10 ? '0' : '') + n; }
-  function tid(s) { return s < 60 ? s + ' sek' : s < 3600 ? Math.round(s / 60) + ' min' : (s / 3600).toFixed(1).replace('.', ',') + ' t'; }
+  function tid(s) { return s < 60 ? s + ' sek' : s < 3600 ? Math.floor(s / 60) + ' min' : (s / 3600).toFixed(1).replace('.', ',') + ' t'; }
   function vis(d) {
     var tt = d.timer || [], topp = Math.max.apply(null, tt.map(function (x) { return x.antall; }).concat([1]));
     kort.hidden = false; boks.textContent = '';

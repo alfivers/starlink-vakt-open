@@ -76,7 +76,7 @@ func (a *App) paaminnOmOppdatering(m *manifest) {
 	a.mu.Lock()
 	v, av := a.cfg.OppdVarsel, a.cfg.VarselAv
 	a.mu.Unlock()
-	if av || !a.godtatt() || !skalPaaminne(v, m.Nr, na) {
+	if av || !a.harSamtykke() || !skalPaaminne(v, m.Nr, na) {
 		return
 	}
 	if v.Nr != m.Nr {

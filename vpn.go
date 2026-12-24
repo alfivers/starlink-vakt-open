@@ -73,6 +73,13 @@ var vpnHusk struct {
 	paa bool
 }
 
+// glemVpn glemmer det huskede svaret, når maskinen har byttet adresse.
+func glemVpn() {
+	vpnHusk.mu.Lock()
+	vpnHusk.tid = time.Time{}
+	vpnHusk.mu.Unlock()
+}
+
 // vpnNaa sier om trafikken går ut gjennom en tunnel akkurat nå. Svaret huskes i et halvt minutt.
 func vpnNaa() bool {
 	vpnHusk.mu.Lock()

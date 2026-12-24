@@ -9,7 +9,7 @@
   function k(x, d) { return Number(x).toFixed(d == null ? 1 : d).replace('.', ','); }
   function kl(t) { return new Date(t * 1000).toLocaleTimeString('nb-NO', { hour: '2-digit', minute: '2-digit' }); }
   function dato(d) { return new Date(d + 'T12:00:00').toLocaleDateString('nb-NO', { day: 'numeric', month: 'long' }); }
-  function varighet(x) { return x < 60 ? Math.round(x) + ' sek' : x < 3600 ? Math.round(x / 60) + ' min' : x < 86400 ? Math.floor(x / 3600) + ' t ' + Math.round(x % 3600 / 60) + ' min' : Math.floor(x / 86400) + ' døgn'; }
+  function varighet(x) { return x < 60 ? Math.round(x) + ' sek' : x < 3600 ? Math.floor(x / 60) + ' min' : x < 86400 ? Math.floor(x / 3600) + ' t ' + Math.floor(x % 3600 / 60) + ' min' : Math.floor(x / 86400) + ' døgn'; }
   function les(sti) { return fetch(sti, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
   function send(sti, d) { return fetch(sti, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Vakt': token }, body: JSON.stringify(d || {}) }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
   function husket(n, r) { try { var v = JSON.parse(localStorage.getItem('vakt-' + n)); return v == null ? r : v; } catch (e) { return r; } }
@@ -103,18 +103,19 @@
   }
 
   // ---------- Månedsrapporten ----------
-  var mnd = '', mndData = null;
+  var mnd = '', mndData = null, mndHentet = 0, MNDHVERT = 1800000; // hentes på nytt hver halvtime, og et halvt minutt etter en feil
   function flytt(m, n) { var a = +m.slice(0, 4), b = +m.slice(5) - 1 + n; a += Math.floor(b / 12); b = (b % 12 + 12) % 12; return a + '-' + (b < 9 ? '0' : '') + (b + 1); }
-  function hentMaaned() { les('/api/maaned' + (mnd ? '?m=' + mnd : '')).then(function (d) { if (!d || !d.naa) return; mndData = d; mnd = d.naa.m; visMaaned(); }).catch(function () { $('mnd-dom').textContent = 'Fikk ikke hentet rapporten. Prøv igjen.'; }); }
+  function hentMaaned() { mndHentet = Date.now(); les('/api/maaned' + (mnd ? '?m=' + mnd : '')).then(function (d) { if (!d || !d.naa) { mndHentet = Date.now() - MNDHVERT + 30000; return; } mndData = d; mnd = d.naa.m; visMaaned(); }).catch(function () { mndHentet = Date.now() - MNDHVERT + 30000; $('mnd-dom').textContent = 'Fikk ikke hentet rapporten. Prøv igjen.'; }); }
   function visMaaned() {
     var a = mndData.naa, f = mndData['for'], x = a.sum || {}, y = f && f.sum && f.sum.min > 0 ? f.sum : null, b = $('mnd-rader'), na = new Date(), denne = na.getFullYear() + '-' + ('0' + (na.getMonth() + 1)).slice(-2);
     var navn = a.navn.charAt(0).toUpperCase() + a.navn.slice(1);
     $('mnd-etter').disabled = a.m >= denne; $('mnd-for').disabled = !(mndData.forste > 0) || a.dager && a.dager.length && a.dager[0].t <= mndData.forste;
     b.textContent = ''; $('mnd-dager').textContent = ''; $('mnd-liten').textContent = '';
     if (!(x.min > 0)) { $('mnd-dom').textContent = navn + ': ingen målinger.'; return; }
-    function mot(naa, for_, d, e) { return for_ == null || !y ? '' : (Math.abs(naa - for_) < Math.pow(10, -d) ? 'Som måneden før' : 'Måneden før: ' + k(for_, d) + e); }
-    $('mnd-dom').textContent = navn + ': nettet var oppe ' + k(x.oppetid, 2) + ' % av tiden vi målte' + (x.brudd ? ', med ' + x.brudd + ' brudd på til sammen ' + varighet(x.ute) + '.' : ', uten ett eneste brudd.');
-    rute(b, 'Oppetid', k(x.oppetid, 2) + ' %', mot(x.oppetid, y && y.oppetid, 2, ' %'), G.oppetid ? G.oppetid(x.oppetid) : '');
+    function mot(naa, for_, d, e, vist) { return for_ == null || !y ? '' : (Math.abs(naa - for_) < Math.pow(10, -d) ? 'Som måneden før' : 'Måneden før: ' + k(vist == null ? for_ : vist, d) + e); }
+    var oppe = window.vaktOppe(x.oppetid);
+    $('mnd-dom').textContent = navn + ': nettet var oppe ' + k(oppe, 2) + ' % av tiden vi målte' + (x.brudd ? ', med ' + x.brudd + ' brudd på til sammen ' + varighet(x.ute) + '.' : ', uten ett eneste brudd.');
+    rute(b, 'Oppetid', k(oppe, 2) + ' %', mot(x.oppetid, y && y.oppetid, 2, ' %', y && window.vaktOppe(y.oppetid)), G.oppetid ? G.oppetid(x.oppetid) : '');
     rute(b, 'Ping', Math.round(x.ping) + ' ms', mot(x.ping, y && y.ping, 0, ' ms'), G.ping ? G.ping(x.ping) : '');
     rute(b, 'Pakketap', k(x.tap, 2) + ' %', mot(x.tap, y && y.tap, 2, ' %'), G.tap ? G.tap(x.tap) : '');
     rute(b, 'Jitter', k(x.jitter) + ' ms', mot(x.jitter, y && y.jitter, 1, ' ms'), G.jitter ? G.jitter(x.jitter) : '');
@@ -301,7 +302,7 @@
     if (!s || !s.godtatt || s.fraLager || document.hidden) return;
     if (fane === 'oversikt') { if (Date.now() - fortellHentet > 1800000) hentFortelling(); if (Date.now() - landHentet > 900000) hentLand(); }
     if (fane === 'nettet' && Date.now() - oyeHentet > 3600000) hentOyne();
-    if (fane === 'historikk' && !mndData) hentMaaned();
+    if (fane === 'historikk' && Date.now() - mndHentet > MNDHVERT) hentMaaned();
   }
   function nyFane(n) { fane = n; $('undermeny').hidden = n !== 'nettet'; sjekkDel(); aapnet(); }
   document.addEventListener('vakt-fane', function (e) { nyFane(e.detail); });

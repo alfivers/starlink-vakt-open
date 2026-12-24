@@ -625,7 +625,8 @@ func (a *App) apiSerie(w http.ResponseWriter, r *http.Request) {
 	} else {
 		bruddP, brudd30 = utenMerknad(bruddP), utenMerknad(brudd30)
 	}
-	svarJSON(w, map[string]any{"p": p, "merker": merker, "auto_merker": selv, "normalt": normalomraade(mm28), "punkter": punkter, "brudd": bruddP, "alle_brudd": brudd30,
+	siste := append([]Minutt{}, a.lager.alleMinutter(t-1800)...) // den siste halvtimen, alltid i minutter, uansett valgt periode
+	svarJSON(w, map[string]any{"p": p, "merker": merker, "auto_merker": selv, "normalt": normalomraade(mm28), "punkter": punkter, "siste": siste, "brudd": bruddP, "alle_brudd": brudd30,
 		"fart": a.lager.alleFart(t - 90*86400), "varme": vk, "fordeling": fordeling, "vaer": a.lager.alleVaer(t - 48*3600), "varsel": hentVarsel(t), "vaer30": a.lager.alleVaer(t - 30*86400), "timer48": timer(a.lager.minutter(t - 48*3600)),
 		"dogn": samle(a.lager.minutter(t-86400-900), 900), "timer": dogntimer(mm28), "dager": a.lager.dagerBak(time.Unix(t, 0), 90)}) // det siste døgnet i kvarter, til tidslinja, uansett valgt periode
 }
@@ -1010,8 +1011,13 @@ func (a *App) apiGodta(w http.ResponseWriter, r *http.Request, b []byte) {
 	}
 	a.mu.Lock()
 	a.cfg.IkkeDel = !in.Deling
-	if in.Deling {
-		a.cfg.DelMer, a.cfg.DelFW = delMerJa, delMerJa // teksten i veiviseren nevner GPS-antall, avvik, snøsmelting og programvareversjon
+	if in.Deling { // teksten i veiviseren nevner GPS-antall, avvik, snøsmelting og programvareversjon. Et tidligere nei blir stående
+		if a.cfg.DelMer == 0 {
+			a.cfg.DelMer = delMerJa
+		}
+		if a.cfg.DelFW == 0 {
+			a.cfg.DelFW = delMerJa
+		}
 	}
 	a.cfg.Godtatt = time.Now().Format(time.RFC3339)
 	a.cfg.VilkarNr = vilkarNr

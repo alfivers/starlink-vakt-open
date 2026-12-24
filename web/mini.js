@@ -82,7 +82,7 @@
       var watt = a && lk.hist && lk.hist.watt, smelter = a && a.varsler && a.varsler.indexOf('is_heating') >= 0, sf = s.siste_fart;
       if (V.ruter) visAndreRuter(lk, sf, G);
       else if (a) fyll(r2, 'Fart nå, hele huset', '↓ ' + fart(a.ned) + '  ↑ ' + fart(a.opp), 'Mbit/s', [watt > 0 ? k(watt, 0) + ' W' : '', smelter ? 'smelter snø' : ''].filter(Boolean).join(' · '));
-      else fyll(r2, 'Siste fartstest', sf ? '↓ ' + fart(sf.ned) + '  ↑ ' + fart(sf.opp) : '–', sf ? 'Mbit/s' : '', sf ? 'Målt kl. ' + kl(sf.t) : 'Ikke testet ennå');
+      else fyll(r2, 'Siste fartstest', sf ? '↓ ' + fart(sf.ned) + '  ↑ ' + fart(sf.opp) : '–', sf ? 'Mbit/s' : '', sf ? 'Målt ' + naar(sf.t) : 'Ikke testet ennå');
       // 3: alt som har gått gjennom antennen i dag. Uten antenne: hjemmenettet (ruteren og Wi-Fi-et).
       var dt = a && mer && mer.data, w = lk.wifi;
       if (V.ruter) { /* rutene er alt fylt */ }

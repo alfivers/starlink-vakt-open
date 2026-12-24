@@ -4,9 +4,10 @@ package main
 // men alt annet virker. Metoden ble før valgt én gang, ved oppstart. Tok brukeren maskinen med til et slikt nett,
 // så det ut som et brudd som aldri tok slutt.
 //
-// Når pingene har uteblitt lenge nok til å bli et brudd, prøves det derfor en kryptert tilkobling til 1.1.1.1. Den
-// må fullføres med et gyldig sertifikat, så en ruter eller et program på maskinen som svarer i stedet, teller ikke.
-// Går den tre ganger på rad uten at en eneste ping svarer, er det pingen som er sperret, ikke linja som er nede.
+// Når pingene har uteblitt lenge nok til å bli et brudd, eller ingen har svart de første sekundene etter oppstart eller
+// et nettbytte, prøves det derfor en kryptert tilkobling til 1.1.1.1. Den må fullføres med et gyldig sertifikat, så en
+// ruter eller et program på maskinen som svarer i stedet, teller ikke. Går den tre ganger på rad uten at en eneste ping
+// svarer, er det pingen som er sperret, ikke linja som er nede.
 
 import (
 	"context"
@@ -39,7 +40,7 @@ func tlsSvarer(ctx context.Context) bool {
 func (m *Maaler) sjekkSperret(ctx context.Context, svarer func(context.Context) bool) {
 	ok := svarer(ctx)
 	m.mu.Lock()
-	if !ok || m.bruddFra == 0 || m.metode != "icmp" { // linja er nede, eller pingene svarer igjen
+	if !ok || m.bruddFra == 0 && !m.starter.Load() || m.metode != "icmp" { // linja er nede, eller pingene svarer igjen
 		m.bareTLS = 0
 		m.mu.Unlock()
 		return

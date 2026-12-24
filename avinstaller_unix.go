@@ -6,11 +6,15 @@ package main
 
 import (
 	"bufio"
+	"encoding/json"
 	"fmt"
+	"io"
+	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"time"
 )
 
 func plattformFlagg(valg string) (int, bool) {
@@ -28,6 +32,9 @@ func plattformFlagg(valg string) (int, bool) {
 	fmt.Print("Slette målingene og innstillingene på denne maskinen også? (j/N) ")
 	svar, _ := bufio.NewReader(os.Stdin).ReadString('\n')
 	exec.Command("systemctl", "--user", "stop", "starlink-vakt.service").Run()
+	if !stoppKjorende(lagretPort(filepath.Join(filepath.Dir(exe), "data"))) {
+		fmt.Println("Programmet som kjører, lot seg ikke stoppe. Det blir borte når maskinen startes på nytt.")
+	}
 	settAutostart(false)
 	fjernIkon()
 	systemctl("daemon-reload")
@@ -37,6 +44,42 @@ func plattformFlagg(valg string) (int, bool) {
 	}
 	fmt.Println("Starlink-vakt er fjernet. Det som alt er sendt til nettstedet, sletter du fra programmet før avinstallering.")
 	return 0, true
+}
+
+// stoppKjorende ber en utgave som kjører uten systemd, om å avslutte, på samme måte som «Avslutt» i oversikten. Ellers
+// målte og sendte den videre etter avinstalleringen.
+func stoppKjorende(port int) bool {
+	if !kjorerAllerede(port) {
+		return true
+	}
+	adr := fmt.Sprintf("http://127.0.0.1:%d/api/", port)
+	kl := &http.Client{Timeout: 5 * time.Second}
+	res, err := kl.Get(adr + "status")
+	if err != nil {
+		return false
+	}
+	var s struct {
+		Token string `json:"token"`
+	}
+	err = json.NewDecoder(io.LimitReader(res.Body, 8<<20)).Decode(&s)
+	res.Body.Close()
+	if err != nil || s.Token == "" {
+		return false
+	}
+	req, _ := http.NewRequest("POST", adr+"avslutt", nil)
+	req.Header.Set("X-Vakt", s.Token)
+	if res, err = kl.Do(req); err != nil {
+		return false
+	}
+	res.Body.Close()
+	for range 40 {
+		if !kjorerAllerede(port) {
+			time.Sleep(2 * time.Second) // målingene som venter, skrives etter at oversikten er stengt
+			return true
+		}
+		time.Sleep(250 * time.Millisecond)
+	}
+	return false
 }
 
 // fjernFiler rører bare våre egne filer: programfila, kopien fra siste oppdatering og datamappen ved siden

@@ -48,6 +48,8 @@ window.vaktSiste = function (punkter, min) {
   a.sort(function (x, y) { return x - y; });
   return n ? { tap: l / n, jitter: j / n, ping: a.length ? a[a.length >> 1] : 0 } : null;
 };
+// Oppetid rundes alltid ned til to desimaler, så 100 % bare står der når linja aldri var nede.
+window.vaktOppe = function (v) { return Math.floor(v * 100 + 1e-6) / 100; };
 // Hvordan linja er nå. Forsiden og minivinduet (0.8.7) bruker den samme, så de alltid sier det samme.
 // Fargen følger det siste kvarteret, ikke én enkelt ping: én treg eller tapt ping er helt vanlig.
 window.vaktLinje = function (s, punkter) {

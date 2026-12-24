@@ -91,7 +91,7 @@ type Wifi struct {
 func (l *Lokal) wifiMinutt() (signal, fart int) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	if l.wifi == nil {
+	if l.wifi == nil || l.tilkobling == "kabel" || l.tilkobling == "" && kabelHusket() {
 		return 0, 0
 	}
 	return l.wifi.Signal, l.wifi.Fart
