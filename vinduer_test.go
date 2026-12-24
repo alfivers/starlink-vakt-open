@@ -157,7 +157,7 @@ func TestKronerIdag(t *testing.T) {
 // Andre på hjemmenettet skal ikke se forbruket eller enhetene.
 func TestVinduerForAndre(t *testing.T) {
 	dir := t.TempDir()
-	a := &App{dir: dir, lager: nyttLager(dir)}
+	a := &App{dir: dir, lager: nyttLager(dir), maal: &Maaler{}}
 	hent := func(fra string) map[string]any {
 		r := httptest.NewRequest("GET", "/api/vinduer", nil)
 		r.RemoteAddr = fra
