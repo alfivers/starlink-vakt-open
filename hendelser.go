@@ -126,6 +126,7 @@ type tilstand struct {
 	HarDish  bool
 	Sw       string
 	Oppe     uint64
+	DishTid  int64 // når antennen sist svarte
 	Oppstart string
 	Ruter    string
 	Wifi     string
@@ -445,7 +446,7 @@ func (a *App) les() tilstand {
 		if d.Aarsak != "" {
 			t.Grunn = d.Aarsak
 		}
-		t.Varsler, t.Sw, t.Oppe, t.Oppstart = d.Varsler, d.Sw, d.Oppe, d.Oppstart
+		t.Varsler, t.Sw, t.Oppe, t.DishTid, t.Oppstart = d.Varsler, d.Sw, d.Oppe, d.Tid, d.Oppstart
 		dishTilstand(&t, d)
 	} else if l.DishFeil != "" {
 		t.Antenne = "nei"
@@ -475,8 +476,12 @@ func (a *App) vakthold(ctx context.Context) {
 	}
 	na := time.Now().Unix()
 	start := Hendelse{T: na, Gruppe: "program", Tittel: "Starlink-vakt startet", Tekst: "Versjon " + versjon + "."}
+	strom := stromVakt{vanlig: a.lesSlutt()}
+	maskin := maskinStartet()
+	huskStrom(hendelser.alle())
 	if mm := a.lager.minutter(na - 30*86400); len(mm) > 0 {
-		if sist := mm[len(mm)-1].T + 60; na-sist > 600 {
+		strom.maalt = mm[len(mm)-1].T + 60
+		if sist := strom.maalt; na-sist > 600 {
 			start.Tekst += fmt.Sprintf(" Ingen målinger siden %s kl. %s.", time.Unix(sist, 0).Format("02.01"), kl(sist))
 		}
 	}
@@ -494,6 +499,10 @@ func (a *App) vakthold(ctx context.Context) {
 		na = time.Now().Unix()
 		n := a.les()
 		ut := s.steg(n, na)
+		h := strom.steg(n, na, maskin, batteritid.strom)
+		if h != nil { // sier det samme som «Antennen startet på nytt», og mer
+			ut = append(slices.DeleteFunc(ut, func(x Hendelse) bool { return x.Slag == "omstart" }), *h)
+		}
 		varsler := antVarsler(ut, n.Brudd)
 		if paa, endret := s.varmeSkift(a.lokal.varmer()); endret && n.HarDish {
 			v := Varsel{Type: "varme_av", Tittel: "Varmen på antennen er av", Tekst: "Antennen har sluttet å smelte snø og bruker vanlig strøm igjen.", Kort: hendelseKort(na)}
@@ -505,6 +514,10 @@ func (a *App) vakthold(ctx context.Context) {
 		}
 		medTall(ut, a.hendelseTall)
 		hendelser.legg(ut...)
+		if h != nil {
+			huskStrom(hendelser.alle())
+			glemHistorikk()
+		}
 		for _, v := range varsler { // etter at hendelsen er lagret, så et raskt trykk finner den
 			a.meld(v)
 		}

@@ -29,6 +29,14 @@ func (l *Lager) snittene(t int64) *snittTall {
 	return l.snitt
 }
 
+// oppetidPst er oppetiden i prosent med tre desimaler, avrundet ned: 100 betyr at det ikke var ett sekund med brudd.
+func oppetidPst(ute, alt float64) float64 {
+	if alt <= 0 {
+		return 0
+	}
+	return math.Floor(math.Max(0, 1-ute/alt)*100000+1e-6) / 1000
+}
+
 // regnSnitt går gjennom minuttene én gang. mm er sortert etter tid.
 func regnSnitt(mm []Minutt, ff []Fart, t int64) *snittTall {
 	s := &snittTall{oppetid: map[string]any{}}
@@ -50,7 +58,7 @@ func regnSnitt(mm []Minutt, ff []Fart, t int64) *snittTall {
 		for _, m := range d {
 			ute += m.O
 		}
-		s.oppetid[navn] = math.Round((1-float64(ute)/float64(len(d)*60))*100000) / 1000
+		s.oppetid[navn] = oppetidPst(float64(ute), float64(len(d)*60))
 	}
 	if len(ff) > 0 {
 		var ned, opp, last, nedAL, oppAL []float64

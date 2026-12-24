@@ -66,7 +66,7 @@ func ingenVei(err error) bool {
 }
 
 func harNett() bool {
-	na := time.Now().UnixNano()
+	na := max(levNaa(), 1) // følger ikke klokka: ellers sto svaret fast når den ble stilt tilbake
 	if sist := nettSjekket.Load(); sist != 0 && na-sist < int64(5*time.Second) {
 		return nettOppe.Load()
 	}
@@ -234,12 +234,13 @@ func ekstraLokke(ctx context.Context, klar func() bool) {
 // rad mens en vanlig tilkobling ut virker, føres det i loggen én gang, og igjen når det virker.
 func webSjekk(ctx context.Context, ok bool, feil int) int {
 	if ok {
-		if feil >= 2 {
-			hendelser.legg(Hendelse{T: time.Now().Unix(), Gruppe: "nett", Tittel: "Nettsider åpner igjen"})
-		}
 		ekstra.mu.Lock()
+		nede := ekstra.webNede
 		ekstra.webNede = false
 		ekstra.mu.Unlock()
+		if nede { // bare når det er sagt at de ikke åpnet
+			hendelser.legg(Hendelse{T: time.Now().Unix(), Gruppe: "nett", Tittel: "Nettsider åpner igjen"})
+		}
 		return 0
 	}
 	if feil == 1 && kobleTid(ctx, "tcp4", "1.1.1.1:443") > 0 {

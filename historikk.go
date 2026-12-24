@@ -202,7 +202,7 @@ func (l *Lager) dag(d, naa time.Time) *dagSamling {
 			tom = tom && x.timer[i].min == 0
 		}
 		if tom {
-			x = tomDag // dager uten målinger deler én tom samling, så et helt år uten data ikke fyller minnet
+			return tomDag // dager uten målinger huskes ikke, så de ikke kan fylle minnet
 		}
 		histMinne.dager[navn] = x
 	}

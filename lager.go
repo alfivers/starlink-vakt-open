@@ -161,7 +161,7 @@ func (l *Lager) leggTilMinutt(m Minutt) {
 	l.mu.Lock()
 	if na := time.Now().Unix(); m.T <= na { // klokka sto en stund i framtida: minuttene derfra er feil
 		n := len(l.min)
-		for n > 0 && l.min[n-1].T > na+3600 {
+		for n > 0 && l.min[n-1].T > na+120 {
 			n--
 		}
 		l.min = l.min[:n]
@@ -175,7 +175,7 @@ func (l *Lager) leggTilMinutt(m Minutt) {
 		return // klokka har gått bakover (f.eks. Raspberry Pi uten klokke ved oppstart): hopp over
 	}
 	if forrige > 0 && time.Unix(forrige, 0).YearDay() != time.Unix(m.T, 0).YearDay() {
-		l.rydd() // ny dag: også en maskin som står på i årevis, rydder
+		l.ryddTrygt() // ny dag: også en maskin som står på i årevis, rydder
 	}
 	leggTilLinje(l.dagFil(time.Unix(m.T, 0)), m)
 	l.mu.Lock()
@@ -256,14 +256,16 @@ func (l *Lager) alleBrudd(fra int64) []Brudd { return l.bruddFra(fra, false) }
 func (l *Lager) hvertBrudd(fra int64) []Brudd { return l.bruddFra(fra, true) }
 
 func (l *Lager) bruddFra(fra int64, medReserve bool) []Brudd {
-	sw := swSkifter() // før låsen tas, så de to låsene aldri holdes samtidig
+	sw, strom := swSkifter(), lesStromMerker() // før låsen tas, så de to låsene aldri holdes samtidig
 	l.mu.RLock()
 	defer l.mu.RUnlock()
 	var ut []Brudd
 	for _, b := range l.brudd {
 		if b.S >= fra && (medReserve || !b.AL) {
 			b = l.medMerknad(b)
-			b.Plan = planlagtBrudd(b, sw)
+			if b.Plan = planlagtBrudd(b, sw); !b.Plan {
+				b.Str = stromBrudd(b, strom)
+			}
 			ut = append(ut, b)
 		}
 	}
@@ -305,6 +307,26 @@ func (l *Lager) sisteFart() *Fart {
 	}
 	f := l.fart[len(l.fart)-1]
 	return &f
+}
+
+// ryddMinst: så mange dager må det være målt innenfor tiden som beholdes, før programmet rydder av seg selv.
+const ryddMinst = 7
+
+// ryddTrygt er ryddingen som går av seg selv, ved oppstart og hver natt. Står klokka på maskinen langt fram i tid
+// (en Pi uten klokkebrikke, feil ved tidssynk), ser alle målingene for gamle ut. Derfor ryddes det bare når det finnes
+// minst en uke med ferske dager. Endrer brukeren selv hvor lenge målingene beholdes, ryddes det med en gang (rydd).
+func (l *Lager) ryddTrygt() {
+	grense := time.Now().AddDate(0, 0, -l.beholdNaa()).Format("2006-01-02")
+	ents, _ := os.ReadDir(filepath.Join(l.dir, "maal"))
+	ferske := 0
+	for _, e := range ents {
+		if n := e.Name(); len(n) == 16 && strings.HasSuffix(n, ".jsonl") && n[:10] >= grense {
+			ferske++
+		}
+	}
+	if ferske >= ryddMinst {
+		l.rydd()
+	}
 }
 
 // rydd sletter dagfiler som er eldre enn brukeren har valgt. Rører bare filer med riktig navn i egen mappe.

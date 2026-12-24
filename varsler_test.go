@@ -49,7 +49,11 @@ func TestTiMinutterOgNormalt(t *testing.T) {
 	if !ok || tap != 3 || ping != 40 || jit != 8 {
 		t.Errorf("ok %v tap %v ping %v jitter %v", ok, tap, ping, jit)
 	}
-	mm[2].O = 12 // brudd i tidsrommet: varsles for seg, ikke som dårlig kvalitet
+	mm[2].O = 12 // korte brudd varsles ikke for seg, så de må telle med her
+	if _, _, _, ok := tiMinutter(mm, na); !ok {
+		t.Error("ti minutter med et kort brudd ble ikke vurdert")
+	}
+	mm[2].O = 45 // et brudd som er langt nok til at det varsles for seg
 	if _, _, _, ok := tiMinutter(mm, na); ok {
 		t.Error("ti minutter med brudd ble vurdert")
 	}

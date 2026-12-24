@@ -15,6 +15,10 @@ package main
 //   - Andre hendelser fra antennen (anthendelser.go): den samme høyst én gang i timen, og høyst 8 i døgnet til sammen.
 //   - Svakt Wi-Fi: når signalet er under 60 % og koblingen under 100 Mbit/s i ti minutter. Høyst én gang i døgnet.
 //   - Høy trafikk: minst 90 % av det abonnementet gir, ned gjennom antennen i to minutter. Høyst én gang i timen.
+//     Starlink-ruteren spørres da om hvem som bruker mest (hvembruker.go).
+//   - Datakvote: når 80 % av brukerens egen kvote er brukt, og når den er brukt opp. Én gang hver i perioden.
+//   - Ny rekord: en fartstest som slår alle de tidligere. Høyst én gang i døgnet.
+//   - Strømbrudd: når antennen startet på nytt fordi strømmen var borte (strombrudd.go).
 //   - Morgenoppsummering: én gang om morgenen, bare hvis noe skjedde i natt.
 //   - Ny versjon når automatisk oppdatering er av: med en gang, etter ett og to døgn, så hver tredje dag.
 //   - Ingenting de første tre minuttene etter start, når målingene står på pause, eller under «ikke forstyrr».
@@ -190,12 +194,12 @@ func (v *Varsler) leggTil(x Varsel, paa bool, na int64) bool {
 		}
 	}
 	gruppe, ro := varselRo(x.Type)
-	if s := v.sist[gruppe]; s != 0 && na-s < ro {
+	if s := v.sist[gruppe]; s != 0 && na >= s && na-s < ro { // ligger det forrige i framtida, er klokka stilt tilbake
 		return false
 	}
 	// Ble forrige forsøk ikke vist («ikke forstyrr» eller taket nådd), prøves det igjen etter en kort stund,
 	// ikke først når hele roen er over.
-	if p := v.proevd[gruppe]; p != 0 && na-p < min(ro, varselNyttForsok) {
+	if p := v.proevd[gruppe]; p != 0 && na >= p && na-p < min(ro, varselNyttForsok) {
 		return false
 	}
 	x.T = na
@@ -253,6 +257,15 @@ func (v *Varsler) leggTil(x Varsel, paa bool, na int64) bool {
 		}
 	}
 	return x.Vist
+}
+
+// klar sier om roen for typen er over, så et varsel ville blitt vurdert nå.
+func (v *Varsler) klar(typ string, na int64) bool {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	gruppe, ro := varselRo(typ)
+	venter := func(sist, sek int64) bool { return sist != 0 && na >= sist && na-sist < sek }
+	return !venter(v.sist[gruppe], ro) && !venter(v.proevd[gruppe], min(ro, varselNyttForsok))
 }
 
 // neste gir neste varsel som skal vises, uten å vente.
@@ -323,7 +336,7 @@ func (a *App) meld(x Varsel) bool {
 	a.mu.Unlock()
 	paa := !c.VarselAv
 	switch gruppe, _ := varselRo(x.Type); gruppe {
-	case "brudd", "tilbake", "oppdatering", "reserve", "forbruk", "ny_enhet": // de to siste har sin egen bryter
+	case "brudd", "tilbake", "oppdatering", "reserve", "rekord", "forbruk", "kvote", "ny_enhet": // de tre siste har sitt eget valg
 	case "storm", "storm_naa", "sno", "sol":
 		paa = paa && !c.VarselVaerAv
 	case "kvalitet", "wifi_svak":
@@ -403,7 +416,8 @@ func (u *uroVakt) steg(v *Varsel, na int64) (meld bool) {
 }
 
 // tiMinutter gir pakketap (snitt), ping (median) og jitter (snitt) for de siste ti hele minuttene.
-// ok er false når det er for lite målt, eller når det var brudd i tidsrommet (det varsles for seg).
+// ok er false når det er for lite målt, eller når det var et langt brudd i tidsrommet (det varsles for seg). Korte brudd
+// er pakketap: en linje som faller ut ti sekunder hvert femte minutt, skal det sies fra om.
 func tiMinutter(mm []Minutt, na int64) (tap, ping, jit float64, ok bool) {
 	var pinger []float64
 	var n int
@@ -411,7 +425,7 @@ func tiMinutter(mm []Minutt, na int64) (tap, ping, jit float64, ok bool) {
 		if m.T < na-na%60-600 || m.T >= na-na%60 || m.N == 0 || m.F {
 			continue
 		}
-		if m.O > 0 {
+		if m.O >= bruddVarselSek {
 			return 0, 0, 0, false
 		}
 		n++
@@ -564,8 +578,8 @@ func (a *App) varselLokke(ctx context.Context) {
 			a.mu.Unlock()
 			snitt, ant := levende.nedSnitt(na, hoyBrukSek)
 			tak, fast := abonnementFart(plan, kn, tester)
-			if v := hoyBrukVarsel(snitt, ant, tak, fast); v != nil && a.meld(*v) {
-				a.loggMedTall(Hendelse{T: na, Gruppe: "antenne", Tittel: v.Tittel, Tekst: v.Tekst, Slag: v.Type})
+			if v := hoyBrukVarsel(snitt, ant, tak, fast); v != nil && varslene.klar(v.Type, na) {
+				go a.meldHoyBruk(ctx, *v, na) // spør ruteren hvem som bruker mest. Det tar noen sekunder
 			}
 		}
 		if na/3600 != hindringTime { // en gang i timen holder: hindringen øker over dager

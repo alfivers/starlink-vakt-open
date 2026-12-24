@@ -277,6 +277,9 @@ func (l *Lokal) veiLokke(ctx context.Context, p pinger, valgt func() (string, bo
 			funnet, sporNr = time.Time{}, 0
 			continue
 		}
+		if maalPause.Load() { // pause betyr at ingenting pinges, heller ikke leddene på veien ut
+			continue
+		}
 		nytt := wifiEndret.Swap(false)
 		if nytt {
 			glemWifi()

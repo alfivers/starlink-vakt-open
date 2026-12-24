@@ -2,18 +2,34 @@ Starlink-vakt: hva som er nytt, nyeste øverst.
 
 ## 0.9.7 (24. desember 2026)
 - Nytt: Nyheter og Personvern i menyen. Teksten hentes fra nettsiden vår når du åpner fanen.
-- Nytt: varsel om høy trafikk. Går det minst 90 % av det abonnementet gir, ned gjennom antennen i to minutter, sier programmet fra. Høyst én gang i timen.
+- Nytt: varsel om høy trafikk. Går det minst 90 % av det abonnementet gir, ned gjennom antennen i to minutter, sier programmet fra. Høyst én gang i timen. Har du Starlink-ruter, står det også hvilke tre enheter som bruker mest.
+- Nytt: datakvote for Roaming, Lite og andre med en grense. Skriv inn kvoten og når perioden begynner under «Forbruk i huset», så ser du hvor mye som er igjen og når den er brukt opp i samme takt. Du får varsel ved 80 og 100 %.
+- Nytt: strømbrudd skilles fra nettbrudd. Mistet antennen strømmen, står det i loggen og på bruddet, og ofte også om det gjaldt hele huset eller bare antennen.
+- Nytt: varsel når en fartstest slår rekorden på linja di.
+- Nytt: minivinduet er bedre når du ikke er på Starlink. Det viser ping, farten på denne PC-en, Wi-Fi og ruter, og siste fartstest. «Ikke på Starlink» eller «På VPN» står som et lite merke øverst.
 - Nytt: har du lagt inn adressen, står den i overskriftene, for eksempel «Linja akkurat nå i Storgata 1». Den vises bare på din egen maskin.
 - Nytt: har du ikke lagt inn adressen, spør forsiden om den. «Ikke nå» gir ro i to uker.
 - Rettet: «Klar for» kunne vise «Greit» for strømming i 4K på en rask linje. Kortet brukte fartstestene fra Starlink-linja også når trafikken gikk en annen vei.
 - Rettet: adressen du har lagt inn, vises nå under Innstillinger, og du kan bytte eller fjerne den der.
 - Rettet: tallet for ruteren i «Hjemmenettet» oppdateres like ofte som ruta «Ruteren».
+- Rettet: på nett som sperrer vanlig ping, kunne programmet vise brudd selv om linja virket. Nå bytter det målemetode selv.
+- Rettet: stilles klokka på maskinen, fortsetter målingene, og historikken blir liggende.
+- Rettet: mange korte brudd på rad gir nå varsel om dårlig linje.
+- Rettet: svarer ikke det ene målet for ping, regnes det ikke lenger som hakk på linja.
+- Rettet: får ikke programmet lagret et valg på disken, sier det fra.
 
 ## For nerder: 0.9.7
 - Nytt endepunkt /api/side henter nyheter.html og personvern.html fra nettsiden, høyst én gang i timen, og gir dem videre som ren tekst. Siden får aldri HTML utenfra.
 - Høy trafikk måles som snittet av farten ned fra antennen over 120 sekunder, med minst åtte avlesninger. Bolig 100 og Bolig 200 måles mot 100 og 200 Mbit/s, de andre mot medianen av siste ukes fartstester.
 - «Klar for» får farten fra linja som er i bruk nå, på samme måte som «Bra for …» i 0.9.6.
 - Adressesøket under Innstillinger lagrer nå samme adresse som kortet «Hvor står antennen?».
+- Hvem som bruker linja: klientlista i Starlink-ruteren leses to ganger med åtte sekunders mellomrom, og forskjellen er farten. Det skjer bare når det skal varsles. Navnene blir på maskinen og står ikke i hendelsesloggen.
+- Kvoten: forbruket fra antennen siden perioden begynte. Takten er snittet av de siste sju dagene, og krever minst ett døgn målt. Det som gikk mens programmet ikke kjørte, er ikke med.
+- Strømbrudd: antennen oppgir grunnen til siste oppstart. Det holdes sammen med når maskinen startet, om programmet ble avsluttet på vanlig måte, og om maskinen gikk over på batteri. Årsaken som sendes til oss, er uendret.
+- Rekord: minst fem tidligere tester på samme linje, og minst 2 % raskere ned enn den beste.
+- Under et brudd prøves en kryptert tilkobling hvert femte sekund. Virker den tre ganger på rad, er det bare ICMP som er sperret, og målingen går over til TCP. ICMP prøves igjen hver halvtime.
+- Loggfila deles ved 2 MB mens programmet kjører.
+- Oppetid rundes ned, så 100 % betyr ingen brudd.
 
 ## 0.9.6 (23. desember 2026)
 - Rettet: fartstesten virket ikke i 0.9.5. Testserveren avviste de store nedlastingene. Nå går den igjen.

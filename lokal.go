@@ -526,7 +526,7 @@ func (l *Lokal) ruterLokke(ctx context.Context, p pinger, valgt func() (string, 
 	// Tidspunktet regnes ut fra klokka for hver runde, så rekkefølgen holder seg også etter dvale og klokkejustering.
 	var seq uint16
 	var ip net.IP
-	var forrigeValg string
+	var forrigeValg, egen string
 	sistFunnet := time.Time{}
 	for {
 		if !ventTilFase(ctx, fasePingRuter, time.Second) {
@@ -544,6 +544,9 @@ func (l *Lokal) ruterLokke(ctx context.Context, p pinger, valgt func() (string, 
 		}
 		if maalPause.Load() {
 			continue
+		}
+		if e := egenAdr(); e != egen { // et annet nett: ruteren herfra er kanskje en annen
+			egen, ip, sistFunnet = e, nil, time.Time{}
 		}
 		if ip == nil && time.Since(sistFunnet) > time.Minute || adr != forrigeValg || time.Since(sistFunnet) > 10*time.Minute {
 			var kilde string

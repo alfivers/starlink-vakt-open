@@ -333,12 +333,12 @@
   }
 
   // ---------- Kabel eller Wi-Fi ----------
-  var kobleGikk = false;
+  var kobleGikk = false, kobleVent = 0;
   function visKoble() {
     var k = (s && s.kobletest) || { res: {} }, status = $('koble-status');
     hver('.kobletest', function (b) { b.disabled = !!k.kjorer || !s.kan_endre; });
     status.textContent = k.kjorer ? 'Tester ' + (k.kjorer === 'wifi' ? 'Wi-Fi' : 'kabel') + ' … ' + k.pct + ' %' : '';
-    if (k.kjorer) { kobleGikk = true; setTimeout(hentKoble, 2000); }
+    if (k.kjorer) { kobleGikk = true; clearTimeout(kobleVent); kobleVent = setTimeout(hentKoble, 2000); }
     var ul = $('koble-rader'), r = k.res || {}; ul.textContent = '';
     [['kabel', 'Kabel'], ['wifi', 'Wi-Fi']].forEach(function (t) {
       var x = r[t[0]]; if (!x) return;

@@ -89,11 +89,13 @@ func gyldigAdresse(a *MinAdresse) bool {
 func (m *minVaer) sett(a *MinAdresse) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	m.adr, m.timer, m.utloper, m.sistEnd, m.feil = a, nil, time.Time{}, "", ""
-	if a == nil {
+	if a == nil { // fila først: blir den liggende, er adressen ikke fjernet, og da skal det heller ikke se slik ut
 		if err := os.Remove(m.fil); err != nil && !os.IsNotExist(err) {
 			return err
 		}
+	}
+	m.adr, m.timer, m.utloper, m.sistEnd, m.feil = a, nil, time.Time{}, "", ""
+	if a == nil {
 		return nil
 	}
 	b, err := json.Marshal(a)
@@ -278,6 +280,10 @@ func (a *App) apiMinAdresse(w http.ResponseWriter, r *http.Request, b []byte) {
 			return
 		}
 		svarJSON(w, map[string]any{"ok": true})
+		return
+	}
+	if !a.godtatt() { // før vilkårene er godtatt, lagres ingen adresse, og ingen får posisjonen
+		svarJSON(w, map[string]any{"ok": false, "why": "Adressen kan lagres når vilkårene er godtatt."})
 		return
 	}
 	adr := inn.MinAdresse

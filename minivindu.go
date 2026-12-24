@@ -202,6 +202,16 @@ func vaerTimer(na int64) []VaerTime {
 // apiMiniData gir det minivinduet trenger utover /api/status: den siste timen, bruddene det siste døgnet, været nå og
 // det som er viktig. Været og varslene følger stedet ditt, og vises derfor bare på maskinen selv.
 func (a *App) apiMiniData(w http.ResponseWriter, r *http.Request) {
+	if r.URL.Query().Has("pc") { // bare farten på denne maskinen: hentes oftere enn resten
+		ut := map[string]any{}
+		if fraMaskinen(r) && a.godtatt() {
+			if ned, opp, ok := miniPC.les(); ok {
+				ut["ned"], ut["opp"] = ned, opp
+			}
+		}
+		svarJSON(w, ut)
+		return
+	}
 	na := time.Now().Unix()
 	bb := a.lager.alleBrudd(na - 86400)
 	sek, antall, plan := 0, 0, 0
@@ -214,10 +224,10 @@ func (a *App) apiMiniData(w http.ResponseWriter, r *http.Request) {
 		sek += b.D
 	}
 	ut := map[string]any{"punkter": append([]Minutt{}, a.lager.alleMinutter(na-3600)...), "brudd": antall, "planlagt": plan, "ute": sek, "viktig": []Viktig{}}
-	if d := forbruket.idag(time.Now(), 0, 0); d != nil { // alt som har gått gjennom antennen i dag, til ruta «Data i dag»
-		ut["data"] = map[string]any{"ned": d["ned"], "opp": d["opp"]}
-	}
 	if fraMaskinen(r) && a.godtatt() {
+		if d := forbruket.idag(time.Now(), 0, 0); d != nil { // alt som har gått gjennom antennen i dag, til ruta «Data i dag»
+			ut["data"] = map[string]any{"ned": d["ned"], "opp": d["opp"]}
+		}
 		timer := vaerTimer(na)
 		if len(timer) > 0 && timer[0].T <= na {
 			ut["vaer"] = timer[0]
@@ -232,6 +242,26 @@ func (a *App) apiMiniData(w http.ResponseWriter, r *http.Request) {
 			sol: solVarsel(a.lager.alleVaer(na-3*3600), na), uro: varslene.aktivNaa(), brudd: bb}, na)
 	}
 	svarJSON(w, ut)
+}
+
+// miniPC er farten på denne maskinen til minivinduet. Den har sin egen teller, for den tette målingen går bare mens
+// oversikten er åpen. Spør flere vinduer rett etter hverandre, får de det samme svaret.
+var miniPC miniTeller
+
+type miniTeller struct {
+	mu       sync.Mutex
+	c        pcTeller
+	ned, opp float32
+	tid      time.Time
+}
+
+func (m *miniTeller) les() (ned, opp float32, ok bool) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if ned, opp, ok = m.c.les(); ok {
+		m.ned, m.opp, m.tid = ned, opp, time.Now()
+	}
+	return m.ned, m.opp, !m.tid.IsZero() && time.Since(m.tid) < 20*time.Second
 }
 
 // miniVakt avgjør når minivinduet skal komme og gå. Det åpnes i det øyeblikket hovedvinduet går fra synlig til

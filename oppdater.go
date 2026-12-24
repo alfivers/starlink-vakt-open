@@ -250,7 +250,10 @@ func iUtrulling(id string, andel int) bool {
 }
 
 func hent(ctx context.Context, url string, maks int64) ([]byte, error) {
-	req, _ := http.NewRequestWithContext(ctx, "GET", url, nil)
+	req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
+	if err != nil {
+		return nil, err
+	}
 	req.Header.Set("User-Agent", "starlink-vakt/"+versjon)
 	req.Header.Set("Cache-Control", "no-cache")
 	res, err := oppdKlient.Do(req)

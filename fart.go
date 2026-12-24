@@ -136,7 +136,11 @@ func (a *App) fartLokke(ctx context.Context) {
 			continue
 		}
 		f.AL = a.annenLinje() || a.paaStarlink() && vpnNaa() // en test gjennom VPN sier ikke hva Starlink-linja klarer
+		rekord := rekordVarsel(f, a.lager.alleFart(0))
 		a.lager.leggTilFart(f)
+		if rekord != nil {
+			a.meld(*rekord)
+		}
 		fartLive.ferdig(nil) // etter lagringen, så «Lagret» er sant når det vises
 		a.bestillSending()   // resultatet sendes med en gang
 		log.Printf("Fartstest: %.0f ned, %.0f opp, %.0f ms", f.Ned, f.Opp, f.Ping)

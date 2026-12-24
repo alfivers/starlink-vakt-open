@@ -6,7 +6,6 @@ package main
 import (
 	"context"
 	"html"
-	"io"
 	"net/http"
 	"regexp"
 	"strings"
@@ -16,8 +15,9 @@ import (
 
 const (
 	sideFersk = time.Hour
-	sideMaks  = 512 << 10 // byte som leses av en side
-	sideBiter = 400       // avsnitt som vises
+	sideRo    = 2 * time.Minute // før det prøves igjen når nettsiden ikke svarte
+	sideMaks  = 512 << 10       // byte som leses av en side
+	sideBiter = 400             // avsnitt som vises
 )
 
 // SideBit er ett stykke tekst: en overskrift, et avsnitt, et punkt eller en nyhet.
@@ -32,7 +32,7 @@ type SideBit struct {
 
 var (
 	sideNavn = map[string]bool{"nyheter": true, "personvern": true}
-	sideMu   sync.Mutex
+	sideMu   sync.Mutex // holdes mens siden hentes, så mange som spør samtidig, gir én henting
 	sideLagr = map[string]sideSvar{}
 
 	reHoved   = regexp.MustCompile(`(?s)<main[^>]*>(.*)</main>`)
@@ -56,8 +56,9 @@ var (
 )
 
 type sideSvar struct {
-	tid   time.Time
-	biter []SideBit
+	tid    time.Time // når teksten ble hentet
+	feilet time.Time // når hentingen sist gikk galt
+	biter  []SideBit
 }
 
 // sideTekst tar bort merkene, gjør om tegnkoder og samler mellomrom.
@@ -108,44 +109,33 @@ func lesTekst(side string) []SideBit {
 }
 
 // hentSide gir teksten fra en av de to sidene. Er nettsiden nede, vises den forrige kopien.
-func hentSide(ctx context.Context, navn string) ([]SideBit, bool) {
+// Det hentes høyst én gang i timen, og etter en feil høyst hvert andre minutt, uansett hvor mange som spør.
+func hentSide(ctx context.Context, navn string, les func(context.Context, string, int64) ([]byte, error)) ([]SideBit, bool) {
 	sideMu.Lock()
-	gml, har := sideLagr[navn]
-	sideMu.Unlock()
-	if har && time.Since(gml.tid) < sideFersk {
-		return gml.biter, true
+	defer sideMu.Unlock()
+	x := sideLagr[navn]
+	if x.biter != nil && time.Since(x.tid) < sideFersk {
+		return x.biter, true
 	}
-	ctx, avbryt := context.WithTimeout(ctx, 10*time.Second)
+	if !x.feilet.IsZero() && time.Since(x.feilet) < sideRo {
+		return x.biter, false
+	}
+	// Lukkes fanen midt i hentingen, fullføres den likevel, så det ikke ser ut som nettsiden er nede.
+	c, avbryt := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 	defer avbryt()
-	req, err := http.NewRequestWithContext(ctx, "GET", nettsted+"/"+navn+".html", nil)
-	if err != nil {
-		return gml.biter, false
-	}
-	req.Header.Set("User-Agent", "starlink-vakt/"+versjon)
-	svar, err := http.DefaultClient.Do(req)
-	if err != nil {
-		return gml.biter, false
-	}
-	defer svar.Body.Close()
-	if svar.StatusCode != 200 {
-		return gml.biter, false
-	}
-	b, err := io.ReadAll(io.LimitReader(svar.Body, sideMaks))
-	if err != nil {
-		return gml.biter, false
-	}
+	b, err := les(c, nettsted+"/"+navn+".html", sideMaks)
 	var biter []SideBit
-	if navn == "nyheter" {
+	if err == nil && navn == "nyheter" {
 		biter = lesNyheter(string(b))
-	} else {
+	} else if err == nil {
 		biter = lesTekst(string(b))
 	}
 	if len(biter) == 0 {
-		return gml.biter, false
+		x.feilet = time.Now()
+		sideLagr[navn] = x
+		return x.biter, false
 	}
-	sideMu.Lock()
-	sideLagr[navn] = sideSvar{time.Now(), biter}
-	sideMu.Unlock()
+	sideLagr[navn] = sideSvar{tid: time.Now(), biter: biter}
 	return biter, true
 }
 
@@ -155,6 +145,10 @@ func (a *App) apiSide(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	biter, ok := hentSide(r.Context(), navn)
+	if !a.godtatt() { // ingenting hentes fra nettsiden før vilkårene er godtatt
+		svarJSON(w, map[string]any{"ok": false, "biter": []SideBit{}})
+		return
+	}
+	biter, ok := hentSide(r.Context(), navn, hent)
 	svarJSON(w, map[string]any{"ok": ok, "biter": biter})
 }

@@ -199,7 +199,7 @@
     $('stat-naar').textContent = iDag ? dato(H.fra, { day: 'numeric', month: 'short', year: 'numeric' }) + ' – ' + dato(H.til - 1, { day: 'numeric', month: 'short', year: 'numeric' }) : dato(H.fra) + ' kl. ' + klokke(H.fra) + ' – ' + klokke(H.til);
     $('stat-frem').disabled = n === 0;
     $('stat-bak').disabled = !H.forste || H.fra <= H.forste;
-    $('stat-siden').textContent = H.forste ? 'Du har målinger tilbake til ' + dato(H.forste, { day: 'numeric', month: 'long', year: 'numeric' }) + '. De lagres på maskinen din i 400 dager.' : 'Ingen målinger ennå.';
+    $('stat-siden').textContent = H.forste ? 'Du har målinger tilbake til ' + dato(H.forste, { day: 'numeric', month: 'long', year: 'numeric' }) + '. De ligger på maskinen din så lenge du har valgt under Innstillinger.' : 'Ingen målinger ennå.';
     fliser(); innsikt(); funfacts(); grafer(); tabell();
   }
   // Temaene. Kortene har faste plasser, og et kort som ikke står her, vises under «Oversikt».

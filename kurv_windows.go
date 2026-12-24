@@ -586,6 +586,7 @@ func kurvMelding(vindu, melding, wparam, lparam uintptr) (svar uintptr) {
 			if wparam != 0 {
 				k.fjern()
 				k.a.lagre()
+				k.a.merkSlutt()
 			}
 			return 0
 		case wmClose:

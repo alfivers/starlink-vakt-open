@@ -191,7 +191,7 @@ func (a *App) apiEnkel(w http.ResponseWriter, _ *http.Request) {
 		for _, m := range mm {
 			o += float64(m.O)
 		}
-		ut["oppetid_dogn"] = math.Round((1-o/float64(60*len(mm)))*100000) / 1000
+		ut["oppetid_dogn"] = oppetidPst(o, float64(60*len(mm)))
 	}
 	svarJSON(w, ut)
 }

@@ -72,7 +72,7 @@
   $('b-minadr-lukk').addEventListener('click', function () { visAdrKort(false); });
   $('b-adrmas').addEventListener('click', function () { $('adrmas').hidden = true; visAdrKort(true); });
   $('b-adrmas-nei').addEventListener('click', function () { husk('adrmas', Date.now()); $('adrmas').hidden = true; });
-  $('b-minadr-fjern').addEventListener('click', function () { send('/api/min-adresse', { fjern: true }).then(function () { $('i-minadr').value = ''; visAdrKort(false); }).catch(function (e) { $('minadr-feil').textContent = e.message; }); });
+  $('b-minadr-fjern').addEventListener('click', function () { send('/api/min-adresse', { fjern: true }).then(function (r) { if (!r.ok) { $('minadr-feil').textContent = r.why || 'Adressen ble ikke fjernet. Prøv igjen.'; return; } $('i-minadr').value = ''; visAdrKort(false); }).catch(function (e) { $('minadr-feil').textContent = e.message; }); });
   function sok() {
     var ul = $('minadr-treff'), feil = $('minadr-feil'); ul.textContent = ''; feil.textContent = '';
     send('/api/adresse', { sok: $('i-minadr').value }).then(function (r) {

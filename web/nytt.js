@@ -132,10 +132,34 @@
       var topp = d.timer.slice().sort(function (a, b) { return (b.ned + b.opp) - (a.ned + a.opp); })[0];
       $('fb-topp').textContent = topp ? 'Mest brukt: timen fra ' + klokke(topp.t, true) + ', med ' + byte(topp.ned + topp.opp) + '.' : 'Tallene kommer når antennen har vært lest noen minutter.';
       visBrukt(d.brukt);
-      if (document.activeElement !== $('fb-grense')) $('fb-grense').value = String(d.grense);
+      visKvote(d.kvote); visHvem(d.hvem);
+      if (!kvoteRort) { $('fb-grense').value = d.grense > 0 ? String(d.grense) : ''; $('fb-dag').value = String(d.dag || 1); }
     }).catch(function () {});
   }
-  $('fb-grense').addEventListener('change', function () { send('/api/forbruk/grense', { gb: parseInt(this.value, 10) }).then(function () { toast('Grensen er lagret'); }).catch(function () { toast('Fikk ikke lagret. Prøv igjen.'); }); });
+  // Datakvoten: hvor mye som er igjen, og når den er brukt opp i samme takt som den siste uka.
+  var kvoteRort = false;
+  function dagMnd(t) { return new Date(t * 1000).toLocaleDateString('nb-NO', { day: 'numeric', month: 'long' }); }
+  function visKvote(q) {
+    $('fb-kvote').hidden = !q; if (!q) return;
+    var pst = q.grense > 0 ? q.brukt / q.grense * 100 : 0, igjen = Math.max(0, q.grense - q.brukt), linje = $('fb-kvote-linje');
+    $('fb-kvote-tall').textContent = igjen > 0 ? byte(igjen) + ' igjen av ' + byte(q.grense) + '. ' + byte(q.brukt) + ' er brukt siden ' + dagMnd(q.fra) + '.' : 'Kvoten på ' + byte(q.grense) + ' er brukt opp. ' + byte(q.brukt) + ' er brukt siden ' + dagMnd(q.fra) + '.';
+    linje.value = Math.min(100, Math.round(pst)); linje.className = pst >= 100 ? 'daarlig' : pst >= 80 || q.tomt ? 'middels' : ''; linje.textContent = Math.round(pst) + ' %';
+    $('fb-kvote-spaa').textContent = (igjen <= 0 ? '' : !q.pr_dag ? 'Når den er brukt opp, kan programmet si når det har målt i ett døgn. '
+      : q.tomt ? 'I samme takt som den siste uka (' + byte(q.pr_dag) + ' i døgnet) er den brukt opp ' + dagMnd(q.tomt) + '. '
+        : 'I samme takt som den siste uka (' + byte(q.pr_dag) + ' i døgnet) holder den perioden ut. ') + 'Ny periode begynner ' + dagMnd(q.til) + '.';
+  }
+  function visHvem(h) {
+    var p = $('fb-hvem'), ok = h && h.liste && h.liste.length; p.hidden = !ok; if (!ok) return;
+    p.textContent = 'Brukte mest da trafikken var høy, ' + dagMnd(h.t) + ' kl. ' + klokke(h.t) + ': ' + h.liste.map(function (x) { return x.navn + ' (' + Math.round(x.mbit) + ' Mbit/s)'; }).join(', ') + '.';
+  }
+  ['fb-grense', 'fb-dag'].forEach(function (id) { $(id).addEventListener('input', function () { kvoteRort = true; }); });
+  $('b-kvote').addEventListener('click', function () {
+    var gb = parseInt($('fb-grense').value || '0', 10), dag = parseInt($('fb-dag').value || '1', 10);
+    send('/api/forbruk/grense', { gb: gb, dag: dag }).then(function (r) {
+      if (r && r.ok === false) { toast(r.why || 'Fikk ikke lagret. Prøv igjen.'); return; }
+      kvoteRort = false; toast(gb > 0 ? 'Kvoten er lagret' : 'Kvoten er fjernet'); hentForbruk();
+    }).catch(function () { toast('Fikk ikke lagret. Prøv igjen.'); });
+  });
 
   // ---------- Enheter ----------
   function visEnheter(d) {

@@ -108,6 +108,7 @@ type Brudd struct {
 	// Fra merknadene (merknad.go), aldri skrevet til brudd.jsonl:
 	Logg bool   `json:"logg,omitempty"` // årsaken kommer fra antennens bruddlogg
 	Plan bool   `json:"plan,omitempty"` // antennen fikk ny programvare under bruddet: planlagt, teller ikke i dommen (0.9.5)
+	Str  string `json:"str,omitempty"`  // antennen mistet strømmen: «hus» eller «antenne», se strombrudd.go (0.9.7)
 	Egen string `json:"egen,omitempty"` // brukerens valg
 	Merk string `json:"merk,omitempty"` // brukerens egne ord
 }
@@ -132,9 +133,13 @@ type Maaler struct {
 
 	reserve   func() bool     // går linja en annen vei enn Starlink nå?
 	intervall func() int      // sekunder mellom pingene, valgt av brukeren (nil = standard)
-	tredjeOk  atomic.Int64    // når det tredje målet sist svarte (unix-nanosekunder)
+	tredjeOk  atomic.Int64    // når det tredje målet sist svarte (levNaa, 0 = aldri). Følger ikke klokka på maskinen
 	sendtSek  [2]atomic.Int64 // sekundet hvert mål sist ble pinget i, så den tette målingen ikke pinger det samme en gang til
-	uroTil    atomic.Int64    // etter en tapt ping pinges det tettere til dette tidspunktet (unix-nanosekunder)
+	uroTil    atomic.Int64    // etter en tapt ping pinges det tettere til dette tidspunktet (levNaa)
+	bareTLS   int             // så mange ganger på rad en kryptert tilkobling virket mens pingene uteble (se pingmetode.go)
+	doedt     int             // 1 eller 2: målet som ikke svarer i det hele tatt mens det andre er friskt. 0 = begge svarer
+	byttet    atomic.Bool     // ping-metoden er nettopp byttet: tapet fram til nå sier ingenting om linja
+	vedMetode func(string)    // får beskjed når metoden byttes (nil i tester)
 	starter   atomic.Bool     // venter på det første svaret etter oppstart, dvale eller bytte av nett: tapte pinger teller ikke
 	utenNett  atomic.Bool     // maskinen har ikke noe nett (flymodus, kabel ute): ingenting pinges og ingenting telles som brudd
 	forrigeMs [2]float64      // siste svartid per mål, for jitter over minuttskiftet (bare brukt av målerløkken)
@@ -231,6 +236,7 @@ func (m *Maaler) kjor(ctx context.Context) {
 		m.starter.Store(true)
 	}
 	adr, pauset := "", false
+	var tlsSist, icmpIgjen time.Time
 	for {
 		select {
 		case <-ctx.Done():
@@ -279,19 +285,32 @@ func (m *Maaler) kjor(ctx context.Context) {
 				if adr != "" {
 					stans(t)
 				}
-				adr = ny
+				adr, icmpIgjen = ny, t.Add(10*time.Second)
+			}
+			if m.byttet.Swap(false) {
+				stans(t)
+			}
+			p, metode := m.pingeren()
+			if metode == "tcp" && t.After(icmpIgjen) { // er vanlig ping sluppet fri igjen?
+				icmpIgjen = t.Add(icmpProevHver)
+				go m.proevIcmp()
 			}
 			// Brukeren velger hvor ofte hvert mål pinges (2, 5, 10, 30 eller 60 sekunder). 1.1.1.1 pinges på
 			// starten av hver periode og 8.8.8.8 midt i den, så de aldri går samtidig. Uteblir et svar, pinges det
 			// hvert sekund (annenhver gang mot hvert mål) til linja svarer igjen, så et brudd som er oppdaget, måles
 			// på sekundet. Et brudd som både starter og slutter mellom to pinger, kan ikke oppdages.
 			sek, hver := t.Unix(), int64(m.hver())
-			if t.UnixNano() < m.uroTil.Load() && hver > 2 {
+			if levNaa() < m.uroTil.Load() && hver > 2 {
 				hver = 2 // urolig linje: ping tettere i fem minutter, så hakk og brudd måles nøyaktig
 			}
 			m.mu.Lock()
 			hurtig := m.rad > 0 || start.venter // finn raskt ut om nettet er oppe
+			iBrudd := m.bruddFra > 0
 			m.mu.Unlock()
+			if iBrudd && metode == "icmp" && t.Sub(tlsSist) >= sperretHver { // er det linja, eller er det pingen som er sperret?
+				tlsSist = t
+				go m.sjekkSperret(ctx, tlsSvarer)
+			}
 			fra := sistSek + 1
 			if sek-fra > 5 || fra > sek {
 				fra = sek // etter dvale eller klokkejustering: ikke ta igjen gamle runder
@@ -316,14 +335,14 @@ func (m *Maaler) kjor(ctx context.Context) {
 					case <-ctx.Done():
 						return
 					}
-					if _, err := m.p.ping(tredjeMaal, seq, pingTimeout); err == nil {
-						m.tredjeOk.Store(time.Now().UnixNano())
+					if _, err := p.ping(tredjeMaal, seq, pingTimeout); err == nil {
+						m.tredjeOk.Store(levNaa())
 					}
 				}(seq + 0x2000)
 			}
 			if sendVG {
 				go func(seq uint16) {
-					v := pingVG(ctx, m.p, seq+0x8000)
+					v := pingVG(ctx, p, seq+0x8000)
 					select {
 					case vsvar <- v:
 					case <-ctx.Done():
@@ -345,7 +364,7 @@ func (m *Maaler) kjor(ctx context.Context) {
 					err error
 				}
 				uc := make(chan utfall, 1)
-				go func() { d, err := m.p.ping(pingMaal[maal], seq, senGrense); uc <- utfall{d, err} }()
+				go func() { d, err := p.ping(pingMaal[maal], seq, senGrense); uc <- utfall{d, err} }()
 				s := pingSvar{maal: maal, tid: t}
 				meld := func() bool {
 					select {
@@ -508,6 +527,10 @@ type minuttSamler struct {
 
 func (x *minuttSamler) legg(s pingSvar) (ut []ferdigMinutt) {
 	mn := s.tid.Truncate(time.Minute)
+	if mn.Before(x.start.Add(-time.Minute)) && !(x.gml != nil && mn.Equal(x.gmlStart)) {
+		// Klokka er stilt tilbake. Uten dette ble ingenting lagret før den var kommet dit den sto.
+		*x = minuttSamler{start: mn}
+	}
 	if mn.After(x.start) {
 		ut = x.moden(time.Time{})
 		if len(x.buf) > 0 {
@@ -608,9 +631,17 @@ func (m *Maaler) registrer(s *pingSvar) {
 	m.sist[s.maal] = s.ms
 	m.sistTid = s.tid.Unix()
 	if s.ms == 0 {
-		m.uroTil.Store(time.Now().Add(5 * time.Minute).UnixNano())
+		if m.doedt != s.maal+1 { // et mål som aldri svarer, er ikke et tegn på en urolig linje
+			m.uroTil.Store(levNaa() + int64(5*time.Minute))
+		}
 		// Svarte det tredje målet nettopp, er linja oppe: da er det målet som ikke svarer, ikke linja.
-		s.oppe = time.Now().UnixNano()-m.tredjeOk.Load() < int64(3*time.Second)
+		sist := m.tredjeOk.Load()
+		s.oppe = sist != 0 && levNaa()-sist < int64(3*time.Second)
+	} else {
+		m.bareTLS = 0
+		if m.doedt == s.maal+1 {
+			m.doedt = 0
+		}
 	}
 	if s.ms == 0 && !s.oppe {
 		m.rad++
@@ -626,8 +657,10 @@ func (m *Maaler) registrer(s *pingSvar) {
 		return
 	}
 	if m.bruddFra > 0 {
-		k, kd := m.lokal.aarsak(m.bruddFra, s.tid.Unix())
-		m.lager.leggTilBrudd(Brudd{S: m.bruddFra, D: int(s.tid.Unix() - m.bruddFra), K: k, KD: kd, AL: m.bruddAL})
+		if d := int(s.tid.Unix() - m.bruddFra); d > 0 { // er klokka stilt tilbake under bruddet, vet vi ikke hvor lenge det varte
+			k, kd := m.lokal.aarsak(m.bruddFra, s.tid.Unix())
+			m.lager.leggTilBrudd(Brudd{S: m.bruddFra, D: d, K: k, KD: kd, AL: m.bruddAL})
+		}
 		m.bruddFra = 0
 	}
 	m.rad = 0
@@ -670,6 +703,14 @@ func (m *Maaler) lagreMinutt(start time.Time, buf []pingSvar, vbuf []float64) {
 	}
 	m.mu.Lock()
 	m.alSist = mn.AL // et brudd som begynner nå, hører til linja dette minuttet gikk over
+	switch {
+	case doedtMaal(mn.LA, mn.LB, buf):
+		m.doedt = 1
+	case doedtMaal(mn.LB, mn.LA, buf):
+		m.doedt = 2
+	default:
+		m.doedt = 0
+	}
 	m.mu.Unlock()
 	mn.VS = m.lokal.varmer()
 	mn.WS, mn.WF = m.lokal.wifiMinutt()
@@ -773,10 +814,15 @@ func sammendrag(buf []pingSvar, rad int, forrigeInn *[2]float64) (Minutt, int) {
 	// Svarer det ene målet nesten aldri mens det andre svarer nesten alltid, er det målet som er borte (sperret,
 	// nede eller kapret av ruteren), ikke linja. Da gjelder tapet mot det friske målet, så ingen får falskt varsel.
 	if nMaal[0] >= doedtMaalMin && nMaal[1] >= doedtMaalMin {
+		frisk := -1
 		if mn.LA >= doedtMaalTap && mn.LB <= friskMaalTap {
-			mn.L = mn.LB
+			mn.L, frisk = mn.LB, 1
 		} else if mn.LB >= doedtMaalTap && mn.LA <= friskMaalTap {
-			mn.L = mn.LA
+			mn.L, frisk = mn.LA, 0
+		}
+		if frisk >= 0 { // hver tapte ping mot det døde målet så ut som et hakk på linja
+			mn.K = min(mn.K, tMaal[frisk])
+			mn.KS = min(mn.KS, mn.K)
 		}
 	}
 	mn.A = float32(median(per[0]))

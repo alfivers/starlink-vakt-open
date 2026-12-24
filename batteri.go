@@ -18,7 +18,9 @@ func (a *App) batteriLokke(ctx context.Context) {
 		a.mu.Lock()
 		av := a.cfg.BatteriAv
 		a.mu.Unlock()
-		batteriSpar.Store(!av && paaBatteri())
+		paa := paaBatteri()
+		batteritid.prov(paa, time.Now().Unix())
+		batteriSpar.Store(!av && paa)
 		select {
 		case <-ctx.Done():
 			return

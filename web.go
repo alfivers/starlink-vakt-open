@@ -816,8 +816,10 @@ func (a *App) bruk(b []byte) (bool, string) {
 			return false, "Stedet må ligge i Norge."
 		}
 	}
-	if skruddPaa {
-		a.startKoNaa() // før delingen slås på: det som ble målt mens den var av, sendes aldri
+	if skruddPaa { // før delingen slås på: det som ble målt mens den var av, sendes aldri
+		if err := a.startKoNaa(); err != nil {
+			return false, "Delingen ble ikke slått på, for programmet fikk ikke skrevet til disken. Er den full?"
+		}
 	}
 	a.mu.Lock()
 	if in.Postnr != nil {
@@ -933,7 +935,7 @@ func (a *App) bruk(b []byte) (bool, string) {
 		a.cfg.Behold = *in.Behold
 	}
 	a.mu.Unlock()
-	a.lagre()
+	ikkeLagret := a.lagre()
 	if in.Behold != nil && *in.Behold != a.lager.beholdNaa() {
 		a.lager.settBehold(*in.Behold)
 		a.lager.rydd()
@@ -945,6 +947,9 @@ func (a *App) bruk(b []byte) (bool, string) {
 	}
 	if skruddPaa {
 		a.bestillSending()
+	}
+	if ikkeLagret != nil {
+		return false, "Valget gjelder nå, men ble ikke lagret på disken og er glemt neste gang programmet starter. Er disken full?"
 	}
 	return true, ""
 }
@@ -983,8 +988,11 @@ func (a *App) apiGodta(w http.ResponseWriter, r *http.Request, b []byte) {
 	a.mu.Lock()
 	varLokal := a.cfg.IkkeDel && a.cfg.Godtatt != ""
 	a.mu.Unlock()
-	if in.Deling && varLokal {
-		a.startKoNaa() // brukte programmet bare lokalt før: de gamle målingene sendes aldri
+	if in.Deling && varLokal { // brukte programmet bare lokalt før: de gamle målingene sendes aldri
+		if err := a.startKoNaa(); err != nil {
+			svarJSON(w, map[string]any{"ok": false, "why": "Programmet fikk ikke skrevet til disken. Er den full?"})
+			return
+		}
 	}
 	a.mu.Lock()
 	a.cfg.IkkeDel = !in.Deling
@@ -1056,6 +1064,7 @@ func (a *App) apiSlett(w http.ResponseWriter, r *http.Request, b []byte) {
 	glemHistorikk()
 	mittVaer.sett(nil)
 	varslene.toem()
+	os.Remove(filepath.Join(a.dir, sluttFil))
 	landet.toem()
 	himmelHist.toem()
 	jordaLogg.toem()
@@ -1110,7 +1119,10 @@ func (a *App) iKo(t int64) int {
 }
 
 func (a *App) iKoRegn(t int64) int {
-	s := a.lesSendt()
+	s, err := a.lesSendt()
+	if err != nil {
+		return 0
+	}
 	fra := max(s.Time+3600, t-koDager*24*3600)
 	n := 0
 	for _, x := range timer(a.lager.minutter(fra)) {

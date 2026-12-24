@@ -4,7 +4,6 @@ package main
 
 import (
 	"encoding/json"
-	"fmt"
 	"math"
 	"net/http"
 	"os"
@@ -47,7 +46,8 @@ type Forbruk struct {
 	Sist    uint64       `json:"sist"` // antennens teller sist vi leste
 	Dager   []ForbrukTid `json:"dager"`
 	Timer   []ForbrukTid `json:"timer"`
-	Varslet string       `json:"varslet,omitempty"` // måneden det er varslet om grensen
+	Varslet string       `json:"varslet,omitempty"` // perioden det er varslet om at kvoten er brukt opp
+	Tidlig  string       `json:"tidlig,omitempty"`  // og perioden det er varslet om at det er lite igjen (0.9.7)
 	tid     int64        // når det sist ble talt opp
 }
 
@@ -207,7 +207,7 @@ func (f *Forbruk) last(fil string) {
 func (f *Forbruk) toem() {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	f.Sist, f.tid, f.Dager, f.Timer, f.Varslet = 0, 0, nil, nil, ""
+	f.Sist, f.tid, f.Dager, f.Timer, f.Varslet, f.Tidlig = 0, 0, nil, nil, "", ""
 	if f.fil != "" {
 		os.Remove(f.fil)
 	}
@@ -299,49 +299,52 @@ func (f *Forbruk) maaned(t time.Time) (ned, opp float64) {
 	return ned, opp
 }
 
-// sjekkGrense varsler én gang i måneden når brukerens egen grense er passert.
+// sjekkGrense varsler to ganger i hver periode: når det er lite igjen av brukerens egen kvote, og når den er brukt opp.
 func (a *App) sjekkGrense() {
 	a.mu.Lock()
-	grense := a.cfg.ForbrukGrense
+	grense, dag, av := a.cfg.ForbrukGrense, a.cfg.ForbrukDag, a.cfg.VarselAv
 	a.mu.Unlock()
 	if grense <= 0 {
 		return
 	}
 	na := time.Now()
-	m := na.Format("2006-01")
+	fra, _ := kvotePeriode(na, dag)
+	m := kvoteNokkel(fra)
 	forbruket.mu.Lock()
-	ned, opp := forbruket.maaned(na)
-	over := ned+opp >= float64(grense)*1e9 && forbruket.Varslet != m
+	v := kvoteVarsel(regnKvote(forbruket.Dager, na, grense, dag))
+	sagt := v == nil || forbruket.Varslet == m || v.Type == "kvote" && forbruket.Tidlig == m
 	forbruket.mu.Unlock()
-	if !over {
+	if sagt {
 		return
 	}
-	a.mu.Lock()
-	av := a.cfg.VarselAv
-	a.mu.Unlock()
-	// Ble varselet ikke vist («ikke forstyrr» eller nok varsler i dag), prøves det igjen senere, ikke først neste måned.
-	if a.meld(Varsel{T: na.Unix(), Type: "forbruk", Tittel: "Datagrensen er passert",
-		Tekst: fmt.Sprintf("Husstanden har brukt over %d GB denne måneden.", grense), Kort: "forbrukkort"}) || av {
+	// Ble varselet ikke vist («ikke forstyrr» eller nok varsler i dag), prøves det igjen senere, ikke først neste periode.
+	if a.meld(*v) || av {
 		forbruket.mu.Lock()
-		forbruket.Varslet = m
+		forbruket.Tidlig = m
+		if v.Type == "forbruk" {
+			forbruket.Varslet = m
+		}
 		forbruket.mu.Unlock()
 	}
 }
 
 func (a *App) apiForbruk(w http.ResponseWriter, _ *http.Request) {
 	a.mu.Lock()
-	grense := a.cfg.ForbrukGrense
+	grense, dag := a.cfg.ForbrukGrense, max(a.cfg.ForbrukDag, 1)
 	a.mu.Unlock()
 	kn, ko, tester := a.linjeKap(time.Now().Unix())
 	forbruket.mu.Lock()
 	defer forbruket.mu.Unlock()
 	ned, opp := forbruket.maaned(time.Now())
 	travel, snitt := forbruket.travlest()
-	ut := map[string]any{"grense": grense, "maaned_ned": ned, "maaned_opp": opp,
+	ut := map[string]any{"grense": grense, "dag": dag, "hvem": hvemStatus(), "maaned_ned": ned, "maaned_opp": opp,
 		"fart": forbruket.fart(time.Now()), "travel_time": travel, "travel_snitt": snitt,
 		"dager": append([]ForbrukTid{}, forbruket.Dager[max(0, len(forbruket.Dager)-30):]...),
 		"timer": append([]ForbrukTid{}, forbruket.Timer[max(0, len(forbruket.Timer)-48):]...),
 		"mappe": filepath.Base(forbruket.fil) != "."}
+	if grense > 0 && len(forbruket.Dager) > 0 {
+		ut["kvote"] = regnKvote(forbruket.Dager, time.Now(), grense, dag)
+	}
 	if n, o, ok := bruktAvLinja(forbruket.Timer, time.Now().Unix()-86400, kn, ko); ok {
 		ut["brukt"] = map[string]any{"ned": n, "opp": o, "kap_ned": enDes(kn), "kap_opp": enDes(ko), "tester": tester}
 	}
@@ -350,18 +353,25 @@ func (a *App) apiForbruk(w http.ResponseWriter, _ *http.Request) {
 
 func (a *App) apiForbrukGrense(w http.ResponseWriter, _ *http.Request, b []byte) {
 	var in struct {
-		GB int `json:"gb"`
+		GB  int `json:"gb"`
+		Dag int `json:"dag"`
 	}
-	if json.Unmarshal(b, &in) != nil || in.GB < 0 || in.GB > 100000 {
-		svarJSON(w, map[string]any{"ok": false})
+	if json.Unmarshal(b, &in) != nil || in.GB < 0 || in.GB > 100000 || in.Dag < 0 || in.Dag > 28 {
+		svarJSON(w, map[string]any{"ok": false, "why": "Skriv kvoten i hele GB, og en dag fra 1 til 28."})
 		return
 	}
 	a.mu.Lock()
 	a.cfg.ForbrukGrense = in.GB
+	if in.Dag > 0 {
+		a.cfg.ForbrukDag = in.Dag
+	}
 	a.mu.Unlock()
-	a.lagre()
+	if a.lagre() != nil {
+		svarJSON(w, map[string]any{"ok": false, "why": "Valget ble ikke lagret på disken. Er den full?"})
+		return
+	}
 	forbruket.mu.Lock()
-	forbruket.Varslet = ""
+	forbruket.Varslet, forbruket.Tidlig = "", ""
 	forbruket.mu.Unlock()
 	a.sjekkGrense()
 	svarJSON(w, map[string]any{"ok": true})

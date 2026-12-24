@@ -106,10 +106,17 @@ func lesWifi() *Wifi {
 		return nil
 	}
 	defer wFreeMemory.Call(uintptr(unsafe.Pointer(liste)))
-	if liste.Antall == 0 || liste.Forste.Tilstand != 1 { // 1 = tilkoblet
+	var guid [16]byte
+	tilkoblet := false
+	for _, g := range unsafe.Slice(&liste.Forste, min(int(liste.Antall), 16)) { // maskinen kan ha flere trådløse kort
+		if g.Tilstand == 1 { // 1 = tilkoblet
+			guid, tilkoblet = g.Guid, true
+			break
+		}
+	}
+	if !tilkoblet {
 		return nil
 	}
-	guid := liste.Forste.Guid
 	var str uint32
 	var k *wKobling
 	if r, _, _ := wQueryInterf.Call(h, uintptr(unsafe.Pointer(&guid)), 7, 0, uintptr(unsafe.Pointer(&str)), uintptr(unsafe.Pointer(&k)), 0); r == 5 {

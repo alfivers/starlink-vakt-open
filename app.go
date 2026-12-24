@@ -41,7 +41,8 @@ type Config struct {
 	Ping5          bool             `json:"ping5,omitempty"`            // flyttet fra gammel standard (10 s) til ny (5 s), gjøres bare én gang
 	Ruter          string           `json:"ruter,omitempty"`            // ruterens adresse hvis brukeren har skrevet den selv. Tom = finn selv
 	Tilkobling     string           `json:"tilkobling,omitempty"`       // kabel eller wifi hvis brukeren har valgt selv. Tom = finn selv
-	ForbrukGrense  int              `json:"forbruk_grense,omitempty"`   // GB i måneden før det varsles. 0 = ikke noe varsel
+	ForbrukGrense  int              `json:"forbruk_grense,omitempty"`   // datakvoten i GB per periode. 0 = ingen
+	ForbrukDag     int              `json:"forbruk_dag,omitempty"`      // dagen i måneden perioden begynner (1 til 28). 0 = den 1.
 	EnhetVakt      bool             `json:"enhet_vakt,omitempty"`       // se etter nye enheter hver time
 	AntHver        int              `json:"ant_hver,omitempty"`         // sekunder mellom hver lesing av antennen, 0 = standard
 	WifiHver       int              `json:"wifi_hver,omitempty"`        // minutter mellom hver lesing av Wi-Fi, 0 = standard
@@ -178,7 +179,7 @@ func nyApp(dir string) (*App, error) {
 	}
 	a.lager = nyttLager(dir)
 	a.lager.settBehold(a.cfg.Behold)
-	a.lager.rydd()
+	a.lager.ryddTrygt()
 	merkene.last(merkeFil(dir))
 	manifestFil = filepath.Join(dir, "manifest-sett.txt")
 	a.maal = nyMaaler(a.lager)
@@ -219,13 +220,14 @@ func nyApp(dir string) (*App, error) {
 
 var lagreLaas sync.Mutex // to lagringer samtidig skal ikke kunne legge en gammel utgave øverst
 
-func (a *App) lagre() {
+// lagre skriver innstillingene. Feilen betyr at de ikke kom på disken, så den som endrer et valg, må si fra.
+func (a *App) lagre() error {
 	lagreLaas.Lock()
 	defer lagreLaas.Unlock()
 	a.mu.Lock()
 	if a.slettet {
 		a.mu.Unlock()
-		return
+		return nil
 	}
 	c := a.cfg
 	if c.NokkelK != "" {
@@ -236,9 +238,10 @@ func (a *App) lagre() {
 	p := filepath.Join(a.dir, "innstillinger.json")
 	if err := skrivTrygt(p, b); err != nil {
 		log.Println("Innstillingene ble ikke lagret:", err)
-		return
+		return err
 	}
 	skrivTrygt(p+".bak", b)
+	return nil
 }
 
 func (a *App) godtatt() bool {
@@ -273,10 +276,14 @@ func (a *App) kjor(ctx context.Context) {
 		case <-time.After(time.Second):
 		}
 	}
+	settMetode := func(metode string) {
+		a.mu.Lock()
+		a.status.PingMetode = metode
+		a.mu.Unlock()
+	}
 	metode := a.maal.velgMetode()
-	a.mu.Lock()
-	a.status.PingMetode = metode
-	a.mu.Unlock()
+	settMetode(metode)
+	a.maal.vedMetode = settMetode
 	log.Println("Starter målingene. Ping-metode:", metode)
 	var wg sync.WaitGroup
 	wg.Add(5)

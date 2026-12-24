@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"log"
 	"math"
 	"net/http"
@@ -83,6 +84,7 @@ func (a *App) vaakneVakt(ctx context.Context) {
 var sendKlient = &http.Client{
 	Timeout: 25 * time.Second,
 	Transport: &http.Transport{
+		IdleConnTimeout:   90 * time.Second, // en gammel forbindelse kan være død etter et nettbytte
 		TLSClientConfig:   &tls.Config{MinVersion: tls.VersionTLS12},
 		Proxy:             http.ProxyFromEnvironment,
 		ForceAttemptHTTP2: true,
@@ -371,10 +373,15 @@ func ventEtterAvvisning(n int) time.Duration {
 
 // startKoNaa brukes når deling slås på: bare målinger fra nå av sendes. Det som ble målt mens delingen var av,
 // blir liggende på maskinen og sendes aldri.
-func (a *App) startKoNaa() {
+// Kan det ikke skrives, skal delingen ikke slås på: ellers ville de gamle målingene blitt med i neste sending.
+func (a *App) startKoNaa() error {
+	b, _ := json.Marshal(sendtFraNaa())
+	return skrivTrygt(filepath.Join(a.dir, "sendt.json"), b)
+}
+
+func sendtFraNaa() sendtStatus {
 	na := time.Now()
-	b, _ := json.Marshal(sendtStatus{Time: na.Truncate(time.Hour).Unix(), Fart: na.Unix(), Delt: na.Unix()})
-	skrivTrygt(filepath.Join(a.dir, "sendt.json"), b)
+	return sendtStatus{Time: na.Truncate(time.Hour).Unix(), Fart: na.Unix(), Delt: na.Unix()}
 }
 
 // gyldigVaer slipper bare gjennom vær for hele timer i tidsrommet, med rimelige tall og et kjent symbolformat.
@@ -390,12 +397,20 @@ func gyldigVaer(v Vaer, fra, til int64) bool {
 	return innen(v.Temp, -90, 60) && innen(v.Nedbor, 0, 500) && innen(v.Vind, 0, 150) && innen(v.Sky, 0, 100) && innen(v.Kp, 0, 9)
 }
 
-func (a *App) lesSendt() sendtStatus {
-	var s sendtStatus
-	if b, err := os.ReadFile(filepath.Join(a.dir, "sendt.json")); err == nil {
-		json.Unmarshal(b, &s)
+// lesSendt sier hvor langt det er sendt. Finnes ikke fila, er ingenting sendt. Kan den ikke leses, vet vi ikke hva
+// brukeren har sagt ja til å dele, og da sendes ingenting. Er innholdet ødelagt, begynner sendingen fra nå av.
+func (a *App) lesSendt() (sendtStatus, error) {
+	b, err := os.ReadFile(filepath.Join(a.dir, "sendt.json"))
+	if errors.Is(err, fs.ErrNotExist) {
+		return sendtStatus{}, nil
+	} else if err != nil {
+		return sendtStatus{}, err
 	}
-	return s
+	var s sendtStatus
+	if json.Unmarshal(b, &s) != nil {
+		return sendtFraNaa(), nil
+	}
+	return s, nil
 }
 
 func (a *App) send(ctx context.Context) error {
@@ -403,7 +418,10 @@ func (a *App) send(ctx context.Context) error {
 		return errors.New("nøkkellageret på maskinen svarer ikke. Målingene ligger i kø")
 	}
 	pingHver := a.maal.hver() // før låsen: den spør innstillingene selv
-	s := a.lesSendt()
+	s, err := a.lesSendt()
+	if err != nil {
+		return errors.New("fant ikke ut hva som er sendt før. Målingene ligger i kø")
+	}
 	naa := time.Now().Truncate(time.Hour).Unix()
 	fra := s.Time + 3600
 	if grense := naa - koDager*24*3600; fra < grense {

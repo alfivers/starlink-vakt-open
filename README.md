@@ -63,7 +63,11 @@ Personvern og hva som sendes er beskrevet på <https://starlink.iversenonline.no
 | `batteri*.go` | måler sjeldnere når maskinen går på batteri |
 | `spor.go`, `vei_darwin.go`, `vei_linux.go` | sporing ledd for ledd på Mac (`traceroute`) og Linux (UDP med kort levetid, uten root) |
 | `meny_mac.go` | ikon med meny i menylinja på Mac, tegnet med systemets `osascript` |
-| `fart.go` | fartstest |
+| `fart.go`, `rekord.go` | fartstest, og varselet når den slår rekorden |
+| `kvote.go` | datakvoten: hvor mye som er igjen, og når den er brukt opp. Bare lokalt |
+| `hoybruk.go`, `hvembruker.go` | varsel om høy trafikk, og hvilke enheter som bruker mest akkurat da. Navnene blir på maskinen |
+| `strombrudd.go`, `maskintid_*.go` | skiller strømbrudd fra brudd på linja. Bare lokalt |
+| `pingmetode.go` | bytter til TCP når nettet sperrer vanlig ping, og tilbake igjen |
 | `lager.go` | lokal lagring (JSON-linjer per dag, 400 dager hvis du ikke velger noe annet) |
 | `sender.go` | timesammendrag, øyeblikksbilder og sendeløkka |
 | `oppdater.go`, `bytt_*.go` | signerte oppdateringer |

@@ -867,15 +867,11 @@ dialog#us-boks{width:min(720px,94vw)}
 .mini-viktig{padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel2)}.mini-viktig.n2{border-color:var(--warn);background:var(--hmid)}.mini-viktig.n3{border-color:var(--bad);background:var(--hbad)}
 .mini-viktig b,.mini-viktig small{display:block}.mini-viktig p{margin:1px 0 0;font-size:13px;color:var(--fg2);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .mini-viktig small{margin-top:2px;font-size:12px;color:var(--fg2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mini-tall{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-size:16px}.mini-tall strong{font-size:30px;line-height:1}.mini-tall small{margin-left:5px;color:var(--mute)}
-.mini canvas{width:100%;height:30px;flex:0 1 auto}.mini.har-viktig canvas,.mini.har-viktig .mini-bunn{display:none}
-.mini-ant,.mini-bunn{display:flex;justify-content:space-between;gap:10px;white-space:nowrap}.mini-bunn{font-size:12px;color:var(--mute)}
-.mini .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.mini-felt{display:inline-flex;align-items:center;gap:5px}.mini-felt b{font-weight:500}.mini-felt svg{width:17px;height:17px;fill:none;stroke:var(--acc);stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}.mini-felt svg.mt-varme{stroke:var(--warn)}
+.mini-merke{flex:none;padding:1px 7px;border:1px solid var(--warn);border-radius:999px;color:var(--warn);font-size:11px;line-height:1.5;white-space:nowrap}
+.mini canvas{width:100%;height:30px;flex:0 1 auto}.mini.har-viktig canvas{display:none}
 @media(min-height:190px){.mini canvas{height:auto;flex:1 1 30px;min-height:0}}
-@media(min-height:270px){.mini.har-viktig canvas{display:block}.mini.har-viktig .mini-bunn{display:flex}}
+@media(min-height:270px){.mini.har-viktig canvas{display:block}}
 @media(max-height:175px){.mini-kropp .mini canvas{display:none}}
-@media(max-height:140px){.mini-kropp .mini-bunn{display:none!important}}
 @media (max-width:860px){.side a em.maaltall{position:static;margin:0;font-size:10px;line-height:1}.side a{justify-content:flex-start}}
 /* 0.9.4: «Ping jorda rundt» dag for dag (jorda.js) */
 details.jorda-stat{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}details.jorda-stat>summary{cursor:pointer;color:var(--acc);font-size:14px;min-height:32px;display:flex;align-items:center;gap:6px;list-style:none}details.jorda-stat>summary::-webkit-details-marker{display:none}
@@ -900,14 +896,11 @@ details.jorda-stat>summary::before{content:"";width:7px;height:7px;border-right:
 /* Menyen: navnet på fanen brytes ikke i to linjer når den er valgt */
 @media(min-width:861px){.side a>span{white-space:nowrap}.side a em.maaltall{font-size:11px}}
 /* Minivinduet: pingen er det viktigste tallet og har farge etter nivå. Gamle tall dempes. Tåler å bli smalt og lavt. */
-.mini-tall strong{font-size:34px}.mini-tall strong.godt{color:var(--ok)}.mini-tall strong.middels{color:var(--warn)}.mini-tall strong.daarlig{color:var(--bad)}
-.mini-tall>span{white-space:nowrap}.mini-ant,.mini-bunn,.mini-tall{min-width:0;overflow:hidden}
-.mini-stille .mini-tall,.mini-stille canvas,.mini-stille .mini-ant,.mini-stille .mini-bunn{opacity:.5}
+.mini-stille canvas{opacity:.5}
 .mini-aapne:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
-@media(max-width:300px){.mini{padding:8px 10px;gap:4px}.mini-tall{gap:8px;font-size:14px}.mini-tall strong{font-size:28px}.mini-tall small{margin-left:3px;font-size:11px}.mini-ant,.mini-bunn{gap:6px}.mini-felt{gap:3px}.mini-felt svg{width:14px;height:14px}.mini-aapne{padding:1px 6px}}
-@media(max-width:240px){.mini-bunn span:nth-child(2){display:none}.mini-hode{font-size:14px}}
-@media(max-height:150px){.mini{padding-top:6px;padding-bottom:6px;gap:2px}.mini-tall strong{font-size:26px}}
-@media(max-height:110px){.mini-kropp .mini-ant{display:none!important}}
+@media(max-width:300px){.mini{padding:8px 10px;gap:4px}.mini-aapne{padding:1px 6px}}
+@media(max-width:240px){.mini-hode{font-size:14px}}
+@media(max-height:150px){.mini{padding-top:6px;padding-bottom:6px;gap:2px}}
 
 /* Minivinduet 0.9.5: fire ruter */
 .mini-ruter{display:grid;grid-template-columns:1fr 1fr;gap:6px;min-height:0}
@@ -944,4 +937,8 @@ details.jorda-stat>summary::before{content:"";width:7px;height:7px;border-right:
 .mini.har-viktig{gap:5px;padding-top:8px;padding-bottom:8px}.mini.har-viktig .mini-rute{padding:3px 8px}.mini.har-viktig .mini-rute:first-child strong{font-size:18px;line-height:1.2}
 .adrmas{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:12px 0 0;padding:10px 14px;border:1px solid var(--acc);border-radius:10px;background:var(--panel2);font-size:14px}.adrmas span{flex:1 1 320px}.adrmas b{display:block;font-size:15px}.adrmas[hidden]{display:none}
 .nyhetliste{list-style:none;margin:0 0 12px;padding:0}.nyhetliste li{padding:12px 0;border-top:1px solid var(--line)}.nyhetliste li:first-child{border-top:0}.nyhetliste small{color:var(--mute);font-size:12.5px}.nyhetliste h3{margin:2px 0;font-size:17px}.nyhetliste h3 a{color:var(--fg);text-decoration:none}.nyhetliste h3 a:hover{color:var(--acc);text-decoration:underline}.nyhetliste p{margin:0;color:var(--fg2);font-size:14.5px}
+.kvote{margin:14px 0 0}.kvote[hidden],.hvem[hidden]{display:none}.kvote progress{display:block;width:100%;height:12px;margin:6px 0;border:0;border-radius:999px;overflow:hidden;background:var(--line);accent-color:var(--ok)}
+.kvote progress::-webkit-progress-bar{background:var(--line)}.kvote progress::-webkit-progress-value{background:var(--ok)}.kvote progress.middels::-webkit-progress-value{background:var(--warn)}.kvote progress.daarlig::-webkit-progress-value{background:var(--bad)}
+.kvote progress::-moz-progress-bar{background:var(--ok)}.kvote progress.middels::-moz-progress-bar{background:var(--warn)}.kvote progress.daarlig::-moz-progress-bar{background:var(--bad)}
+.kvotevalg{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:end;margin-top:14px}.kvotevalg input{width:110px}
 .pvtekst{max-width:76ch}.pvtekst h3{margin:20px 0 4px;font-size:17px}.pvtekst h4{margin:14px 0 4px;font-size:15px}.pvtekst p,.pvtekst li{color:var(--fg2);font-size:14.5px}.pvtekst ul{margin:6px 0;padding-left:20px}

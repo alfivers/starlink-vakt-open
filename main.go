@@ -120,10 +120,8 @@ func main() {
 		fmt.Println("Kjører programmet allerede, må det startes på nytt før koden virker: systemctl --user restart starlink-vakt")
 		return
 	}
-	begrensLogg(filepath.Join(dir, "vakt.log"))
-	lf, err := os.OpenFile(filepath.Join(dir, "vakt.log"), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
-	if err == nil {
-		log.SetOutput(multiWriter{os.Stderr, lf})
+	if lf, err := aapneLogg(filepath.Join(dir, "vakt.log")); err == nil {
+		log.SetOutput(lf)
 	}
 
 	// Kjører programmet allerede? Da vises bare vinduet til det som kjører, og denne kopien rører ikke dataene.
@@ -155,6 +153,7 @@ func main() {
 		if res, err2 := kl.Get(adr + "api/status"); err2 == nil {
 			res.Body.Close()
 			if res.StatusCode == http.StatusOK && !*ingenNettleser {
+				startPent() // programmet kjører fra før: ikke en mislykket oppstart
 				aapneNettleser(adr)
 				return
 			}
@@ -174,6 +173,7 @@ func main() {
 	app.kjor(ctx)
 	startPent() // avsluttet av brukeren: ikke en mislykket oppstart
 	app.lagre()
+	app.merkSlutt()
 	ventPaaKurv()
 	etterAvslutt() // etter en oppdatering: den nye versjonen tar over her
 	log.Println("Avsluttet.")
@@ -200,16 +200,48 @@ func kjorerAllerede(port int) bool {
 	return res.StatusCode == http.StatusOK && strings.Contains(string(b), `"versjon"`)
 }
 
-type multiWriter struct{ a, b *os.File }
+const loggMaks = 2 << 20 // byte
 
-func (m multiWriter) Write(p []byte) (int, error) {
-	m.a.Write(p)
-	return m.b.Write(p)
+// loggFil skriver til vakt.log og til konsollen. Over 2 MB flyttes fila til vakt.log.1, og en ny begynner. Det skjer
+// mens programmet kjører, så loggen ikke vokser på en maskin som står på i måneder. Pakken log tar én linje om gangen.
+type loggFil struct {
+	sti  string
+	f    *os.File
+	str  int64
+	maks int64
 }
 
-// Loggen holdes liten: over 2 MB flyttes den til vakt.log.1 ved oppstart.
-func begrensLogg(p string) {
-	if st, err := os.Stat(p); err == nil && st.Size() > 2<<20 {
-		os.Rename(p, p+".1")
+func aapneLogg(sti string) (*loggFil, error) {
+	l := &loggFil{sti: sti, maks: loggMaks}
+	return l, l.aapne()
+}
+
+func (l *loggFil) aapne() error {
+	if st, err := os.Stat(l.sti); err == nil && st.Size() > l.maks {
+		os.Rename(l.sti, l.sti+".1")
 	}
+	f, err := os.OpenFile(l.sti, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
+	if err != nil {
+		l.f = nil
+		return err
+	}
+	l.f, l.str = f, 0
+	if st, err := f.Stat(); err == nil {
+		l.str = st.Size()
+	}
+	return nil
+}
+
+func (l *loggFil) Write(p []byte) (int, error) {
+	os.Stderr.Write(p)
+	if l.f != nil && l.str > l.maks {
+		l.f.Close()
+		l.aapne()
+	}
+	if l.f == nil {
+		return len(p), nil
+	}
+	n, err := l.f.Write(p)
+	l.str += int64(n)
+	return n, err
 }

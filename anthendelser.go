@@ -28,6 +28,7 @@ var hendelseRaad = map[string]string{
 	"grunn_ok":      "Antennen har kontakt med Starlink igjen.",
 	"sw":            "Starlink oppdaterer antennen selv. Følg med på ping og fart de neste dagene: «Programvarevakt» viser om linja er blitt bedre eller dårligere.",
 	"omstart":       "En omstart gir noen minutter uten nett. Etter en programvareoppdatering er det helt vanlig. Skjer det ofte uten grunn, sjekk strømmen og kabelen.",
+	stromSlag:       "Er det bare antennen, sjekk støpselet, sikringen og strømforsyningen. Går strømmen ofte, kan en liten UPS holde antenne og ruter i gang. Bruddet er merket i «Brudd» under Historikk.",
 	"oppd":          "Antennen henter og installerer programvare selv. Du trenger ikke gjøre noe.",
 	"oppd_feilet":   "Antennen prøver som regel igjen selv. Feiler det flere dager på rad, start den på nytt i Starlink-appen.",
 	"strup":         "Grensen kommer fra Starlink og abonnementet ditt. Det er ikke en feil hos deg.",

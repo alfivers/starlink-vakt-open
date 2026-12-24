@@ -197,7 +197,8 @@ func (a *App) apiEnheterStart(w http.ResponseWriter, _ *http.Request, b []byte) 
 
 const starlinkRuter = "192.168.1.1:9000" // fast adresse, ingen andre kan spørres
 
-// ruterSpor er Request{wifi_get_clients: {}} (felt 3002). Sendes bare når brukeren trykker på knappen.
+// ruterSpor er Request{wifi_get_clients: {}} (felt 3002). Sendes når brukeren trykker på knappen, og når det skal varsles
+// om høy trafikk (hvembruker.go, høyst én gang i timen).
 var ruterSpor = []byte{0, 0, 0, 0, 4, 0xD2, 0xBB, 0x01, 0x00}
 
 // Klient er én enhet slik Starlink-ruteren melder den. Ned og Opp er byte siden den koblet til.
