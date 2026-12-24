@@ -66,7 +66,7 @@
       if (m.mx > m.x) ut.push('Den tregeste: ' + tall(m.mx, 0) + ' ms');
       if (n && n.til && n.til[h] > 0) ut.push('Vanlig for deg kl. ' + to(h) + ': ' + tall(n.fra[h], 0) + '–' + tall(n.til[h], 0) + ' ms');
       if (m.i4 > 0 || m.i6 > 0) ut.push('IPv4: ' + (m.i4 > 0 ? tall(m.i4, 0) + ' ms' : 'ikke svar') + ' · IPv6: ' + (m.i6 > 0 ? tall(m.i6, 0) + ' ms' : 'ikke svar'));
-      if (m.al) ut.push('Linja gikk en annen vei enn Starlink. Teller ikke med i statistikken.');
+      if (m.al) ut.push('Trafikken gikk over VPN eller en annen linje. Teller ikke med i statistikken.');
       (serie.merker || []).concat(serie.auto_merker || []).forEach(function (x) { if (x.t >= m.t - steg && x.t < m.t + 2 * steg) ut.push('Merke: ' + x.tekst); });
       return ut;
     }
@@ -150,7 +150,7 @@
     $('fart-venter').hidden = !st.fart_venter;
     $('fart-venter').textContent = st.fart_venter ? 'Den planlagte fartstesten venter: ' + st.fart_venter + '. Trykk «Test fart» hvis du vil teste likevel.' : '';
     $('reservelinje').hidden = !r.paa && !r.vpn;
-    $('reservelinje').textContent = r.vpn && !r.paa ? 'Du er på VPN. Tallene gjelder veien gjennom VPN-en, ikke linja di alene.' : r.paa && r.vpn ? 'Du er på VPN' + (r.fra ? ', siden ' + dato(r.fra) : '') + '. Tallene gjelder veien gjennom VPN-en, ikke Starlink direkte, og holdes utenfor Starlink-statistikken.' : r.paa ? 'Trafikken går ikke ut via Starlink nå' + (r.fra ? ', siden ' + dato(r.fra) : '') + '. Det kan være reservelinja i ruteren eller mobildeling. Målingene holdes utenfor Starlink-statistikken.' : '';
+    $('reservelinje').textContent = r.vpn && !r.paa ? 'Du er på VPN. Tallene gjelder veien gjennom VPN-en, ikke linja di alene, og holdes utenfor statistikken.' : r.paa && r.vpn ? 'Du er på VPN' + (r.fra ? ', siden ' + dato(r.fra) : '') + '. Tallene gjelder veien gjennom VPN-en, ikke Starlink direkte, og holdes utenfor Starlink-statistikken.' : r.paa ? 'Trafikken går ikke ut via Starlink nå' + (r.fra ? ', siden ' + dato(r.fra) : '') + '. Det kan være reservelinja i ruteren eller mobildeling. Målingene holdes utenfor Starlink-statistikken.' : '';
     $('i-batteri-naa').textContent = b.sparer ? 'Maskinen går på batteri nå, så programmet pinger hvert 30. sekund.' : '';
   });
 })();

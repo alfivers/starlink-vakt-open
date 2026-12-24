@@ -327,3 +327,25 @@ func TestSerieHarSisteHalvtime(t *testing.T) {
 		t.Errorf("den siste halvtimen: %+v", s)
 	}
 }
+
+// VPN holdes utenfor tallene på alle nett, også fiber, mobil og kabel.
+func TestVpnHoldesUtenforPaaAlleNett(t *testing.T) {
+	a := prove097(t, true)
+	sett := func(paa bool) {
+		vpnHusk.mu.Lock()
+		vpnHusk.tid, vpnHusk.paa = time.Now(), paa
+		vpnHusk.mu.Unlock()
+	}
+	defer glemVpn()
+	for _, nett := range []string{"", "sl", "fiber", "mobil", "kabel", "annet"} {
+		a.cfg.Nett = nett
+		sett(true)
+		if !a.ikkeStarlinkNaa() {
+			t.Errorf("nett %q: minutter på VPN skal holdes utenfor", nett)
+		}
+		sett(false)
+		if a.ikkeStarlinkNaa() {
+			t.Errorf("nett %q: uten VPN og uten reservelinje skal målingene telle", nett)
+		}
+	}
+}

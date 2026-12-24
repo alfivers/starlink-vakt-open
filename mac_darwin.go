@@ -3,6 +3,7 @@
 package main
 
 import (
+	"bufio"
 	"context"
 	"errors"
 	"fmt"
@@ -340,13 +341,17 @@ func sikreInstallasjon() {
 	os.WriteFile(p, []byte(ny), 0o644)
 }
 
-// avinstaller fjerner oppstarten, appen og dataene på denne maskinen. Det som er delt, slettes fra programmet
-// («Slett alt om meg») før avinstallering.
+// avinstaller fjerner oppstarten og appen. Målingene og innstillingene på denne maskinen slettes bare når brukeren
+// svarer ja (0.9.8), slik som på Windows og Linux. Det som er delt, slettes fra programmet («Slett alt om meg») før
+// avinstallering.
 func avinstaller() int {
 	if !filepath.IsAbs(macHjem()) || len(macHjem()) < 2 { // uten hjemmemappe ville stiene under pekt på feil sted
 		fmt.Println("Fant ikke hjemmemappen din. Ingenting er slettet.")
 		return 1
 	}
+	fmt.Print("Slette målingene og innstillingene på denne maskinen også? (j/N) ")
+	svar, _ := bufio.NewReader(os.Stdin).ReadString('\n')
+	slettData := strings.EqualFold(strings.TrimSpace(svar), "j")
 	os.Remove(tjenesteFil())
 	c, stopp := context.WithTimeout(context.Background(), 5*time.Second)
 	defer stopp()
@@ -358,18 +363,24 @@ func avinstaller() int {
 		}
 		time.Sleep(2 * time.Second)
 	}
-	if c, ok := lesInnstillinger(macDatamappe()); ok && c.NokkelK != "" {
-		glemNokkel(c.ID)
+	mapper := []string{macAppMappe()}
+	if slettData {
+		if c, ok := lesInnstillinger(macDatamappe()); ok && c.NokkelK != "" {
+			glemNokkel(c.ID)
+		}
+		mapper = append(mapper, filepath.Dir(macDatamappe()))
 	}
 	feil := 0
-	for _, m := range []string{macAppMappe(), filepath.Dir(macDatamappe())} {
+	for _, m := range mapper {
 		if err := os.RemoveAll(m); err != nil {
 			fmt.Println("Klarte ikke å fjerne", m, "–", err)
 			feil = 1
 		}
 	}
-	if feil == 0 {
+	if feil == 0 && slettData {
 		fmt.Println("Starlink-vakt er fjernet fra denne maskinen.")
+	} else if feil == 0 {
+		fmt.Println("Starlink-vakt er fjernet. Målingene og innstillingene ligger igjen i", filepath.Dir(macDatamappe()))
 	}
 	return feil
 }

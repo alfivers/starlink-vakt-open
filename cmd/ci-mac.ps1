@@ -93,6 +93,11 @@ if ($status) {
   Sjekk 'oppstarten er fjernet' (-not (Test-Path $la))
 }
 & pkill -x starlink-vakt 2>$null
-& (Join-Path $inst 'Contents/MacOS/starlink-vakt') -avinstaller
-Sjekk 'avinstallert' (-not (Test-Path $inst) -and -not (Test-Path (Split-Path $data)))
+# Uten ja skal målingene bli liggende (0.9.8). Med ja fjernes de også. Kopien brukes til den andre runden, for da er appen borte.
+$kopi = Join-Path $dl 'vakt-kopi'; Copy-Item (Join-Path $inst 'Contents/MacOS/starlink-vakt') $kopi; & chmod +x $kopi
+New-Item -ItemType Directory -Force $data | Out-Null; Set-Content (Join-Path $data 'ci-merke.txt') 'x'
+'n' | & (Join-Path $inst 'Contents/MacOS/starlink-vakt') -avinstaller
+Sjekk 'avinstallert, målingene ligger igjen' (-not (Test-Path $inst) -and (Test-Path (Join-Path $data 'ci-merke.txt')))
+'j' | & $kopi -avinstaller
+Sjekk 'målingene er slettet' (-not (Test-Path (Split-Path $data)))
 if ($feil.Count) { "`n$($feil.Count) FEIL: $($feil -join '; ')"; exit 1 } else { "`nAlt gikk." }

@@ -123,8 +123,9 @@ func (a *App) annenLinje() bool {
 	return paa || a.mistenkerReserve(time.Now().Unix())
 }
 
-// ikkeStarlinkNaa er sann når målingene ikke gjelder Starlink-linja: trafikken går en annen vei, eller gjennom en VPN.
-func (a *App) ikkeStarlinkNaa() bool { return a.annenLinje() || a.paaStarlink() && vpnNaa() }
+// ikkeStarlinkNaa er sann når målingene ikke gjelder linja brukeren har: trafikken går en annen vei enn Starlink, eller
+// gjennom en VPN. Fra 0.9.8 holdes VPN utenfor på alle nett, også fiber, mobil og kabel.
+func (a *App) ikkeStarlinkNaa() bool { return a.annenLinje() || vpnNaa() }
 
 // vurderReserve oppdaterer tilstanden og skriver i loggen når den endrer seg.
 func (a *App) vurderReserve(hva string, na int64) {

@@ -429,7 +429,7 @@ func (a *App) vinduTall(na time.Time) map[string]any {
 	innsikt.mu.Unlock()
 	naa, rekord := roligNaa(mm, bb, fra30, t)
 	sn := a.lager.snittene(t)
-	kf := fartForLinja(sn.fart7, sn.fartAL, a.annenLinje() || a.paaStarlink() && vpnNaa()) // farten på linja som er i bruk nå
+	kf := fartForLinja(sn.fart7, sn.fartAL, a.ikkeStarlinkNaa()) // farten på linja som er i bruk nå
 	forste := time.Date(na.Year(), na.Month(), 1, 0, 0, 0, 0, na.Location()).Unix()
 	md := bruddTall(bb, forste, t)
 	mndOppe := oppetid(etter(forste))

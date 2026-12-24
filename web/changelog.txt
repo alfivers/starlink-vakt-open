@@ -1,5 +1,41 @@
 Starlink-vakt: hva som er nytt, nyeste øverst.
 
+## 0.9.8 (24. desember 2026)
+- Bedre: VPN holdes utenfor tallene på alle nett, også fiber, mobil og kabel. Før gjaldt det bare Starlink.
+- Bedre: avinstallering på Mac spør om målingene og innstillingene på maskinen også skal slettes, slik som på Windows og Linux.
+- Rettet: dommen på forsiden fulgte perioden du hadde valgt i «Ping over tid». Med 30 dager kunne den si at linja var god midt i et pakketap. Nå ser den alltid på den siste halvtimen.
+- Rettet: «Fjern adressen» fjerner også den grove ruta adressen ga, så den ikke sendes videre. Den gamle adressen blir ikke stående under Innstillinger.
+- Rettet: «Ingen brudd» kunne stå selv om et brudd begynte før perioden og varte inn i den. Nå står det «Brudd nå» eller «Brudd fra før».
+- Rettet: har du ikke Starlink, viser ikke programmet lenger feil fra en antenne, snøråd eller fakta om satellitter.
+- Rettet: «Videosamtale akkurat nå» og «Klar for» kunne si hver sin ting i samme kort.
+- Rettet: «Lagre bilde» under Innstillinger, Avansert virker igjen.
+- Rettet: oppetid rundes ned alle steder, så 100 % betyr ingen brudd.
+- Rettet: på nett som sperrer vanlig ping, sto «Linja falt ut» i loggen før programmet rakk å bytte målemåte.
+- Rettet: et brudd rett etter at VPN slås av eller på, føres på riktig linje.
+- Rettet: varigheten i loggen er den samme som i bruddlista. Et brudd som ble forkastet, står ikke lenger som nedetid.
+- Rettet: fartstestene kommer til riktig tid på Mac og Linux etter dvale.
+- Rettet: Wi-Fi-signalet lagres ikke når trafikken går i kabel. Det kunne gi et falskt varsel.
+- Rettet: taket for data til fartstester gjelder nå også før første test i måneden har lyktes.
+- Rettet: sto klokka på maskinen langt fram én gang, ble hele hendelsesloggen slettet. Nå blir den liggende.
+- Rettet: godtar du nye vilkår senere, beholdes valgene dine for deling, automatisk oppdatering og start med maskinen. Automatisk oppdatering fortsetter også før du har godtatt de nye.
+- Rettet: på Linux uten systemd fortsatte programmet å kjøre etter avinstallering.
+- Rettet: «Programmet målte ikke i natt» kunne stå den første halvtimen etter midnatt.
+- Rettet: flere små feil i tekster og tall.
+
+## For nerder: 0.9.8
+- VPN: minuttene og fartstestene merkes som «annen linje» når trafikken går ut gjennom en tunnel, uansett hvilket nett du har valgt. De vises i grafen, men telles ikke i snitt eller oppetid, og deles ikke.
+- Avinstallering på Mac: svarer du ikke j, blir mappen med målinger og innstillinger liggende.
+- Dommen på forsiden regnes av den siste halvtimen i minutter, uansett hvilken periode grafen viser.
+- Fjernes adressen, nullstilles også ruta på 3 × 5 km som kom fra den.
+- Ping sperret: det sees etter en kryptert tilkobling også mens oppstarten venter på det første svaret.
+- Bytter maskinen adresse, spørres det på nytt om trafikken går gjennom VPN, i stedet for å bruke svaret fra forrige minutt.
+- Varigheten i loggen er den målte fra bruddlista, ikke regnet fra runden som oppdaget at linja var tilbake.
+- Fartstestene venter mot et klokkeslett og ser på klokka underveis, for ventingen står stille mens Mac og Linux sover.
+- Hendelsesloggen: er det mer enn 30 døgn mellom to hendelser, kastes ingenting for alderens skyld før hullet selv er gammelt.
+- Dagfilene regnes fra kl. 12 hver dag, så overgangen til sommertid ikke gjør at en dag hoppes over.
+- Er disken full eller skrivebeskyttet, beholdes inntil 1 440 minutter i minnet og skrives ved neste forsøk.
+- Avinstallering på Linux uten systemd ber programmet som kjører, om å avslutte først.
+
 ## 0.9.7 (24. desember 2026)
 - Nytt: Nyheter og Personvern i menyen. Teksten hentes fra nettsiden vår når du åpner fanen.
 - Nytt: varsel om høy trafikk. Går det minst 90 % av det abonnementet gir, ned gjennom antennen i to minutter, sier programmet fra. Høyst én gang i timen. Har du Starlink-ruter, står det også hvilke tre enheter på Wi-Fi som bruker mest.
