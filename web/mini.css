@@ -1,0 +1,23 @@
+/* Starlink-vakt 0.9.9: minivinduet. Egen fil, så det lille vinduet slipper å laste stilen til hele programmet. */
+:root{--natt:#070d1f;--tekst:#eef3ff;--dempet:#a3b3d3;--lys:#6fd0ff;--god:#4ade80;--obs:#ffb84d;--feil:#ff7070;color-scheme:dark}
+*{box-sizing:border-box}
+.mini-kropp{margin:0;height:100vh;overflow:hidden;background:var(--natt);color:var(--tekst);font:15px/1.45 "Segoe UI Variable Text","Segoe UI",-apple-system,BlinkMacSystemFont,system-ui,Roboto,sans-serif;font-variant-numeric:tabular-nums}
+.mini{container:mini/size;height:100vh;width:100%;background:linear-gradient(165deg,#14265a 0,#0a1430 48%,var(--natt));cursor:pointer}
+.mini.brudd{background:linear-gradient(165deg,#5a1c2a 0,#2a1024 50%,var(--natt))}
+.mini-i{height:100%;padding:10px 12px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:6px}
+.mini-h{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;align-items:center}
+.mini-h b{display:flex;align-items:center;gap:8px;min-width:0;font-size:17px;line-height:1.3;white-space:nowrap}.mini-h b span{overflow:hidden;text-overflow:ellipsis}
+.mini-h i{flex:none;width:9px;height:9px;border-radius:50%;background:#7f8cab}.mini-h i.ok{background:var(--god)}.mini-h i.warn{background:var(--obs)}.mini-h i.bad{background:var(--feil)}
+.mini-h button{min-height:28px;padding:8px 11px;border:0;border-radius:99px;background:rgba(120,160,255,.16);color:var(--tekst);font:600 12px/1 inherit;font-family:inherit;cursor:pointer}.mini-h button:hover{background:rgba(120,160,255,.3)}.mini-h button:focus-visible{outline:2px solid var(--lys);outline-offset:2px}
+.mini-h p{grid-column:1/-1;margin:1px 0 0;font-size:12px;line-height:1.35;color:var(--dempet);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.mini-h p.v{color:var(--obs)}.mini-h p.v3{color:#ff9d9d}.mini.brudd .mini-h p{color:#ffd3d3}
+.mini-p{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;min-height:0;align-items:stretch}
+.mini-t{display:flex;flex-direction:column;justify-content:center;white-space:nowrap}.mini-t strong{font-family:"Segoe UI Variable Display","Segoe UI Light","Segoe UI",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;font-size:46px;line-height:.95;font-weight:300;letter-spacing:-.02em}.mini-t small{margin-left:4px;font-size:14px}.mini-t span{margin-top:3px;font-size:12px;line-height:1.35;color:var(--dempet)}
+.mini-g{position:relative;min-height:0}.mini-g svg{position:absolute;inset:0;width:100%;height:100%}.mini-g .st{fill:none;stroke:var(--lys);stroke-width:1.8;vector-effect:non-scaling-stroke;stroke-linejoin:round}.mini-g .fl{fill:var(--lys);opacity:.16}.mini-g rect{fill:var(--feil);opacity:.75}
+.mini-topp{position:absolute;right:0;top:0;font-size:12px;line-height:1;color:var(--dempet);text-shadow:0 0 4px #0a1430,0 0 4px #0a1430}.mini-topp.v{right:auto;left:0}
+.mini-f{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:10px;padding-top:7px;border-top:1px solid rgba(130,160,230,.22)}.mini-f div{min-width:0;white-space:nowrap}
+.mini-f small,.mini-f span{display:block;font-size:12px;line-height:1.3;color:var(--dempet)}.mini-f b{display:block;font-size:15px;line-height:1.35}.mini-f s{text-decoration:none;color:var(--lys)}
+.mini.stille .mini-p,.mini.stille .mini-f{opacity:.5}
+@container mini (min-width:400px) and (min-height:260px){.mini-i{padding:16px 18px;gap:12px}.mini-h b{font-size:21px}.mini-h p,.mini-t span,.mini-f small,.mini-f span,.mini-topp{font-size:13px}.mini-t strong{font-size:68px}.mini-f b{font-size:19px}}
+@container mini (max-width:285px){.mini-topp{display:none}.mini-h b{font-size:15px}.mini-f div:nth-child(3){display:none}.mini-f{grid-template-columns:auto auto}.mini-p{gap:8px}.mini-t strong{font-size:38px}}
+@container mini (max-height:205px){.mini-f span{display:none}.mini-h p{-webkit-line-clamp:1}}
+@container mini (max-height:150px){.mini-f{display:none}.mini-t strong{font-size:34px}}

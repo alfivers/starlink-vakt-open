@@ -121,7 +121,7 @@
     flis(b, 'Laveste / høyeste', s.lav ? tall(s.lav) + ' / ' + tall(s.hoy, 0) : '–', 'ms', null);
     flis(b, 'Jitter', s.min ? tall(s.jitter) + ' ms' : '–', 'variasjon i ping', f && endring(s.jitter, f.jitter, ' ms', true, 1));
     flis(b, 'Pakketap', s.min ? tall(s.tap, 2) + ' %' : '–', tall(s.hakk, 0) + ' korte hakk', f && endring(s.tap, f.tap, ' pp', true, 2));
-    flis(b, 'Nedlasting', s.tester ? tall(s.ned, 0) + ' Mbit/s' : '–', s.tester ? 'best ' + tall(s.ned_maks, 0) + ', ' + s.tester + ' tester' : 'ingen fartstest', f && s.tester && f.tester ? endring(s.ned, f.ned, '', false, 0) : null);
+    flis(b, 'Nedlasting', s.tester ? tall(s.ned, 0) + ' Mbit/s' : '–', s.tester ? 'best ' + tall(s.ned_maks, 0) + ', ' + s.tester + ' tester' : 'ingen hastighetstest', f && s.tester && f.tester ? endring(s.ned, f.ned, '', false, 0) : null);
     flis(b, 'Opplasting', s.tester ? tall(s.opp, 0) + ' Mbit/s' : '–', s.tester ? 'best ' + tall(s.opp_maks, 0) : '', f && s.tester && f.tester ? endring(s.opp, f.opp, '', false, 0) : null);
     flis(b, 'Ping sendt', tall(s.pinger, 0), 'av denne maskinen', null);
     flis(b, 'Målt', tall(s.dekning, 0) + ' %', 'av perioden', null);
@@ -161,7 +161,7 @@
     }
     if (s.pinger > 100) ut.push(tall(s.pinger, 0) + ' ping er ett hvert ' + tall(s.min * 60 / s.pinger) + '. sekund mens programmet har målt.');
     if (sl && s.min > 60) ut.push('En Starlink-satellitt går rundt jorda på omtrent 95 minutter. Mens du målte, rakk hver av dem rundt ' + tall(s.min / 95, s.min < 950 ? 1 : 0) + ' runder.');
-    if (s.test_mb > 100) ut.push('Fartstestene har brukt ' + tall(s.test_mb / 1000) + ' GB, omtrent like mye som ' + tall(s.test_mb / 3000, 1) + ' timer film i HD.');
+    if (s.test_mb > 100) ut.push('Hastighetstestene har brukt ' + tall(s.test_mb / 1000) + ' GB, omtrent like mye som ' + tall(s.test_mb / 3000, 1) + ' timer film i HD.');
     if (s.ned) ut.push('Med ' + tall(s.ned, 0) + ' Mbit/s tar en film på 5 GB rundt ' + varighet(40000 / s.ned) + '.');
     ut.forEach(function (t) { ul.appendChild(el('li', null, t)); });
     $('stat-faktadel').hidden = !ut.length;
@@ -176,7 +176,7 @@
     diagram($('stg-jitter'), { navn: 'Hvor ujevn er pingen? (jitter, ms)', svar: s0.min ? tall(s0.jitter) + ' ms i snitt' : '', punkter: p, type: 'linje', serier: [{ felt: 'jitter', klasse: 's1' }], harVerdi: malt, les: function (x) { return x.min ? tall(x.jitter) + ' ms' : ''; } });
     diagram($('stg-tap'), { navn: 'Hvor mye forsvinner? (pakketap, %)', svar: s0.min ? tall(s0.tap, 2) + ' % i snitt' : '', punkter: p, type: 'stolpe', serier: [{ felt: 'tap', klasse: 'sbad' }], harVerdi: malt, les: function (x) { return x.min ? tall(x.tap, 2) + ' %' : ''; } });
     diagram($('stg-fart'), { navn: 'Fart gjennom ' + NAVN[per] + ' (Mbit/s): blå ned, lilla opp', svar: s0.tester ? 'Vanligvis ' + tall(s0.ned, 0) + ' ned og ' + tall(s0.opp, 0) + ' opp' : '', punkter: p, type: 'stolpe', serier: [{ felt: 'ned', klasse: 's1' }, { felt: 'opp', klasse: 's2' }], harVerdi: function (x, s) { return x[s.felt] > 0; },
-      tomt: 'Ingen fartstester i denne perioden.', les: function (x) { return x.ned ? 'ned ' + tall(x.ned, 0) + ', opp ' + tall(x.opp, 0) + ' Mbit/s' : ''; } });
+      tomt: 'Ingen hastighetstester i denne perioden.', les: function (x) { return x.ned ? 'ned ' + tall(x.ned, 0) + ', opp ' + tall(x.opp, 0) + ' Mbit/s' : ''; } });
     var les = function (x) { return x.min ? tall(x.ping, 0) + ' ms, nede ' + varighet(x.ute) + ', ' + varighet(x.min * 60) + ' målt' : ''; };
     diagram($('stg-timer'), { navn: 'Når på døgnet er pingen lavest? (ms)', svar: tm ? 'Rundt kl. ' + tm[0].t : '', punkter: H.timer, type: 'stolpe', serier: [{ felt: 'ping', klasse: 's1' }], harVerdi: function (x) { return x.ping > 0; }, akse: function (x) { return 'kl. ' + x.t; }, les: les });
     $('stg-uke').hidden = H.rute < 1800; $('stg-timer').classList.toggle('nr-bred', H.rute < 1800);

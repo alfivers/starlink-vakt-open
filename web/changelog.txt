@@ -1,5 +1,31 @@
 Starlink-vakt: hva som er nytt, nyeste øverst.
 
+## 0.9.9 (26. desember 2026)
+- Nytt: forsiden er bygget om. Øverst står dommen, pingen den siste timen, farten, dataene og oppetiden. Under hver del ligger fire bokser. Trykk på en boks for å se resten.
+- Nytt: linja fra maskinen din til internett viser også satellitten. Trykk på et punkt for å se tallene der.
+- Nytt: pingen din står ved siden av det som er vanlig hos deg og snittet i Norge den siste timen.
+- Nytt: farten din sammenlignes med andre på samme abonnement.
+- Nytt: du ser hvor mye av linja huset bruker, data lastet ned og opp de siste 30 dagene, og hva antennen koster i strøm per måned og år.
+- Nytt: menyen til venstre viser delene av siden du er på, så du kommer rett dit.
+- Nytt: minivinduet er tegnet på nytt, med større tall og graf. Ved brudd teller det tiden nettet har vært borte.
+- Nytt: når antennen oppdaterer seg selv, meldes det for seg. Da teller det ikke som feil på linja i tallene for Norge.
+- Bedre: abonnement og antenne har fått sitt eget steg når du setter opp programmet.
+- Bedre: alle sidene har fått samme utseende.
+- Bedre: «Test fart» heter nå «Hastighetstest», og «Sjekk nå» heter «Status».
+- Bedre: Norge Rundt viser farten for abonnementet ditt, ikke et snitt på tvers av abonnementer.
+- Bedre: Norge Rundt sier bare at vind, regn eller snø gir flere brudd når tallene er store nok til å vise det.
+- Bedre: brudd i Norge Rundt telles fra 15 sekunder. Før måtte det vare i ett minutt.
+- Bedre: er maskinen på 2,4 GHz, sier forsiden fra om det, med et råd om 5 GHz.
+
+## For nerder: 0.9.9
+- Pingen for Norge er snittet av linjene som målte den siste timen. Hver linje teller likt, og tallet vises når minst fem har målt.
+- Farten på samme abonnement er medianen av hastighetstestene hos andre det siste døgnet når minst fem har testet. Ellers brukes de siste 30 dagene, og det står hvilken periode det er.
+- Hvor mye av linja som brukes, regnes mot medianen av dine egne hastighetstester den siste uka.
+- Været må gi brudd i minst dobbelt så mange timer som rolig vær, over minst 100 timer og fem linjer, før Norge Rundt svarer ja. Ingen linje kan stå for mer enn halvparten.
+- Tiden antennen bruker på å bytte programvare, sendes som et eget tall per time (sekunder), i tillegg til årsakene som sendes fra før.
+- Minivinduet har egen stilfil og laster ikke lenger stilen til hele programmet. Gårsdagens forbruk hentes høyst hvert 30. minutt.
+- Valgte bokser på forsiden huskes i nettleseren på maskinen din.
+
 ## 0.9.8 (24. desember 2026)
 - Bedre: VPN holdes utenfor tallene på alle nett, også fiber, mobil og kabel. Før gjaldt det bare Starlink.
 - Bedre: avinstallering på Mac spør om målingene og innstillingene på maskinen også skal slettes, slik som på Windows og Linux.

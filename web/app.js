@@ -180,7 +180,7 @@
   }
   function tegnFart() {
     var L = lerret($('c-fart')), f = serie.fart || [];
-    if (!f.length) return tomt(L, 'Ingen fartstester ennå. Trykk «Test fart», eller vent på den planlagte.');
+    if (!f.length) return tomt(L, 'Ingen hastighetstester ennå. Trykk «Hastighetstest», eller vent på den planlagte.');
     var t1 = Date.now() / 1000, t0 = Math.min(f[0].t - 3600, t1 - 86400), maks = 0;
     f.forEach(function (x) { maks = Math.max(maks, x.ned, x.opp); });
     var A = akser(L, t0, t1 + 3600, pentMaks(maks * 1.1), 'Mbit/s', 64), g = L.g;
@@ -266,7 +266,7 @@
     if (!x) { settTekst('v-vaer', '–'); settTekst('v-vaer-u', status && status.deler === false ? 'Været vises når du legger inn adressen din, eller slår på deling under Innstillinger.' : 'Været kommer etter første sending'); visStripe(v); if (window.vaktMittVaer) window.vaktMittVaer(status, { tekst: vaerTekst, ikon: vaerIkon, komma: komma }); return; }
     ik.appendChild(vaerIkon(x.sym, x.vind));
     settTekst('v-vaer', x.temp != null ? komma(x.temp) + ' °C' : '–');
-    settTekst('v-vaer-u', [vaerTekst(x.sym), x.nedbor > 0 ? komma(x.nedbor) + ' mm' : '', x.vind != null ? Math.round(x.vind) + ' m/s vind' : '', nerd && x.kp != null ? 'Kp ' + komma(x.kp) : ''].filter(Boolean).join(' · ') + '. Fra Meteorologisk institutt.');
+    settTekst('v-vaer-u', [vaerTekst(x.sym), x.nedbor > 0 ? komma(x.nedbor) + ' mm' : '', x.vind != null ? Math.round(x.vind) + ' m/s vind' : '', nerd && x.kp != null ? 'Kp ' + komma(x.kp) : ''].filter(Boolean).join(', ') + '. Fra Meteorologisk institutt.');
     visStripe(v);
     if (window.vaktMittVaer) window.vaktMittVaer(status, { tekst: vaerTekst, ikon: vaerIkon, komma: komma });
   }
@@ -293,21 +293,22 @@
   // Dom i klartekst for «Linja nå».
   var G = window.vaktGrense;
   function karakterPing(p) { return p > 0 ? [G.ping(p)] : null; }
+  var NETTORD = { fiber: 'Fiberlinja', mobil: 'Mobillinja', kabel: 'Kabellinja' };
   function visDom(s) {
     var n = s.naa || {}, st = s.status || {}, fl = $('f-scene'), L = window.vaktLinje(s, serie && (serie.siste || serie.punkter)); // punkter følger perioden i grafen, siste er alltid minutter
     var bf0 = $('v-brafor'); if (bf0) bf0.hidden = true; // vises bare når linja er målt
     var sek = n.Tid ? Math.max(0, Math.round(Date.now() / 1000 - n.Tid)) : null;
-    settTekst('v-sist', sek == null ? '' : 'Siste måling for ' + sek + ' sek siden' + (st.fart_kjorer ? ' · fartstest pågår' : '') + (nerd ? ' · metode ' + (st.ping_metode || '?') : ''));
-    settTekst('v-status', L.ord);
+    settTekst('v-sist', sek == null ? '' : 'Siste måling for ' + sek + ' sek siden' + (st.fart_kjorer ? ', hastighetstest pågår' : '') + (nerd ? ' · metode ' + (st.ping_metode || '?') : ''));
+    settTekst('v-status', L.ord.replace(/^Linja/, annetNett(s) ? NETTORD[st.nett || s.nett] || 'Linja' : 'Starlink-linja'));
     if (L.slag === 'pause') { fl.className = 'helt'; settTekst('v-status-u', 'Målingene står stille. Trykk «Start alle målinger» for å sette dem i gang igjen.'); return; }
     if (L.slag === 'utennett') { fl.className = 'helt middels'; settTekst('v-status-u', 'Denne maskinen har ingen nettverksforbindelse. Sjekk Wi-Fi eller kabel. Det regnes ikke som brudd på linja.'); return; }
     if (L.slag === 'starter') { fl.className = 'helt'; settTekst('v-status-u', 'Første måling kommer om noen sekunder.'); return; }
     if (L.slag === 'brudd') { fl.className = 'helt bad'; settTekst('v-status-u', 'Ingen svar fra nettet siden ' + tid(n.BruddFra) + '. ' + (annetNett(s) && n.Aarsak !== 'lokal' ? 'Ligger feilen utenfor huset, er det leverandøren som må rette den. Sjekk at boksen deres har strøm, og start den på nytt hvis det varer.' : bruddRaad[n.Aarsak] || 'Sjekk at antennen har strøm og fri sikt mot himmelen.') + (n.Aarsak === 'lokal' || annetNett(s) ? '' : ' Er det bare deg? Se fra mobilen: starlink.iversenonline.no/bare-meg.html')); return; }
-    if (L.slag === 'test') { fl.className = 'helt ok'; settTekst('v-status-u', 'Det tar omtrent et halvt minutt. Følg tallene over ringene.'); return; }
+    if (L.slag === 'test') { fl.className = 'helt ok'; settTekst('v-status-u', 'Det tar omtrent et halvt minutt. Tallene kommer her mens testen går.'); return; }
     if (L.slag === 'ujevn') { fl.className = 'helt middels'; settTekst('v-status-u', 'Noen pinger kommer ikke fram akkurat nå.'); return; }
     var nivaa = L.niva, p = L.ping, tap = L.tap;
-    var tekst = 'Pingen er ' + Math.round(p) + ' ms' + (nivaa === 'godt' ? '. Det er vanlig på Starlink.' : nivaa === 'middels' ? '. Linja holder til det meste, men er litt dårligere enn vanlig.' : '. Du kan merke det i samtaler og spill.');
-    if (annetNett(s) && nivaa === 'godt') tekst = 'Pingen er ' + Math.round(p) + ' ms. Det er bra.';
+    var pt = (L.kvarter ? 'Pingen siste kvarter er ' : 'Pingen er ') + Math.round(p) + ' ms', tekst = pt + (nivaa === 'godt' ? '. Det er vanlig på Starlink.' : nivaa === 'middels' ? '. Linja holder til det meste, men er litt dårligere enn vanlig.' : '. Du kan merke det i samtaler og spill.');
+    if (annetNett(s) && nivaa === 'godt') tekst = pt + '. Det er bra.';
     if (tap >= 0.5) tekst += ' Siste kvarter forsvant ' + komma(tap) + ' % av pakkene.';
     fl.className = 'helt ' + (nivaa === 'godt' ? 'ok' : nivaa === 'daarlig' ? 'bad' : nivaa);
     settTekst('v-status-u', tekst);
@@ -700,7 +701,7 @@
   function datamengde() {
     var hver = parseInt($('i-fart').value, 10), per = status.siste_fart && status.siste_fart.mb > 0 ? status.siste_fart.mb : 200;
     var tester = hver ? (hver === 8 ? 90 : 30 * 24 / hver) : 0, gb = tester * per / 1000;
-    $('i-data').textContent = (hver ? 'Fartstestene bruker ca. ' + (gb < 10 ? komma(gb, 1) : Math.round(gb)) + ' GB i måneden (ca. ' + Math.round(per) + ' MB per test). ' : 'Ingen fartstester. ') +
+    $('i-data').textContent = (hver ? 'Hastighetstestene bruker ca. ' + (gb < 10 ? komma(gb, 1) : Math.round(gb)) + ' GB i måneden (ca. ' + Math.round(per) + ' MB per test). ' : 'Ingen hastighetstester. ') +
       (status.brukt_mb > 0 ? 'Brukt denne måneden: ' + (status.brukt_mb / 1000).toFixed(1).replace('.', ',') + ' GB. ' : '') + 'Pingen bruker under ' + ({ 2: '0,3', 5: '0,15', 10: '0,1', 30: '0,05', 60: '0,05' }[parseInt($('i-ping').value, 10)] || '0,3') + ' GB i måneden.' + (hver && hver <= 3 ? ' Har du Roaming eller en datagrense, bør du velge sjeldnere.' : '');
   }
   var forsteGang = true, venterNr = 0, ruterForeslaatt = false, ruterhjelpSatt = false, tidligereFylt = false, sideVersjon = '', merke = 0, tbSender = false; // tbSender: en tilbakemelding er på vei
@@ -1049,7 +1050,7 @@
     if (!$('is-linje')) return;
     var pn = $('i-postnr').value.trim();
     settTekst('is-linje', [pn ? 'Postnummer ' + pn : 'Postnummer ikke oppgitt', $('i-plan').value ? valgTekst('i-plan') : '', $('i-kit').value ? valgTekst('i-kit') : '', valgtSted ? 'sted valgt' : '', $('i-strom-sone').value].filter(Boolean).join(' · '));
-    settTekst('is-maaling', ['Ping ' + valgTekst('i-ping').toLowerCase(), 'fartstest: ' + valgTekst('i-fart').toLowerCase(), $('i-lokal').checked ? 'hjemmenettet måles' : 'hjemmenettet måles ikke', status && status.pause ? 'på pause nå' : ''].filter(Boolean).join(' · '));
+    settTekst('is-maaling', ['Ping ' + valgTekst('i-ping').toLowerCase(), 'hastighetstest: ' + valgTekst('i-fart').toLowerCase(), $('i-lokal').checked ? 'hjemmenettet måles' : 'hjemmenettet måles ikke', status && status.pause ? 'på pause nå' : ''].filter(Boolean).join(' · '));
     settTekst('is-deling', $('i-deler').checked ? 'Sammendrag uten navn sendes' : 'Bare lokalt: ingenting sendes');
     $('del-slag').hidden = !$('i-deler').checked; $('varsel-slag').hidden = !$('i-varsel').checked; // valg som ikke gjelder nå, vises ikke
     settTekst('is-varsler', !$('i-varsel').checked ? 'Av' : ['Brudd', $('i-varsel-kval').checked ? 'pakketap, ping og jitter' : '', $('i-varsel-ant').checked ? 'antennen' : '', $('i-varsel-morgen').checked ? 'morgenoppsummering' : '', $('i-varsel-vaer').checked ? 'vær' : '', $('i-varsel-natt').checked ? 'stille om natta' : ''].filter(Boolean).join(' · '));
@@ -1172,7 +1173,7 @@
   }
 
   // ---------- Veiviseren ved første start: ett steg om gangen, Neste og Tilbake ----------
-  var vvSteg = 1, VV_ANTALL = 4;
+  var vvSteg = 1, VV_ANTALL = 5;
   function erSl() { return $('g-nett').value === 'sl'; }
   function vvVis(n) {
     vvSteg = Math.max(1, Math.min(VV_ANTALL, n));
@@ -1189,14 +1190,14 @@
   function vvFeil(n) {
     if (n === 1 && $('g-nett').value === '-') return 'Velg hva slags nett du har.';
     if (n === 2 && !$('g-ansvar').checked) return 'Du må krysse av for at du bruker programmet på eget ansvar.';
-    if (n === 3) {
+    if (n === 4) {
       var pn = $('g-postnr').value.trim();
-      if ($('g-deling').checked && !/^[0-9]{4}$/.test(pn)) return 'Skriv postnummeret med fire sifre.';
-      if (pn && !/^[0-9]{4}$/.test(pn)) return 'Postnummeret må ha fire sifre, eller la feltet stå tomt.';
       if (erSl() && $('g-plan').value === '-') return 'Velg abonnement. Vet du ikke, velger du «Vet ikke».';
       if (erSl() && $('g-kit').value === '-') return 'Velg antenne. Vet du ikke, velger du «Vet ikke».';
+      if ($('g-deling').checked && !/^[0-9]{4}$/.test(pn)) return 'Skriv postnummeret med fire sifre.';
+      if (pn && !/^[0-9]{4}$/.test(pn)) return 'Postnummeret må ha fire sifre, eller la feltet stå tomt.';
     }
-    if (n === 4 && $('g-lokal').checked && $('g-ruter').value.trim() && !/^(10\.\d{1,3}|192\.168|172\.(1[6-9]|2\d|3[01]))\.\d{1,3}\.\d{1,3}$/.test($('g-ruter').value.trim())) return 'Ruterens adresse må se slik ut: 192.168.1.1. Er du usikker, ta bort krysset for hjemmenettet.';
+    if (n === VV_ANTALL && $('g-lokal').checked && $('g-ruter').value.trim() && !/^(10\.\d{1,3}|192\.168|172\.(1[6-9]|2\d|3[01]))\.\d{1,3}\.\d{1,3}$/.test($('g-ruter').value.trim())) return 'Ruterens adresse må se slik ut: 192.168.1.1. Er du usikker, ta bort krysset for hjemmenettet.';
     return '';
   }
   function vvOppsummer() {
@@ -1204,13 +1205,16 @@
     var valgt = function (id) { var s = $(id); return s.options[s.selectedIndex] ? s.options[s.selectedIndex].textContent : ''; };
     var rader = [['Deling', $('g-deling').checked ? 'Sammendrag uten navn sendes' : 'Av: bare lokalt'], ['Nett', valgt('g-nett')], ['Postnummer', $('g-postnr').value.trim() || 'ikke oppgitt']];
     if (erSl()) { rader.push(['Abonnement', valgt('g-plan')]); rader.push(['Antenne', valgt('g-kit')]); }
-    rader.push(['Fartstest', valgt('g-fart')]); rader.push(['Ping', 'hvert ' + valgt('g-ping')]);
+    rader.push(['Hastighetstest', valgt('g-fart')]); rader.push(['Ping', 'hvert ' + valgt('g-ping')]);
     rader.push(['Hjemmenettet', $('g-lokal').checked ? ($('g-ruter').value.trim() ? 'måles, ruter ' + $('g-ruter').value.trim() : 'måles, programmet finner ruteren selv') : 'måles ikke']);
     rader.forEach(function (r) { var li = document.createElement('li'), b = document.createElement('b'); b.textContent = r[0] + ': '; li.appendChild(b); li.appendChild(document.createTextNode(r[1])); ul.appendChild(li); });
   }
   $('vv-neste').addEventListener('click', function () { var f = vvFeil(vvSteg); if (f) { $('g-feil').textContent = f; return; } vvVis(vvSteg + 1); });
   $('vv-tilbake').addEventListener('click', function () { vvVis(vvSteg - 1); });
   ['g-fart', 'g-ping', 'g-lokal', 'g-ruter'].forEach(function (id) { $(id).addEventListener('change', function () { if (vvSteg === VV_ANTALL) vvOppsummer(); }); });
+  // Antennen som følger med abonnementet, velges for deg. Har du valgt antenne selv, også tidligere, blir valget ditt stående.
+  var kitAuto = '-';
+  $('g-plan').addEventListener('change', function () { if ($('g-kit').value !== kitAuto) return; kitAuto = { 100: 'Mini', 200: 'Standard', max: 'Standard' }[$('g-plan').value] || '-'; $('g-kit').value = kitAuto; });
   $('g-nett').addEventListener('change', function () {
     settTekst('g-ruterhjelp', erSl() ? 'Starlink-ruteren har adressen 192.168.1.1. Har du egen ruter eller mesh, skriver du adressen til den (ofte 192.168.0.1, 192.168.68.1 eller 10.0.0.1). Adressen blir på maskinen din og sendes aldri til oss.' : 'Adressen står ofte på et merke under ruteren (vanlig er 192.168.0.1, 192.168.1.1 eller 10.0.0.1). Adressen blir på maskinen din og sendes aldri til oss.');
     ruterhjelpSatt = false;

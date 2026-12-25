@@ -1149,7 +1149,7 @@ func undersokDommen(t undersokTall) undersokDom {
 		if t.Svar.Hva == "spill" {
 			d.Tiltak = append(d.Tiltak, "Kjør «Test spill» under Verktøy: den viser ping til spillservere og om ruteren slipper spill gjennom.")
 		}
-		d.Tiltak = append(d.Tiltak, "Kjør «Test fart» mens det er tregt, så ser du om linja leverer akkurat da.")
+		d.Tiltak = append(d.Tiltak, "Kjør «Hastighetstest» mens det er tregt, så ser du om linja leverer akkurat da.")
 	}
 	if !t.Starlink {
 		d.Konklusjon += " Antennen er ikke med i vurderingen, fordi nettet ditt ikke er Starlink."

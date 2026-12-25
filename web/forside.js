@@ -53,7 +53,7 @@
     husk('delskjul', skjult); visSkjul(); if (!paa) vis();
   }
   DELER.forEach(function (g) { document.querySelector('[data-skjul="' + g + '"]').addEventListener('click', function () { settSkjul(g, skjult.indexOf(g) < 0); }); });
-  visSkjul();
+  visSkjul(); window.vaktVisDel = function (g) { if (skjult.indexOf(g) >= 0) settSkjul(g, false); };
   // En lenke til et kort i en skjult del åpner delen først.
   function aapneFor(e) { var c = e && e.closest && e.closest('[data-gr]'), g = c && c.getAttribute('data-gr'); if (g && skjult.indexOf(g) >= 0) settSkjul(g, false); }
   window.addEventListener('hashchange', function () { if (location.hash.length > 1) aapneFor(document.getElementById(location.hash.slice(1))); });
@@ -130,7 +130,7 @@
     var r = [['Videosamtale', kn.samtale], ['Strømming i 4K', kn.film], ['Raske spill', kn.spill]], sum = JSON.stringify(r); if (ul.getAttribute('data-sum') === sum) return; ul.setAttribute('data-sum', sum);
     ul.textContent = '';
     r.forEach(function (x) {
-      var j = JA[x[1]], li = el('li', j ? j[1] : '', x[0]); li.appendChild(el('b', '', j ? j[0] : x[0] === 'Strømming i 4K' && kn.samtale ? 'Kjør en fartstest' : 'Om et minutt')); ul.appendChild(li);
+      var j = JA[x[1]], li = el('li', j ? j[1] : '', x[0]); li.appendChild(el('b', '', j ? j[0] : x[0] === 'Strømming i 4K' && kn.samtale ? 'Kjør en hastighetstest' : 'Om et minutt')); ul.appendChild(li);
     });
   }
 
@@ -222,7 +222,8 @@
   // rett opp, og kanten er horisonten. På faste abonnement står kartet med nord øverst og øst til høyre, og da tegnes
   // N, S, Ø og V (nord: true fra /api/himmel). På abonnement for bruk i fart følger kartet antennen, og de tegnes ikke.
   var kuppel = (function () {
-    var sv = $('kuppel'), NS = 'http://www.w3.org/2000/svg', cx = 160, R = 74, RR = 85, RINGER = 9, pk = [], mk = [], ring = null;
+    var sv = $('kuppel'), sv2 = $('nt-kuppel').appendChild(sv.cloneNode(false)), NS = 'http://www.w3.org/2000/svg', cx = 160, R = 74, RR = 85, RINGER = 9, pk = [], mk = [], ring = null;
+    sv2.removeAttribute('id'); // kopien i ruta under linja
     var snu = -0.9, hell = 0.27, dra = null, hvil = 0, sist = 0, synlig = true, harKart = false, roede = 0, maalte = 0;
     function ny(t, a) { var e = document.createElementNS(NS, t); Object.keys(a || {}).forEach(function (x) { e.setAttribute(x, a[x]); }); sv.appendChild(e); return e; }
     function bygg() {
@@ -246,6 +247,7 @@
         p.c.setAttribute('r', p.rod ? 3.4 : d < 0 ? 2.1 : 1.4); p.c.setAttribute('opacity', p.rod ? 1 : p.tom ? 0.18 : d < 0 ? 0.95 : 0.35);
       });
       mk.forEach(function (m) { var a = m.az + snu, mx = cx + RR * Math.sin(a), my = cy - RR * sp * Math.cos(a); m.b.setAttribute('cx', mx.toFixed(1)); m.b.setAttribute('cy', my.toFixed(1)); m.t.setAttribute('x', mx.toFixed(1)); m.t.setAttribute('y', (my + 5.3).toFixed(1)); });
+      if (sv2.clientWidth) { while (sv2.firstChild) sv2.removeChild(sv2.firstChild); Array.prototype.forEach.call(sv.childNodes, function (n) { sv2.appendChild(n.cloneNode(true)); }); } // samme himmel i ruta under linja
     }
     // Kartet fra antennen: 0 = ikke målt, 1 til 101 = 0 til 100 % fri sikt. Under 50 % regnes som hindret, som ellers i programmet.
     function kart(m) {
@@ -262,25 +264,28 @@
       pk.forEach(function (p) { var nk = p.r + ':' + p.i; p.rod = !!treff[nk]; p.tom = !sett0[nk]; p.c.setAttribute('fill', p.rod ? '#ef5350' : '#e8edf9'); });
       mk.forEach(function (q) { q.b.style.display = q.t.style.display = m.nord === true ? '' : 'none'; });
       harKart = true; $('kuppel-boks').hidden = false; tegn();
-      sv.setAttribute('aria-label', 'Himmelen over antennen som en kuppel. ' + (maalte ? (roede ? 'Røde prikker viser retninger der noe står i veien.' : 'Ingen hindringer i det antennen har målt.') : 'Antennen har ikke målt himmelen ennå.') + ' Piltastene snur kuppelen.');
+      sv2.setAttribute('aria-label', 'Himmelen over antennen som en kuppel. Piltastene snur den.'); sv.setAttribute('aria-label', 'Himmelen over antennen som en kuppel. ' + (maalte ? (roede ? 'Røde prikker viser retninger der noe står i veien.' : 'Ingen hindringer i det antennen har målt.') : 'Antennen har ikke målt himmelen ennå.') + ' Piltastene snur kuppelen.');
       sett($('ant-sikt-tekst'), (!maalte ? 'Antennen har ikke målt himmelen ennå. ' : roede ? 'De røde prikkene viser hvor antennen har målt at noe står i veien. ' : 'Ingen røde prikker: antennen har ikke målt noe i veien. ') + 'Midten er rett opp, kanten er horisonten. Dra i kuppelen, eller bruk piltastene, for å snu den.' + (m.nord === true ? '' : ' Himmelretningene er ikke tegnet inn, fordi kartet fra antennen følger antennen og ikke kompasset på dette abonnementet.'));
     }
     function vri(a, b) { snu += a; hell = Math.max(-0.5, Math.min(Math.PI / 2, hell + b)); hvil = performance.now() + 4000; tegn(); }
-    sv.addEventListener('pointerdown', function (e) { dra = { x: e.clientX, y: e.clientY }; sv.setPointerCapture(e.pointerId); sv.classList.add('drar'); });
-    sv.addEventListener('pointermove', function (e) { if (!dra) return; vri((e.clientX - dra.x) * 0.012, (e.clientY - dra.y) * 0.012); dra = { x: e.clientX, y: e.clientY }; });
-    function slipp() { if (dra) { dra = null; hvil = performance.now() + 4000; sv.classList.remove('drar'); } }
-    sv.addEventListener('pointerup', slipp); sv.addEventListener('pointercancel', slipp);
-    sv.addEventListener('dblclick', function () { hell = 0.27; tegn(); });
-    sv.addEventListener('keydown', function (e) {
+    [sv, sv2].forEach(function (x) {
+    x.addEventListener('pointerdown', function (e) { dra = { x: e.clientX, y: e.clientY }; x.setPointerCapture(e.pointerId); x.classList.add('drar'); });
+    x.addEventListener('pointermove', function (e) { if (!dra) return; vri((e.clientX - dra.x) * 0.012, (e.clientY - dra.y) * 0.012); dra = { x: e.clientX, y: e.clientY }; });
+    function slipp() { if (dra) { dra = null; hvil = performance.now() + 4000; x.classList.remove('drar'); } }
+    x.addEventListener('pointerup', slipp); x.addEventListener('pointercancel', slipp);
+    x.addEventListener('dblclick', function () { hell = 0.27; tegn(); });
+    x.addEventListener('keydown', function (e) {
       var t = { ArrowLeft: [-0.15, 0], ArrowRight: [0.15, 0], ArrowUp: [0, 0.1], ArrowDown: [0, -0.1] }[e.key];
       if (t) { e.preventDefault(); vri(t[0], t[1]); } else if (e.key === 'Home') { e.preventDefault(); snu = -0.9; hell = 0.27; hvil = performance.now() + 4000; tegn(); }
     });
-    if (window.IntersectionObserver) new IntersectionObserver(function (x) { synlig = x[x.length - 1].isIntersecting; }).observe(sv);
+    });
+    var syn = [false, false]; // hvilke av de to som er i bildet
+    if (window.IntersectionObserver) { var io = new IntersectionObserver(function (l) { l.forEach(function (x) { syn[x.target === sv ? 0 : 1] = x.isIntersecting; }); synlig = syn[0] || syn[1]; }); io.observe(sv); io.observe(sv2); }
     // Snurrer sakte, høyst 20 bilder i sekundet, og bare når kuppelen er i bildet og noen bruker vinduet.
     if (!ro) requestAnimationFrame(function steg(t) {
       requestAnimationFrame(steg);
       if (t - sist < 50) return; var dt = Math.min(200, t - sist); sist = t;
-      if (!harKart || dra || t < hvil || document.hidden || !synlig || !sv.clientWidth || document.body.classList.contains('hviler')) return;
+      if (!harKart || dra || t < hvil || document.hidden || !synlig || document.body.classList.contains('hviler')) return;
       snu += dt / 1000 * 0.22; tegn();
     });
     return { kart: kart };
@@ -294,7 +299,7 @@
   function hentAbo() {
     if (!s || !s.godtatt || s.fraLager || !s.kan_endre || !erSl() || !paaForsiden() || Date.now() - aboTid < 300000) return;
     aboTid = Date.now();
-    les('/api/forbruk').then(function (d) { abo = d; visAbo(); }).catch(function () { abo = null; $('abokort').hidden = true; });
+    les('/api/forbruk').then(function (d) { abo = d; window.vaktAbo = d; visAbo(); }).catch(function () { abo = null; window.vaktAbo = null; $('abokort').hidden = true; });
   }
   function visAbo() {
     var kort = $('abokort'), d = abo; kort.hidden = !d || !s || !s.kan_endre; if (kort.hidden) return;
@@ -322,11 +327,11 @@
     sett($('abo-topp'), kap ? andel + ' %' : k(topp.v, 1) + ' Mbit/s');
     sett($('abo-topp-u'), kap ? 'av linja i snitt, ' + naar + ' (' + k(topp.v, 1) + ' Mbit/s ned)' : 'ned i snitt, ' + naar);
     if (!kap) {
-      sett($('abo-dom'), 'Kjør en fartstest, så ser du hvor mye av linja dere bruker');
-      sett($('abo-raad'), 'Målt: i den travleste timen siste døgn lastet dere ned ' + k(topp.v, 1) + ' Mbit/s i snitt. Uten en fartstest vet vi ikke hvor mye linja klarer.'); return;
+      sett($('abo-dom'), 'Kjør en hastighetstest, så ser du hvor mye av linja dere bruker');
+      sett($('abo-raad'), 'Målt: i den travleste timen siste døgn lastet dere ned ' + k(topp.v, 1) + ' Mbit/s i snitt. Uten en hastighetstest vet vi ikke hvor mye linja klarer.'); return;
     }
     var maalt = 'Målt siste døgn: i den travleste timen brukte dere ' + andel + ' % av linja i snitt' + (b.ned >= 0 ? ', og ' + Math.round(b.ned) + ' % i det høyeste sekundet' : '') + '. ';
-    var mot = 'Regnet mot medianen av ' + flere(b.tester || 0, 'fartstest', 'fartstester') + ' siste uke (' + Math.round(kap) + ' Mbit/s ned).';
+    var mot = 'Regnet mot medianen av ' + flere(b.tester || 0, 'hastighetstest', 'hastighetstester') + ' siste uke (' + Math.round(kap) + ' Mbit/s ned).';
     if (andel >= 80) { sett($('abo-dom'), 'I den travleste timen fyller forbruket linja'); sett($('abo-raad'), maalt + 'Da kan det være forbruket som gir treghet akkurat da. Noe å prøve: se hva som bruker nettet i den timen, før du vurderer et annet abonnement. ' + mot + ' Ett døgn sier lite, så følg med over flere dager.'); }
     else if (andel >= 50) { sett($('abo-dom'), 'Linja er godt brukt i den travleste timen'); sett($('abo-raad'), maalt + 'Det er plass igjen, men ikke mye. Følg med over flere dager før du gjør noe. ' + mot); }
     else { sett($('abo-dom'), 'Linja har god plass til det dere bruker'); sett($('abo-raad'), maalt + 'Da ser det ikke ut til at forbruket fyller linja. ' + mot); }
@@ -344,8 +349,10 @@
     if (w && lav) {
       t = 'Lavest siste døgn: ' + Math.round(lav[2]) + ' % kl. ' + to(new Date(lav[0] * 1000).getHours()) + '.';
       if (lav[2] < 40) t += ' Under 40 % er svakt, og svakt Wi-Fi kan gi lav fart selv om linja er bra. Noe å prøve: bruk maskinen nærmere ruteren en stund, og se om signalet stiger.';
-    } else if (w) t = 'Over 60 % er godt. Svakt Wi-Fi kan gi lav fart og hakking, selv om linja er bra.';
+    } else if (w && w.baand === '2,4 GHz') t = '';
+    else if (w) t = 'Over 60 % er godt. Svakt Wi-Fi kan gi lav fart og hakking, selv om linja er bra.';
     else t = s.lokal_paa === false ? 'Du kan slå den på under Innstillinger.' : 'Programmet ser ikke noe Wi-Fi-signal på denne maskinen.';
+    if (w && w.baand === '2,4 GHz') t += (t ? ' ' : '') + 'Du er på 2,4 GHz. Det rekker langt, men er tregere. Prøv 5 GHz hvis ruteren har det og er i nærheten.';
     sett($('wifi-tekst'), t + ' Mer under «Nettet mitt»: enheter, mesh og kanaler.');
   }
 
@@ -358,13 +365,14 @@
     var har = no && no.av > 0, niva = !har ? '' : !no.brudd ? 'godt' : no.brudd / no.av >= 0.3 ? 'daarlig' : 'middels';
     klasse($('nn-prikk'), 'fs-prikk', niva);
     sett($('nn-tittel'), !har ? (s.deler === false ? 'Slå på deling for å se hvordan det går i landet' : 'Venter på første sending') : !no.brudd ? 'Alt fungerer i hele Norge' : niva === 'daarlig' ? 'Mange har brudd nå' : flere(no.brudd, 'linje har hatt brudd', 'linjer har hatt brudd'));
-    sett($('nn-tekst'), har ? flere(no.av, 'linje målte', 'linjer målte') + ' den siste timen' + (fy.length ? ', i ' + flere(fy.length, 'fylke', 'fylker') : '') + '. ' + (!no.brudd ? 'Ingen hadde brudd på over ett minutt.' : (no.av - no.brudd) + ' av dem var uten brudd.') + (s.fraLager || s.pause ? '' : nede ? ' Din linje har brudd nå.' : ' Din linje er oppe.')
+    sett($('nn-tekst'), har ? flere(no.av, 'linje målte', 'linjer målte') + ' den siste timen' + (fy.length ? ', i ' + flere(fy.length, 'fylke', 'fylker') : '') + '. ' + (!no.brudd ? 'Ingen hadde brudd på 15 sekunder eller mer.' : (no.av - no.brudd) + ' av dem var uten brudd.') + (s.fraLager || s.pause ? '' : nede ? ' Din linje har brudd nå.' : ' Din linje er oppe.')
       : s.deler === false ? 'Du deler ikke målingene dine, og da hentes heller ikke tallene fra de andre.' : 'Tallene kommer når programmet har sendt første gang, om et par minutter.');
     var ruter = [];
     if (har) ruter.push(['Linjer uten brudd', (no.av - no.brudd) + ' av ' + no.av, s.fraLager || s.pause ? '' : nede ? 'Din: brudd nå' : 'Din: oppe']);
     var ping = t.ping > 0 ? t.ping : window.vaktMidt > 0 ? window.vaktMidt : s.sammen && s.sammen.norge && s.sammen.norge.ping > 0 ? s.sammen.norge.ping : 0;
     if (ping) ruter.push(['Ping', Math.round(ping) + ' ms', q && q.ping > 0 ? 'Din i dag: ' + Math.round(q.ping) + ' ms' : n.A > 0 ? 'Din nå: ' + Math.round(n.A) + ' ms' : '']);
-    if (t.ned > 0) ruter.push(['Fart ned', Math.round(t.ned) + ' Mbit/s', f ? 'Din siste test: ' + Math.round(f.ned) + ' Mbit/s' : '']);
+    var ap = s.sammen && s.sammen.andre_plan; // farten følger abonnementet, så den vises bare mot dem med samme
+    if (erSl() && ap && ap.ned > 0) ruter.push(['Fart ned, ' + (window.vaktPlanNavn(ap.plan) || 'ditt abonnement'), Math.round(ap.ned) + ' Mbit/s', f ? 'Din siste test: ' + Math.round(f.ned) + ' Mbit/s' : '']);
     if (t.oppetid > 0) ruter.push(['Oppetid, ' + (d.dager || 30) + ' dager', k(Math.floor(t.oppetid * 100) / 100, 2) + ' %', m.oppetid ? 'Din: ' + k(Math.floor(m.oppetid.min * 100) / 100, 2) + ' %' : '']);
     var boks = $('nn-tall'), sum = JSON.stringify(ruter);
     if (boks.getAttribute('data-sum') !== sum) {

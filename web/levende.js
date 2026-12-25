@@ -1,13 +1,13 @@
 // Starlink-vakt 0.8.3: den levende forsiden. Veien fra PC-en til internett med ekte tall over hver ring,
 // målinger som oppdateres hvert sekund, og en graf over de siste 15 minuttene.
-// Tallene kommer fra /api/levende. Lysprikkene er bare en illustrasjon av trafikken.
+// Tallene kommer fra /api/levende.
 // Tekst settes alltid med textContent, aldri som HTML.
 'use strict';
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  var NETT = 'https://starlink.iversenonline.no', N = 900, PI2 = Math.PI * 2, rnd = Math.random;
+  var NETT = 'https://starlink.iversenonline.no', N = 900, PI2 = Math.PI * 2;
   var ro = matchMedia('(prefers-reduced-motion:reduce)').matches;
-  var F = { acc: '56,189,248', opp: '167,139,250', warn: '255,183,77', bad: '255,107,104' };
+  var F = { warn: 'gul', bad: 'rod' };
   var FELT = ['ned', 'opp', 'pcn', 'pco', 'rut', 'watt', 'pop', 'ptap', 'a', 'b', 'v']; // samme rekkefølge som i levende.go, etter tiden
   var H = {}, slutt = 0, rev = 0, svar = {}, s = null, token = '', sat = null, vis = {}, sl = true;
   FELT.concat('jit', 'tap', 'wifi').forEach(function (f) { H[f] = new Array(N).fill(-1); }); // -1 = ikke målt, 0 = ikke svar (ping)
@@ -73,7 +73,7 @@
 
   // ---------- Leddene og målingene ----------
   var LEDD = {
-    pc: { i: 0, n: 'PC', f: 'pcn', to: 'pco', d: 0, e: 'Mbit/s', t: 'Trafikk på denne PC-en', knapp: 'Se fartstestene', til: 'k-fart',
+    pc: { i: 0, n: 'PC', f: 'pcn', to: 'pco', d: 0, e: 'Mbit/s', t: 'Trafikk på denne PC-en', knapp: 'Se hastighetstestene', til: 'k-fart',
       fakta: function () { var w = s && s.lokal && s.lokal.wifi; return [['Laster ned', tx('pcn', 1, 'Mbit/s')], ['Laster opp', tx('pco', 1, 'Mbit/s')], ['Tilkobling', w && w.signal ? 'Wi-Fi, ' + w.signal + ' %' : w && w.ukjent ? 'Wi-Fi' : 'Kabel eller ukjent']]; }, note: 'Bare det denne maskinen sender og mottar.' },
     rut: { i: 1, n: 'Ruter', f: 'rut', d: 1, e: 'ms', t: 'Svartid til ruteren', knapp: 'Åpne hjemmenettet', til: 'lokalkort',
       fakta: function () { var v = siste('rut'); if (stum()) return [['Svartid', 'Kan ikke måles'], ['Internett', tx('a', 0, 'ms')]]; if (rettPaa()) return [['Svartid', tx('rut', 0, 'ms')], ['Internett', tx('a', 0, 'ms')]]; return [['Svartid', tx('rut', 1, 'ms')], ['Vurdering', v < 0 ? '–' : v === 0 ? 'Svarer ikke' : v < 10 ? 'Rask' : v < 25 ? 'Grei' : 'Treg']].concat(tall3('rut', 1, 'ms').slice(1), wifiFakta()); }, note: function () { return stum() ? 'Ruteren er satt opp til å ikke svare på måling. Det er ikke en feil: nettet går gjennom den. Vi prøver igjen hvert tiende minutt.' : rettPaa() ? 'Maskinen står rett på antennen (bypass). Default gateway er hos Starlink, så turen går om satellitten.' : 'Bare turen hjemme i huset.'; } },
@@ -103,8 +103,8 @@
     { n: 'Antenne opp akkurat nå', ns: 'Antenne opp', u: 'hele huset, ikke bare denne PC-en', under: merkeAntenne, f: 'opp', farge: 'opp', d: 1, e: 'Mbit/s', slBare: true, t: 'Opp gjennom antennen', knapp: 'Åpne forbruket', til: 'forbrukkort', fakta: trafikk('opp', 'Sendt opp'), note: 'Det hele huset sender akkurat nå: videosamtaler, sikkerhetskopi og bilder til skyen.' },
     { n: 'Antennens egen ping', u: 'Starlink-linja alene, uten Wi-Fi, ruter og VPN', under: merkeAntenne, f: 'pop', d: 0, e: 'ms', slBare: true, t: 'Antennens egen ping til Starlink', knapp: HIST, til: 'k-ping',
       fakta: function () { return tall3('pop', 0, 'ms').concat([['Pakketap', tx('ptap', 0, '%')]]); }, note: 'Antennen måler selv svartiden til Starlinks bakkestasjon. Tallet gjelder Starlink-linja alene. Wi-Fi, ruter og VPN på maskinen din påvirker det ikke.' },
-    { n: 'Denne PC-en ned akkurat nå', ns: 'PC ned', u: 'bare denne maskinen', f: 'pcn', d: 1, e: 'Mbit/s', annetBare: true, t: 'Ned på denne PC-en', knapp: 'Se fartstestene', til: 'k-fart', fakta: function () { return tall3('pcn', 1, 'Mbit/s'); }, note: 'Det denne maskinen laster ned akkurat nå. Resten av huset er ikke med.' },
-    { n: 'Denne PC-en opp akkurat nå', ns: 'PC opp', u: 'bare denne maskinen', f: 'pco', farge: 'opp', d: 1, e: 'Mbit/s', annetBare: true, t: 'Opp fra denne PC-en', knapp: 'Se fartstestene', til: 'k-fart', fakta: function () { return tall3('pco', 1, 'Mbit/s'); }, note: 'Det denne maskinen sender akkurat nå: videosamtaler, sikkerhetskopi og bilder til skyen.' },
+    { n: 'Denne PC-en ned akkurat nå', ns: 'PC ned', u: 'bare denne maskinen', f: 'pcn', d: 1, e: 'Mbit/s', annetBare: true, t: 'Ned på denne PC-en', knapp: 'Se hastighetstestene', til: 'k-fart', fakta: function () { return tall3('pcn', 1, 'Mbit/s'); }, note: 'Det denne maskinen laster ned akkurat nå. Resten av huset er ikke med.' },
+    { n: 'Denne PC-en opp akkurat nå', ns: 'PC opp', u: 'bare denne maskinen', f: 'pco', farge: 'opp', d: 1, e: 'Mbit/s', annetBare: true, t: 'Opp fra denne PC-en', knapp: 'Se hastighetstestene', til: 'k-fart', fakta: function () { return tall3('pco', 1, 'Mbit/s'); }, note: 'Det denne maskinen sender akkurat nå: videosamtaler, sikkerhetskopi og bilder til skyen.' },
     { n: 'Ruteren', u: 'svartid i hjemmenettet', f: 'rut', d: 1, e: 'ms', annetBare: true, t: 'Svartid til ruteren', knapp: 'Åpne hjemmenettet', til: 'lokalkort', fakta: function () { return tall3('rut', 1, 'ms'); }, note: 'Er ruteren treg mens internett ellers svarer, ligger det i Wi-Fi-et eller kabelen hjemme, ikke hos leverandøren.' },
     { n: 'Ping Cloudflare', f: 'a', d: 0, e: 'ms', t: 'Ping til Cloudflare (1.1.1.1)', knapp: HIST, til: 'k-ping', fakta: ping('a', 'a'), note: 'Svartiden til en av verdens største nettjenester. Lavere er bedre.' },
     { n: 'Ping Google', f: 'b', d: 0, e: 'ms', t: 'Ping til Google (8.8.8.8)', knapp: HIST, til: 'k-ping', fakta: ping('b', 'b'), note: 'Er bare én av de tre treg, ligger det trolig hos dem, ikke på linja di.' },
@@ -117,23 +117,23 @@
     { n: 'Mest brukt siste døgn', f: 'brukt', graf: 'ned', to: 'opp', ge: 'Mbit/s', d: 0, e: '%', slBare: true, bred: true, t: 'Mest brukt av linja siste døgn', knapp: 'Åpne forbruket', til: 'forbrukkort',
       fakta: function () {
         var n = brukt('ned'), o = brukt('opp'), b = window.vaktBrukt || {};
-        if (n < 0) return [['Siste døgn', 'Kommer etter første fartstest']];
+        if (n < 0) return [['Siste døgn', 'Kommer etter første hastighetstest']];
         var r = [['Ned, på det meste', k(n, 0) + ' %'], ['Opp, på det meste', o < 0 ? '–' : k(o, 0) + ' %']];
         if (b.kap_ned > 0) r.push(['Vanlig fart ned', k(b.kap_ned, 0) + ' Mbit/s']);
         if (b.kap_opp > 0) r.push(['Vanlig fart opp', k(b.kap_opp, 0) + ' Mbit/s']);
-        if (b.tester > 0) r.push(['Fartstester siste uke', String(b.tester)]);
+        if (b.tester > 0) r.push(['Hastighetstester siste uke', String(b.tester)]);
         return r;
       },
       note: function () {
         var n = brukt('ned'), o = brukt('opp'), b = window.vaktBrukt || {};
-        if (n < 0) return 'Kommer etter første fartstest. Tallet viser hvor mye av linja dere bruker på det meste.';
-        return 'På det meste brukte dere ' + k(n, 0) + ' % av linja ned' + (o < 0 ? '' : ' og ' + k(o, 0) + ' % opp') + ' siste døgn. Regnet mot medianen av fartstestene siste uke' + (b.kap_ned > 0 && b.kap_opp > 0 ? ' (' + k(b.kap_ned, 0) + ' ned, ' + k(b.kap_opp, 0) + ' opp)' : '') + '. Under 50 % har linja god plass. Over 80 % fyller dere den, og da er det forbruket som gir treghet.';
+        if (n < 0) return 'Kommer etter første hastighetstest. Tallet viser hvor mye av linja dere bruker på det meste.';
+        return 'På det meste brukte dere ' + k(n, 0) + ' % av linja ned' + (o < 0 ? '' : ' og ' + k(o, 0) + ' % opp') + ' siste døgn. Regnet mot medianen av hastighetstestene siste uke' + (b.kap_ned > 0 && b.kap_opp > 0 ? ' (' + k(b.kap_ned, 0) + ' ned, ' + k(b.kap_opp, 0) + ' opp)' : '') + '. Under 50 % har linja god plass. Over 80 % fyller dere den, og da er det forbruket som gir treghet.';
       } },
     { n: 'Wi-Fi-signal', ns: 'Wi-Fi-signal', u: 'mellom denne maskinen og ruteren', under: wifiDetalj, vis: function () { return !!wifi(); }, kl: 'hel', f: 'wifi', d: 0, e: '%', t: 'Wi-Fi-signal', knapp: 'Åpne Nettet mitt', til: 'lokalkort', fakta: wifiAlt,
       note: 'Signalet mellom denne maskinen og ruteren. Over 60 % er godt. Svakt Wi-Fi gir lav fart og hakking, selv om linja er bra.' }
   ];
 
-  var kjede = [], valgt = LEDD.net, over = null, peker = null, br = 99, brFarge = F.bad, obs = false, smal = false, hodeB = 0;
+  var kjede = [], valgt = LEDD.net, peker = null, br = 99, brFarge = F.bad, obs = false, smal = false, hodeB = 0;
   MAAL.forEach(function (m) {
     var b = el('button', null, m.kl || (m.bred ? 'bred' : '')), v = el('b'), kv = el('canvas'); b.type = 'button';
     m.navn = document.createTextNode(m.n); m.un = m.u ? el('i', m.u) : null; var sp = el('span'); sp.appendChild(m.navn); b.appendChild(sp); v.appendChild(document.createTextNode('–')); v.appendChild(el('small', m.e)); b.appendChild(v); if (m.un) b.appendChild(m.un);
@@ -143,27 +143,80 @@
     // Grafen ligger under vinduene, så siden ruller ned til den.
     $('lv-maal').appendChild(b); m.b = b; m.v = v.firstChild; m.enhet = v.lastChild; m.k = kv;
   });
+  // Ikonene i kjeden: strektegninger på 24 x 24
+  var NS = 'http://www.w3.org/2000/svg', IKON = {
+    pc: ['M5.5 5h13A1.5 1.5 0 0 1 20 6.5v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 14.5v-8A1.5 1.5 0 0 1 5.5 5z', 'M2 19h20'],
+    rut: ['M5 13h14a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2z', 'M8 9a6 6 0 0 1 8 0M7 16h.01'],
+    ant: ['M4 9l14-5 2 5-14 5z', 'M11 12l1 8M8 20h8'],
+    sat: ['M12 8.5l3.5 3.5-3.5 3.5L8.5 12z', 'M5 9l4-4 3 3-4 4zM12 16l4-4 3 3-4 4zM5 16a4 4 0 0 0 3 3'],
+    bak: ['M5 5a10 10 0 0 0 14 14z', 'M12 12l5-5M10 20H4'],
+    net: ['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z', 'M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18']
+  };
+  Object.keys(LEDD).forEach(function (x) { LEDD[x].id = x; });
+  function ikon(x) { var v = document.createElementNS(NS, 'svg'); v.setAttribute('viewBox', '0 0 24 24'); v.setAttribute('aria-hidden', 'true'); IKON[x].forEach(function (d) { var p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); v.appendChild(p); }); return v; }
+  var ledd = null, leddValgt = false; // punktet på linja som vises i ruta under, og om du har valgt det selv
   function byggKjede() { // Starlink har seks ledd. Andre nett har ikke antenne og satellitt, så der er veien tre ledd.
     kjede = (sl ? ['pc', 'rut', 'ant', 'sat', 'bak', 'net'] : ['pc', 'rut', 'net']).map(function (x) { return LEDD[x]; });
     if (kjede.indexOf(valgt) < 0 && MAAL.indexOf(valgt) < 0 || !sl && valgt.slBare || sl && valgt.annetBare) valgt = LEDD.net;
+    if (!leddValgt || kjede.indexOf(ledd) < 0) ledd = sl ? LEDD.ant : LEDD.net;
     var boks = $('lv-kjede'); boks.textContent = '';
-    kjede.forEach(function (l) {
-      var b = el('button', null, 'lv-ledd venter'), t = el('b'); b.type = 'button';
-      t.appendChild(document.createTextNode('–')); t.appendChild(el('small', l.e)); b.appendChild(t); b.appendChild(el('span', l.n));
-      b.addEventListener('click', function () { velg(l); });
-      b.addEventListener('pointerenter', function () { over = l; }); b.addEventListener('pointerleave', function () { over = null; });
-      if (l.under) { l.u = el('em'); l.u.hidden = true; l.usum = ''; b.appendChild(l.u); }
+    kjede.forEach(function (l, i) {
+      if (i) { l.strek = el('i', null, 'lv-strek'); l.strek.setAttribute('aria-hidden', 'true'); boks.appendChild(l.strek); }
+      var b = el('button', null, 'lv-ledd'), r = el('span', null, 'lv-ikon'), t = el('b'); b.type = 'button';
+      r.appendChild(ikon(l.id)); b.appendChild(r); l.navn = el('span', l.n, 'lv-navn'); b.appendChild(l.navn);
+      t.appendChild(document.createTextNode('–')); t.appendChild(el('small', l.e)); b.appendChild(t);
+      b.addEventListener('click', function () { ledd = l; leddValgt = true; punkt(); });
       boks.appendChild(b); l.b = b; l.v = t.firstChild; l.enhet = t.lastChild;
     });
     MAAL.forEach(function (m) { m.b.hidden = !!m.slBare && !sl || !!m.annetBare && sl; });
     $('lv-maal').className = 'lv-maal' + (sl ? '' : ' fem');
-    maalOpp();
+    maalOpp(); punkt();
   }
   function velg(x) { valgt = x; peker = null; detaljer(); graf(1); if (ro) tegn(performance.now()); }
+  // Boksene på forsiden (naa.js) velger hva den store grafen viser.
+  window.vaktVelg = function (f) { var x = MAAL.filter(function (m) { return m.f === f && !(m.slBare && !sl) && !(m.annetBare && sl); })[0] || LEDD.net; if (x !== valgt) velg(x); };
+
+  // ---------- Ruta under linja: hva punktet sier akkurat nå ----------
+  var TITTEL = {
+    pc: function () { var w = wifi(), q = ((s && s.lokal) || {}).wifi; if (!w) return ['Denne PC-en', q ? 'På Wi-Fi, men signalet kan ikke leses nå.' : 'Programmet ser ikke noe Wi-Fi-signal. Maskinen kan stå på kabel.']; return [w.signal >= 60 ? 'Wi-Fi-en er god' : w.signal >= 40 ? 'Wi-Fi-en er grei' : 'Wi-Fi-en er svak', w.signal + ' % signal' + (w.baand ? ' på ' + w.baand : '') + '.' + (w.signal < 40 ? ' Bruk maskinen nærmere ruteren en stund, og se om det hjelper.' : '')]; },
+    rut: function () { var v = siste('rut'); if (stum()) return ['Ruteren svarer ikke på måling', LEDD.rut.note()]; if (rettPaa()) return ['Du står rett på antennen', LEDD.rut.note()]; if (v < 0) return ['Ruteren', 'Venter på neste måling.']; if (v === 0) return ['Ruteren svarer ikke', 'Er nettet ellers i orden, kan ruteren ha hoppet over en måling.']; return [v < 10 ? 'Ruteren svarer raskt' : v < 25 ? 'Ruteren svarer greit' : 'Ruteren svarer tregt', v < 25 ? 'Turen hjemme i huset er i orden.' : 'Det er turen hjemme i huset som tar tid: Wi-Fi, kabel eller ruteren selv.']; },
+    ant: function () {
+      var d = s && s.lokal && s.lokal.dish; if (!d) return ['Får ikke lest antennen', 'Det er vanlig med egen ruter. Resten av målingene virker som før.'];
+      if (d.sperre) return ['Antennen er sperret', 'Se Starlink-appen for hva som må gjøres.'];
+      if (d.aarsak) return ['Antennen er ikke på nett', 'Den melder selv at noe er galt. Det går som regel over av seg selv.'];
+      if (d.hindret_naa) return ['Noe står i veien akkurat nå', 'Prikkene viser hvor antennen har målt at noe står i veien.'];
+      if (d.hindring > 0) return [d.hindring < 1 ? 'Antennen har det bra' : 'Noe står i veien for antennen', 'Fri sikt ' + k(Math.max(0, 100 - d.hindring), d.hindring < 1 ? 2 : 1) + ' %. De røde prikkene viser hvor noe har stått i veien.'];
+      return ['Antennen har det bra', d.hindring === 0 ? 'Den har fri sikt mot hele himmelen.' : 'Den er på nett.'];
+    },
+    sat: function () { var v = siste('km'); return v < 0 ? ['Satellitten', 'Avstanden kommer når satellittkartet er lest.'] : ['Satellitten er ca. ' + k(v, 0) + ' km unna', 'Den flyr rundt 7,6 km i sekundet, så antennen bytter satellitt hele tiden. Hvilken den bruker er beregnet, for antennen sier det ikke.']; },
+    bak: function () { var p = popNavn(); return [p ? 'Du går ut på nettet i ' + p : 'Starlink bakkestasjon', 'Her går Starlink-linja over til det vanlige internettet. Svartiden er antennens egen måling, uten Wi-Fi og ruter.']; },
+    net: function () { var a = ['a', 'b', 'v'].map(siste), svar = a.filter(function (x) { return x > 0; }).length; return svar === 3 ? ['Internett svarer som det skal', 'Alle tre målene svarer.'] : svar ? ['Internett svarer', svar + ' av 3 mål svarer akkurat nå. Er bare ett av dem borte, ligger det trolig hos dem.'] : ['Venter på svar fra internett', 'Ingen av de tre målene har svart i siste måling.']; }
+  };
+  function popNavn() { var p = s && s.status && s.status.pop; return p && p.navn || ''; }
+  function antFakta() {
+    var d = s && s.lokal && s.lokal.dish || {}, r = LEDD.ant.fakta();
+    if (d.signal > 0) r.push(['Signal', Math.round(d.signal) + ' %']);
+    if (d.kabel > 0) r.push(['Kabel', d.kabel >= 1000 ? k(d.kabel / 1000, d.kabel % 1000 ? 1 : 0) + ' Gbit/s' : d.kabel + ' Mbit/s']);
+    return r;
+  }
+  function punkt() {
+    if (!ledd) return;
+    var sp = !!window.vaktSpol, x = sp ? [ledd.t, typeof ledd.note === 'function' ? ledd.note() : ledd.note] : s && s.pause ? [ledd.t, 'Målingene står på pause.'] : TITTEL[ledd.id](), d = $('nt-p-fakta'), r = ledd === LEDD.ant ? antFakta() : ledd.fakta();
+    sett($('nt-p-tittel'), x[0]); sett($('nt-p-tekst'), x[1]); sett($('nt-p-til'), ledd.knapp);
+    fyllDl(d, r); $('nt-kuppel').hidden = ledd !== LEDD.ant || sp || !(s && s.lokal && s.lokal.hist && s.lokal.hist.himmel);
+    kjede.forEach(function (l) { l.b.setAttribute('aria-pressed', l === ledd ? 'true' : 'false'); });
+    if (LEDD.bak.navn) sett(LEDD.bak.navn, popNavn() || 'Bakkestasjon');
+  }
+  function fyllDl(d, r) {
+    if (d.children.length !== r.length) { d.textContent = ''; r.forEach(function () { var q = el('div'); q.appendChild(el('dt')); q.appendChild(el('dd')); d.appendChild(q); }); }
+    r.forEach(function (x, i) { sett(d.children[i].firstChild, x[0]); sett(d.children[i].lastChild, x[1]); });
+  }
+  $('nt-p-til').addEventListener('click', function () { history.replaceState(null, '', '#' + ledd.til); window.dispatchEvent(new HashChangeEvent('hashchange')); });
+  $('nt-p-graf').addEventListener('click', function () { if (window.vaktVisDel) window.vaktVisDel('linja'); if (window.vaktBoks) window.vaktBoks('linja', 0, true); velg(ledd); $('lv-graf').parentNode.scrollIntoView({ block: 'center', behavior: ro ? 'auto' : 'smooth' }); });
 
   function visUnder() {
     MAAL.forEach(function (m) { if (m.vis) { m.b.hidden = !m.vis(); if (m.b.hidden && valgt === m) valgt = LEDD.net; } });
-    kjede.concat(MAAL).forEach(function (l) {
+    MAAL.forEach(function (l) {
       if (!l.under) return;
       var x = l.under(), sum = JSON.stringify(x); if (l.usum === sum) return; l.usum = sum;
       l.u.textContent = ''; l.u.hidden = !x; l.b.title = x ? x.tittel : ''; if (!x) return;
@@ -197,39 +250,14 @@
   }
 
   // ---------- Scenen ----------
-  var c = $('lv-c'), g = c.getContext('2d'), W = 0, Hh = 0, P = [], start = 0, forrige = 0, synlig = true;
-  function maalOpp() {
+  var c = $('lv-c'), g = c.getContext('2d'), W = 0, Hh = 0, start = 0, forrige = 0, synlig = true;
+  function maalOpp() { // bildet ligger bak toppen. Teksten øverst flytter sola og månen på en smal skjerm.
     var r = Math.min(devicePixelRatio || 1, 2); W = c.clientWidth; if (!W) return;
-    smal = matchMedia('(max-width:820px)').matches; // samme grense som i style.css
-    // Teksten står øverst, og leddene under den. Er teksten lang, flyttes leddene ned og bildet blir høyere.
-    hodeB = hodeBunn();
-    var sy = Math.max(232, hodeB + 92), y0 = smal ? 452 : 404, y = Math.max(y0, smal ? sy + 122 : hodeB + 80), pl;
-    c.parentNode.style.height = y > y0 ? (smal ? 640 : 570) + y - y0 + 'px' : ''; Hh = c.clientHeight;
+    smal = matchMedia('(max-width:820px)').matches; hodeB = hodeBunn(); Hh = c.clientHeight;
     c.width = Math.round(W * r); c.height = Math.round(Hh * r); g.setTransform(r, 0, 0, r, 0, 0);
+  }
+  function hodeBunn() { var h = c.parentNode.querySelector('.nt-hode'); return h ? Math.round(h.getBoundingClientRect().bottom - c.getBoundingClientRect().top) : 0; }
 
-    if (sl) pl = smal ? [[.085, y], [.25, y + 8], [.415, y - 6], [.58, sy], [.755, y - 6], [.915, y + 4]] : [[.075, y + 14], [.225, y + 22], [.375, y], [.565, 158], [.765, y - 8], [.925, y + 10]];
-    else pl = smal ? [[.14, y], [.5, y - 60], [.86, y]] : [[.14, y], [.5, y - 40], [.86, y - 8]];
-    P = pl.map(function (p) { return { x: p[0] * W, y: p[1] }; });
-    P.forEach(function (p, i) { kjede[i].b.style.left = p.x + 'px'; kjede[i].b.style.top = (p.y - 76) + 'px'; });
-  }
-  function hodeBunn() { var h = c.parentNode.querySelector('.helt-hoved'); return h ? Math.round(h.getBoundingClientRect().bottom - c.getBoundingClientRect().top) : 0; }
-  function straale(i) { return kjede[i] === LEDD.ant || kjede[i] === LEDD.sat; }
-  function punkt(i, t) { // rolig bue på bakken, rette stråler mot satellitten
-    var a = P[i], b = P[i + 1], bue = straale(i) ? 0 : kjede[i] === LEDD.bak ? -34 : -12;
-    return [a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t + Math.sin(t * Math.PI) * bue];
-  }
-  function strekk(i, til) { g.beginPath(); for (var t = 0; t <= 24; t++) { var q = punkt(i, t / 24 * til); if (t) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); } }
-  var glimt = []; for (var gi = 0; gi < 46; gi++) glimt.push({ p: rnd() * 5, v: 0.75 + rnd() * 0.5, ned: gi % 4 !== 0 });
-  function ikon(i, x, y, f) {
-    g.save(); g.translate(x, y); g.strokeStyle = f; g.lineWidth = 1.7; g.lineCap = g.lineJoin = 'round'; g.beginPath();
-    if (i === 0) { g.rect(-8, -7, 16, 10); g.moveTo(-11, 7); g.lineTo(11, 7); }
-    else if (i === 1) { g.rect(-9, 1, 18, 7); g.moveTo(5, 4.5); g.lineTo(5.1, 4.5); g.moveTo(-4.5, -3); g.arc(0, 0, 5.5, -2.5, -0.64); g.moveTo(-7.4, -6); g.arc(0, 0, 9.6, -2.46, -0.68); }
-    else if (i === 2) { g.moveTo(-10, 1); g.lineTo(8, -8); g.lineTo(9.5, -5); g.lineTo(-8.5, 4); g.closePath(); g.moveTo(0.5, 0); g.lineTo(0.5, 10); g.moveTo(-5, 10); g.lineTo(6, 10); }
-    else if (i === 3) { g.rotate(-0.35); g.rect(-3, -4, 6, 8); g.rect(-13, -3, 8, 6); g.rect(5, -3, 8, 6); g.moveTo(-9, -3); g.lineTo(-9, 3); g.moveTo(9, -3); g.lineTo(9, 3); g.moveTo(-5, 0); g.lineTo(-3, 0); g.moveTo(3, 0); g.lineTo(5, 0); }
-    else if (i === 4) { g.moveTo(-8, -6); g.quadraticCurveTo(-7, 5, 5, 5); g.closePath(); g.moveTo(-1, -1); g.lineTo(5, -7); g.moveTo(-3, 4); g.lineTo(-6, 10); g.lineTo(3, 10); g.lineTo(0, 5); }
-    else { g.arc(0, 0, 9, 0, PI2); g.moveTo(-9, 0); g.lineTo(9, 0); g.moveTo(4, 0); g.ellipse(0, 0, 4, 9, 0, 0, PI2); }
-    g.stroke(); g.restore();
-  }
   // Står vinduet åpent uten at noen bruker det, hviler bildet, så en eldre maskin ikke arbeider for ingenting (0.9.1).
   var hviler = false, rort = 0, hvilt = 0;
   function hvilSjekk() { var h = Date.now() - rort > 180000; if (h !== hviler) { hviler = h; document.body.classList.toggle('hviler', h); } }
@@ -246,70 +274,25 @@
     if (c.clientWidth !== W || c.clientHeight !== Hh) maalOpp();
     if (!W) return;
     var dt = Math.min(60, t - forrige); forrige = t; if (!start) start = t;
-    var tid = ro ? 99 : (t - start) / 1000, ant = kjede.length - 1, si = kjede.indexOf(LEDD.sat);
+    var tid = ro ? 99 : (t - start) / 1000;
     g.clearRect(0, 0, W, Hh); glidd = {};
     window.himmelScene.tegn(g, W, Hh, t, smal ? hodeB : 0); // sola, månen og stjernene slik de står over huset nå
     if (!ro) { window.vaerScene.tegn(g, W, Hh, t, dt); window.juleScene.tegn(g, W, Hh, t, dt); } // snø, regn og vind når det er meldt, og nissen i romjula
-
-    window.himmelScene.bakke(g, W, Hh, ro ? 1000 : dt); // snøen som ligger igjen
-
-    // Satellitten driver sakte, og knappen følger med
-    var sx = 0, sy = 0;
-    if (si >= 0) {
-      sx = P[si].x; sy = P[si].y; var dx = ro ? 0 : Math.sin(t / 9000) * W * 0.022; P[si].x += dx; P[si].y += Math.abs(dx) * 0.12;
-      LEDD.sat.b.style.left = P[si].x + 'px'; LEDD.sat.b.style.top = (P[si].y - 76) + 'px';
-      [si - 1, si].forEach(function (i) {
-        var a = mykt((tid - 0.3 * i - 0.5) / 0.6); if (a <= 0 || br < i) return;
-        var fra = P[si], til = i === si ? P[si + 1] : P[si - 1], f = br === i ? brFarge : F.acc, gr = g.createLinearGradient(fra.x, fra.y, til.x, til.y);
-        gr.addColorStop(0, 'rgba(' + f + ',' + 0.3 * a + ')'); gr.addColorStop(1, 'rgba(' + f + ',.02)'); g.fillStyle = gr;
-        g.beginPath(); g.moveTo(fra.x - 3, fra.y); g.lineTo(til.x - 38, til.y); g.lineTo(til.x + 38, til.y); g.lineTo(fra.x + 3, fra.y); g.fill();
-      });
-    }
-    for (var i = 0; i < ant; i++) {
-      var a2 = mykt((tid - 0.3 * i - 0.35) / 0.5); if (a2 <= 0) continue;
-      strekk(i, a2); g.setLineDash(i === br ? [5, 7] : []); g.lineWidth = 2; g.strokeStyle = i === br ? 'rgb(' + brFarge + ')' : 'rgba(' + F.acc + ',' + (i > br ? 0.14 : 0.5) + ')'; g.stroke();
-    }
-    g.setLineDash([]);
-
-    // Lysprikkene: en illustrasjon av trafikken. Flere og raskere når det går mer data.
-    if (tid > 1.9 && !(s && s.pause)) {
-      var last = Math.min(1, Math.max(0, vis[sl ? 'ned' : 'pcn'] || 0) / 200), maks = Math.min(ant, br);
-      g.lineCap = 'round';
-      glimt.slice(0, 10 + Math.round(last * 36)).forEach(function (q) {
-        if (!ro) q.p += (q.ned ? -1 : 1) * q.v * dt * (0.00075 + last * 0.0019);
-        if (q.p > maks) q.p = 0; if (q.p < 0) q.p = maks;
-        if (maks < ant && q.ned) return; // ingenting kommer inn når linja er brutt
-        var f = q.ned ? F.acc : F.opp, hale = (q.ned ? 1 : -1) * (0.05 + last * 0.09);
-        for (var j = 0; j < 6; j++) {
-          var z = q.p + hale * j / 6, z2 = q.p + hale * (j + 1) / 6, n = Math.floor(z); if (z2 < 0 || z < 0 || z2 >= ant || n !== Math.floor(z2) || z >= maks) continue;
-          var A = punkt(n, z - n), B = punkt(n, z2 - n);
-          g.strokeStyle = 'rgba(' + (j ? f : '235,248,255') + ',' + (1 - j / 6) + ')'; g.lineWidth = 3.4 - j * 0.4; g.beginPath(); g.moveTo(A[0], A[1]); g.lineTo(B[0], B[1]); g.stroke();
-        }
-      });
-    }
-
+    kjedeTall(dt); ruteTall(dt);
+    if (tid < 3 || !tegn.ferdig) { tegn.ferdig = tid >= 3; grafer(mykt((tid - 0.9) / 1.6)); } // åpningen: grafene tegnes inn
+  }
+  // Tallene under hvert punkt, og hvor på veien det stopper
+  function kjedeTall(dt) {
     kjede.forEach(function (l, i) {
-      var a = mykt((tid - 0.3 * i - 0.1) / 0.55), p = P[i], feil = i === br + 1 || i === br && l === LEDD.ant, varsel = !feil && obs && l === LEDD.ant, vg = l === valgt;
-      var kl = 'lv-ledd' + (tid <= 0.3 * i + 0.4 ? ' venter' : '') + (varsel ? ' obs' : feil && i > br ? (brFarge === F.warn ? ' obs' : ' feil') : i > br ? ' borte' : ''); if (l.b.className !== kl) l.b.className = kl;
-      if (a > 0) {
-        var f = varsel ? F.warn : feil ? brFarge : F.acc, r = (smal ? 19 : 24) + (vg ? 3 : 0) + (over === l ? 2 : 0);
-        if (vg && !ro) { var pu = (t / 1800) % 1; g.strokeStyle = 'rgba(' + f + ',' + 0.55 * (1 - pu) + ')'; g.lineWidth = 2; g.beginPath(); g.arc(p.x, p.y, r + pu * 16, 0, PI2); g.stroke(); }
-        g.globalAlpha = i > br && !feil ? 0.55 : 1;
-        g.fillStyle = vg ? 'rgb(12,52,88)' : 'rgb(8,16,34)'; g.beginPath(); g.arc(p.x, p.y, r * a, 0, PI2); g.fill();
-        g.strokeStyle = 'rgb(' + f + ')'; g.lineWidth = vg ? 3 : 2; g.beginPath(); g.arc(p.x, p.y, r, -Math.PI / 2, -Math.PI / 2 + PI2 * a); g.stroke();
-        if (a > 0.6) ikon(l.i, p.x, p.y, varsel || feil ? 'rgb(' + f + ')' : '#eaf6ff'); g.globalAlpha = 1;
-      }
+      var feil = br < 99 && i === br + 1 || i === br && l === LEDD.ant, varsel = !feil && obs && l === LEDD.ant;
+      var kl = 'lv-ledd' + (varsel ? ' obs' : feil && i > br ? (brFarge === F.warn ? ' obs' : ' feil') : i > br ? ' borte' : ''); if (l.b.className !== kl) l.b.className = kl;
+      if (i) { var ks = 'lv-strek' + (i - 1 === br ? ' brutt' : i - 1 > br ? ' borte' : ''); if (l.strek.className !== ks) l.strek.className = ks; }
       var tekst = tallet(l, dt);
-      if (l.to) { // PC og antenne: både ned og opp. På smal skjerm står opp på linja under.
-        var o = tekst === '–' ? -1 : glid(l.to, siste(l.to), dt), opp = o < 0 ? '' : k(o, 0) + ' ↑';
-        if (tekst !== '–') tekst += ' ↓' + (!smal && opp ? ' ' + opp : '');
-        sett(l.enhet, smal && opp ? opp + ' ' + l.e : l.e);
+      if (l.to) { // PC og antenne: både ned og opp
+        var o = tekst === '–' ? -1 : glid(l.to, siste(l.to), dt); if (tekst !== '–') tekst = '↓' + tekst + (o < 0 ? '' : ' ↑' + k(o, 0));
       }
       if (l.v.data !== tekst) l.v.data = tekst;
     });
-    ruteTall(dt);
-    if (si >= 0) { P[si].x = sx; P[si].y = sy; }
-    if (tid < 3 || !tegn.ferdig) { tegn.ferdig = tid >= 3; grafer(mykt((tid - 0.9) / 1.6)); } // åpningen: grafene tegnes inn
   }
   // Tallene glir mot siste måling
   // Samme tall kan stå både over en ring og i en rute. Det flyttes bare én gang per bilde.
@@ -323,7 +306,7 @@
     var spolt = !!window.vaktSpol;
     MAAL.forEach(function (m) {
       var tekst = tallet(m, dt); if (m.v.data !== tekst) m.v.data = tekst;
-      if (m.un && m.un.hidden !== spolt) { m.un.hidden = spolt; m.navn.data = spolt ? m.ns : m.n; } // spolt tilbake er ikke «nå»
+      if (m.un && m.un.hidden !== spolt) { m.un.hidden = spolt; m.navn.data = spolt && m.ns || m.n; } // spolt tilbake er ikke «nå»
       if (m.f === 'brukt') { var o = brukt('opp'); sett(m.enhet, tekst === '–' || o < 0 ? '%' : '% · opp ' + k(o, 0) + ' %'); }
     });
   }
@@ -471,12 +454,10 @@
   }
 
   function detaljer() {
-    visUnder(); visValg(); hentLang();
-    kjede.concat(MAAL).forEach(function (l) { l.b.setAttribute('aria-pressed', l === valgt ? 'true' : 'false'); });
+    visUnder(); visValg(); hentLang(); punkt();
+    MAAL.forEach(function (l) { l.b.setAttribute('aria-pressed', l === valgt ? 'true' : 'false'); });
     sett($('lv-tittel'), valgt.t); sett($('lv-videre'), valgt.knapp); sett($('lv-note'), typeof valgt.note === 'function' ? valgt.note() : valgt.note);
-    var d = $('lv-fakta'), r = valgt.fakta();
-    if (d.children.length !== r.length) { d.textContent = ''; r.forEach(function () { var q = el('div'); q.appendChild(el('dt')); q.appendChild(el('dd')); d.appendChild(q); }); }
-    r.forEach(function (x, i) { sett(d.children[i].firstChild, x[0]); sett(d.children[i].lastChild, x[1]); });
+    fyllDl($('lv-fakta'), valgt.fakta());
   }
   $('lv-videre').addEventListener('click', function () { history.replaceState(null, '', '#' + valgt.til); window.dispatchEvent(new HashChangeEvent('hashchange')); });
 
@@ -509,7 +490,7 @@
   }
   function oppdater() {
     finnBrudd(); detaljer(); grafer(1);
-    if (!synlig && !document.hidden && c.offsetParent) { glidd = {}; ruteTall(1e4); } // scenen er rullet ut av syne: rutene under skal likevel følge med
+    if (!synlig && !document.hidden && c.offsetParent) { glidd = {}; kjedeTall(1e4); ruteTall(1e4); } // scenen er rullet ut av syne: rutene under skal likevel følge med
     if (ro) tegn(performance.now());
   }
   setInterval(hent, 1000);

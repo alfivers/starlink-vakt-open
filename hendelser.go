@@ -442,7 +442,7 @@ func (s *overvaker) steg(n tilstand, na int64) []Hendelse {
 	}
 	if n.FartT > s.fartT {
 		if s.fartT != 0 {
-			ny("kvalitet", "Fartstest", n.Fart, false)
+			ny("kvalitet", "Hastighetstest", n.Fart, false)
 		}
 		s.fartT = n.FartT
 	}

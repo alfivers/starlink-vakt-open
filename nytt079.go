@@ -470,5 +470,5 @@ func kveldsFart(ff []Fart, fra int64, sone *time.Location) *Monster {
 		return nil
 	}
 	return &Monster{Tittel: fmt.Sprintf("Farten er rundt %.0f %% lavere om kvelden", 100*(1-a/b)), Kort: "k-fart",
-		Tekst: fmt.Sprintf("%.0f Mbit/s om kvelden mot %.0f Mbit/s om natta og morgenen. Bygger på %d og %d fartstester.", a, b, len(kveld), len(tidlig))}
+		Tekst: fmt.Sprintf("%.0f Mbit/s om kvelden mot %.0f Mbit/s om natta og morgenen. Bygger på %d og %d hastighetstester.", a, b, len(kveld), len(tidlig))}
 }

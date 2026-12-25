@@ -493,7 +493,7 @@
   var VEIL = [
     ['Velkommen til Starlink-vakt', 'Programmet måler linja di hele tiden. Øverst på «Nå» står det om den er god akkurat nå. La det gå et døgn før du dømmer.'],
     ['Når noe er galt', 'Under «Saker» står det hva som har skjedd og hva du kan gjøre. Under «Historikk» ser du når. Under «Nettet mitt» ser du ruteren, antennen og om kabel eller Wi-Fi er best.'],
-    ['Varsler og databruk','Programmet sier fra ved klokka når noe er unormalt. Under Innstillinger velger du hva det skal varsle om, og hvor mye data fartstestene får bruke.'],
+    ['Varsler og databruk','Programmet sier fra ved klokka når noe er unormalt. Under Innstillinger velger du hva det skal varsle om, og hvor mye data hastighetstestene får bruke.'],
     ['Ditt og vårt', 'Målingene ligger på maskinen din. Deler du, sendes sammendrag uten navn, og du kan se nøyaktig hva under Innstillinger. «Change log» nede i menyen forteller hva som er nytt.']
   ];
   var veilNr = 0;

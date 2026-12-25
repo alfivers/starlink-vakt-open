@@ -54,7 +54,7 @@ func hoyBrukVarsel(snitt float64, n int, tak float64, fast bool) *Varsel {
 	}
 	mot := fmt.Sprintf("de %.0f Mbit/s abonnementet gir", tak)
 	if !fast {
-		mot = fmt.Sprintf("de %.0f Mbit/s linja har vist i fartstestene", tak)
+		mot = fmt.Sprintf("de %.0f Mbit/s linja har vist i hastighetstestene", tak)
 	}
 	return &Varsel{Type: "hoy_bruk", Tittel: "Høy trafikk på linja", Kort: "forbrukkort",
 		Tekst: fmt.Sprintf("Det har gått %.0f Mbit/s ned gjennom antennen de siste to minuttene. Det er %.0f %% av %s. Andre på nettet kan merke at det går tregere.", snitt, math.Min(snitt/tak*100, 999), mot)}

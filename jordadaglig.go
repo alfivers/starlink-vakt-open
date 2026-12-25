@@ -80,7 +80,7 @@ func jordaHinder(f jordaForhold) string {
 	case f.AnnenLinje:
 		return "Trafikken går en annen vei enn vanlig"
 	case f.Fart:
-		return "En fartstest pågår"
+		return "En hastighetstest pågår"
 	case f.Kjorer:
 		return "En måling pågår"
 	}

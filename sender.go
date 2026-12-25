@@ -121,6 +121,7 @@ type Time struct {
 	OA int `json:"oa,omitempty"` // antennen selv
 	OL int `json:"ol,omitempty"` // hjemmenettet
 	OU int `json:"ou,omitempty"` // etter ruteren, uten at antennen har sagt hvorfor
+	OP int `json:"op,omitempty"` // av dette: antennen fikk ny programvare (0.9.9), så det ikke telles som feil på linja
 }
 
 type rapport struct {
@@ -435,6 +436,7 @@ func (a *App) send(ctx context.Context) error {
 	for _, t := range timer(a.lager.minutter(fra)) {
 		if t.T < naa && t.T > s.Time {
 			t.OH, t.ON, t.OA, t.OL, t.OU = aarsakSekunder(brudd, t.T)
+			t.OP = planlagtSekunder(brudd, t.T)
 			if mer {
 				innsikt.antenneTall(&t)
 			}
@@ -686,6 +688,16 @@ func (a *App) slettHosOss(ctx context.Context) error {
 const (
 	forsteSending = time.Minute
 )
+
+// planlagtSekunder er sekundene i timen som gikk med til at antennen fikk ny programvare.
+func planlagtSekunder(brudd []Brudd, t int64) (sek int) {
+	for _, b := range brudd {
+		if fra, til := max(b.S, t), min(b.S+int64(b.D), t+3600); b.Plan && til > fra {
+			sek += int(til - fra)
+		}
+	}
+	return
+}
 
 // aarsakSekunder fordeler bruddene i én time (fra t) på årsak, i sekunder.
 func aarsakSekunder(brudd []Brudd, t int64) (oh, on, oa, ol, ou int) {

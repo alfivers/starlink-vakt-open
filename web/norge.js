@@ -11,7 +11,6 @@
   function linjer(n) { return flere(n, 'linje', 'linjer'); }
   function smaa(s) { return s.charAt(0).toLowerCase() + s.slice(1); }
   function oppe(v) { return v == null ? null : window.vaktOppe(v); } // oppetid rundes ned
-  function sek(v) { return v < 0.5 ? 'under 1 sek' : tall(v) + ' sek'; }
   function sum(rader, felt) { return rader.reduce(function (s, r) { return s + (r[felt] || 0); }, 0); }
   // Et kort: spørsmålet lite, svaret stort, bildet under, og hva det bygger på nederst.
   function kort(inn, tittel, svar, bred) {
@@ -59,9 +58,14 @@
   }
   var VIND = { v0: 'Stille', v3: 'Lett vind', v6: 'Frisk vind', v10: 'Sterk vind', v15: 'Storm' }, VINDMS = { v0: 'under 3 m/s', v3: '3–6 m/s', v6: '6–10 m/s', v10: '10–15 m/s', v15: 'over 15 m/s' };
   var VAER = { tort: 'Opphold', vind: 'Sterk vind', regn: 'Regn', sno: 'Snø' }, DEL = { nord: 'Nord-Norge', midt: 'Midt-Norge', sor: 'Sør-Norge' };
-  function verst(rader, nok) {
-    var gode = rader.filter(nok), b = gode[0], v = gode.slice(1).sort(function (x, y) { return y.brudd - x.brudd; })[0];
-    return b && v && v.brudd >= 2 * b.brudd && v.brudd - b.brudd >= 2 ? { rolig: b, verst: v } : null;
+  // Serveren avgjør om det er belegg for å si at været gir flere brudd (0.9.9). Her vises bare svaret.
+  function belegg(d, l) { var s = d.sikker && d.sikker[l], v = s && d[l].filter(function (r) { return r.kode === s; })[0]; return v ? { rolig: d[l][0], verst: v } : null; }
+  function andelB(r) { return 100 * (r.bt || 0) / Math.max(1, r.timer); }
+  function delB(r) { var a = andelB(r); return r.bt && a < 1 ? 'under 1 %' : tall(a) + ' %'; }
+  // Farten i flisene øverst: samme abonnement som ditt, ellers det flest har. Aldri et snitt på tvers av abonnementer.
+  function fartFor(d) {
+    var p = window.vaktStatus && window.vaktStatus.plan, l = (d.opp || []).filter(function (x) { return x.ned > 0; });
+    return l.filter(function (x) { return p && x.plan === p; })[0] || l.slice().sort(function (x, y) { return y.n - x.n; })[0] || null;
   }
   function radar() { var s = window.vaktStatus && window.vaktStatus.sammen; return s && s.radar && s.radar.norge ? s.radar : null; }
 
@@ -70,12 +74,12 @@
     var ute = r ? r.norge.brudd : 0, stat = el('p', null, 'nr-puls' + (r && ute > 0 ? (ute / r.norge.av >= 0.3 ? ' bad' : ' warn') : ''));
     stat.appendChild(el('i')); stat.appendChild(document.createTextNode(r ? 'Siste time' : 'Siste ' + d.dager + ' dager')); naa.appendChild(stat);
     naa.appendChild(el('p', !r ? 'Starlink i Norge' : ute === 0 ? 'Starlink virker over hele landet' : ute / r.norge.av >= 0.3 ? 'Mange har brudd nå' : flere(ute, 'linje har hatt brudd', 'linjer har hatt brudd'), 'nr-stor'));
-    naa.appendChild(el('p', r ? flere(r.norge.av, 'linje målte', 'linjer målte') + ' den siste timen. ' + (ute === 0 ? 'Ingen av dem hadde brudd på over ett minutt.' : tall(r.norge.av - ute) + ' av dem var uten brudd.') : linjer(d.enheter) + ' deler målingene sine.', 'nr-under'));
+    naa.appendChild(el('p', r ? flere(r.norge.av, 'linje målte', 'linjer målte') + ' den siste timen. ' + (ute === 0 ? 'Ingen av dem hadde brudd på 15 sekunder eller mer.' : tall(r.norge.av - ute) + ' av dem var uten brudd.') : linjer(d.enheter) + ' deler målingene sine.', 'nr-under'));
     h.appendChild(naa);
-    var g = el('div', null, 'nr-fire'), m = s.min || {};
-    [['Ping', t.ping, 'ms', 0, m.ping], ['Ned', t.ned, 'Mbit/s', 0, m.ned], ['Opp', t.opp, 'Mbit/s', 0], ['Oppetid', oppe(t.oppetid), '%', 2, m.oppetid]].forEach(function (x) {
+    var g = el('div', null, 'nr-fire'), m = s.min || {}, ab = fartFor(d), av = ab ? ', ' + ab.navn : '';
+    [['Ping', t.ping, 'ms', 0, m.ping], ['Ned' + av, ab ? ab.ned : t.ned, 'Mbit/s', 0, ab && ab.plan !== (window.vaktStatus || {}).plan ? null : m.ned], ['Opp' + av, ab ? ab.opp : t.opp, 'Mbit/s', 0], ['Oppetid', oppe(t.oppetid), '%', 2, m.oppetid]].forEach(function (x) {
       var f = el('div', null, 'nr-flis'), v = el('b', tall(x[1], x[3])); v.appendChild(el('small', ' ' + x[2]));
-      f.appendChild(el('span', x[0])); f.appendChild(v); f.appendChild(el('span', x[4] ? 'Du: ' + tall(x[0] === 'Oppetid' ? oppe(x[4].min) : x[4].min, x[3]) + ' ' + x[2] : 'Vanlig i Norge', 'nr-du')); g.appendChild(f);
+      f.appendChild(el('span', x[0])); f.appendChild(v); f.appendChild(el('span', x[4] ? 'Du: ' + tall(x[0] === 'Oppetid' ? oppe(x[4].min) : x[4].min, x[3]) + ' ' + x[2] : /^(Ned|Opp)/.test(x[0]) && ab ? 'Fra ' + linjer(ab.n) : 'Vanlig i Norge', 'nr-du')); g.appendChild(f);
     });
     h.appendChild(g); return h;
   }
@@ -120,22 +124,22 @@
     vaer: ['Vær', function (g, d) {
       var k, nok = function (r) { return r.timer >= 20 && r.n >= 3; }, f;
       if (d.vind && d.vind.length) {
-        f = verst(d.vind, nok);
-        k = kort(g, 'Gir vind flere brudd?', f ? 'Ja. ' + sek(f.verst.brudd) + ' borte i timen ved ' + VIND[f.verst.kode].toLowerCase() + ', mot ' + sek(f.rolig.brudd) + ' når det er stille' : 'Ikke som vi kan se ennå');
-        soyler(k, d.vind.map(function (r) { return { navn: VIND[r.kode] || r.navn, under: VINDMS[r.kode], v: r.brudd, tekst: sek(r.brudd), usikker: !nok(r) }; }));
-        fot(k, 'Sekunder uten nett per time. ' + tall(sum(d.vind, 'timer')) + ' timer med målinger.');
+        f = belegg(d, 'vind');
+        k = kort(g, 'Gir vind flere brudd?', f ? 'Ja. Brudd i ' + delB(f.verst) + ' av timene ved ' + VIND[f.verst.kode].toLowerCase() + ', mot ' + delB(f.rolig) + ' når det er stille' : 'Det kan vi ikke si ennå');
+        soyler(k, d.vind.map(function (r) { return { navn: VIND[r.kode] || r.navn, under: VINDMS[r.kode], v: andelB(r), tekst: delB(r), usikker: !nok(r) }; }));
+        fot(k, 'Andel av timene som hadde brudd på 15 sekunder eller mer. ' + tall(sum(d.vind, 'timer')) + ' timer med målinger.');
       }
       if (d.sno && d.sno.length) {
-        f = verst(d.sno, nok);
-        k = kort(g, 'Gir regn og snø flere brudd?', f ? 'Ja. ' + sek(f.verst.brudd) + ' borte i timen ved ' + smaa(f.verst.navn) + ', mot ' + sek(f.rolig.brudd) + ' uten' : 'Ikke som vi kan se ennå');
-        soyler(k, d.sno.map(function (r) { return { navn: r.navn, v: r.brudd, tekst: sek(r.brudd), usikker: !nok(r) }; }));
-        fot(k, 'Sekunder uten nett per time. ' + tall(sum(d.sno, 'timer')) + ' timer med målinger.');
+        f = belegg(d, 'sno');
+        k = kort(g, 'Gir regn og snø flere brudd?', f ? 'Ja. Brudd i ' + delB(f.verst) + ' av timene ved ' + smaa(f.verst.navn) + ', mot ' + delB(f.rolig) + ' ellers' : 'Det kan vi ikke si ennå');
+        soyler(k, d.sno.map(function (r) { return { navn: r.navn, v: andelB(r), tekst: delB(r), usikker: !nok(r) }; }));
+        fot(k, 'Andel av timene som hadde brudd på 15 sekunder eller mer. ' + tall(sum(d.sno, 'timer')) + ' timer med målinger.');
       }
       if (d.sky && d.sky.length) {
         var nk = function (r) { return r.tester >= 5 && r.n >= 3; }, lav = d.sky.filter(nk).sort(function (x, y) { return x.andel - y.andel; })[0];
-        k = kort(g, 'Blir nettet tregere i dårlig vær?', !lav ? 'For få fartstester til å si noe ennå' : lav.andel >= 90 ? 'Nei. Farten er den samme' : 'Litt. ' + tall(lav.andel) + ' % av vanlig fart: ' + smaa(lav.navn));
+        k = kort(g, 'Blir nettet tregere i dårlig vær?', !lav ? 'For få hastighetstester til å si noe ennå' : lav.andel >= 90 ? 'Nei. Farten er den samme' : 'Litt. ' + tall(lav.andel) + ' % av vanlig fart: ' + smaa(lav.navn));
         soyler(k, d.sky.map(function (r) { return { navn: r.navn, v: r.andel, tekst: tall(r.andel) + ' %', usikker: !nk(r) }; }));
-        fot(k, '100 % er samme fart som ellers. ' + tall(sum(d.sky, 'tester')) + ' fartstester.');
+        fot(k, '100 % er samme fart som ellers. ' + tall(sum(d.sky, 'tester')) + ' hastighetstester.');
       }
       if (d.storm && d.storm.length) {
         k = kort(g, 'Når falt flest ut samtidig?'); var u = el('ul', null, 'nr-fylker');
@@ -159,7 +163,7 @@
         d.kalender.forEach(function (y) { var a = y.av ? y.ute / y.av : 0, r = el('span', String(Number(y.d.slice(8))), 'nr-dag nr-d' + (y.ute === 0 ? 0 : a < 0.15 ? 1 : a < 0.35 ? 2 : 3)); r.title = y.d.slice(8) + '.' + y.d.slice(5, 7) + '.: ' + y.ute + ' av ' + y.av + ' hadde brudd'; ruter.appendChild(r); });
         k.appendChild(ruter);
         var f = el('ul', null, 'nr-forkl nr-rad2'); [['nr-d0', 'ingen'], ['nr-d1', 'under 15 %'], ['nr-d2', '15–35 %'], ['nr-d3', 'over 35 %']].forEach(function (y) { var li = el('li'); li.appendChild(el('i', null, y[0])); li.appendChild(el('span', y[1])); f.appendChild(li); }); k.appendChild(f);
-        fot(k, 'Hvor mange som mistet nettet i mer enn ett minutt.');
+        fot(k, 'Hvor mange som var uten nett i 15 sekunder eller mer.');
       }
     }],
     utstyr: ['Fart og utstyr', function (g, d) {
@@ -167,7 +171,7 @@
       if (d.opp && d.opp.length) {
         k = kort(g, 'Hva får folk i fart?');
         soyler(k, d.opp.map(function (r) { return { navn: r.navn, under: linjer(r.n) + ' · opp ' + tall(r.opp) + ' Mbit/s', v: r.ned, tekst: tall(r.ned) + ' Mbit/s', usikker: r.n < 3 }; }));
-        fot(k, 'Det vanlige i fartstestene' + (d.tall ? ', ' + tall(d.tall.tester) + ' tester' : '') + '.');
+        fot(k, 'Det vanlige i hastighetstestene' + (d.tall ? ', ' + tall(d.tall.tester) + ' tester' : '') + '.');
       }
       if (d.sikt) {
         var fri = Math.round(100 * d.sikt.fri / d.sikt.n);

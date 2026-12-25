@@ -48,14 +48,14 @@
     graf(ting(V[1], 'oppe', 'Oppetid i dag', 'oppetidkort'), 'vd-strek');
     ting(V[1], 'plass', 'Du mot Norge', 'norgekort', 'Pingen din de siste 30 dagene mot de andre som deler målingene sine.');
     graf(ting(V[2], 'data', 'Data i dag mot i går', 'forbrukkort'), 'vd-strek');
-    ting(V[2], 'fart', 'Siste fartstest', 'k-fart');
-    ting(V[3], 'klar', 'Klar for', 'videokort', 'Bygger på pingen, jitteren og pakketapet det siste kvarteret, og farten i fartstestene.');
+    ting(V[2], 'fart', 'Siste hastighetstest', 'k-fart');
+    ting(V[3], 'klar', 'Klar for', 'videokort', 'Bygger på pingen, jitteren og pakketapet det siste kvarteret, og farten i hastighetstestene.');
     ting(V[3], 'hjemme', 'Hjemme hos deg', 'lokalkort');
     ting(V[3], 'antenne', 'Antennen', 'helsekort', 'Strømmen er regnet med spotpris, strømstøtte og nettleie.');
     ting(V[4], 'vaer', 'Været og linja', 'vaerkort', 'En vurdering ut fra værvarselet de neste tolv timene.');
     graf(ting(V[4], 'dogn', 'Når på døgnet', 'timekort', 'Pingen time for time de siste fire ukene. Lave stolper er best.'), 'vd-soyler');
     ting(V[4], 'natt', 'Natta som gikk', 'fortellkort', 'Fra midnatt til klokka sju.');
-    ting(V[5], 'norge', 'Norge den siste timen', 'radarkort', 'Starlink-vakter som har sendt målinger den siste timen, og hvor mange av dem som var uten nett i minst ett minutt.');
+    ting(V[5], 'norge', 'Norge den siste timen', 'radarkort', 'Starlink-vakter som har sendt målinger den siste timen, og hvor mange av dem som var uten nett i minst 15 sekunder.');
     ting(V[5], 'mnd', 'Denne måneden', 'maanedkort');
   }
 
@@ -106,7 +106,7 @@
     if (f) {
       var dt = new Date(f.t * 1000), midn = new Date(); midn.setHours(0, 0, 0, 0);
       sett('fart', Math.round(f.ned) + ' ↓  ' + Math.round(f.opp) + ' ↑', 'Mbit/s', (dt >= midn ? 'I dag' : midn - dt < 864e5 ? 'I går' : dt.toLocaleDateString('nb-NO', { day: 'numeric', month: 'long' })) + ' kl. ' + kl(f.t));
-    } else sett('fart', '–', '', 'Kommer etter første fartstest');
+    } else sett('fart', '–', '', 'Kommer etter første hastighetstest');
     var ts = d.tester, rf = [];
     if (f && ts) {
       if (ts.n > 1) rf.push(['Vanligvis', Math.round(ts.ned) + ' ↓  ' + Math.round(ts.opp) + ' ↑'], ['Raskeste siste 30 dager', Math.round(ts.topp) + ' Mbit/s']);
@@ -118,7 +118,7 @@
     // Akkurat nå
     var kn = nede ? { samtale: 'nei', film: 'nei', spill: 'nei' } : d.klar;
     sett('klar', '', '', ''); R.klar.v.hidden = true;
-    rader('klar', [['Videosamtale', kn.samtale], ['Strømming i 4K', kn.film], ['Raske spill', kn.spill]].map(function (x) { var j = JA[x[1]] || JA['']; return [x[0], x[1] ? j[0] : x[0] === 'Strømming i 4K' && kn.samtale ? 'Kjør en fartstest' : 'Om et minutt', j[1]]; }));
+    rader('klar', [['Videosamtale', kn.samtale], ['Strømming i 4K', kn.film], ['Raske spill', kn.spill]].map(function (x) { var j = JA[x[1]] || JA['']; return [x[0], x[1] ? j[0] : x[0] === 'Strømming i 4K' && kn.samtale ? 'Kjør en hastighetstest' : 'Om et minutt', j[1]]; }));
     var w = l.wifi, under = [];
     if (l.ruter_ms > 0) under.push((l.ruter_ms < 10 ? k(l.ruter_ms, 1) : Math.round(l.ruter_ms)) + ' ms til ruteren');
     if (d.enheter > 0) under.push(d.enheter + (d.enheter === 1 ? ' enhet' : ' enheter') + ' funnet');

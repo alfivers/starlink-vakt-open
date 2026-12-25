@@ -80,7 +80,7 @@ function run(argv) {
   for (var i = 0; i < 4; i++) { var l = $.NSMenuItem.alloc.initWithTitleActionKeyEquivalent('', null, ''); l.enabled = false; meny.addItem(l); linjer.push(l); }
   meny.addItem($.NSMenuItem.separatorItem);
   valg('Åpne Starlink-vakt', 'aapne:');
-  valg('Kjør fartstest nå', 'fart:');
+  valg('Kjør hastighetstest nå', 'fart:');
   valg('Verktøy og tester', 'verktoy:');
   valg('Sett målingene på pause / fortsett', 'pause:');
   valg('Ikke forstyrr i 1 time / slå på igjen', 'stille:');

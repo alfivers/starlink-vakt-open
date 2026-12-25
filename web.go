@@ -793,7 +793,7 @@ func (a *App) bruk(b []byte) (bool, string) {
 		return false, "ugyldig antenne"
 	}
 	if in.FartHver != nil && !fartValg[*in.FartHver] {
-		return false, "ugyldig valg for fartstest"
+		return false, "ugyldig valg for hastighetstest"
 	}
 	if in.PingHver != nil && !pingValg[*in.PingHver] {
 		return false, "ugyldig valg for ping"
@@ -984,12 +984,12 @@ func (a *App) apiGodta(w http.ResponseWriter, r *http.Request, b []byte) {
 		svarJSON(w, map[string]any{"ok": false, "why": "Skriv postnummeret ditt, eller velg å bruke programmet bare lokalt."})
 		return
 	}
-	// Oppstartsvalg: abonnement, antenne, fartstest, pingtakt og ruter må være valgt før programmet starter.
+	// Oppstartsvalg: abonnement, antenne, hastighetstest, pingtakt og ruter må være valgt før programmet starter.
 	var valg innst
 	json.Unmarshal(b, &valg)
 	valg.Deler = &in.Deling
 	if valg.Nett == nil || valg.Plan == nil || valg.Kit == nil || valg.FartHver == nil || valg.PingHver == nil || valg.Lokal == nil || valg.Ruter == nil {
-		svarJSON(w, map[string]any{"ok": false, "why": "Du må velge abonnement, antenne, fartstest, pingtakt og ruter før du starter."})
+		svarJSON(w, map[string]any{"ok": false, "why": "Du må velge abonnement, antenne, hastighetstest, pingtakt og ruter før du starter."})
 		return
 	}
 	if *valg.Lokal && *valg.Ruter != "" && ruterAdresse(*valg.Ruter) == nil { // tomt felt: programmet finner ruteren selv

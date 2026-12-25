@@ -7,6 +7,7 @@
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="forside.css">
+<link rel="stylesheet" href="naa.css">
 <script src="grenser.js" defer></script>
 <script src="vaerscene.js" defer></script>
 <script src="himmelscene.js" defer></script>
@@ -39,6 +40,8 @@
 <script src="forside.js" defer></script>
 <script src="sider.js" defer></script>
 <script src="faner.js" defer></script>
+<script src="naa.js" defer></script>
+<script src="undermeny.js" defer></script>
 </head>
 <body>
 <header class="topp">
@@ -94,7 +97,7 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 <dialog id="sok-boks" aria-label="Søk etter funksjoner"><input id="sok-felt" type="search" placeholder="Søk etter funksjon …" autocomplete="off" aria-label="Søk"><ul id="sok-liste"></ul></dialog>
-<dialog id="sjekk-boks" aria-labelledby="sjekk-tittel"><div class="korthode"><h2 id="sjekk-tittel">Sjekk nå</h2><button type="button" id="sjekk-lukk">Lukk</button></div><ul class="sjekkliste" id="sjekk-liste"></ul></dialog>
+<dialog id="sjekk-boks" aria-labelledby="sjekk-tittel"><div class="korthode"><h2 id="sjekk-tittel">Status</h2><button type="button" id="sjekk-lukk">Lukk</button></div><ul class="sjekkliste" id="sjekk-liste"></ul></dialog>
 
 <main>
 <section id="laster" class="kort smal"><p id="laster-tekst">Starter Starlink-vakt … Skjer det ingenting etter noen sekunder, lukker du vinduet og starter programmet på nytt.</p></section>
@@ -109,7 +112,7 @@
 
 <section id="velkommen" class="kort smal veiviser" hidden>
   <div class="vv-topp">
-    <span class="vv-teller" id="vv-teller">Steg 1 av 4</span>
+    <span class="vv-teller" id="vv-teller">Steg 1 av 5</span>
     <div class="vv-linje" aria-hidden="true"><i id="vv-fyll"></i></div>
   </div>
   <p class="vilkar" id="g-nyevilkar" hidden><b>Vilkårene er oppdatert.</b> Programmet kan nå brukes på alle nett, og du velger selv hva slags nett du har. Pingen går som før, men ingenting sendes før du har gått gjennom stegene på nytt.</p>
@@ -153,11 +156,15 @@
     </details>
     <label class="kryss"><input type="checkbox" id="g-deling" checked> Ja, send sammendrag uten navn til starlink.iversenonline.no (anbefalt).</label>
     <p class="liten">Tar du bort krysset, virker alt som før, men bare lokalt på maskinen din. Ingen målinger sendes da, og du blir ikke med i den felles statistikken. Programmet ser fortsatt etter nye versjoner og henter tallene for hele Norge. Du kan ombestemme deg under Innstillinger.</p>
-    <h2>Om linja di</h2>
+  </div>
+
+  <div class="vv-steg" data-steg="4" hidden>
+    <h1>Om linja di</h1>
+    <p class="ingress bare-sl">Abonnementet avgjør hvilken fart du kan vente deg. Da sammenlignes du med andre som har det samme. Du finner det i Starlink-appen under kontoen din.</p>
     <div class="skjema">
-      <label>Postnummer der du bor <input id="g-postnr" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="postal-code" placeholder="f.eks. 3189"></label>
       <label class="bare-sl">Abonnement <select id="g-plan"><option value="-" selected disabled>Velg …</option><option value="100">Bolig 100</option><option value="200">Bolig 200</option><option value="max">Bolig Max</option><option value="lite">Bolig Lite</option><option value="roam">Roaming</option><option value="">Vet ikke</option></select></label>
       <label class="bare-sl">Antenne <select id="g-kit"><option value="-" selected disabled>Velg …</option><option>Standard</option><option>Mini</option><option>Performance</option><option value="">Vet ikke</option></select></label>
+      <label>Postnummer der du bor <input id="g-postnr" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="postal-code" placeholder="f.eks. 3189"></label>
     </div>
     <p class="liten">Postnummeret trengs når du deler målingene, og gir været for midten av kommunen. Vil du ha riktigere vær, kan du søke opp adressen din eller peke omtrent der du bor. Søket går til Kartverket. Adressen lagres bare på denne maskinen, og først når du er ferdig her. Været for stedet hentes fra Meteorologisk institutt, som får posisjonen. Vi får bare postnummeret og en rute på ca. 3 x 5 km, aldri punktet du trykker på. Kartet hentes fra starlink.iversenonline.no og OpenStreetMap når du åpner det.</p>
     <div class="adr"><label>Adressen din <input id="g-adr" maxlength="120" autocomplete="street-address" placeholder="f.eks. Storgata 1, Horten"></label><button type="button" id="g-adr-sok">Søk</button></div>
@@ -166,17 +173,17 @@
     <div class="kart pinkart" id="g-kartboks" hidden></div>
   </div>
 
-  <div class="vv-steg" data-steg="4" hidden>
+  <div class="vv-steg" data-steg="5" hidden>
     <h1>Klart til start</h1>
     <ul class="vv-oppsum" id="vv-oppsum"></ul>
     <label class="kryss"><input type="checkbox" id="g-autostart" checked> Start Starlink-vakt automatisk når maskinen starter (anbefalt). Da måler programmet hele døgnet uten at du må gjøre noe.</label>
     <label class="kryss"><input type="checkbox" id="g-auto" checked> Oppdater automatisk (anbefalt). Programmet bytter bare ut sin egen programfil og starter på nytt i løpet av noen sekunder. Bare versjoner signert av starlink.iversenonline.no blir installert.</label>
     <details class="hjelp" id="vv-maaling"><summary>Endre hvordan programmet måler (valgfritt)</summary>
     <div class="skjema">
-      <label>Fartstest <select id="g-fart"><option value="0">Av (ingen fartstester)</option><option value="8" selected>Tre ganger i døgnet, kl. 04:00, 08:15 og 20:30 (ca. 18 GB i måneden)</option><option value="24">Én gang i døgnet, om natten (ca. 6 GB i måneden)</option><option value="6">Hver 6. time (ca. 24 GB i måneden)</option><option value="3">Hver 3. time (ca. 48 GB i måneden)</option><option value="1">Hver time (ca. 144 GB i måneden)</option></select></label>
+      <label>Hastighetstest <select id="g-fart"><option value="0">Av (ingen hastighetstester)</option><option value="8" selected>Tre ganger i døgnet, kl. 04:00, 08:15 og 20:30 (ca. 18 GB i måneden)</option><option value="24">Én gang i døgnet, om natten (ca. 6 GB i måneden)</option><option value="6">Hver 6. time (ca. 24 GB i måneden)</option><option value="3">Hver 3. time (ca. 48 GB i måneden)</option><option value="1">Hver time (ca. 144 GB i måneden)</option></select></label>
       <label>Ping hvert mål hvert <select id="g-ping"><option value="2">2. sekund</option><option value="5" selected>5. sekund (anbefalt)</option><option value="10">10. sekund</option><option value="30">30. sekund</option><option value="60">minutt</option></select></label>
     </div>
-    <p class="liten">De anbefalte valgene er satt for deg. Har du Roaming, mobilt bredbånd eller en datagrense, bør du velge sjelden fartstest eller av. Alt kan endres under Innstillinger senere.</p>
+    <p class="liten">De anbefalte valgene er satt for deg. Har du Roaming, mobilt bredbånd eller en datagrense, bør du velge sjelden hastighetstest eller av. Alt kan endres under Innstillinger senere.</p>
     <label class="kryss"><input type="checkbox" id="g-lokal" checked> <span>Mål også hjemmenettet: ping ruteren<span class="bare-sl">, og les status fra Starlink-antennen</span>. Da kan programmet si <b>hvor</b> feilen ligger. Programmet leser bare, og sender aldri kommandoer.</span></label>
     <div class="skjema">
       <label>Ruterens adresse <input id="g-ruter" inputmode="decimal" maxlength="15" autocomplete="off" spellcheck="false" placeholder="f.eks. 192.168.1.1"></label>
@@ -250,15 +257,20 @@
   <div class="helt" id="f-scene">
     <div class="lv-foto" aria-hidden="true"><i></i></div>
     <canvas id="lv-c" aria-hidden="true"></canvas>
-    <div class="helt-hoved">
-      <span class="etikett"><i class="puls"></i><span id="v-linja-sted">Linja nå</span></span>
-      <b class="dom" id="v-status">Starter</b>
-      <p class="dom-tekst" id="v-status-u">Første måling kommer straks.</p>
-      <p class="liten" id="v-sist"></p>
-      <div class="lv-ip" id="minip" role="group" aria-label="Din offentlige IP-adresse" title="Vises bare på denne maskinen. Sendes ikke til oss." hidden></div>
+    <div class="nt-hode">
+      <div class="helt-hoved">
+        <h1 class="dom"><i class="puls" aria-hidden="true"></i><span id="v-status">Starter</span></h1>
+        <p class="dom-tekst" id="v-status-u">Første måling kommer straks.</p>
+        <p class="liten nt-sted"><span id="v-linja-sted">Linja nå</span><span id="v-sist"></span></p>
+      </div>
+      <div class="helt-vaer">
+        <span class="vaerikon" id="v-vaer-ikon" aria-hidden="true"></span>
+        <div><b id="v-vaer">–</b><small id="v-vaer-u">Været kommer etter første sending</small><small id="v-vaer-mer" hidden></small><small id="v-vaer-sted" hidden></small>
+          <button type="button" class="lenkeknapp" id="b-adr" hidden>Legg inn adressen din</button></div>
+      </div>
     </div>
-    <section class="fartpanel" id="fartpanel" aria-label="Fartstest" hidden>
-      <span class="etikett" id="fp-hode">Fartstest mot Cloudflare</span>
+    <section class="fartpanel" id="fartpanel" aria-label="Hastighetstest" hidden>
+      <span class="etikett" id="fp-hode">Hastighetstest mot Cloudflare</span>
       <div class="fp-stor"><b id="fp-tall">–</b><span>Mbit/s</span><em id="fp-retning">Starter</em></div>
       <svg class="fp-graf" viewBox="0 0 400 70" preserveAspectRatio="none" aria-hidden="true"><path id="fp-flate"/><polyline id="fp-linje"/></svg>
       <div class="fp-linje" role="progressbar" aria-label="Framdrift" aria-valuemin="0" aria-valuemax="100" id="fp-andel"><i></i></div>
@@ -267,19 +279,29 @@
       <div class="fp-knapper" id="fp-knapper" hidden><button type="button" class="stor pri" id="fp-ferdig">Ferdig</button><button type="button" class="stor" id="fp-igjen">Test på nytt</button></div>
     </section>
     <div class="spol-hode" id="spol-hode" role="status" hidden><span class="etikett" id="spol-kl"></span><b id="spol-dom"></b><p id="spol-mer"></p></div>
-    <div class="lv-kjede" id="lv-kjede" role="group" aria-label="Veien fra PC-en til internett"></div>
-    <div class="helt-vaer">
-      <span class="vaerikon" id="v-vaer-ikon" aria-hidden="true"></span>
-      <div><b id="v-vaer">–</b><small id="v-vaer-u">Været kommer etter første sending</small><small id="v-vaer-mer" hidden></small><small id="v-vaer-sted" hidden></small>
-        <button type="button" class="lenkeknapp" id="b-adr" hidden>Legg inn adressen din</button></div>
+    <div class="nt-puls">
+      <div class="nt-stor"><b id="nt-ping">–</b><span>ms</span><p id="nt-ping-u">Svartid nå</p></div>
+      <div class="nt-graf">
+        <p><b>Svartid (ping) siste time</b> <span id="nt-norge"></span></p>
+        <div class="nt-fl" id="nt-fl"><svg viewBox="0 0 800 112" preserveAspectRatio="none" role="img" aria-label="Ping den siste timen"><defs><linearGradient id="nt-fyll" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6fd0ff" stop-opacity=".35"/><stop offset="1" stop-color="#6fd0ff" stop-opacity="0"/></linearGradient></defs><g id="nt-brudd"></g><path id="nt-flate" fill="url(#nt-fyll)"/><path id="nt-strek" fill="none"/></svg><span class="nt-y" id="nt-y1"></span><span class="nt-y" id="nt-y2"></span><span class="nt-hoy" id="nt-hoy"></span><u id="nt-kors" hidden></u><span class="nt-tip" id="nt-tip" hidden></span></div>
+        <div class="nt-x" aria-hidden="true"><span>For en time siden</span><span>30 min siden</span><span>Nå</span></div>
+      </div>
     </div>
-    <div class="handlinger" id="handlinger">
-    <button type="button" class="stor pri" id="b-hurtigfart">Test fart</button>
-    <button type="button" class="stor" id="b-sjekk">Sjekk nå</button>
+    <div class="nt-tall" id="nt-tall"></div>
+    <div class="lv-kjede" id="lv-kjede" role="group" aria-label="Veien fra PC-en til internett. Trykk på et punkt for detaljer."></div>
+    <small class="foto-kred">Foto: NASA</small>
+  </div>
+  <div class="nt-punkt" id="nt-punkt" role="region" aria-label="Om punktet du har valgt">
+    <div class="nt-kuppel" id="nt-kuppel" hidden></div>
+    <div><h2 id="nt-p-tittel"></h2><p id="nt-p-tekst"></p><p class="nt-p-kn"><button type="button" class="lenkeknapp" id="nt-p-graf">Se grafen</button><button type="button" class="lenkeknapp" id="nt-p-til"></button></p></div>
+    <dl id="nt-p-fakta"></dl>
+  </div>
+  <div class="handlinger" id="handlinger">
+    <button type="button" class="stor pri" id="b-hurtigfart">Hastighetstest</button>
+    <button type="button" class="stor" id="b-sjekk">Status</button>
     <button type="button" class="stor" data-til="spillkort">Test spill</button>
     <button type="button" class="stor" id="b-hurtigjorda">Ping jorda rundt</button>
-    </div>
-    <small class="foto-kred">Foto: NASA</small>
+    <details class="nt-ip"><summary>IP-adressen</summary><div class="lv-ip" id="minip" role="group" aria-label="Din offentlige IP-adresse" title="Vises bare på denne maskinen. Sendes ikke til oss." hidden></div></details>
   </div>
   <div class="adrmas" id="adrmas" hidden><span><b>Legg inn adressen din</b> Da gjelder været og målingene akkurat ditt sted. Adressen blir på denne maskinen.</span><button type="button" class="pri" id="b-adrmas">Legg inn adressen</button><button type="button" id="b-adrmas-nei">Ikke nå</button></div>
   <div class="spol">
@@ -307,7 +329,7 @@
     <button type="button" id="b-raad" hidden>Vis hvordan</button>
   </div>
 
-  <div class="kort" id="videokort" data-side="oversikt" data-gr="tre">
+  <div class="kort" id="videokort" data-side="oversikt" data-gr="linja">
     <h2>Klar for</h2>
     <ul class="fs-klar" id="klar-rader"></ul>
     <h3>Videosamtale akkurat nå</h3>
@@ -377,6 +399,12 @@
       <div class="fs-rute" id="ant-start"><h3>Siste oppstart</h3><p class="fs-sv" id="ant-start-dom">–</p><div class="fs-steg" id="ant-start-steg" role="img" hidden></div><div class="fs-stegt" id="ant-start-navn" aria-hidden="true" hidden></div><p class="liten" id="ant-start-tekst"></p></div>
       <div class="fs-rute" id="ant-merket"><h3>Hva har antennen merket?</h3><p class="fs-sv" id="ant-merket-dom">–</p><div class="fs-tl" id="ant-merket-linje" role="img" hidden></div><div class="fs-stegt" id="ant-merket-akse" aria-hidden="true" hidden></div><p class="liten" id="ant-merket-tekst"></p></div>
     </div>
+  </div>
+
+  <div class="kort sl-bare" id="kostkort" data-side="oversikt" data-gr="antennen">
+    <div class="korthode"><h2>Hva koster antennen?</h2><button type="button" data-til="stromkort">Spotpris og Norgespris</button></div>
+    <div class="nt-tabell"><table><thead><tr><th></th><th>Strøm</th><th>Kostnad</th></tr></thead><tbody id="kost-rader"></tbody></table></div>
+    <p class="liten" id="kost-tekst"></p>
   </div>
 
   <div class="kort vaernaa sl-bare" id="antnaakort" data-side="oversikt" data-gr="antennen" hidden>
@@ -453,6 +481,13 @@
     <button type="button" class="delskjul" data-skjul="hjemme" aria-expanded="true">Skjul</button>
   </div>
 
+  <div class="kort sl-bare" id="datakort" data-side="oversikt" data-gr="hjemme">
+    <div class="korthode"><h2>Data gjennom antennen</h2><button type="button" data-til="forbrukkort">Åpne forbruket</button></div>
+    <div class="nt-to"><div><h3>Time for time i dag, GB lastet ned</h3><div class="nt-soyler" id="data-timer" role="img"></div></div>
+    <div class="nt-tabell"><table><thead><tr><th></th><th>Ned</th><th>Opp</th></tr></thead><tbody id="data-rader"></tbody></table></div></div>
+    <p class="liten">Hele huset, lest fra antennen. Programmet teller bare mens det kjører.</p>
+  </div>
+
   <div class="kort sl-bare" id="abokort" data-side="oversikt" data-gr="hjemme" hidden>
     <div class="korthode"><h2>Passer abonnementet ditt?</h2><button type="button" data-til="forbrukkort">Åpne forbruket</button></div>
     <p class="fs-sv" id="abo-dom">–</p>
@@ -473,6 +508,11 @@
     <p class="liten">Gjelder denne maskinen. Navnet på nettet og enhetene dine vises bare her, og sendes aldri.</p>
   </div>
 
+  <div class="kort" id="enhnaakort" data-side="oversikt" data-gr="hjemme">
+    <div class="korthode"><h2>Hjemmenettet</h2><button type="button" data-til="enhetkort">Se enhetene</button></div>
+    <ul class="nt-rader" id="enhnaa-rader"></ul>
+  </div>
+
   <div class="delhode" data-side="oversikt" data-gr="dogn">
     <h2 id="del-dogn">Døgnet og måneden din</h2><em class="deldom" id="dd-dogn" hidden></em>
     <p>Hva som har skjedd, og når linja er best. Trykk på et brudd for å se hva som skjedde.</p>
@@ -484,10 +524,16 @@
   <div class="vinduer" id="vinduer" role="group" aria-label="I dag, hjemme og i Norge" hidden></div>
   </div>
 
+  <div class="kort" id="pdkort" data-side="oversikt" data-gr="dogn">
+    <div class="korthode"><h2>Ping time for time, siste døgn</h2><button type="button" data-til="k-ping">Se hele historikken</button></div>
+    <div class="nt-soyler" id="pd-timer" role="img"></div>
+    <p class="liten" id="pdk-tekst"></p>
+  </div>
+
   <div class="fliser" id="flisene" data-side="oversikt" data-gr="dogn">
     <div class="flis"><span class="etikett">Oppetid siste døgn</span><b id="v-o1">–</b><small id="v-o7"></small></div>
     <div class="flis"><span class="etikett">Stabilitet, 7 dager</span><b id="v-stab">–</b><small id="v-stab-u"></small></div>
-    <div class="flis"><span class="etikett">Siste fartstest</span><b id="v-fart">–</b><small id="v-fart-u"></small></div>
+    <div class="flis"><span class="etikett">Siste hastighetstest</span><b id="v-fart">–</b><small id="v-fart-u"></small></div>
     <div class="flis"><span class="etikett">Fart, median 7 dager</span><b id="v-fart7">–</b><small id="v-fart7-u"></small></div>
     <div class="flis"><span class="etikett">Venter på sending</span><b id="v-ko">–</b><small id="v-ko-u"></small></div>
   </div>
@@ -570,6 +616,13 @@
     <div class="fs-vm" id="dm-skala" hidden><span>tregest</span><div class="fs-sk"><i id="dm-prikk"></i></div><span>raskest</span></div>
     <p id="dm-tekst"></p>
     <p class="liten" id="dm-fot"></p>
+  </div>
+
+  <div class="kort sl-bare" id="plankort" data-side="oversikt" data-gr="norge">
+    <div class="korthode"><h2>Fart per abonnement</h2><button type="button" id="b-plan">Velg abonnementet ditt</button></div>
+    <p id="plan-dom"></p>
+    <div class="nt-tabell"><table><thead><tr><th></th><th>Ned</th><th>Opp</th><th>Ping</th><th>Linjer</th></tr></thead><tbody id="plan-rader"></tbody></table></div>
+    <p class="liten">Midtverdier de siste 30 dagene fra dem som deler målingene sine. Farten følger abonnementet, så sammenlign bare med ditt eget.</p>
   </div>
 
   <div class="kort" id="samkort" data-side="oversikt" data-gr="norge"><h2>Sammenlignet med andre</h2><p id="sam-dom" hidden></p>
@@ -918,7 +971,7 @@
       <p><b>Hakk</b> er én eller to pinger på rad uten svar. Det er for kort til å regnes som brudd. <b>Sene svar</b> kom fram, men for sent til å være til nytte, og telles ikke som pakketap. Svarer ingen av målene, spør vi et tredje (9.9.9.9) før det regnes som brudd, og etter en tapt ping pinger vi tettere i fem minutter. Er maskinen selv uten nett, telles det ikke som brudd på linja.</p>
       <p>Vi pinger tre steder: Cloudflare (1.1.1.1) og Google (8.8.8.8) annenhver gang, og vg.no for å se veien til en norsk tjeneste. Du velger selv hvor ofte under Innstillinger (standard er hvert 5. sekund per mål). Pingene sendes aldri samtidig, og uteblir et svar, måles det hvert sekund til linja er tilbake. Med sjelden ping kan helt korte brudd mellom to pinger gå ubemerket. Det lyse båndet viser de verste 5 % av pingene, altså toppene du kan merke. Røde felt er brudd. Hold pekeren over grafen, eller trykk på den, så ser du tidspunktet og tallene akkurat der: ping, jitter, tap, ruteren og været.</p>
       <p><b>Topper</b> er de tregeste enkeltpingene. En pil øverst betyr at pingen var høyere enn grafen viser. <b>Vanlig for deg</b> er det grønne feltet: åtte av ti målinger på samme klokkeslett de siste 28 dagene ligger der. Er strekene over feltet, er linja tregere enn den pleier.</p>
-      <p class="nerd-bare">Nerd: median per minutt (1 t og 24 t), per kvarter (7 d) og per time (30 d). vg.no pinges med samme innebygde ping (TCP mot port 443 hvis den ikke svarer), 330 ms etter de andre. Ruteren pinges 660 ms etter. Minutter med fartstest er merket og tas ikke med i det som deles.</p>
+      <p class="nerd-bare">Nerd: median per minutt (1 t og 24 t), per kvarter (7 d) og per time (30 d). vg.no pinges med samme innebygde ping (TCP mot port 443 hvis den ikke svarer), 330 ms etter de andre. Ruteren pinges 660 ms etter. Minutter med hastighetstest er merket og tas ikke med i det som deles.</p>
     </details>
   </div>
 
@@ -983,10 +1036,10 @@
     <button type="button" class="vk-stor" data-til="undersokkort"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5L21 21M10.5 7.5v3.5l2 1.5"/></svg><span><b>Finn ut hvorfor nettet er tregt</b><small>Svar på fire spørsmål, og få svar med en gang</small></span><i class="vk-pil" aria-hidden="true"></i></button>
     <h3>Test linja</h3>
     <div class="vk-rute">
-      <button type="button" data-handling="fart"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18a9 9 0 1 1 16 0M12 15l4-6"/></svg><span><b>Test fart</b><small id="vk-fart">Ned, opp og kø</small></span></button>
+      <button type="button" data-handling="fart"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18a9 9 0 1 1 16 0M12 15l4-6"/></svg><span><b>Hastighetstest</b><small id="vk-fart">Ned, opp og kø</small></span></button>
       <button type="button" data-til="jordakort"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span><b>Ping jorda rundt</b><small id="vk-jorda">Fra Stockholm til Sydney</small></span></button>
       <button type="button" data-til="spillkort"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8h10a4 4 0 0 1 4 4l-1 5a2 2 0 0 1-3.5 1L15 16H9l-1.5 2A2 2 0 0 1 4 17l-1-5a4 4 0 0 1 4-4zM8 11v3M6.5 12.5h3M16 12h.01M18 14h.01"/></svg><span><b>Test spill</b><small>Ping, stabilitet og NAT</small></span></button>
-      <button type="button" data-handling="sjekk"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8.5 9l1.5 1.5L13 8M8.5 15l1.5 1.5 3-2.5M15 10h1M15 16h1"/></svg><span><b>Sjekk nå</b><small>Alt på ett ark</small></span></button>
+      <button type="button" data-handling="sjekk"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8.5 9l1.5 1.5L13 8M8.5 15l1.5 1.5 3-2.5M15 10h1M15 16h1"/></svg><span><b>Status</b><small>Alt på ett ark</small></span></button>
       <button type="button" class="sl-bare" data-til="pulskort"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span><b>15-sekundersrytmen</b><small>Se om pingen hopper i takt</small></span></button>
     </div>
     <h3>Hjemmenettet</h3>
@@ -1117,8 +1170,8 @@
   </div>
 
   <div class="kort" id="k-fart" data-side="historikk">
-    <div class="korthode"><h2>Fartstester</h2><button id="b-fart">Test fart</button></div>
-    <canvas id="c-fart" height="200" role="img" aria-label="Graf: fartstestene over tid"></canvas>
+    <div class="korthode"><h2>Hastighetstester</h2><button id="b-fart">Hastighetstest</button></div>
+    <canvas id="c-fart" height="200" role="img" aria-label="Graf: hastighetstestene over tid"></canvas>
     <p class="forklaring"><i class="pk ned"></i>nedlasting <i class="pk opp"></i>opplasting (Mbit/s). Testes mot Cloudflare, siste 90 dager.</p>
     <p class="liten" id="fart-venter" role="status" hidden></p>
     <p class="liten" id="v-fart-detalj"></p>
@@ -1185,7 +1238,7 @@
       <div class="valg" id="loggfilter" role="group" aria-label="Vis"><button type="button" data-g="" class="paa">Alt</button><button type="button" data-g="brudd">Brudd</button><button type="button" data-g="antenne">Antenne</button><button type="button" data-g="nett">Nett</button><button type="button" data-g="kvalitet">Kvalitet</button><button type="button" data-g="program">Program</button></div></div>
     <ul class="logg" id="loggliste" tabindex="0"></ul>
     <div class="knapper"><button type="button" id="logg-mer" hidden>Vis flere</button><a class="knapp" href="/api/hendelser?csv=1" download>Last ned loggen</a><button type="button" id="logg-tom">Tøm loggen</button></div>
-    <p class="forklar liten">Brudd, antennen, varme, hjemmenettet, navnetjener, IP-adresse, fartstester og programmet, samlet på ett sted. Trykk «Se mer» for hva det betyr, tallene da det skjedde, været og hva annet som skjedde rundt samme tid. Loggen ligger bare på maskinen din, i inntil 90 dager.</p>
+    <p class="forklar liten">Brudd, antennen, varme, hjemmenettet, navnetjener, IP-adresse, hastighetstester og programmet, samlet på ett sted. Trykk «Se mer» for hva det betyr, tallene da det skjedde, været og hva annet som skjedde rundt samme tid. Loggen ligger bare på maskinen din, i inntil 90 dager.</p>
   </div>
 
   <div class="kort" id="lesekort" data-side="innstillinger" hidden>
@@ -1219,7 +1272,7 @@
     <details class="gruppe" id="ig-varsler">
       <summary><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4"/></svg><span class="g-tekst"><span class="g-navn">Varsler</span><span class="g-naa" id="is-varsler"></span></span></summary>
       <div class="g-inn">
-        <label class="rad"><span><b>Vis varsler</b><small>Brudd på minst 30 sekunder, datakvoten og nye rekorder i fartstesten. Høyst 20 varsler i døgnet til sammen. Varslene lages på maskinen din og sendes ingen steder.</small></span><input type="checkbox" role="switch" id="i-varsel"></label>
+        <label class="rad"><span><b>Vis varsler</b><small>Brudd på minst 30 sekunder, datakvoten og nye rekorder i hastighetstesten. Høyst 20 varsler i døgnet til sammen. Varslene lages på maskinen din og sendes ingen steder.</small></span><input type="checkbox" role="switch" id="i-varsel"></label>
         <div id="varsel-slag">
           <label class="rad"><span><b>Ping, pakketap og svakt Wi-Fi</b><small>Når det er dårligere enn vanlig på linja di. Høyst fire i døgnet.</small></span><input type="checkbox" role="switch" id="i-varsel-kval"></label>
           <label class="rad"><span><b>Antennen</b><small>Strømbrudd, omstart, høy trafikk, ny programvare, varme, kabel, hindringer, fartsgrense og ny IP-adresse. Høyst åtte i døgnet.</small></span><input type="checkbox" role="switch" id="i-varsel-ant"></label>
@@ -1247,14 +1300,14 @@
         <label class="rad"><span><b>Ping</b></span><select id="i-ping"><option value="2">Hvert 2. sekund</option><option value="5">Hvert 5. sekund (standard)</option><option value="10">Hvert 10. sekund</option><option value="30">Hvert 30. sekund</option><option value="60">Hvert minutt</option></select></label>
         <label class="rad"><span><b>Antennen</b><small>Fart, strøm, hindringer og hendelser.</small></span><select id="i-ant-hver"><option value="0">Standard (hvert 10. sekund)</option><option value="20">Hvert 20. sekund</option><option value="30">Hvert 30. sekund</option></select></label>
         <label class="rad"><span><b>Wi-Fi-signalet</b><small>På Mac leses det høyst hvert tredje minutt, fordi macOS bruker lang tid på svaret.</small></span><select id="i-wifi-hver"><option value="0">Standard</option><option value="1">Hvert minutt</option><option value="5">Hvert 5. minutt</option><option value="15">Hvert 15. minutt</option></select></label>
-        <label class="rad"><span><b>Fartstest</b><small id="i-data"></small></span><select id="i-fart"><option value="0">Av</option><option value="8">Tre ganger i døgnet</option><option value="24">Én gang i døgnet (natt)</option><option value="6">Hver 6. time</option><option value="3">Hver 3. time</option><option value="1">Hver time</option></select></label>
-        <label class="rad"><span><b>Tak for fartstestene</b></span><select id="i-fart-tak"><option value="0">Ikke noe tak</option><option value="5">5 GB i måneden</option><option value="10">10 GB i måneden</option><option value="20">20 GB i måneden</option><option value="50">50 GB i måneden</option><option value="100">100 GB i måneden</option></select></label>
-        <label class="rad"><span><b>Vent når nettet er i bruk</b><small>Fartstesten utsettes i opptil to timer, for eksempel under en videosamtale.</small></span><input type="checkbox" role="switch" id="i-fart-smart" checked></label>
+        <label class="rad"><span><b>Hastighetstest</b><small id="i-data"></small></span><select id="i-fart"><option value="0">Av</option><option value="8">Tre ganger i døgnet</option><option value="24">Én gang i døgnet (natt)</option><option value="6">Hver 6. time</option><option value="3">Hver 3. time</option><option value="1">Hver time</option></select></label>
+        <label class="rad"><span><b>Tak for hastighetstestene</b></span><select id="i-fart-tak"><option value="0">Ikke noe tak</option><option value="5">5 GB i måneden</option><option value="10">10 GB i måneden</option><option value="20">20 GB i måneden</option><option value="50">50 GB i måneden</option><option value="100">100 GB i måneden</option></select></label>
+        <label class="rad"><span><b>Vent når nettet er i bruk</b><small>Hastighetstesten utsettes i opptil to timer, for eksempel under en videosamtale.</small></span><input type="checkbox" role="switch" id="i-fart-smart" checked></label>
         <label class="rad"><span><b>Ping jorda rundt hver dag</b><small>Én måling i døgnet, om natta, så du ser utviklingen over tid. Starter først når du har målt selv én gang. Åpner en forbindelse til datasentrene hos Amazon.</small></span><input type="checkbox" role="switch" id="i-jorda-daglig" checked></label>
-        <label class="rad"><span><b>Spar strøm på batteri</b><small>Pinger sjeldnere, og venter med fartstester til maskinen lader.</small><small id="i-batteri-naa"></small></span><input type="checkbox" role="switch" id="i-batteri" checked></label>
+        <label class="rad"><span><b>Spar strøm på batteri</b><small>Pinger sjeldnere, og venter med hastighetstester til maskinen lader.</small><small id="i-batteri-naa"></small></span><input type="checkbox" role="switch" id="i-batteri" checked></label>
         <label class="rad"><span><b>Mål hjemmenettet</b><small>Pinger ruteren og leser status fra antennen. Bare lesing.</small></span><input type="checkbox" role="switch" id="i-lokal"></label>
         <p class="liten" id="i-eget" hidden></p>
-        <div class="rad"><span><b>Pause</b><small>Stopper ping og fartstester til du starter igjen, eller programmet starter på nytt.</small></span><button type="button" id="i-pause">Pause alle målinger</button></div>
+        <div class="rad"><span><b>Pause</b><small>Stopper ping og hastighetstester til du starter igjen, eller programmet starter på nytt.</small></span><button type="button" id="i-pause">Pause alle målinger</button></div>
       </div>
     </details>
 

@@ -90,7 +90,7 @@
     r('hjem', s.hjem, s.hjem ? s.hjem.tekst : '', 'lokalkort');
     r('kabel', d && d.kabel && d.kabel < 1000, 'Kabelen til ruteren går bare i ' + (d && d.kabel) + ' Mbit/s. Trykk pluggene godt inn, eller bytt kabel.', 'lokalkort');
     r('wifi', w && w.signal && w.signal < 50, 'Wi-Fi-signalet til denne maskinen er svakt. Flytt nærmere ruteren, eller bruk kabel.', 'lokalkort');
-    r('24ghz', w && w.baand === '2,4 GHz', 'Maskinen bruker 2,4 GHz. Koble til 5 GHz-nettet, det er roligere på kort avstand.', 'lokalkort');
+    r('24ghz', w && w.baand === '2,4 GHz', 'Maskinen er på 2,4 GHz' + (w && w.fart ? ' og koblet til med ' + w.fart + ' Mbit/s' : '') + '. Det rekker langt, men er tregere. Prøv 5 GHz hvis ruteren har det og er i nærheten.', 'lokalkort');
     r('monster', s.dom && s.dom.monster, s.dom && s.dom.monster, 'k-ping');
     return ut;
   }
@@ -130,10 +130,10 @@
     $('radar-tom').textContent = s.deler === false ? 'Slå på deling for å se hvordan det går hos andre.' : 'Et fylke får egen linje når noen der har sendt den siste timen. Tallet sier hvor mange det bygger på.';
   }
 
-  // ---------- Sammenlignet per abonnement og antenne ----------
+  // ---------- Sammenlignet per antenne. Farten per abonnement har sitt eget kort (naa.js). ----------
   function visTyper() {
     var sam = s.sammen || {}, boks = $('sam-typer'); boks.textContent = '';
-    [['Per abonnement', sam.planer], ['Per antenne', sam.antenner]].forEach(function (g) {
+    [['Per antenne', sam.antenner]].forEach(function (g) {
       if (!g[1] || !g[1].length) return;
       boks.appendChild(el('h3', '', g[0]));
       var ul = el('ul', 'typerader');

@@ -62,5 +62,7 @@ window.vaktLinje = function (s, punkter) {
   var k = window.vaktSiste(punkter, 15), tap = k ? k.tap : 0, p = k && k.ping || (n.A > 0 ? n.A : n.B);
   if (!(p > 0)) return { slag: 'ujevn', ord: 'Ujevn' };
   var niva = G.verst(G.ping(p), G.tapKort(tap));
-  return { slag: 'maalt', niva: niva, ping: p, tap: tap, jitter: k ? k.jitter : 0, ord: { godt: 'Linja er god', middels: 'Linja er grei', daarlig: 'Linja er treg' }[niva] };
+  return { slag: 'maalt', niva: niva, ping: p, kvarter: !!(k && k.ping), tap: tap, jitter: k ? k.jitter : 0, ord: { godt: 'Linja er god', middels: 'Linja er grei', daarlig: 'Linja er treg' }[niva] };
 };
+// Navnet på abonnementet, som på nettsiden. Tomt når det ikke er valgt.
+window.vaktPlanNavn = function (p) { return { 100: 'Bolig 100', 200: 'Bolig 200', max: 'Bolig Max', lite: 'Bolig Lite', roam: 'Roaming' }[p] || ''; };

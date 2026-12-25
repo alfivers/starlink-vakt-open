@@ -53,13 +53,13 @@
     $('spol-mer').textContent = [brudd ? 'I ' + varighet(brudd.d) + (AARSAK[brudd.k] ? ', trolig ' + AARSAK[brudd.k] : '') : p && p.a > 0 ? 'Ping ' + Math.round(p.a) + ' ms' : '', vaerOrd(vaer), p && p.vs ? 'antennen smeltet snø' : ''].filter(Boolean).join(' · ');
     window.himmelScene.tid = t; window.himmelScene.vaer(vaer); window.himmelScene.sno(window.himmelScene.snoMengde(data.vaer, t, data.varmt));
     ekteSett(vaer ? { sym: vaer.sym, vind: vaer.vind } : null);
-    if (window.vaktLevende) window.vaktLevende();
+    if (window.vaktLevende) window.vaktLevende(); document.dispatchEvent(new Event('vakt-spol'));
   }
   function stopp() { clearInterval(spiller); spiller = 0; $('spol-spill').textContent = 'Spill av døgnet'; }
   function avslutt() {
     stopp(); skyv.value = MIN; skyv.setAttribute('aria-valuetext', 'Nå'); if (!window.vaktSpol) return;
     window.vaktSpol = null; window.himmelScene.tid = 0; $('f-scene').removeAttribute('data-spol'); $('spol-hode').hidden = true; $('spol-naa').hidden = true;
-    window.vaerScene.sett(sistVaer); snoNaa(); if (window.vaktLevende) window.vaktLevende();
+    window.vaerScene.sett(sistVaer); snoNaa(); if (window.vaktLevende) window.vaktLevende(); document.dispatchEvent(new Event('vakt-spol'));
   }
   function feil() { stopp(); avslutt(); if (window.vaktToast) window.vaktToast('Fikk ikke hentet det siste døgnet. Prøv igjen.'); }
   skyv.max = MIN; skyv.value = MIN;

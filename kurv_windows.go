@@ -484,7 +484,7 @@ func (k *kurv) meny() {
 		graa = mfGraa
 	}
 	legg(menyAapne, "Åpne Starlink-vakt", 0)
-	legg(menyFart, "Kjør fartstest nå", graa)
+	legg(menyFart, "Kjør hastighetstest nå", graa)
 	legg(menyVerktoy, "Verktøy og tester", graa)
 	legg(menyPause, "Sett målingene på pause", hake(maalPause.Load()))
 	kAppendMenu.Call(h, mfSkille, 0, 0)

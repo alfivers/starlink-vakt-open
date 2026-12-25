@@ -111,8 +111,8 @@
     p.hidden = !b;
     if (!b) return;
     p.textContent = b.ned >= 0
-      ? 'På det meste brukte dere ' + Math.round(b.ned) + ' % av linja ned' + (b.opp >= 0 ? ' og ' + Math.round(b.opp) + ' % opp' : '') + ' siste døgn, regnet mot medianen av fartstestene siste uke' + (b.kap_ned > 0 && b.kap_opp > 0 ? ' (' + Math.round(b.kap_ned) + ' Mbit/s ned, ' + Math.round(b.kap_opp) + ' opp)' : '') + '.'
-      : 'Hvor mye av linja dere bruker, kommer etter første fartstest.';
+      ? 'På det meste brukte dere ' + Math.round(b.ned) + ' % av linja ned' + (b.opp >= 0 ? ' og ' + Math.round(b.opp) + ' % opp' : '') + ' siste døgn, regnet mot medianen av hastighetstestene siste uke' + (b.kap_ned > 0 && b.kap_opp > 0 ? ' (' + Math.round(b.kap_ned) + ' Mbit/s ned, ' + Math.round(b.kap_opp) + ' opp)' : '') + '.'
+      : 'Hvor mye av linja dere bruker, kommer etter første hastighetstest.';
   }
   function hentForbruk() {
     les('/api/forbruk').then(function (d) {
@@ -278,7 +278,7 @@
   // ---------- Kort på skjermen: velg og flytt ----------
   var FASTE = ['nyversjon', 'domkort', 'sakerkort', 'innstillinger', 'omkort', 'tilbakemelding'];
   function kortListe() { return Array.prototype.filter.call(document.querySelectorAll('#oversikt > [data-side][id]'), function (k) { return FASTE.indexOf(k.id) < 0 && k.getAttribute('data-side') !== 'innstillinger'; }); }
-  var KORTNAVN = { handlinger: 'Hurtigknapper', 'f-status': 'Linja nå', flisene: 'Nøkkeltall', 'flis-ant': 'Nøkkeltall for antennen', antkort: 'Antennen: sikt, strøm og oppstart', fremkort: 'Været framover', sakstatus: 'Åpne saker', verktoyflis: 'Verktøyknapper', ukegrafer: 'Ping gjennom uka', histover: 'Oversikt over perioden', histping: 'Ping i perioden', histfart: 'Fart i perioden' }; // faste navn går foran overskriften i kortet
+  var KORTNAVN = { handlinger: 'Hurtigknapper', nyttlinje: 'Beskjed om ny versjon', reservelinje: 'Beskjed om VPN og annen linje', 'f-status': 'Linja nå', flisene: 'Nøkkeltall', 'flis-ant': 'Nøkkeltall for antennen', antkort: 'Antennen: sikt, strøm og oppstart', fremkort: 'Været framover', sakstatus: 'Åpne saker', verktoyflis: 'Verktøyknapper', ukegrafer: 'Ping gjennom uka', histover: 'Oversikt over perioden', histping: 'Ping i perioden', histfart: 'Fart i perioden' }; // faste navn går foran overskriften i kortet
   function kortNavn(k) { var h = k.querySelector('h2'); return KORTNAVN[k.id] || (h ? h.textContent : k.id); }
   var standard = kortListe().map(function (k) { return k.id; });
   var FANER = { oversikt: 'Nå', saker: 'Saker', nettet: 'Nettet mitt', historikk: 'Historikk', norge: 'Norge Rundt', verktoy: 'Verktøy' };
@@ -289,6 +289,7 @@
       var plasser = her.map(function (k) { var p = document.createComment(''); forelder.insertBefore(p, k); return p; });
       her.sort(function (a, b) { var x = rekke.indexOf(a.id), y = rekke.indexOf(b.id); if (a.id === 'loggkort' || b.id === 'loggkort') return a.id === 'loggkort' ? 1 : -1; return (x < 0 ? (a.id === 'statkort' ? -1 : 999) : x) - (y < 0 ? (b.id === 'statkort' ? -1 : 999) : y); });
       her.forEach(function (k, i) { forelder.replaceChild(k, plasser[i]); });
+      if (f === 'nettet') { var ids = her.map(function (k) { return k.id; }); forelder.classList.toggle('egen-rekke', ids.join() !== standard.filter(function (x) { return ids.indexOf(x) >= 0; }).join()); } // egen rekkefølge går foran grupperingen
     });
   }
   // Festede kort (stjernen i overskriften) flyttes til «Nå», rett under toppen, i den rekkefølgen de ble festet.
@@ -344,7 +345,7 @@
   // ---------- Søk og hurtigtaster ----------
   var treff = [], valgt = 0;
   function alle() {
-    var ut = [{ n: 'Sjekk nå', f: sjekk }, { n: 'Test fart', f: fart }, { n: 'Kopier diagnose', f: diagnose }];
+    var ut = [{ n: 'Status', f: sjekk }, { n: 'Hastighetstest', f: fart }, { n: 'Kopier diagnose', f: diagnose }];
     hver('#oversikt > [data-side], #hjelpdel > [data-side]', function (k) { var h = k.querySelector('h2'); if (h && k.id && !k.hidden && !(k.classList.contains('sl-bare') && document.body.classList.contains('ikke-sl'))) ut.push({ n: KORTNAVN[k.id] || h.textContent, f: function () { til(k.id); } }); });
     return ut;
   }
@@ -376,7 +377,7 @@
     if (d && !s.fraLager) { naRad.push([d.ned || 0, d.opp || 0]); if (naRad.length > 150) naRad.shift(); }
     $('fb-na').textContent = d ? tall(d.ned || 0) + ' / ' + tall(d.opp || 0) + ' Mbit/s' : '–';
     visAntennen(); tegnNa();
-    var fk = !!(s.status && s.status.fart_kjorer); $('b-fart').classList.toggle('jobber', fk); if (forrigeFart && !fk && $('fartpanel').hidden) toast('Fartstesten er ferdig'); forrigeFart = fk;
+    var fk = !!(s.status && s.status.fart_kjorer); $('b-fart').classList.toggle('jobber', fk); if (forrigeFart && !fk && $('fartpanel').hidden) toast('Hastighetstesten er ferdig'); forrigeFart = fk;
     ['b-enheter', 'b-klienter', 'b-upnp', 'b-kanal', 'b-spill'].forEach(function (id) { var k = $(id); if (!k.classList.contains('jobber')) k.disabled = !s.kan_endre; });
     if (Date.now() > nesteForbruk) { nesteForbruk = Date.now() + 60000; hentForbruk(); hentWifi().catch(function () {}); }
     if (forste) { forste = false; hentEnheter(); hentSpill(); visDekning(); }
