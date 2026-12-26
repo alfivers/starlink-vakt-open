@@ -14,7 +14,7 @@
     if (fane === 'oversikt') return alle('.delnav a').filter(synes).map(function (a) { return { n: a.querySelector('b').textContent, e: $('del-' + a.getAttribute('data-hopp')), gjor: function () { a.click(); } }; });
     var tema = fane === 'historikk' ? '#hist-valg button' : fane === 'norge' ? '.nr-valg button' : '';
     if (tema) return alle(tema).filter(synes).map(function (b) { return { n: b.textContent, tema: b, gjor: function () { b.click(); window.scrollTo(0, 0); setTimeout(vis, 50); } }; });
-    return (ORDNING[fane] || []).map(function (g) { var e = g[1].map($).filter(synes)[0]; return e && { n: g[0], e: e, gjor: function () { if (e.tagName === 'DETAILS') e.open = true; if (fane === 'nettet' && window.vaktDel) window.vaktDel(''); setTimeout(function () { e.scrollIntoView(); }, 30); } }; }).filter(Boolean);
+    return (ORDNING[fane] || []).map(function (g) { var e = g[1].map($).filter(synes).sort(function (a, b) { return a.getBoundingClientRect().top - b.getBoundingClientRect().top; })[0]; return e && { n: g[0], e: e, gjor: function () { if (e.tagName === 'DETAILS') e.open = true; if (fane === 'nettet' && window.vaktDel) window.vaktDel(''); setTimeout(function () { e.scrollIntoView(); }, 30); } }; }).filter(Boolean);
   }
   function vis() {
     var a = document.querySelector('#sidemeny > a.paa'); if (!a) return;
