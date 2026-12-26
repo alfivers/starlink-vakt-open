@@ -177,7 +177,7 @@
     <h1>Klart til start</h1>
     <ul class="vv-oppsum" id="vv-oppsum"></ul>
     <label class="kryss"><input type="checkbox" id="g-autostart" checked> Start Starlink-vakt automatisk når maskinen starter (anbefalt). Da måler programmet hele døgnet uten at du må gjøre noe.</label>
-    <label class="kryss"><input type="checkbox" id="g-auto" checked> Oppdater automatisk (anbefalt). Programmet bytter bare ut sin egen programfil og starter på nytt i løpet av noen sekunder. Bare versjoner signert av starlink.iversenonline.no blir installert.</label>
+    <label class="kryss" id="g-auto-rad"><input type="checkbox" id="g-auto" checked> Oppdater automatisk (anbefalt). Programmet bytter bare ut sin egen programfil og starter på nytt i løpet av noen sekunder. Bare versjoner signert av starlink.iversenonline.no blir installert.</label>
     <details class="hjelp" id="vv-maaling"><summary>Endre hvordan programmet måler (valgfritt)</summary>
     <div class="skjema">
       <label>Hastighetstest <select id="g-fart"><option value="0">Av (ingen hastighetstester)</option><option value="8" selected>Tre ganger i døgnet, kl. 04:00, 08:15 og 20:30 (ca. 18 GB i måneden)</option><option value="24">Én gang i døgnet, om natten (ca. 6 GB i måneden)</option><option value="6">Hver 6. time (ca. 24 GB i måneden)</option><option value="3">Hver 3. time (ca. 48 GB i måneden)</option><option value="1">Hver time (ca. 144 GB i måneden)</option></select></label>
@@ -1324,7 +1324,7 @@
         <pre class="sendt" id="sendt-tekst" hidden tabindex="0"></pre>
         <div class="rad"><span><b>Enhets-ID</b><small>Oppgi den på e-post til post@iversenonline.no hvis du vil ha dataene slettet og ikke har programmet lenger.</small></span><code id="i-id">–</code></div>
         <details class="farlig"><summary>Slett alt og avslutt</summary>
-          <p>Sletter alt vi har lagret fra denne enheten på starlink.iversenonline.no, og alle målingene her. Programmet avslutter etterpå, og du kan slette programfila.</p>
+          <p>Sletter alt vi har lagret fra denne enheten på starlink.iversenonline.no, og alle målingene her. <span id="slett-fil">Programmet avslutter etterpå, og du kan slette programfila.</span></p>
           <button class="fare" id="b-slett">Slett alt og avslutt</button>
         </details>
       </div>
@@ -1333,7 +1333,7 @@
     <details class="gruppe" id="ig-program">
       <summary><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v12H3zM8 21h8M12 17v4"/></svg><span class="g-tekst"><span class="g-navn">Program og utseende</span><span class="g-naa" id="is-program"></span></span></summary>
       <div class="g-inn">
-        <label class="rad"><span><b>Oppdater automatisk</b><small>Installerer bare versjoner signert av oss. Vi anbefaler å ha den på. Er den av, sier programmet tydelig fra når en ny versjon er klar, og du velger selv.</small></span><input type="checkbox" role="switch" id="i-auto"></label>
+        <label class="rad" id="i-auto-rad"><span><b>Oppdater automatisk</b><small>Installerer bare versjoner signert av oss. Vi anbefaler å ha den på. Er den av, sier programmet tydelig fra når en ny versjon er klar, og du velger selv.</small></span><input type="checkbox" role="switch" id="i-auto"></label>
         <label class="rad"><span><b>Start med maskinen</b></span><input type="checkbox" role="switch" id="i-autostart"></label>
         <label class="rad" id="i-mini-rad" hidden><span><b>Minivindu</b><small>Vises øverst på skjermen når du minimerer programmet.</small></span><input type="checkbox" role="switch" id="i-mini"></label>
         <label class="rad" id="i-klokke-rad" hidden><span><b>Legg ved klokka når jeg minimerer</b><small>I stedet for på oppgavelinja. Klikk på ikonet for å åpne igjen.</small></span><input type="checkbox" role="switch" id="i-klokke"></label>

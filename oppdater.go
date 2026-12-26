@@ -79,6 +79,10 @@ var oppdKlient = sendKlient
 // også etter og sier fra om ny versjon, men installerer først når brukeren trykker «Oppdater nå». Mottaket svarer
 // dessuten med nyeste versjonsnummer ved hver sending, så en ny versjon oppdages i løpet av minutter.
 func (a *App) oppdaterLokke(ctx context.Context) {
+	if iButikk() { // nye versjoner kommer fra Microsoft Store. Programmet verken ser etter eller henter en programfil selv
+		a.settOppd("Du har versjon "+versjon+". Microsoft Store oppdaterer programmet.", nil)
+		return
+	}
 	// Den forrige programfila beholdes den første timen, så en oppdatering kan rulles tilbake for hånd.
 	go func() {
 		select {
@@ -390,6 +394,9 @@ func nyesteManifest(utgitt string) bool {
 }
 
 func installer(ctx context.Context, m *manifest) error {
+	if iButikk() {
+		return errors.New("Microsoft Store oppdaterer programmet")
+	}
 	f, ok := m.Filer[osNavn()]
 	if !ok {
 		return errors.New("ingen fil for " + osNavn())

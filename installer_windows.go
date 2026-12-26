@@ -106,6 +106,9 @@ func kopierFil(fra, til string) error {
 // Ligger det en datamappe ved siden av fila (eldre oppsett, eller noen som vil ha programmet flyttbart),
 // kjører programmet derfra som før.
 func overlatTilInstallert(args []string) bool {
+	if iButikk() { // i en pakke fra Microsoft Store er det Windows som installerer
+		return false
+	}
 	egetNr, err := strconv.Atoi(versjonNr)
 	if err != nil || egetNr <= 0 || os.Getenv("LOCALAPPDATA") == "" || erInstallert() || os.Getenv("STARLINK_VAKT_OVERLATT") != "" {
 		return false // variabelen settes ved overlevering, så to kopier aldri kan starte hverandre i ring
@@ -161,6 +164,9 @@ func harEgneData(exe string) bool {
 // standardDatamappe gir programmappen når fila kjøres fra et tilfeldig sted uten egne data. Da havner
 // målingene på fast plass også om selve installasjonen ikke gikk, og installasjonen prøves igjen neste gang.
 func standardDatamappe(exe string) string {
+	if d := butikkData(); d != "" {
+		return d
+	}
 	if erInstallert() || harEgneData(exe) || os.Getenv("LOCALAPPDATA") == "" {
 		return ""
 	}

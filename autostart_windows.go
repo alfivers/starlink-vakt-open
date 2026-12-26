@@ -29,6 +29,9 @@ func harRunOppforing() bool {
 }
 
 func harAutostart() bool {
+	if iButikk() {
+		return butikkHarAutostart()
+	}
 	if harRunOppforing() {
 		return true
 	}
@@ -37,6 +40,9 @@ func harAutostart() bool {
 }
 
 func settAutostart(paa bool) error {
+	if iButikk() {
+		return butikkSettAutostart(paa)
+	}
 	if !paa {
 		if h, err := regAapne(runNokkel); err == nil {
 			navn, _ := syscall.UTF16PtrFromString("Starlink-vakt")

@@ -1,0 +1,40 @@
+# Lager pakken til Microsoft Store og prøver den på en ekte Windows-maskin.
+name: Butikk-test
+on:
+  workflow_dispatch:
+  push:
+    branches: ['butikk*']
+permissions:
+  contents: read
+jobs:
+  pakke:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version-file: go.mod
+      - name: Tester
+        run: go test ./...
+      - name: Bygg programfilene
+        shell: pwsh
+        run: |
+          ./cmd/mkres.ps1 -Versjon 0.0.0-ci -Nr 9999
+          foreach ($a in 'amd64', 'arm64') {
+            $env:GOARCH = $a
+            go build -trimpath -buildvcs=false -ldflags "-H=windowsgui -X main.versjon=0.0.0-ci -X main.versjonNr=9999" -o "ut\starlink-vakt-windows-$a.exe" .
+            if ($LASTEXITCODE) { throw "bygget feilet for $a" }
+          }
+      - name: Lag pakken
+        shell: pwsh
+        run: ./cmd/butikk-pakke.ps1 -Nr 9999
+      - name: Prøv pakken
+        shell: pwsh
+        run: ./cmd/ci-butikk.ps1
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: butikk-test
+          path: butikk/
+          retention-days: 3

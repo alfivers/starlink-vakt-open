@@ -527,7 +527,7 @@ func (a *App) apiStatus(w http.ResponseWriter, r *http.Request) {
 		} // andre på hjemmenettet får kommunens midtpunkt, ikke stedet som er valgt
 	}
 	ut := map[string]any{
-		"versjon": versjon, "os": osNavn(), "godtatt": cfg.Godtatt != "" && cfg.VilkarNr >= vilkarNr,
+		"versjon": versjon, "os": osNavn(), "butikk": iButikk(), "godtatt": cfg.Godtatt != "" && cfg.VilkarNr >= vilkarNr,
 		"postnr": cfg.Postnr, "nett": cfg.Nett, "plan": cfg.Plan, "kit": cfg.Kit, "fart_hver": cfg.FartHver, "auto_oppdater": cfg.AutoOppdater, "deler": !cfg.IkkeDel, "del_mer": cfg.DelMer, "del_fw": cfg.DelFW, "del_hjem": cfg.DelHjem, "pause": maalPause.Load(),
 		"lan": cfg.LAN, "status": st, "naa": naa, "lokal_paa": !cfg.LokalAv,
 		"oppetid":    sn.oppetid,

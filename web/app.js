@@ -757,6 +757,7 @@
       else { pille.textContent = st.sist_sendt ? 'Delt kl. ' + tid(st.sist_sendt) : 'Måler'; pille.className = 'pille ok'; }
       $('b-fart').disabled = !!st.fart_kjorer || !s.kan_endre;
       settTekst('v-oppd', st.oppd_tekst || '');
+      if (s.butikk) { ['b-oppdater', 'i-auto-rad', 'g-auto-rad'].forEach(function (id) { $(id).hidden = true; }); settTekst('slett-fil', 'Programmet avslutter etterpå. Vil du fjerne det helt, avinstallerer du det i Windows.'); }
       $('delmerkort').hidden = !(s.del_mer === 0 && s.kan_endre && s.deler !== false && (s.nett || 'sl') === 'sl');
       if (document.activeElement !== $('i-delmer')) $('i-delmer').checked = s.del_mer === 1;
       $('i-delmer').disabled = s.deler === false || !s.kan_endre;
@@ -1054,7 +1055,7 @@
     settTekst('is-deling', $('i-deler').checked ? 'Sammendrag uten navn sendes' : 'Bare lokalt: ingenting sendes');
     $('del-slag').hidden = !$('i-deler').checked; $('varsel-slag').hidden = !$('i-varsel').checked; // valg som ikke gjelder nå, vises ikke
     settTekst('is-varsler', !$('i-varsel').checked ? 'Av' : ['Brudd', $('i-varsel-kval').checked ? 'pakketap, ping og jitter' : '', $('i-varsel-ant').checked ? 'antennen' : '', $('i-varsel-morgen').checked ? 'morgenoppsummering' : '', $('i-varsel-vaer').checked ? 'vær' : '', $('i-varsel-natt').checked ? 'stille om natta' : ''].filter(Boolean).join(' · '));
-    settTekst('is-program', [$('i-auto').checked ? 'Oppdateres automatisk' : 'Du godkjenner oppdateringer selv', $('i-autostart').checked ? 'starter med maskinen' : 'starter ikke med maskinen', $('i-lan').checked ? 'vises på hjemmenettet' : ''].filter(Boolean).join(' · '));
+    settTekst('is-program', [status && status.butikk ? 'Oppdateres av Microsoft Store' : $('i-auto').checked ? 'Oppdateres automatisk' : 'Du godkjenner oppdateringer selv', $('i-autostart').checked ? 'starter med maskinen' : 'starter ikke med maskinen', $('i-lan').checked ? 'vises på hjemmenettet' : ''].filter(Boolean).join(' · '));
   }
   $('innstillinger').addEventListener('change', visInnstSammendrag);
   $('innstillinger').addEventListener('input', visInnstSammendrag);
@@ -1078,7 +1079,7 @@
     var dl = $('om-fakta'); if (!inne || !dl) return;
     var st = s.status || {}, nettNavn = { sl: 'Starlink', fiber: 'Fiber', mobil: 'Mobilt bredbånd eller 5G', kabel: 'Kabel eller DSL', annet: 'Annet nett' };
     var rader = [['Versjon', (s.versjon || '') + ' (' + (s.os || '') + ')'], ['Nett', nettNavn[st.nett || s.nett || 'sl'] || 'Starlink'], ['Ping-metode', st.ping_metode === 'icmp' ? 'Vanlig ping (innebygd i systemet)' : st.ping_metode === 'tcp' ? 'Tid til en nettforbindelse (ping er ikke tillatt her)' : '–'],
-      ['Sist sendt', st.sist_sendt ? tid(st.sist_sendt, true) : 'Ikke ennå'], ['Deling', s.deler === false ? 'Av: bare lokalt' : 'Sammendrag uten navn sendes'], ['Oppdateringer', s.auto_oppdater ? 'Automatisk' : 'Du godkjenner selv'], ['Starter med maskinen', s.autostart ? 'Ja' : 'Nei']];
+      ['Sist sendt', st.sist_sendt ? tid(st.sist_sendt, true) : 'Ikke ennå'], ['Deling', s.deler === false ? 'Av: bare lokalt' : 'Sammendrag uten navn sendes'], ['Oppdateringer', s.butikk ? 'Microsoft Store' : s.auto_oppdater ? 'Automatisk' : 'Du godkjenner selv'], ['Starter med maskinen', s.autostart ? 'Ja' : 'Nei']];
     if (s.sha256) rader.push(['Kontrollsum (SHA-256)', s.sha256]);
     dl.textContent = '';
     rader.forEach(function (r) { var dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = r[0]; dd.textContent = r[1]; dl.appendChild(dt); dl.appendChild(dd); });
@@ -1243,7 +1244,7 @@
   $('i-pause').addEventListener('click', byttPause); $('b-pause').addEventListener('click', byttPause);
   $('g-lokal').addEventListener('change', function () { $('g-ruter').disabled = !$('g-lokal').checked; });
   $('g-nei').addEventListener('click', function () {
-    post('/api/avslutt').then(function () { document.body.textContent = 'Starlink-vakt er avsluttet. Ingenting er målt eller sendt. Du kan slette programfila.'; }).catch(function (e) { $('g-feil').textContent = e.message; });
+    post('/api/avslutt').then(function () { document.body.textContent = 'Starlink-vakt er avsluttet. Ingenting er målt eller sendt. ' + (status && status.butikk ? 'Du kan avinstallere det i Windows.' : 'Du kan slette programfila.'); }).catch(function (e) { $('g-feil').textContent = e.message; });
   });
   document.addEventListener('vakt-graf', function (e) {
     var alder = Date.now() / 1000 - e.detail, p = alder < 23 * 3600 ? '24t' : alder < 6.8 * 86400 ? '7d' : '30d';
@@ -1352,7 +1353,7 @@
     post('/api/slett').then(function (r) {
       if (!r.ok) { knapp.disabled = false; $('i-feil').textContent = r.why; return; }
       try { localStorage.clear(); } catch (e) { /* ikke noe å gjøre */ }
-      document.body.textContent = 'Alt er slettet hos starlink.iversenonline.no og på denne maskinen. Programmet er avsluttet, og du kan slette programfila.';
+      document.body.textContent = 'Alt er slettet hos starlink.iversenonline.no og på denne maskinen. Programmet er avsluttet, og du kan ' + (status && status.butikk ? 'avinstallere det i Windows.' : 'slette programfila.');
     }).catch(function (e) { knapp.disabled = false; $('i-feil').textContent = e.message; });
   });
   $('b-bilde').addEventListener('click', function () {

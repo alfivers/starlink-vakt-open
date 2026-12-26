@@ -64,5 +64,5 @@ func glemNokkel(string) {} // den krypterte nøkkelen ligger i innstillingsfila 
 
 // fastPlass: bare installasjonen på fast plass. Kjøres programmet fra en minnepinne, må nøkkelen kunne være med.
 func fastPlass(dir string) bool {
-	return strings.EqualFold(filepath.Clean(dir), filepath.Join(installMappe(), "data"))
+	return erButikkData(dir) || strings.EqualFold(filepath.Clean(dir), filepath.Join(installMappe(), "data"))
 }

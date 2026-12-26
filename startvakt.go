@@ -143,7 +143,7 @@ func startVakt(dir string) {
 		}
 	}()
 	nr, _ := strconv.Atoi(versjonNr)
-	if nr <= 0 { // bygg uten versjonsnummer (utvikling og tester)
+	if nr <= 0 || iButikk() { // i pakken fra Microsoft Store kan ingen fil byttes. Ellers: bygg uten versjonsnummer (utvikling og tester)
 		return
 	}
 	exe, err := os.Executable()

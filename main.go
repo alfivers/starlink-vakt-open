@@ -74,6 +74,10 @@ func main() {
 		return
 	}
 
+	if *mappe == "" && !*autostart && !*visKode && butikkStart(ingenNettleser) {
+		return
+	}
+
 	dir := *mappe
 	if dir == "" {
 		exe, err := os.Executable()

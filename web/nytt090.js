@@ -86,7 +86,7 @@
   var trykket = 0, foer = '';
   function visOppd() {
     var st = s.status || {}, k = $('b-side-oppd'), t = $('side-oppd'), nr = st.ny_nr, tekst = st.oppd_tekst || '';
-    k.hidden = !s.kan_endre;
+    k.hidden = !s.kan_endre || !!s.butikk;
     var leter = trykket && Date.now() - trykket < 25000 && (tekst === foer && Date.now() - trykket < 4000 || tekst === 'Ser etter oppdatering …');
     k.disabled = !!leter; k.textContent = leter ? 'Ser etter …' : nr ? 'Oppdater til ' + st.ny_versjon : 'Se etter oppdatering'; k.className = 'side-oppd' + (nr && !leter ? ' pri' : '');
     t.hidden = !trykket || !!leter || !tekst; t.textContent = t.hidden ? '' : tekst;

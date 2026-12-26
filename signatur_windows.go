@@ -125,6 +125,10 @@ var (
 
 func egenSignatur() string {
 	egenSigEn.Do(func() {
+		if iButikk() { // Microsoft signerer pakken, ikke programfila
+			egenSigV = "butikk"
+			return
+		}
 		if exe, err := os.Executable(); err == nil {
 			egenSigV = filSignatur(exe)
 		}
