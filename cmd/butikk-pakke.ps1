@@ -5,10 +5,11 @@
 # Krever Windows SDK (makeappx og makepri). Det ligger på GitHub sine Windows-maskiner.
 param([Parameter(Mandatory)][ValidateRange(1, 65535)][int]$Nr, [string]$Mappe = 'ut', [string]$Ut = 'butikk',
   [string]$Navn = 'StarlinkVakt.Test', [string]$Utgiver = 'CN=StarlinkVaktTest', [string]$Utgivernavn = 'Starlink-vakt test',
+  [string]$Tittel = 'Linjevakt', # navnet i butikken og på Start-menyen. Butikken godtar ikke «Starlink» i navnet (regel 10.1.1.1)
   [string[]]$Typer = @('amd64', 'arm64'))
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
-$versjon = "1.0.$Nr.0" # butikken krever at første tall ikke er 0 og at siste er 0. Tallet i midten er versjonsnummeret vårt
+$versjon = "1.1.$Nr.0" # 1.0.51.0 ble avvist på grunn av navnet, derfor 1.1. Butikken krever at første tall ikke er 0 og at siste er 0. Det tredje tallet er versjonsnummeret vårt
 
 $sdk = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\makeappx.exe" -ErrorAction SilentlyContinue | Sort-Object { [version]$_.Directory.Parent.Name } | Select-Object -Last 1
 if (-not $sdk) { throw 'Fant ikke makeappx.exe. Installer Windows SDK, eller kjør dette på GitHub.' }
@@ -66,7 +67,7 @@ try {
   IgnorableNamespaces="uap desktop rescap">
   <Identity Name="$(& $x $Navn)" Publisher="$(& $x $Utgiver)" Version="$versjon" ProcessorArchitecture="$ark" />
   <Properties>
-    <DisplayName>Starlink-vakt</DisplayName>
+    <DisplayName>$(& $x $Tittel)</DisplayName>
     <PublisherDisplayName>$(& $x $Utgivernavn)</PublisherDisplayName>
     <Logo>Bilder\Butikk.png</Logo>
   </Properties>
@@ -76,11 +77,11 @@ try {
   <Resources><Resource Language="nb-NO" /></Resources>
   <Applications>
     <Application Id="App" Executable="starlink-vakt.exe" EntryPoint="Windows.FullTrustApplication">
-      <uap:VisualElements DisplayName="Starlink-vakt" Description="Måler internettlinja di hele døgnet" BackgroundColor="transparent"
+      <uap:VisualElements DisplayName="$(& $x $Tittel)" Description="Måler internettlinja di hele døgnet" BackgroundColor="transparent"
         Square150x150Logo="Bilder\Logo150.png" Square44x44Logo="Bilder\Logo44.png" />
       <Extensions>
         <desktop:Extension Category="windows.startupTask" Executable="starlink-vakt.exe" EntryPoint="Windows.FullTrustApplication">
-          <desktop:StartupTask TaskId="StarlinkVaktStart" Enabled="false" DisplayName="Starlink-vakt" />
+          <desktop:StartupTask TaskId="StarlinkVaktStart" Enabled="false" DisplayName="$(& $x $Tittel)" />
         </desktop:Extension>
       </Extensions>
     </Application>

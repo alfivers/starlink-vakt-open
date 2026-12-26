@@ -70,7 +70,7 @@ Sjekk 'har bedt Windows om å bli åpnet igjen etter oppdatering' ($r -eq 0 -and
 $rest = 70 - ((Get-Date) - $gammel.StartTime).TotalSeconds; if ($rest -gt 0) { Start-Sleep $rest }
 Add-AppxPackage -Path $nyFil -ForceApplicationShutdown
 $pk = Get-AppxPackage StarlinkVakt.Test
-Sjekk 'ny versjon fra butikken legges inn' ($pk.Version -eq '1.0.9999.0') "[$($pk.Version)]"
+Sjekk 'ny versjon fra butikken legges inn' ($pk.Version -eq '1.1.9999.0') "[$($pk.Version)]"
 $s = VentStatus 20
 "      åpnet igjen av Windows: $([bool]$s)"
 if (-not $s) { & $start; $s = VentStatus 60 }
