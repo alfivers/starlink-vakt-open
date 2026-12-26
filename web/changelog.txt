@@ -1,5 +1,10 @@
 Starlink-vakt: hva som er nytt, nyeste øverst.
 
+## 0.9.10 (27. desember 2026)
+- Nytt: programmet er gjort klart for Microsoft Store. Bruker du utgaven herfra, oppdateres den som før.
+- Rettet: undermenyen i menyen til venstre tar deg til toppen av delen du velger.
+- Bedre: på Mac venter ikke programmet lenger på nettleseren når det skal åpne oversikten.
+
 ## 0.9.9 (26. desember 2026)
 - Nytt: forsiden er bygget om. Øverst står dommen, pingen den siste timen, farten, dataene og oppetiden. Under hver del ligger fire bokser. Trykk på en boks for å se resten.
 - Nytt: linja fra maskinen din til internett viser også satellitten. Trykk på et punkt for å se tallene der.

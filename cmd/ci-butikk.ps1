@@ -9,11 +9,12 @@ function VentStatus($sek) { foreach ($i in 1..$sek) { Start-Sleep 1; $s = Status
 function VentStopp { foreach ($i in 1..30) { if (-not (Get-Process starlink-vakt* -ErrorAction SilentlyContinue)) { return $true }; Start-Sleep 1 }; $false }
 
 $fil = (Resolve-Path butikk\Starlink-vakt.msixbundle).Path
+$nyFil = (Resolve-Path butikk-ny\Starlink-vakt.msixbundle).Path # den samme pakken med høyere nummer
 $signer = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\signtool.exe" | Sort-Object { [version]$_.Directory.Parent.Name } | Select-Object -Last 1
 $sert = New-SelfSignedCertificate -Type Custom -Subject 'CN=StarlinkVaktTest' -KeyUsage DigitalSignature -CertStoreLocation Cert:\CurrentUser\My -TextExtension '2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}'
 Export-Certificate -Cert $sert -FilePath "$env:TEMP\test.cer" | Out-Null
 Import-Certificate -FilePath "$env:TEMP\test.cer" -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
-& $signer.FullName sign /fd SHA256 /sha1 $sert.Thumbprint $fil | Out-Null
+& $signer.FullName sign /fd SHA256 /sha1 $sert.Thumbprint $fil $nyFil | Out-Null
 Sjekk 'pakken lar seg signere' ($LASTEXITCODE -eq 0)
 
 Import-Module Appx -UseWindowsPowerShell -WarningAction SilentlyContinue
@@ -58,6 +59,21 @@ Sjekk 'ny åpning gir ikke to kopier' (@(Get-Process starlink-vakt*).Count -eq 1
 $logg = Get-Content (Join-Path $data 'vakt.log') -Raw
 Sjekk 'ingen feil med oppstarten i loggen' ($logg -notmatch 'Autostart:|Oppstart fra pakken:')
 $id = $s.id
+
+# Butikken oppdaterer mens programmet kjører: Windows lukker det, bytter pakken og åpner det igjen. Windows åpner bare
+# igjen programmer som har kjørt i minst ett minutt.
+$gammel = Get-Process starlink-vakt*
+$rest = 70 - ((Get-Date) - $gammel.StartTime).TotalSeconds; if ($rest -gt 0) { Start-Sleep $rest }
+Add-AppxPackage -Path $nyFil -ForceApplicationShutdown
+$pk = Get-AppxPackage StarlinkVakt.Test
+Sjekk 'ny versjon fra butikken legges inn' ($pk.Version -eq '1.0.9999.0') "[$($pk.Version)]"
+$s = VentStatus 60
+$p = @(Get-Process starlink-vakt* -ErrorAction SilentlyContinue)
+Sjekk 'åpnes igjen av seg selv etter oppdateringen' ($s -and $p.Count -eq 1 -and $p[0].Id -ne $gammel.Id -and $p[0].Path -like "$($pk.InstallLocation)*") "[$($p.Path -join ', ')]"
+if (-not $s) { & $start; $s = VentStatus 60 }
+Sjekk 'målinger og innstillinger er med over' ($s.godtatt -and $s.id -eq $id)
+Sjekk 'starter fortsatt med Windows' ($s.autostart -eq $true)
+$h = @{ 'X-Vakt' = $s.token }
 
 $null = Invoke-RestMethod "$api/avslutt" -Method Post -Headers $h -Body '{}'
 Sjekk 'avslutter' (VentStopp)

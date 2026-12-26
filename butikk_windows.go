@@ -24,6 +24,7 @@ import (
 
 var (
 	buFamilie     = sysKernel.NewProc("GetCurrentPackageFamilyName")
+	buGjenapne    = sysKernel.NewProc("RegisterApplicationRestart")
 	buCombase     = sysDLL("combase.dll")
 	buInit        = buCombase.NewProc("RoInitialize")
 	buSlutt       = buCombase.NewProc("RoUninitialize")
@@ -76,12 +77,26 @@ func butikkStart(ingenNettleser *bool) bool {
 		return true
 	}
 	if _, err := os.Stat(installertExe()); err != nil || kjorerAllerede(standardPort) {
+		gjenapneEtterOppdatering()
 		return false // kjører et program fra før, viser main vinduet til det
 	}
 	if !*ingenNettleser {
 		visFeil("Starlink-vakt fra nettsiden er allerede installert på denne maskinen. Du trenger bare én av dem.\n\nStart den fra Start-menyen for å fortsette med målingene du har.\n\nVil du heller bruke utgaven fra Microsoft Store, avinstallerer du den andre først. Målingene blir ikke med over.")
 	}
 	return true
+}
+
+// gjenapneEtterOppdatering ber Windows starte programmet igjen når butikken har lukket det for å oppdatere. Ellers ville
+// målingen stoppet til neste innlogging. Oversikten åpnes ikke da. Etter krasj og omstart av maskinen gjelder det ikke.
+func gjenapneEtterOppdatering() {
+	if buGjenapne.Find() != nil {
+		return
+	}
+	arg, _ := syscall.UTF16PtrFromString("-ikke-aapne")
+	const ikkeKrasj, ikkeHeng, ikkeOmstart = 1, 2, 8
+	if r, _, _ := buGjenapne.Call(uintptr(unsafe.Pointer(arg)), ikkeKrasj|ikkeHeng|ikkeOmstart); int32(r) < 0 {
+		log.Printf("Åpnes ikke av seg selv etter oppdatering fra butikken: 0x%x", uint32(r))
+	}
 }
 
 // medWinRT kjører f på en egen tråd der Windows sine nyere grensesnitt er slått på.

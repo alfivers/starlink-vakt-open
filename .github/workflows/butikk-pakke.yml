@@ -1,0 +1,63 @@
+# Lager pakken til Microsoft Store av den signerte Windows-fila i en utgivelse her på GitHub. Ingenting bygges på nytt.
+# Startes for hånd: Actions > Butikkpakke > Run workflow. Pakken lastes opp som «butikkpakke» og sendes inn i Partner Center.
+name: Butikkpakke
+on:
+  workflow_dispatch:
+    inputs:
+      versjon:
+        description: "Versjonen som er sluppet, for eksempel 0.9.10"
+        required: true
+      nr:
+        description: "Versjonsnummeret til den"
+        required: true
+      navn:
+        description: "Package/Identity/Name fra Partner Center"
+        required: true
+      utgiver:
+        description: "Package/Identity/Publisher fra Partner Center"
+        required: true
+      utgivernavn:
+        description: "PublisherDisplayName fra Partner Center"
+        required: true
+permissions:
+  contents: read
+jobs:
+  pakke:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Hent og kontroller programfila
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSJON: ${{ inputs.versjon }}
+          NR: ${{ inputs.nr }}
+        run: |
+          if ($env:VERSJON -notmatch '^[0-9]+\.[0-9]+\.[0-9]+$') { throw 'Versjon må være som 0.9.10' }
+          if ($env:NR -notmatch '^[0-9]{1,5}$') { throw 'Versjonsnummer må være et heltall' }
+          $navn = 'starlink-vakt-windows-amd64.exe'
+          gh release download "v$env:VERSJON" -D ut -p $navn -p SHA256SUMS.txt
+          if ($LASTEXITCODE) { throw 'Fant ikke utgivelsen' }
+          $sum = (Get-FileHash "ut/$navn" -Algorithm SHA256).Hash
+          if (-not (Select-String -Path ut/SHA256SUMS.txt -Pattern "^$sum\s+\*?$([regex]::Escape($navn))$")) { throw 'Kontrollsummen stemmer ikke' }
+          $s = Get-AuthenticodeSignature "ut/$navn"
+          if ($s.Status -ne 'Valid') { throw "Signaturen er ikke gyldig: $($s.Status)" }
+          $v = (Get-Item "ut/$navn").VersionInfo
+          if ($v.ProductVersion -ne $env:VERSJON -or $v.FileVersion -notlike "*.$env:NR") { throw "Fila er versjon $($v.ProductVersion) ($($v.FileVersion))" }
+          "Riktig fil: $($v.ProductVersion), nr $env:NR, $sum"
+      - name: Lag pakken
+        shell: pwsh
+        env:
+          NR: ${{ inputs.nr }}
+          NAVN: ${{ inputs.navn }}
+          UTGIVER: ${{ inputs.utgiver }}
+          UTGIVERNAVN: ${{ inputs.utgivernavn }}
+        run: |
+          ./cmd/butikk-pakke.ps1 -Nr $env:NR -Navn $env:NAVN -Utgiver $env:UTGIVER -Utgivernavn $env:UTGIVERNAVN -Typer amd64
+          Get-FileHash butikk/Starlink-vakt.msixbundle -Algorithm SHA256 | Format-List
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: butikkpakke
+          path: butikk/
+          retention-days: 7

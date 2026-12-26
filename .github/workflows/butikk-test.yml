@@ -28,7 +28,9 @@ jobs:
           }
       - name: Lag pakken
         shell: pwsh
-        run: ./cmd/butikk-pakke.ps1 -Nr 9999
+        run: |
+          ./cmd/butikk-pakke.ps1 -Nr 9998
+          ./cmd/butikk-pakke.ps1 -Nr 9999 -Ut butikk-ny -Typer amd64
       - name: Prøv pakken
         shell: pwsh
         run: ./cmd/ci-butikk.ps1
