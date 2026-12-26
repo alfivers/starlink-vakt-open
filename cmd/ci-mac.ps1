@@ -5,6 +5,10 @@ $ErrorActionPreference = 'Stop'
 $feil = @()
 function Sjekk($navn, $ok, $info = '') { if ($ok) { "OK    $navn $info" } else { "FEIL  $navn $info"; $script:feil += $navn } }
 function Antall { @(& pgrep -x starlink-vakt 2>$null).Count }
+# Ved feil: hvem lever, hvem startet dem, og hva venter de på?
+function VisProsesser {
+  & ps -axo pid,ppid,etime,stat,command | Select-String 'starlink-vakt|open -na|Google Chrome.app/Contents/MacOS/Google Chrome ' | ForEach-Object { $l = "$_"; "      $($l.Substring(0, [Math]::Min(170, $l.Length)))" }
+}
 
 "System: $(sw_vers -productVersion) $(uname -m)"
 $dl = Join-Path $HOME 'Downloads/vakt-test'; New-Item -ItemType Directory -Force $dl | Out-Null
@@ -55,7 +59,8 @@ if ($status) {
 
   # Åpner brukeren appen én gang til, skal det fortsatt bare kjøre én kopi.
   & open $app; Start-Sleep 4
-  Sjekk 'fortsatt én kopi etter ny åpning' ((Antall) -eq 1)
+  $en = (Antall) -eq 1; Sjekk 'fortsatt én kopi etter ny åpning' $en
+  if (-not $en) { VisProsesser }
   if (Test-Path '/Applications/Google Chrome.app') { & pgrep -f -- '--app=http://127.0.0.1:8790' >$null; Sjekk 'oversikten åpnes i eget vindu' ($LASTEXITCODE -eq 0) }
 
   "Venter på målinger, fartstest og sending ..."
@@ -89,7 +94,8 @@ if ($status) {
   $sl = Invoke-RestMethod 'http://127.0.0.1:8790/api/slett' -Method Post -Headers $h -ContentType 'application/json' -Body '{}'
   Sjekk 'slettet hos oss' ($sl.ok) "$($sl.why)"
   Start-Sleep 4
-  Sjekk 'programmet avsluttet' ((Antall) -eq 0)
+  $borte = (Antall) -eq 0; Sjekk 'programmet avsluttet' $borte
+  if (-not $borte) { VisProsesser }
   Sjekk 'oppstarten er fjernet' (-not (Test-Path $la))
 }
 & pkill -x starlink-vakt 2>$null
