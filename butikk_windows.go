@@ -86,8 +86,8 @@ func butikkStart(ingenNettleser *bool) bool {
 	return true
 }
 
-// gjenapneEtterOppdatering ber Windows starte programmet igjen når butikken har lukket det for å oppdatere. Ellers ville
-// målingen stoppet til neste innlogging. Oversikten åpnes ikke da. Etter krasj og omstart av maskinen gjelder det ikke.
+// gjenapneEtterOppdatering ber Windows starte programmet igjen når butikken har lukket det for å oppdatere. Windows
+// avgjør selv om det skjer. Ellers starter programmet ved neste innlogging. Gjelder ikke etter krasj og omstart av maskinen.
 func gjenapneEtterOppdatering() {
 	if buGjenapne.Find() != nil {
 		return

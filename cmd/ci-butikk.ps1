@@ -60,16 +60,19 @@ $logg = Get-Content (Join-Path $data 'vakt.log') -Raw
 Sjekk 'ingen feil med oppstarten i loggen' ($logg -notmatch 'Autostart:|Oppstart fra pakken:')
 $id = $s.id
 
-# Butikken oppdaterer mens programmet kjører: Windows lukker det, bytter pakken og åpner det igjen. Windows åpner bare
-# igjen programmer som har kjørt i minst ett minutt.
+# Butikken oppdaterer mens programmet kjører: Windows lukker det og bytter pakken. Programmet har bedt om å bli åpnet
+# igjen, og det kontrolleres her. Om Windows gjør det, varierer: testmaskinen gjør det ikke (prøvd 26.12.2026).
+Add-Type -Namespace V -Name K -MemberDefinition '[DllImport("kernel32.dll", CharSet=CharSet.Unicode)] public static extern int GetApplicationRestartSettings(IntPtr p, System.Text.StringBuilder s, ref uint n, out uint f);'
 $gammel = Get-Process starlink-vakt*
+$sb = [Text.StringBuilder]::new(1024); $n = [uint32]1024; $fl = [uint32]0
+$r = [V.K]::GetApplicationRestartSettings($gammel.Handle, $sb, [ref]$n, [ref]$fl)
+Sjekk 'har bedt Windows om å bli åpnet igjen etter oppdatering' ($r -eq 0 -and "$sb" -eq '-ikke-aapne' -and -not ($fl -band 4)) "[$sb, $fl]"
 $rest = 70 - ((Get-Date) - $gammel.StartTime).TotalSeconds; if ($rest -gt 0) { Start-Sleep $rest }
 Add-AppxPackage -Path $nyFil -ForceApplicationShutdown
 $pk = Get-AppxPackage StarlinkVakt.Test
 Sjekk 'ny versjon fra butikken legges inn' ($pk.Version -eq '1.0.9999.0') "[$($pk.Version)]"
-$s = VentStatus 60
-$p = @(Get-Process starlink-vakt* -ErrorAction SilentlyContinue)
-Sjekk 'åpnes igjen av seg selv etter oppdateringen' ($s -and $p.Count -eq 1 -and $p[0].Id -ne $gammel.Id -and $p[0].Path -like "$($pk.InstallLocation)*") "[$($p.Path -join ', ')]"
+$s = VentStatus 20
+"      åpnet igjen av Windows: $([bool]$s)"
 if (-not $s) { & $start; $s = VentStatus 60 }
 Sjekk 'målinger og innstillinger er med over' ($s.godtatt -and $s.id -eq $id)
 Sjekk 'starter fortsatt med Windows' ($s.autostart -eq $true)
