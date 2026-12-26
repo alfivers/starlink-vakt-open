@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"syscall"
+	"time"
 )
 
 // På Linux byttes fila i ett trekk (rename). En kopi av den gamle beholdes som .old til neste oppstart.
@@ -117,7 +118,7 @@ func appVindu(url string) bool {
 	if runtime.GOOS == "darwin" {
 		hjem, _ := os.UserHomeDir()
 		if app := macNettleser([]string{"/Applications", filepath.Join(hjem, "Applications")}); app != "" {
-			return exec.Command("open", append([]string{"-na", app, "--args"}, arg...)...).Run() == nil
+			return startOgVent(exec.Command("open", append([]string{"-na", app, "--args"}, arg...)...), 2*time.Second)
 		}
 		return false
 	}
@@ -142,6 +143,22 @@ func appVindu(url string) bool {
 		}
 	}
 	return false
+}
+
+// startOgVent starter en kommando og sier om den gikk bra. Svarer den ikke innen fristen, får den gjøre seg ferdig alene:
+// på en treg Mac kan «open» vente lenge på nettleseren, og da ble den ekstra kopien av programmet stående (0.9.10).
+func startOgVent(c *exec.Cmd, frist time.Duration) bool {
+	if c.Start() != nil {
+		return false
+	}
+	ferdig := make(chan error, 1)
+	go func() { ferdig <- c.Wait() }()
+	select {
+	case err := <-ferdig:
+		return err == nil
+	case <-time.After(frist):
+		return true
+	}
 }
 
 var linuxNettlesere = []string{"google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "microsoft-edge", "microsoft-edge-stable", "brave-browser", "vivaldi", "vivaldi-stable", "brave"}
