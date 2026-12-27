@@ -1,6 +1,6 @@
 Linjevakt (tidligere Starlink-vakt): hva som er nytt, nyeste øverst.
 
-## 0.9.11 (ikke sluppet)
+## 0.9.11 (27. desember 2026)
 - Nytt: programmet heter nå Linjevakt. Det er det samme programmet, og målingene og innstillingene dine er som før.
 - Nytt: under Norge Rundt ser du hastighet, ping og jitter hos NTE, Telenor, Altibox og de andre. Starlink står med Bolig 100, 200 og Max hver for seg.
 - Nytt: du kan få en snarvei på skrivebordet (Windows). Velg det under Innstillinger.
@@ -17,6 +17,17 @@ Linjevakt (tidligere Starlink-vakt): hva som er nytt, nyeste øverst.
 - Bedre: er antennen eller ruteren ikke målt, sier vurderingen det.
 - Bedre: «annet nett» har fått egne grenser for hva som er bra.
 - Bedre: programmet sender sjeldnere hvis nettsiden er treg eller nede. Målingene venter på maskinen din.
+
+## For nerder: 0.9.11
+- Døgnet er delt i tre tidsrom: kl. 00–07, 07–17 og 17–24. Hastighetstesten går på et tilfeldig tidspunkt i hvert av dem, og venter i opptil seks timer hvis maskinen går på batteri. Sparer maskinen strøm, eller er linja i bruk, hoppes høyst én test over på rad.
+- Er farten under halvparten av medianen din på samme slags kobling, tas en ny test etter 15 minutter. Det krever minst fem tidligere tester.
+- Minutter der maskinen sparte strøm, brukes ikke i ping og jitter når det finnes minst fem vanlige minutter i timen. Pakketap og brudd telles alltid.
+- En time trenger fem målte minutter for å telle, mot ti før. Timen som ikke er ferdig, sendes også, og erstattes når den er det.
+- Oppetid og pakketap for Norge vektes med minuttene som er målt. Før telte en halv time like mye som en hel. Oppetiden de siste 30 dagene gikk fra 99,909 til 99,901 %.
+- Fargen må ha holdt seg i tre minutter før den skifter. Alle grensene står i én fil, som både programmet og oversikten leser.
+- Tallene for leverandørene er medianen fra hastighetstesten på nettsiden det siste året, med én test per bruker per dag. Hvilken leverandør du selv har, leses av navnet på adressen din og blir på maskinen.
+- Ruteren, antennen eller navneoppslag meldes som stoppet når de har svart i minst 80 % av minuttene det siste døgnet og så er borte i et kvarter mens linja virker.
+- Svarer ikke nettsiden, venter programmet 1, 2, 4, 8 og så 15 minutter mellom forsøkene. Serveren kan be alle sende sjeldnere, fra hvert 5. til hvert 120. minutt.
 
 ## 0.9.10 (27. desember 2026)
 - Nytt: programmet finnes nå i Microsoft Store, og oppdateres der. Har du lastet det ned fra nettsiden, oppdaterer det seg selv som før.
