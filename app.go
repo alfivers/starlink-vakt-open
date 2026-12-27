@@ -33,7 +33,7 @@ type Config struct {
 	Nett           string           `json:"nett,omitempty"`             // sl (Starlink), fiber, mobil, kabel eller annet. Velges i veiviseren
 	Plan           string           `json:"plan,omitempty"`             // 100, 200, max, roam, lite
 	Kit            string           `json:"kit,omitempty"`              // Standard, Mini, Performance
-	FartHver       int              `json:"fart_hver"`                  // timer mellom fartstester: 0 = av, 1, 3, 6 eller 24 (om natten). 8 = tre faste tider
+	FartHver       int              `json:"fart_hver"`                  // timer mellom fartstester: 0 = av, 1, 3, 6 eller 24 (om natten). 8 = natt, dag og kveld
 	Fart3          bool             `json:"fart3,omitempty"`            // flyttet fra én til tre tester i døgnet (0.7.7), gjøres bare én gang
 	AutoOppdater   bool             `json:"auto_oppdater"`              // installer signerte versjoner automatisk. Brukeren velger ved oppstart, standard på
 	HarSendt       bool             `json:"har_sendt,omitempty"`        // noe er sendt til starlink.iversenonline.no fra denne installasjonen
@@ -64,7 +64,8 @@ type Config struct {
 	FartSmartAv    bool             `json:"fart_smart_av,omitempty"`  // test farten selv om noen bruker linja mye
 	BatteriAv      bool             `json:"batteri_av,omitempty"`     // mål like ofte på batteri
 	MinimerKlokke  bool             `json:"minimer_klokke,omitempty"` // minimerer man vinduet, forsvinner det fra oppgavelinja (Windows)
-	SkjultVist     bool             `json:"skjult_vist,omitempty"`    // beskjeden om hvor programmet ble av, er vist
+	SkjultAnt      int              `json:"skjult_ant,omitempty"`     // så mange ganger vi har sagt at programmet kjører videre ved klokka
+	SkjultSist     int64            `json:"skjult_sist,omitempty"`    // og når sist (unix)
 	MiniAv         bool             `json:"mini_av,omitempty"`        // ikke vis minivinduet når oversikten minimeres (Windows)
 	LoggTomt       int64            `json:"logg_tomt,omitempty"`      // når brukeren sist tømte «Alt som har skjedd» (unix)
 	SakLukket      map[string]int64 `json:"sak_lukket,omitempty"`     // saker brukeren har lukket selv, og når (se saker.go). Byttes ut, endres aldri
@@ -125,20 +126,21 @@ type App struct {
 
 // Status vises i oversikten.
 type Status struct {
-	Starlink   *bool  `json:"starlink"`             // nil = ikke sjekket ennå
-	SistSendt  int64  `json:"sist_sendt,omitempty"` // unix
-	SendFeil   string `json:"send_feil,omitempty"`
-	FartKjorer bool   `json:"fart_kjorer"`
-	FartVenter string `json:"fart_venter,omitempty"` // hvorfor en planlagt fartstest venter
-	OppdTekst  string `json:"oppd_tekst,omitempty"`
-	OppdFeil   bool   `json:"oppd_feil,omitempty"`
-	OppdServer bool   `json:"oppd_server,omitempty"` // feilen lå i fila fra serveren, ikke på maskinen
-	NyVersjon  string `json:"ny_versjon,omitempty"`
-	NyNr       int    `json:"ny_nr,omitempty"`
-	Nytt       string `json:"nytt,omitempty"` // hva som er nytt i versjonen som venter på godkjenning
-	PingMetode string `json:"ping_metode"`
-	Nett       string `json:"nett,omitempty"` // slik serveren har registrert nettet (sl bare når adressen er Starlink)
-	Pop        *Pop   `json:"pop,omitempty"`  // Starlink-punktet linja går gjennom (fra serveren)
+	Starlink   *bool         `json:"starlink"`             // nil = ikke sjekket ennå
+	SistSendt  int64         `json:"sist_sendt,omitempty"` // unix
+	SendFeil   string        `json:"send_feil,omitempty"`
+	FartKjorer bool          `json:"fart_kjorer"`
+	FartVenter string        `json:"fart_venter,omitempty"` // hvorfor en planlagt fartstest venter
+	OppdTekst  string        `json:"oppd_tekst,omitempty"`
+	OppdFeil   bool          `json:"oppd_feil,omitempty"`
+	OppdServer bool          `json:"oppd_server,omitempty"` // feilen lå i fila fra serveren, ikke på maskinen
+	NyVersjon  string        `json:"ny_versjon,omitempty"`
+	NyNr       int           `json:"ny_nr,omitempty"`
+	Nytt       string        `json:"nytt,omitempty"` // hva som er nytt i versjonen som venter på godkjenning
+	PingMetode string        `json:"ping_metode"`
+	Nett       string        `json:"nett,omitempty"`  // slik serveren har registrert nettet (sl bare når adressen er Starlink)
+	Helse      []maalerHelse `json:"helse,omitempty"` // målinger som har stoppet, se helse.go
+	Pop        *Pop          `json:"pop,omitempty"`   // Starlink-punktet linja går gjennom (fra serveren)
 }
 
 func tilfeldigHex(n int) string {
@@ -316,7 +318,9 @@ func (a *App) kjor(ctx context.Context) {
 	a.start087()
 	go a.innsiktLokke(ctx)
 	go a.hookLokke(ctx)
+	fullFart()
 	go a.batteriLokke(ctx)
+	go a.helseLokke(ctx)
 	go a.jordaDagligLokke(ctx)
 	go func() { // etter en time, når den forrige programfila også er ryddet bort (se oppdaterLokke)
 		select {

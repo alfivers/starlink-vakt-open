@@ -528,7 +528,7 @@ func (a *App) vakthold(ctx context.Context) {
 		hendelser.legg(h)
 	}
 	na := time.Now().Unix()
-	start := Hendelse{T: na, Gruppe: "program", Tittel: "Starlink-vakt startet", Tekst: "Versjon " + versjon + "."}
+	start := Hendelse{T: na, Gruppe: "program", Tittel: "Linjevakt startet", Tekst: "Versjon " + versjon + "."}
 	strom := stromVakt{vanlig: a.lesSlutt()}
 	maskin := maskinStartet()
 	huskStrom(hendelser.alle())

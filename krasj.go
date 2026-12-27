@@ -44,7 +44,7 @@ func (a *App) startKrasjvakt() {
 	if err != nil {
 		return
 	}
-	f.WriteString("Starlink-vakt " + versjon + " (" + osNavn() + ")\n")
+	f.WriteString("Linjevakt " + versjon + " (" + osNavn() + ")\n")
 	debug.SetCrashOutput(f, debug.CrashOptions{})
 	f.Close()
 }

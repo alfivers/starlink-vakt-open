@@ -278,7 +278,7 @@
   // ---------- Kort på skjermen: velg og flytt ----------
   var FASTE = ['nyversjon', 'domkort', 'sakerkort', 'innstillinger', 'omkort', 'tilbakemelding'];
   function kortListe() { return Array.prototype.filter.call(document.querySelectorAll('#oversikt > [data-side][id]'), function (k) { return FASTE.indexOf(k.id) < 0 && k.getAttribute('data-side') !== 'innstillinger'; }); }
-  var KORTNAVN = { handlinger: 'Hurtigknapper', nyttlinje: 'Beskjed om ny versjon', reservelinje: 'Beskjed om VPN og annen linje', 'f-status': 'Linja nå', flisene: 'Nøkkeltall', 'flis-ant': 'Nøkkeltall for antennen', antkort: 'Antennen: sikt, strøm og oppstart', fremkort: 'Været framover', sakstatus: 'Åpne saker', verktoyflis: 'Verktøyknapper', ukegrafer: 'Ping gjennom uka', histover: 'Oversikt over perioden', histping: 'Ping i perioden', histfart: 'Fart i perioden' }; // faste navn går foran overskriften i kortet
+  var KORTNAVN = { handlinger: 'Hurtigknapper', maalelinje: 'Beskjed om målingene', nyttlinje: 'Beskjed om ny versjon', reservelinje: 'Beskjed om VPN og annen linje', 'f-status': 'Linja nå', flisene: 'Nøkkeltall', 'flis-ant': 'Nøkkeltall for antennen', antkort: 'Antennen: sikt, strøm og oppstart', fremkort: 'Været framover', sakstatus: 'Åpne saker', verktoyflis: 'Verktøyknapper', ukegrafer: 'Ping gjennom uka', histover: 'Oversikt over perioden', histping: 'Ping i perioden', histfart: 'Fart i perioden' }; // faste navn går foran overskriften i kortet
   function kortNavn(k) { var h = k.querySelector('h2'); return KORTNAVN[k.id] || (h ? h.textContent : k.id); }
   var standard = kortListe().map(function (k) { return k.id; });
   var FANER = { oversikt: 'Nå', saker: 'Saker', nettet: 'Nettet mitt', historikk: 'Historikk', norge: 'Norge Rundt', verktoy: 'Verktøy' };

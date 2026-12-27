@@ -197,7 +197,7 @@
     if (s.pause) { dom.textContent = 'På pause'; dom.className = 'tall'; forklar.textContent = 'Målingene står stille. Vurderingen kommer når de er i gang igjen.'; return; }
     if (n.Brudd) { dom.textContent = 'Nei: linja er nede'; dom.className = 'tall daarlig'; forklar.textContent = 'Samtalen vil stoppe til linja er tilbake.'; return; }
     var q = window.vaktSiste(serie && (serie.siste || serie.punkter), 15); // siste kvarter, som i «Klar for»
-    if (!q || !(q.ping > 0)) { dom.textContent = '–'; dom.className = 'tall'; forklar.textContent = 'Vurderingen kommer etter noen minutter med målinger.'; return; }
+    if (!q || q.n < window.vaktNok || !(q.ping > 0)) { dom.textContent = '–'; dom.className = 'tall'; forklar.textContent = 'Vurderingen kommer etter noen minutter med målinger.'; return; }
     var p = q.ping, jit = q.jitter || 0, tap = q.tap || 0, opp = (s.fart_linja && s.fart_linja.opp) || 0;
     var galt = [];
     if (p > 100) galt.push('høy ping');
@@ -255,7 +255,7 @@
       });
       ul.appendChild(li);
     });
-    p.textContent = 'Mot ' + x.n + ' Starlink-vakter ' + valgt[2] + ': du gjør det bedre på ' + bedre + ' av ' + maal.length + (daarligere.length ? ', og svakere på ' + daarligere.join(', ') + '.' : '.') + (x.n < 10 ? ' Få enheter ennå, så ta tallene med en klype salt.' : '');
+    p.textContent = 'Mot ' + x.n + ' Linjevakter ' + valgt[2] + ': du gjør det bedre på ' + bedre + ' av ' + maal.length + (daarligere.length ? ', og svakere på ' + daarligere.join(', ') + '.' : '.') + (x.n < 10 ? ' Få enheter ennå, så ta tallene med en klype salt.' : '');
     visSamTimer(sam);
   }
   function visSamTimer(sam) {
@@ -491,7 +491,7 @@
 
   // ---------- Veiledning første gang ----------
   var VEIL = [
-    ['Velkommen til Starlink-vakt', 'Programmet måler linja di hele tiden. Øverst på «Nå» står det om den er god akkurat nå. La det gå et døgn før du dømmer.'],
+    ['Velkommen til Linjevakt', 'Programmet måler linja di hele tiden. Øverst på «Nå» står det om den er god akkurat nå. La det gå et døgn før du dømmer.'],
     ['Når noe er galt', 'Under «Saker» står det hva som har skjedd og hva du kan gjøre. Under «Historikk» ser du når. Under «Nettet mitt» ser du ruteren, antennen og om kabel eller Wi-Fi er best.'],
     ['Varsler og databruk','Programmet sier fra ved klokka når noe er unormalt. Under Innstillinger velger du hva det skal varsle om, og hvor mye data hastighetstestene får bruke.'],
     ['Ditt og vårt', 'Målingene ligger på maskinen din. Deler du, sendes sammendrag uten navn, og du kan se nøyaktig hva under Innstillinger. «Change log» nede i menyen forteller hva som er nytt.']

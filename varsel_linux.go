@@ -21,7 +21,7 @@ func linuxVarsel(tittel, tekst string, alvor bool) {
 	}
 	uten := strings.NewReplacer("<", "‹", ">", "›", "&", "+") // varselvisningen kan ellers tolke navn på enheter som formatering
 	tittel, tekst = uten.Replace(tittel), uten.Replace(tekst)
-	if exec.CommandContext(c, "notify-send", "-a", "Starlink-vakt", "-u", haster, "--", tittel, tekst).Run() == nil {
+	if exec.CommandContext(c, "notify-send", "-a", "Linjevakt", "-u", haster, "--", tittel, tekst).Run() == nil {
 		exec.CommandContext(c, "canberra-gtk-play", "-i", "message-new-instant").Run()
 	}
 }

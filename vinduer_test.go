@@ -56,6 +56,16 @@ func TestKlarFor(t *testing.T) {
 	if k := klarFor(god[:0], 180, 25); k != (Klar{}) {
 		t.Errorf("for lite målt: %+v", k)
 	}
+	if k := klarFor(god[:grenseTall.Nok-1], 180, 25); k != (Klar{}) {
+		t.Errorf("rett etter start vet vi ikke nok: %+v", k)
+	}
+	urolig := minutter(0, 720, 32)
+	for i := range urolig[:6] {
+		urolig[i].F, urolig[i].J = true, 60
+	}
+	if k := klarFor(urolig, 180, 25); k != (Klar{"ja", "ja", "ja"}) {
+		t.Errorf("minutter med hastighetstest skal ikke telle: %+v", k)
+	}
 	nede := minutter(0, 600, 0)
 	for i := range nede {
 		nede[i].L = 100

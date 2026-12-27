@@ -183,6 +183,10 @@ func TestNaaEtterAtDelingErSlaattPaa(t *testing.T) {
 	if lok.O != 35*20-100 {
 		t.Errorf("brudd i hjemmenettet: %d", lok.O)
 	}
+	// Antennen startet på nytt (0.9.11): heller ikke det er brudd på linja.
+	if ant := regnNaa(mm, []Brudd{{S: timen + 60, D: 100, K: "antenne"}}, timen, 0); ant.O != 35*20-100 {
+		t.Errorf("omstart av antennen: %d", ant.O)
+	}
 }
 
 func TestHistorikkUtenReserveFartOgEtterRydd(t *testing.T) {

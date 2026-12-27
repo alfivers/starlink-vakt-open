@@ -228,6 +228,7 @@ func (a *App) startWeb(ctx context.Context) error {
 	mux.HandleFunc("/api/undersok", a.endring(a.apiUndersok))
 	mux.HandleFunc("/api/undersok-send", a.endring(a.apiUndersokSend))
 	mux.HandleFunc("/api/autostart", a.endring(a.apiAutostart))
+	mux.HandleFunc("/api/skrivebord", a.endring(a.apiSkrivebord))
 
 	a.mu.Lock()
 	lan := a.cfg.LAN
@@ -540,6 +541,8 @@ func (a *App) apiStatus(w http.ResponseWriter, r *http.Request) {
 	ut["ping_snitt"], ut["veier"], ut["reserve"] = sn.ping, sn.veier, reserveStatus()
 	ut["behold"], ut["fart_smart"] = a.lager.beholdNaa(), !cfg.FartSmartAv
 	ut["batteri"] = map[string]bool{"paa": !cfg.BatteriAv, "sparer": batteriSpar.Load()}
+	ut["strom_spar"], ut["maalt7"], ut["leverandor"] = stromSpar.Load(), sn.dekning, leverandor()
+	ut["skrivebord"] = map[string]bool{"kan": kanSkrivebord && fraMaskinen(r), "paa": harSnarvei()}
 	ut["klokke"] = map[string]bool{"kan": kanSkjules, "paa": cfg.MinimerKlokke}
 	ut["mini"] = map[string]bool{"kan": kanSkjules, "paa": !cfg.MiniAv}
 	ut["dom"] = a.dom(t)
@@ -1031,7 +1034,7 @@ func (a *App) apiGodta(w http.ResponseWriter, r *http.Request, b []byte) {
 	a.mu.Unlock()
 	if vilFart && a.lager.sisteFart() == nil {
 		go func() {
-			time.Sleep(25 * time.Second) // la pingen komme i gang først, så testen får med svartiden
+			time.Sleep(time.Minute) // la pingen komme i gang først, så testen får med svartiden
 			select {
 			case a.fartNa <- struct{}{}:
 			default:
@@ -1040,9 +1043,17 @@ func (a *App) apiGodta(w http.ResponseWriter, r *http.Request, b []byte) {
 	}
 	// Autostart er forhåndsvalgt i veiviseren, så programmet er i gang igjen etter en omstart uten at brukeren gjør noe.
 	var ekstra struct {
-		Autostart bool `json:"autostart"`
+		Autostart  bool `json:"autostart"`
+		Skrivebord bool `json:"skrivebord"`
 	}
 	json.Unmarshal(b, &ekstra)
+	if ekstra.Skrivebord && kanSkrivebord {
+		go func() {
+			if err := settSkrivebord(true); err != nil {
+				log.Println("Snarvei på skrivebordet:", err)
+			}
+		}()
+	}
 	if ekstra.Autostart {
 		if err := settAutostart(true); err != nil {
 			log.Println("Autostart:", err)
@@ -1116,6 +1127,18 @@ func (a *App) apiAutostart(w http.ResponseWriter, r *http.Request, b []byte) {
 	json.Unmarshal(b, &in)
 	if err := settAutostart(in.Paa); err != nil {
 		svarJSON(w, map[string]any{"ok": false, "why": strings.TrimSpace(err.Error())})
+		return
+	}
+	svarJSON(w, map[string]any{"ok": true})
+}
+
+func (a *App) apiSkrivebord(w http.ResponseWriter, _ *http.Request, b []byte) {
+	var in struct {
+		Paa bool `json:"paa"`
+	}
+	json.Unmarshal(b, &in)
+	if err := settSkrivebord(in.Paa); err != nil {
+		svarJSON(w, map[string]any{"ok": false, "why": "Snarveien: " + err.Error() + "."})
 		return
 	}
 	svarJSON(w, map[string]any{"ok": true})

@@ -56,7 +56,7 @@ func (a *App) vurdering(t int64) string {
 	s := a.vurderingSL(t)
 	if !a.paaStarlink() { // fiber, mobil, kabel: ingen antenne og ingen Starlink å peke på
 		s = strings.NewReplacer("eller hos Starlink", "eller hos internettleverandøren", "hos antennen eller lenger ute", "hos internettleverandøren eller lenger ute",
-			"Hjemmenettet og antennen ser friske ut", "Hjemmenettet ser friskt ut", "men ruteren og antennen er ikke målt", "men ruteren er ikke målt").Replace(s)
+			"Hjemmenettet og antennen ser friske ut", "Hjemmenettet ser friskt ut", "friskt ut, men antennen er ikke målt.", "friskt ut.", "men ruteren og antennen er ikke målt", "men ruteren er ikke målt").Replace(s)
 	}
 	return s
 }
@@ -109,6 +109,12 @@ func (a *App) vurderingSL(t int64) string {
 	if rn == 0 && dn == 0 {
 		return "Internett taper pinger, men ruteren og antennen er ikke målt. Da går det ikke an å si hvor feilen ligger."
 	}
+	if dn == 0 {
+		return "Hjemmenettet ser friskt ut, men antennen er ikke målt. Internett taper pinger, så feilen ligger trolig hos antennen eller lenger ute."
+	}
+	if rn == 0 {
+		return "Antennen ser frisk ut, men ruteren er ikke målt. Internett taper pinger, så feilen kan ligge i hjemmenettet eller ute på nettet."
+	}
 	return "Hjemmenettet og antennen ser friske ut, men internett taper pinger: sannsynligvis ute på nettet eller hos Starlink."
 }
 
@@ -148,7 +154,7 @@ func (a *App) diagnoseTekst() string {
 	mm := a.lager.minutter(t - 86400)
 	bb := a.lager.alleBrudd(t - 86400)
 	var l strings.Builder
-	fmt.Fprintf(&l, "Starlink-vakt %s (%s), %s\n", versjon, osNavn(), time.Now().Format("2006-01-02 15:04"))
+	fmt.Fprintf(&l, "Linjevakt %s (%s), %s\n", versjon, osNavn(), time.Now().Format("2006-01-02 15:04"))
 	fmt.Fprintf(&l, "Nett: %s\n", nett)
 	l.WriteString("Vurdering siste time: " + a.vurdering(t) + "\n")
 	if tt, tx := a.hjemmeVurdering(t); tt != "" {
@@ -218,7 +224,7 @@ func (a *App) diagnoseTekst() string {
 	for _, r := range antenneRaad(lok.Dish) {
 		l.WriteString("Antennen: " + r + "\n")
 	}
-	l.WriteString("\nMålt med Starlink-vakt (åpen kildekode). Tallene er fra min egen maskin.\n")
+	l.WriteString("\nMålt med Linjevakt (åpen kildekode). Tallene er fra min egen maskin.\n")
 	return l.String()
 }
 

@@ -6,21 +6,6 @@ import (
 	"time"
 )
 
-func TestTreFartstester(t *testing.T) {
-	sone := time.FixedZone("n", 3600)
-	kl := func(d, h, m int) time.Time { return time.Date(2026, 12, d, h, m, 0, 0, sone) }
-	for _, p := range [][2]time.Time{
-		{kl(20, 0, 0), kl(20, 4, 3)},
-		{kl(20, 4, 3), kl(20, 8, 18)},
-		{kl(20, 12, 0), kl(20, 20, 33)},
-		{kl(20, 23, 0), kl(21, 4, 3)},
-	} {
-		if g := nesteTreGanger(p[0], 13*time.Minute); !g.Equal(p[1]) {
-			t.Errorf("etter %v: fikk %v, ventet %v", p[0], g, p[1])
-		}
-	}
-}
-
 func TestFarevarsel(t *testing.T) {
 	na := time.Date(2026, 12, 20, 12, 0, 0, 0, time.UTC).Unix()
 	svar := `{"features":[

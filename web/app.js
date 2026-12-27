@@ -316,8 +316,9 @@
     var bf = $('v-brafor');
     if (!bf) { bf = document.createElement('p'); bf.id = 'v-brafor'; bf.className = 'brafor'; $('v-status-u').parentNode.insertBefore(bf, $('v-status-u').nextSibling); }
     var merker = window.vaktBraFor(L, s.fart_linja); bf.hidden = false;
+    if (!merker.length) { if (bf.children.length !== 1) { bf.textContent = ''; var vent = document.createElement('span'); vent.textContent = 'Måler noen minutter før vi sier hva linja holder til'; bf.appendChild(vent); } return; }
     if (bf.children.length !== merker.length) { bf.textContent = ''; merker.forEach(function () { var m = document.createElement('span'); m.appendChild(document.createElement('b')); m.appendChild(document.createTextNode('')); bf.appendChild(m); }); }
-    merker.forEach(function (x, i) { var m = bf.children[i]; m.className = 'brafor-' + x.niva; m.title = x.hvorfor + '.'; if (m.firstChild.textContent !== x.navn) m.firstChild.textContent = x.navn; if (m.lastChild.nodeValue !== ' ' + x.ord.toLowerCase()) m.lastChild.nodeValue = ' ' + x.ord.toLowerCase(); });
+    merker.forEach(function (x, i) { var m = bf.children[i]; m.className = 'brafor-' + x.niva; m.title = x.hvorfor + '.'; if (m.firstChild.textContent !== x.navn) m.firstChild.textContent = x.navn; var o = ' ' + x.ord.toLowerCase() + (x.grunn ? ', ' + x.grunn : ''); if (m.lastChild.nodeValue !== o) m.lastChild.nodeValue = o; });
   }
   // ---------- Årsak til brudd, antennen og ruteren ----------
   var aarsakNavn = { hindring: 'Hindring foran antennen', nett: 'Starlink-nettet', antenne: 'Antennen selv', lokal: 'Hjemmenettet', ute: 'Utenfor huset' };
@@ -663,7 +664,14 @@
       celle(r[1] + (x.navn && r[0] !== 'norge' ? ', ' + x.navn : '') + ' (' + x.n + ')'); celle(ms(x.ping)); celle(mbit(x.ned)); celle(mbit(x.opp));
     });
     boks.appendChild(grid);
-    var p = document.createElement('p'); p.className = 'liten'; p.textContent = 'Median siste 7 dager fra Starlink-vakt. Tallet i parentes er antall enheter.'; boks.appendChild(p);
+    var p = document.createElement('p'); p.className = 'liten'; p.textContent = 'Median siste 7 dager fra Linjevakt. Tallet i parentes er antall enheter.'; boks.appendChild(p);
+  }
+  // Beskjed når målingene ikke er til å stole på: noe har sluttet å svare, eller maskinen sparer strøm (0.9.11).
+  function visMaaling(s) {
+    var h = (s.helse || [])[0], t = h ? h.raad : s.strom_spar ? 'Maskinen sparer strøm. Da kan ping og hastighet se dårligere ut enn linja er, så hastighetstesten venter.' : '';
+    settTekst('maalelinje', t); $('maalelinje').hidden = !t;
+    var m = s.maalt7, lite = m && m.av >= 24 && m.timer < m.av / 2;
+    settTekst('v-maalt7', lite ? 'Maskinen har målt ' + m.timer + ' av de siste ' + m.av + ' timene, så tallene dine sier mest om når den er på.' : ''); $('v-maalt7').hidden = !lite;
   }
   function visSammen(s, egen) {
     var boks = $('sammen');
@@ -727,6 +735,7 @@
       // Fra en annen maskin uten nøkkel vises alltid feltet for koden, også når koden er utløpt eller aldri laget.
       if (!s.godtatt) { $('kodekort').hidden = !((s.trenger_kode || !herFra) && !token); if (!herFra && !token) $('velkommen').hidden = true; $('g-nei').hidden = !herFra; }
       document.body.classList.toggle('les-bare', !!s.godtatt && !s.kan_endre && !s.fraLager);
+      if (!s.godtatt) { $('g-skrivebord-rad').hidden = !(s.skrivebord && s.skrivebord.kan); $('g-klokke-tekst').hidden = !(s.klokke && s.klokke.kan); if (s.tidligere && !tidligereFylt) $('g-skrivebord').checked = !!(s.skrivebord && s.skrivebord.paa); }
       if (!s.godtatt) { pille.textContent = 'Venter på godkjenning'; pille.className = 'pille warn'; $('g-nyevilkar').hidden = !s.tidligere; if (s.tidligere && !tidligereFylt) { tidligereFylt = true; $('g-postnr').value = s.postnr || ''; $('g-nett').value = s.nett || 'sl'; $('g-plan').value = s.plan || ''; $('g-kit').value = s.kit || ''; $('g-fart').value = String(s.fart_hver || 0); $('g-ping').value = String(s.ping_hver || 10); $('g-deling').checked = s.deler !== false; $('g-auto').checked = !!s.auto_oppdater; $('g-autostart').checked = !!s.autostart; $('g-lokal').checked = s.lokal_paa !== false; $('g-ruter').disabled = !$('g-lokal').checked; valgtSted = s.sted && s.sted.length === 2 ? s.sted : null; visSted(); } if (!ruterForeslaatt && s.ruter_forslag) { ruterForeslaatt = true; if (!$('g-ruter').value) $('g-ruter').value = s.ruter || s.ruter_forslag; } if (!ruterhjelpSatt && s.ruter_funnet && s.ruter_forslag) { ruterhjelpSatt = true; settTekst('g-ruterhjelp', 'Programmet fant ruteren din selv, på ' + s.ruter_forslag + '. Du trenger ikke endre noe. Har du mesh (for eksempel Deco), er dette mesh-enheten, og det er riktig. Adressen blir på maskinen din og sendes aldri til oss.'); } return; }
       visDom(s); visLokal(s); visVei(s); visDNS(s); visStrom(s); visVarsler(s); visUke();
 
@@ -784,17 +793,17 @@
       settTekst('i-id', s.id || '–');
       visKart(s.punkt);
       var fd = s.siste_fart;
-      settTekst('v-fart-detalj', fd ? 'Siste test: ping i ro ' + ms(fd.ping) + (fd.pned ? ', under nedlasting ' + ms(fd.pned) : '') + (fd.popp ? ', under opplasting ' + ms(fd.popp) : '') + (fd.colo ? '. Cloudflare-datasenter: ' + fd.colo : '') + '. Brukte ' + Math.round(fd.mb) + ' MB.' : '');
-      visSammen(s.sammen, s.egen7); visVerve(s); visVaerFlis();
-      // Programmet lukker vinduer med nøyaktig tittelen «Starlink-vakt». Visningen av en annen maskin skal ikke rammes.
-      if (!lagret) { var tittel = s.kan_endre ? 'Starlink-vakt' : 'Starlink-vakt (hjemmenett)'; if (document.title !== tittel) document.title = tittel; }
+      settTekst('v-fart-detalj', fd ? 'Siste test: ping i ro ' + ms(fd.ping) + (fd.pned ? ', under nedlasting ' + ms(fd.pned) : '') + (fd.popp ? ', under opplasting ' + ms(fd.popp) : '') + (fd.colo ? '. Cloudflare-datasenter: ' + fd.colo : '') + '. Brukte ' + Math.round(fd.mb) + ' MB.' + (fd.ko === 'kabel' ? ' Målt med kabel.' : fd.ko === 'wifi' ? ' Målt på Wi-Fi' + (fd.wb ? ' (' + fd.wb + ')' : '') + (fd.wf > 0 && fd.wf < 2 * fd.ned ? '. Koblingen til ruteren er ' + fd.wf + ' Mbit/s, så det kan være Wi-Fi som holder igjen.' : '.') : '') + (fd.ub ? ' Mye lavere enn vanlig hos deg, så den testes en gang til.' : '') : '');
+      visSammen(s.sammen, s.egen7); visMaaling(s); visVerve(s); visVaerFlis();
+      // Programmet lukker vinduer med nøyaktig tittelen «Linjevakt». Visningen av en annen maskin skal ikke rammes.
+      if (!lagret) { var tittel = s.kan_endre ? 'Linjevakt' : 'Linjevakt (hjemmenett)'; if (document.title !== tittel) document.title = tittel; }
       window.vaktStatus = s; // for skript som lastes etter dette
       document.dispatchEvent(new CustomEvent('vakt-status', { detail: { s: s, token: token } }));
       if (lagret) return;
       if (forsteGang) {
         forsteGang = false;
         $('i-postnr').value = s.postnr || ''; $('i-plan').value = s.plan || ''; $('i-kit').value = s.kit || '';
-        $('i-fart').value = String(s.fart_hver); $('i-auto').checked = s.auto_oppdater; $('i-deler').checked = s.deler !== false; $('i-lan').checked = s.lan; $('i-autostart').checked = s.autostart;
+        $('i-fart').value = String(s.fart_hver); $('i-auto').checked = s.auto_oppdater; $('i-deler').checked = s.deler !== false; $('i-lan').checked = s.lan; $('i-autostart').checked = s.autostart; $('i-skrivebord-rad').hidden = !(s.skrivebord && s.skrivebord.kan); $('i-skrivebord').checked = !!(s.skrivebord && s.skrivebord.paa);
         $('i-ping').value = String(s.ping_hver || 5); $('i-ant-hver').value = String(s.ant_hver || 0); $('i-wifi-hver').value = String(s.wifi_hver || 0); $('i-ruter').value = s.ruter || ''; $('i-tilkobling').value = s.tilkobling || ''; $('i-fart-tak').value = String(s.fart_tak || 0); $('i-lokal').checked = s.lokal_paa != null ? !!s.lokal_paa : !!(s.lokal && s.lokal.paa);
         $('i-behold').value = String(s.behold || 400); beholdNaa = s.behold || 400; $('i-fart-smart').checked = s.fart_smart !== false; $('i-batteri').checked = !s.batteri || s.batteri.paa !== false; $('i-klokke').checked = !!(s.klokke && s.klokke.paa); $('i-klokke-rad').hidden = !(s.klokke && s.klokke.kan); $('i-mini').checked = !s.mini || s.mini.paa !== false; $('i-mini-rad').hidden = !(s.mini && s.mini.kan);
         valgtSted = s.sted && s.sted.length === 2 ? s.sted : null; stedEndret = false; visSted();
@@ -820,10 +829,10 @@
       var p = $('statuspille'); p.hidden = false; p.textContent = 'Programmet kjører ikke'; p.className = 'pille bad';
       if (window.console) console.error(e);
       // Uten status vises verken veiviser eller oversikt. Si det tydelig i stedet for en tom side.
-      if (!status) { $('laster').hidden = false; $('laster-tekst').textContent = 'Får ikke kontakt med Starlink-vakt. ' + (!herFra ? 'Sjekk at programmet kjører på den andre maskinen, og at «Vis oversikten på hjemmenettet» er slått på der. En oppsettkode gjelder i 30 minutter.' : /Windows/.test(navigator.userAgent) ? 'Start programmet på nytt fra Start-menyen.' : 'Start programmet på nytt.') + ' Hjelper ikke det, skriv til post@iversenonline.no' + (e && e.message ? ' og ta med denne teksten: ' + e.message : '') + '.'; }
+      if (!status) { $('laster').hidden = false; $('laster-tekst').textContent = 'Får ikke kontakt med Linjevakt. ' + (!herFra ? 'Sjekk at programmet kjører på den andre maskinen, og at «Vis oversikten på hjemmenettet» er slått på der. En oppsettkode gjelder i 30 minutter.' : /Windows/.test(navigator.userAgent) ? 'Start programmet på nytt fra Start-menyen.' : 'Start programmet på nytt.') + ' Hjelper ikke det, skriv til post@iversenonline.no' + (e && e.message ? ' og ta med denne teksten: ' + e.message : '') + '.'; }
       else if (++feilRad >= 2) { // én feil kan være et blaff. To på rad: ikke la gamle tall stå som om de var ferske
         $('f-scene').className = 'helt'; settTekst('v-status', 'Programmet svarer ikke'); settTekst('v-sist', ''); if ($('v-brafor')) $('v-brafor').hidden = true;
-        settTekst('v-status-u', 'Tallene under er fra forrige måling. Kommer det ikke tilbake om litt, starter du Starlink-vakt på nytt.');
+        settTekst('v-status-u', 'Tallene under er fra forrige måling. Kommer det ikke tilbake om litt, starter du Linjevakt på nytt.');
       }
   }
 
@@ -1226,7 +1235,7 @@
     for (var i = 1; i <= VV_ANTALL; i++) { var f = vvFeil(i); if (f) { vvVis(i); if (i === VV_ANTALL) $('vv-maaling').open = true; $('g-feil').textContent = f; return; } }
     var maalLokalt = $('g-lokal').checked, ruter = $('g-ruter').value.trim(), sl = erSl();
     // Uten et valgt sted sendes ikke feltet. En tom liste ville slettet stedet og adressen som er lagret fra før.
-    post('/api/godta', { ansvar: $('g-ansvar').checked, deling: $('g-deling').checked, deler: $('g-deling').checked, nett: $('g-nett').value, postnr: ($('g-postnr').value.trim() || null), plan: sl ? $('g-plan').value : '', kit: sl ? $('g-kit').value : '', auto_oppdater: $('g-auto').checked, autostart: $('g-autostart').checked, fart_hver: parseInt($('g-fart').value, 10), ping_hver: parseInt($('g-ping').value, 10), lokal: maalLokalt, ruter: maalLokalt ? ruter : '', sted: valgtSted || undefined })
+    post('/api/godta', { ansvar: $('g-ansvar').checked, deling: $('g-deling').checked, deler: $('g-deling').checked, nett: $('g-nett').value, postnr: ($('g-postnr').value.trim() || null), plan: sl ? $('g-plan').value : '', kit: sl ? $('g-kit').value : '', auto_oppdater: $('g-auto').checked, autostart: $('g-autostart').checked, skrivebord: !$('g-skrivebord-rad').hidden && $('g-skrivebord').checked, fart_hver: parseInt($('g-fart').value, 10), ping_hver: parseInt($('g-ping').value, 10), lokal: maalLokalt, ruter: maalLokalt ? ruter : '', sted: valgtSted || undefined })
       .then(function (r) { if (!r.ok) { if (/ruter/i.test(r.why || '')) { vvVis(VV_ANTALL); $('vv-maaling').open = true; } $('g-feil').textContent = r.why; return; } forsteGang = true; var ad = nyAdresse; nyAdresse = null; (ad ? post('/api/min-adresse', ad).catch(function () {}) : Promise.resolve()).then(oppdaterStatus).then(hentSerie); })
       .catch(function (e) { $('g-feil').textContent = e.message; });
   });
@@ -1244,7 +1253,7 @@
   $('i-pause').addEventListener('click', byttPause); $('b-pause').addEventListener('click', byttPause);
   $('g-lokal').addEventListener('change', function () { $('g-ruter').disabled = !$('g-lokal').checked; });
   $('g-nei').addEventListener('click', function () {
-    post('/api/avslutt').then(function () { document.body.textContent = 'Starlink-vakt er avsluttet. Ingenting er målt eller sendt. ' + (status && status.butikk ? 'Du kan avinstallere det i Windows.' : 'Du kan slette programfila.'); }).catch(function (e) { $('g-feil').textContent = e.message; });
+    post('/api/avslutt').then(function () { document.body.textContent = 'Linjevakt er avsluttet. Ingenting er målt eller sendt. ' + (status && status.butikk ? 'Du kan avinstallere det i Windows.' : 'Du kan slette programfila.'); }).catch(function (e) { $('g-feil').textContent = e.message; });
   });
   document.addEventListener('vakt-graf', function (e) {
     var alder = Date.now() / 1000 - e.detail, p = alder < 23 * 3600 ? '24t' : alder < 6.8 * 86400 ? '7d' : '30d';
@@ -1330,6 +1339,10 @@
   $('b-fw-nei').addEventListener('click', function () { delFW(false, 'fw-feil'); });
   $('i-delfw').addEventListener('change', function () { delFW(this.checked, 'i-feil'); });
   $('i-delmer').addEventListener('change', function () { delMer(this.checked, 'i-feil'); });
+  $('i-skrivebord').addEventListener('change', function () {
+    var paa = this.checked, boks = this;
+    post('/api/skrivebord', { paa: paa }).then(function (r) { if (!r.ok) { boks.checked = !paa; svar(r.why, true); } else svar(paa ? 'Snarveien ligger på skrivebordet' : 'Snarveien er fjernet'); }).catch(function (e) { boks.checked = !paa; svar(e.message, true); });
+  });
   $('i-autostart').addEventListener('change', function () {
     var paa = this.checked, boks = this;
     post('/api/autostart', { paa: paa }).then(function (r) { if (!r.ok) { boks.checked = !paa; svar(r.why, true); } else svar('Lagret'); }).catch(function (e) { boks.checked = !paa; svar(e.message, true); });
@@ -1346,7 +1359,7 @@
     }).catch(function (e) { k.disabled = false; settTekst('nv-svar', e.message); });
   });
 
-  window.vaktToTrykk($('b-avslutt'), 'Trykk en gang til for å avslutte', function () { post('/api/avslutt').then(function () { document.body.textContent = 'Starlink-vakt er avsluttet.'; }).catch(feilet); });
+  window.vaktToTrykk($('b-avslutt'), 'Trykk en gang til for å avslutte', function () { post('/api/avslutt').then(function () { document.body.textContent = 'Linjevakt er avsluttet.'; }).catch(feilet); });
   $('b-slett').addEventListener('click', function () {
     if (!window.confirm('Slette alle målinger og innstillinger, både på denne maskinen og hos oss? Det kan ikke angres. Programmet avsluttes.')) return;
     var knapp = this; knapp.disabled = true;
@@ -1363,7 +1376,7 @@
       ut.width = c.width; ut.height = c.height + 40 * dpr;
       var g = ut.getContext('2d'); g.fillStyle = farge.bg; g.fillRect(0, 0, ut.width, ut.height); g.drawImage(c, 0, 0);
       g.scale(dpr, dpr); g.fillStyle = farge.tekst; g.font = '14px system-ui,sans-serif';
-      g.fillText('Starlink-vakt · ping ' + periode + ' · starlink.iversenonline.no', 12, c.height / dpr + 26);
+      g.fillText('Linjevakt · ping ' + periode + ' · starlink.iversenonline.no', 12, c.height / dpr + 26);
       var a = document.createElement('a'); a.href = ut.toDataURL('image/png'); a.download = 'starlink-vakt-ping.png'; a.click();
     } catch (e) { bildeBredde = 0; if (window.console) console.error(e); if (window.vaktToast) window.vaktToast('Fikk ikke laget bildet. Prøv igjen.'); }
   });

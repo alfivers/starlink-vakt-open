@@ -55,7 +55,7 @@ func hookTjeneste(s string) string {
 // hookTekst er hele meldingen for ett brudd.
 func hookTekst(b Brudd) string {
 	fra, til := time.Unix(b.S, 0), time.Unix(b.S+int64(b.D), 0)
-	t := "Starlink-vakt: nettet var borte i " + varselVarighet(b.D) + ", fra kl. " + fra.Format("15:04") + " til " + til.Format("15:04") + "."
+	t := "Linjevakt: nettet var borte i " + varselVarighet(b.D) + ", fra kl. " + fra.Format("15:04") + " til " + til.Format("15:04") + "."
 	if x := varselAarsak[b.K]; x != "" {
 		t += " Trolig årsak: " + x + "."
 	}
@@ -187,7 +187,7 @@ func (a *App) apiHook(w http.ResponseWriter, r *http.Request, b []byte) {
 	a.lagre()
 	if in.Prov {
 		lenke, _ := a.hookValg()
-		if err := hookSend(r.Context(), hookKlient, lenke, "Starlink-vakt: prøvemelding. Du får beskjed her når nettet har vært borte i minst 30 sekunder."); err != nil {
+		if err := hookSend(r.Context(), hookKlient, lenke, "Linjevakt: prøvemelding. Du får beskjed her når nettet har vært borte i minst 30 sekunder."); err != nil {
 			nei("Prøven kom ikke fram: " + err.Error() + ".")
 			return
 		}

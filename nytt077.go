@@ -20,22 +20,7 @@ import (
 
 // ---------- Fartstest tre ganger i døgnet ----------
 
-const fartTre = 8 // verdien i fart_hver: kl. 04:00, 08:15 og 20:30
-
-var fartTider = [3][2]int{{4, 0}, {8, 15}, {20, 30}}
-
-// nesteTreGanger gir neste klokkeslett etter na. Spredningen (under ti minutter) er fast for hver enhet.
-func nesteTreGanger(na time.Time, spredning time.Duration) time.Time {
-	spredning %= 10 * time.Minute
-	for dag := 0; ; dag++ {
-		for _, k := range fartTider {
-			t := time.Date(na.Year(), na.Month(), na.Day()+dag, k[0], k[1], 0, 0, na.Location()).Add(spredning)
-			if t.After(na) {
-				return t
-			}
-		}
-	}
-}
+const fartTre = 8 // verdien i fart_hver: én om natta, én på dagen og én om kvelden, se fartvindu.go
 
 // ---------- Farevarsler ----------
 

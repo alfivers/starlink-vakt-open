@@ -11,6 +11,7 @@ type snittTall struct {
 	egen7   map[string]float64
 	ping    map[string]any
 	veier   *ToVeier
+	dekning *Dekning
 }
 
 func (l *Lager) snittene(t int64) *snittTall {
@@ -82,15 +83,26 @@ func regnSnitt(mm []Minutt, ff []Fart, t int64) *snittTall {
 	if d := fra(7 * 86400); len(d) > 0 {
 		var p []float64
 		var tap, jit float64
+		nj, vanlige := 0, 0
 		for _, m := range d {
+			if !m.SP {
+				vanlige++
+			}
+		}
+		for _, m := range d {
+			tap += float64(m.L)
+			if m.SP && vanlige >= timeMinst { // maskinen sparte strøm: svartidene sier ikke hvordan linja var
+				continue
+			}
+			nj++
 			if m.A > 0 {
 				p = append(p, float64(m.A))
 			}
-			tap += float64(m.L)
 			jit += float64(m.J)
 		}
-		s.egen7 = map[string]float64{"ping": median(p), "tap": tap / float64(len(d)), "jitter": jit / float64(len(d))}
+		s.egen7 = map[string]float64{"ping": median(p), "tap": tap / float64(len(d)), "jitter": jit / float64(max(nj, 1))}
 	}
+	s.dekning = dekningFor(mm, t)
 	s.veier = toVeier(fra(7 * 86400))
 	s.ping = map[string]any{"time": pingSnitt(fra(3600)), "dogn": pingSnitt(fra(86400))}
 	return s

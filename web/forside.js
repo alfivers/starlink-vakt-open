@@ -118,7 +118,7 @@
     }
     // Norge
     var ra = s.sammen && s.sammen.radar, no = ra && ra.norge;
-    if (no && no.av > 0) dom('norge', no.brudd ? no.brudd + ' av ' + no.av + ' har brudd' : 'Alt fungerer', !no.brudd ? 'godt' : no.brudd / no.av >= 0.3 ? 'daarlig' : 'middels', st.sist_sendt ? 'Oppdatert kl. ' + kl(st.sist_sendt) : '');
+    if (no && no.av > 0) dom('norge', no.brudd ? no.brudd + ' av ' + no.av + ' har brudd' : 'Alt fungerer', window.vaktGrense.omraade(no.brudd, no.av), st.sist_sendt ? 'Oppdatert kl. ' + kl(st.sist_sendt) : '');
     else dom('norge', s.deler === false ? 'Deling er av' : 'Venter på tall', '', '');
   }
 
@@ -130,7 +130,7 @@
     var r = [['Videosamtale', kn.samtale], ['Strømming i 4K', kn.film], ['Raske spill', kn.spill]], sum = JSON.stringify(r); if (ul.getAttribute('data-sum') === sum) return; ul.setAttribute('data-sum', sum);
     ul.textContent = '';
     r.forEach(function (x) {
-      var j = JA[x[1]], li = el('li', j ? j[1] : '', x[0]); li.appendChild(el('b', '', j ? j[0] : x[0] === 'Strømming i 4K' && kn.samtale ? 'Kjør en hastighetstest' : 'Om et minutt')); ul.appendChild(li);
+      var j = JA[x[1]], li = el('li', j ? j[1] : '', x[0]); li.appendChild(el('b', '', j ? j[0] : x[0] === 'Strømming i 4K' && kn.samtale ? 'Kjør en hastighetstest' : 'Om noen minutter')); ul.appendChild(li);
     });
   }
 
@@ -362,7 +362,7 @@
   function visNorge() {
     var ra = s.sammen && s.sammen.radar, no = ra && ra.norge, fy = (ra && ra.fylker) || [], N = window.vaktNorge, d = N && N.ok && N.norge, t = (d && d.tall) || {}, m = (N && N.min) || {};
     var n = s.naa || {}, nede = !!n.Brudd && !s.pause && !s.fraLager, V = window.vaktVinduer, q = V && V.kval, f = s.siste_fart;
-    var har = no && no.av > 0, niva = !har ? '' : !no.brudd ? 'godt' : no.brudd / no.av >= 0.3 ? 'daarlig' : 'middels';
+    var har = no && no.av > 0, niva = !har ? '' : window.vaktGrense.omraade(no.brudd, no.av);
     klasse($('nn-prikk'), 'fs-prikk', niva);
     sett($('nn-tittel'), !har ? (s.deler === false ? 'Slå på deling for å se hvordan det går i landet' : 'Venter på første sending') : !no.brudd ? 'Alt fungerer i hele Norge' : niva === 'daarlig' ? 'Mange har brudd nå' : flere(no.brudd, 'linje har hatt brudd', 'linjer har hatt brudd'));
     sett($('nn-tekst'), har ? flere(no.av, 'linje målte', 'linjer målte') + ' den siste timen' + (fy.length ? ', i ' + flere(fy.length, 'fylke', 'fylker') : '') + '. ' + (!no.brudd ? 'Ingen hadde brudd på 15 sekunder eller mer.' : (no.av - no.brudd) + ' av dem var uten brudd.') + (s.fraLager || s.pause ? '' : nede ? ' Din linje har brudd nå.' : ' Din linje er oppe.')
@@ -388,7 +388,7 @@
       ld.setAttribute('data-sum', dsum); ld.textContent = '';
       DELNAVN.forEach(function (x) {
         var p = deler[x[0]], c = el('div'), vaer = p ? Object.keys(p.vaer).sort(function (a, b) { return p.vaer[b] - p.vaer[a]; })[0] : '';
-        c.appendChild(el('i', 'fs-prikk' + (!p ? '' : !p.brudd ? ' godt' : p.brudd / p.av >= 0.3 ? ' daarlig' : ' middels'))); c.appendChild(document.createTextNode(x[1]));
+        c.appendChild(el('i', 'fs-prikk ' + (p ? window.vaktGrense.omraade(p.brudd, p.av) : ''))); c.appendChild(document.createTextNode(x[1]));
         c.appendChild(el('small', '', !p ? 'Ingen har sendt herfra den siste timen' : flere(p.av, 'linje', 'linjer') + (p.brudd ? ' · ' + p.brudd + ' med brudd' : ' · ingen brudd') + ' · ' + (VAER[vaer] || 'opphold'))); ld.appendChild(c);
       });
     }

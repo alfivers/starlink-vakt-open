@@ -145,6 +145,8 @@ func (a *App) apiJordaStart(w http.ResponseWriter, _ *http.Request, b []byte) {
 // kjorJorda åpner og lukker en forbindelse tre ganger til hvert valgte senter. Ingenting sendes over den.
 // auto er sant for den daglige runden (se jordadaglig.go).
 func (a *App) kjorJorda(valgt []string, auto bool) {
+	tung.vent(context.Background(), "jorda") // går en hastighetstest, venter vi til den er ferdig
+	defer tung.slipp()
 	r := JordaRunde{Res: map[string]float64{}, AL: a.annenLinje(), Auto: auto}
 	for _, id := range valgt {
 		v := tcpTid(id)

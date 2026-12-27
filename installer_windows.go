@@ -48,8 +48,11 @@ func installMappe() string {
 }
 func installertExe() string { return filepath.Join(installMappe(), "starlink-vakt.exe") }
 func snarveiFil() string {
-	return filepath.Join(os.Getenv("APPDATA"), "Microsoft", "Windows", "Start Menu", "Programs", "Starlink-vakt.lnk")
+	return filepath.Join(os.Getenv("APPDATA"), "Microsoft", "Windows", "Start Menu", "Programs", "Linjevakt.lnk")
 }
+
+// gammelSnarvei er snarveien fra før programmet skiftet navn (0.9.11).
+func gammelSnarvei() string { return filepath.Join(filepath.Dir(snarveiFil()), "Starlink-vakt.lnk") }
 
 func erInstallert() bool {
 	exe, err := os.Executable()
@@ -211,7 +214,7 @@ func regAapne(sti string) (uintptr, error) {
 	return h, nil
 }
 
-// registrerAvinstallering gjør at Starlink-vakt står i Windows-innstillingene under «Apper», med Avinstaller.
+// registrerAvinstallering gjør at Linjevakt står i Windows-innstillingene under «Apper», med Avinstaller.
 func registrerAvinstallering() error {
 	h, err := regAapne(avinstNokkl)
 	if err != nil {
@@ -220,7 +223,7 @@ func registrerAvinstallering() error {
 	defer syscall.RegCloseKey(syscall.Handle(h))
 	exe := installertExe()
 	for _, p := range [][2]string{
-		{"DisplayName", "Starlink-vakt"}, {"DisplayVersion", versjon}, {"Publisher", "starlink.iversenonline.no"},
+		{"DisplayName", "Linjevakt"}, {"DisplayVersion", versjon}, {"Publisher", "starlink.iversenonline.no"},
 		{"InstallLocation", installMappe()}, {"DisplayIcon", exe}, {"UninstallString", `"` + exe + `" -avinstaller`},
 		{"URLInfoAbout", nettsted + "/vakt.html"},
 	} {
@@ -260,7 +263,7 @@ func comKall(obj unsafe.Pointer, nr int, args ...uintptr) uintptr {
 	return r
 }
 
-func lagSnarvei() error {
+func lagSnarvei(sti string) error {
 	runtime.LockOSThread() // COM hører til tråden den ble startet på
 	defer runtime.UnlockOSThread()
 	if err := iOle32.Load(); err != nil {
@@ -275,21 +278,27 @@ func lagSnarvei() error {
 		return errors.New("fikk ikke laget snarveiobjektet")
 	}
 	defer comKall(lenke, 2) // Release
-	exe, _ := syscall.UTF16PtrFromString(installertExe())
-	mappe, _ := syscall.UTF16PtrFromString(installMappe())
 	tekst, _ := syscall.UTF16PtrFromString("Måler internettlinja di hele døgnet")
-	if r := comKall(lenke, 20, uintptr(unsafe.Pointer(exe))); int32(r) < 0 { // SetPath
-		return errors.New("SetPath feilet")
+	if iButikk() {
+		if err := pekTilPakken(lenke); err != nil {
+			return err
+		}
+	} else {
+		exe, _ := syscall.UTF16PtrFromString(installertExe())
+		mappe, _ := syscall.UTF16PtrFromString(installMappe())
+		if r := comKall(lenke, 20, uintptr(unsafe.Pointer(exe))); int32(r) < 0 { // SetPath
+			return errors.New("SetPath feilet")
+		}
+		comKall(lenke, 9, uintptr(unsafe.Pointer(mappe))) // SetWorkingDirectory
 	}
-	comKall(lenke, 9, uintptr(unsafe.Pointer(mappe))) // SetWorkingDirectory
 	comKall(lenke, 7, uintptr(unsafe.Pointer(tekst))) // SetDescription
 	var fil unsafe.Pointer
 	if r := comKall(lenke, 0, uintptr(unsafe.Pointer(&iidPersistFile)), uintptr(unsafe.Pointer(&fil))); int32(r) < 0 || fil == nil { // QueryInterface
 		return errors.New("fikk ikke lagret snarveien")
 	}
 	defer comKall(fil, 2)
-	sti, _ := syscall.UTF16PtrFromString(snarveiFil())
-	if r := comKall(fil, 6, uintptr(unsafe.Pointer(sti)), 1); int32(r) < 0 { // Save
+	maal, _ := syscall.UTF16PtrFromString(sti)
+	if r := comKall(fil, 6, uintptr(unsafe.Pointer(maal)), 1); int32(r) < 0 { // Save
 		return errors.New("Save feilet")
 	}
 	return nil
@@ -313,6 +322,9 @@ func sikreInstallasjon() {
 			log.Println("Installasjon: fikk ikke laget snarvei i Start-menyen:", err)
 		}
 	}
+	if _, err := os.Stat(snarveiFil()); err == nil {
+		os.Remove(gammelSnarvei()) // først når den nye er på plass
+	}
 }
 
 // avinstaller fjerner programmet fra maskinen. Det som alt er sendt til nettstedet, slettes ikke herfra:
@@ -323,7 +335,7 @@ func avinstaller() int {
 			return 0
 		}
 	}
-	svar := spor("Avinstaller Starlink-vakt", "Starlink-vakt stoppes og fjernes fra maskinen.\n\nVil du også slette målingene og innstillingene som er lagret på denne maskinen?\n\nJa = slett alt. Nei = behold målingene. Avbryt = ikke avinstaller.\n\n(Det som er sendt til starlink.iversenonline.no, sletter du med knappen under Innstillinger i programmet før du avinstallerer.)")
+	svar := spor("Avinstaller Linjevakt", "Linjevakt stoppes og fjernes fra maskinen.\n\nVil du også slette målingene og innstillingene som er lagret på denne maskinen?\n\nJa = slett alt. Nei = behold målingene. Avbryt = ikke avinstaller.\n\n(Det som er sendt til starlink.iversenonline.no, sletter du med knappen under Innstillinger i programmet før du avinstallerer.)")
 	if svar != 6 && svar != 7 {
 		return 1
 	}
@@ -332,6 +344,8 @@ func avinstaller() int {
 	}
 	settAutostart(false)
 	os.Remove(snarveiFil())
+	os.Remove(gammelSnarvei())
+	settSkrivebord(false)
 	if iAdvapi.Load() == nil {
 		s, _ := syscall.UTF16PtrFromString(avinstNokkl)
 		iRegDeleteKey.Call(hkcu, uintptr(unsafe.Pointer(s)))
@@ -356,8 +370,15 @@ func avinstaller() int {
 // plattformFlagg tar seg av startvalgene som bare finnes på Windows. Gir (avslutningskode, true) når programmet skal avslutte.
 func plattformFlagg(valg string) (int, bool) {
 	switch valg {
-	case "snarvei":
-		if err := lagSnarvei(); err != nil {
+	case "snarvei", "skrivebord":
+		sti := snarveiFil()
+		if valg == "skrivebord" {
+			sti = skrivebordFil()
+		}
+		if sti == "" {
+			return 1, true
+		}
+		if err := lagSnarvei(sti); err != nil {
 			log.Println(err)
 			return 1, true
 		}

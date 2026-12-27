@@ -51,6 +51,7 @@ func main() {
 	autostart := flag.Bool("autostart", false, "start av seg selv etter omstart, og avslutt")
 	selvtest := flag.Bool("selvtest", false, "sjekk at programfila er hel, skriv versjonsnummeret og avslutt (brukes ved oppdatering)")
 	snarvei := flag.Bool("snarvei", false, "lag snarvei i Start-menyen og avslutt (Windows, brukes ved installasjon)")
+	skrivebord := flag.Bool("skrivebord", false, "lag snarvei på skrivebordet og avslutt (Windows)")
 	avinst := flag.Bool("avinstaller", false, "fjern programmet fra maskinen")
 	aapne := flag.Bool("aapne", false, "vis oversikten i eget vindu, og start programmet hvis det ikke går (ikonet på Linux)")
 	flyttbar := flag.Bool("flyttbar", false, "ikke installer: kjør fra mappen fila ligger i (Windows)")
@@ -58,7 +59,7 @@ func main() {
 	if *selvtest {
 		os.Exit(kjorSelvtest())
 	}
-	for valg, paa := range map[string]bool{"snarvei": *snarvei, "avinstaller": *avinst, "aapne": *aapne} {
+	for valg, paa := range map[string]bool{"snarvei": *snarvei, "skrivebord": *skrivebord, "avinstaller": *avinst, "aapne": *aapne} {
 		if paa {
 			if kode, ferdig := plattformFlagg(valg); ferdig {
 				os.Exit(kode)
@@ -70,7 +71,7 @@ func main() {
 		return
 	}
 	if *visVersjon {
-		fmt.Println("Starlink-vakt", versjon)
+		fmt.Println("Linjevakt", versjon)
 		return
 	}
 
@@ -133,7 +134,7 @@ func main() {
 		aapneNettleser(fmt.Sprintf("http://127.0.0.1:%d/", standardPort))
 		return
 	}
-	fmt.Println("Starlink-vakt", versjon, "– laget av starlink.iversenonline.no. Brukes på eget ansvar.")
+	fmt.Println("Linjevakt", versjon, "– laget av starlink.iversenonline.no. Brukes på eget ansvar.")
 	startVakt(dir) // kom ikke forrige oppstart i gang? Da legges forrige versjon tilbake, eller det ses etter en rettelse
 	app, err := nyApp(dir)
 	if err != nil {
@@ -189,7 +190,7 @@ func main() {
 func fatal(format string, a ...any) {
 	tekst := fmt.Sprintf(format, a...)
 	log.Println("Stopper:", tekst)
-	visFeil("Starlink-vakt kunne ikke starte.\n\n" + tekst + "\n\nSend gjerne denne meldingen til post@iversenonline.no.")
+	visFeil("Linjevakt kunne ikke starte.\n\n" + tekst + "\n\nSend gjerne denne meldingen til post@iversenonline.no.")
 	os.Exit(1)
 }
 

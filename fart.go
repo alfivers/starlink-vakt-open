@@ -41,7 +41,43 @@ const (
 	fartMinst  = 3 * time.Second // så lenge må det være målt etter oppvarmingen når testserveren stopper testen
 
 	pingUnderLast = 250 * time.Millisecond
+
+	// Fra 0.9.11: er farten jevn, blir svaret ikke bedre av å fortsette. Fiber er som regel ferdig etter halve tiden og
+	// bruker da langt mindre data. Farten på Starlink svinger mer, og da måles det hele tiden ut som før.
+	jevnHver   = 500 * time.Millisecond
+	jevnAntall = 5    // så mange halve sekunder på rad (2,5 s) må være like
+	jevnSlark  = 0.10 // største forskjell mellom dem, som andel av snittet
 )
+
+// jevnFart sier om de siste målingene er så like at testen kan stoppe.
+func jevnFart(v []float64) bool {
+	if len(v) < jevnAntall {
+		return false
+	}
+	v = v[len(v)-jevnAntall:]
+	lav, hoy, sum := v[0], v[0], 0.0
+	for _, x := range v {
+		lav, hoy, sum = min(lav, x), max(hoy, x), sum+x
+	}
+	return lav > 0 && (hoy-lav) <= jevnSlark*sum/jevnAntall
+}
+
+// stengt husker når Cloudflare tar imot tester igjen. De sier selv hvor lenge vi skal
+// vente (Retry-After). Hva grensen bygger på, er ikke dokumentert.
+type stengt struct{ til atomic.Int64 }
+
+var fartStengt stengt
+
+func (s *stengt) sett(retryAfter string, na time.Time) {
+	if sek, err := strconv.Atoi(strings.TrimSpace(retryAfter)); err == nil && sek > 0 {
+		s.til.Store(na.Unix() + int64(min(sek, 2*3600)))
+	}
+}
+
+// igjen er hvor lenge det er til det åpner. 0 når det ikke er stengt.
+func (s *stengt) igjen(na time.Time) time.Duration {
+	return time.Duration(max(0, s.til.Load()-na.Unix())) * time.Second
+}
 
 // sisteColo er datasenteret Cloudflare svarte fra (siste tre bokstaver i Cf-Ray-hodet).
 var sisteColo atomic.Value
@@ -49,26 +85,36 @@ var sisteColo atomic.Value
 var fartKlient = &http.Client{Timeout: 30 * time.Second}
 
 func (a *App) fartLokke(ctx context.Context) {
-	nyttForsok := false   // en planlagt test som feilet, prøves én gang til etter et kvarter
-	var ventTil time.Time // en planlagt test venter på ledig linje, høyst til dette tidspunktet
-	hoppet := false       // forrige planlagte test ble hoppet over fordi linja var i bruk
-	tattIgjen := false    // den daglige testen er tatt igjen etter en natt der maskinen var av
+	nyttForsok := false     // en planlagt test som feilet, prøves én gang til etter et kvarter
+	var ventTil time.Time   // en planlagt test venter på ledig linje, høyst til dette tidspunktet
+	var ventetFra time.Time // og da begynte ventingen
+	hoppet := false         // forrige planlagte test ble hoppet over fordi linja var i bruk
+	tattIgjen := false      // den daglige testen er tatt igjen etter en natt der maskinen var av
+	var tidligst time.Time  // ikke se på nytt før dette (noe sto i veien)
+	var behandlet time.Time // når en planlagt test sist ble forsøkt eller hoppet over, så samme tidsrom ikke prøves i ring
+	var kontroll time.Time  // farten var langt under det vanlige: test én gang til da
+	oppeSiden.CompareAndSwap(0, time.Now().Unix())
 	ferdigVentet := func() {
 		ventTil = time.Time{}
 		a.settFartVenter("")
 	}
 	for {
-		vent := a.nesteFart()
+		vent := a.nesteFart(behandlet)
 		if !tattIgjen && a.dagligForsinket(time.Now()) {
 			vent = min(vent, 10*time.Minute)
 		}
 		if !ventTil.IsZero() {
 			vent = min(vent, fartVentHver)
 		}
+		if !kontroll.IsZero() {
+			vent = min(vent, time.Until(kontroll))
+		}
 		igjen := nyttForsok
 		if igjen {
 			vent = min(vent, 15*time.Minute)
 		}
+		vent = max(vent, 0, time.Until(tidligst), fartRoIgjen(time.Now()))
+		vent = max(vent, fartStengt.igjen(time.Now())) // Cloudflare har bedt oss vente: spør ikke før tiden
 		nyttForsok = false
 		planlagt := false
 		maal := time.Now().Round(0).Add(vent) // et klokkeslett, for ventingen står stille mens Mac og Linux sover
@@ -86,7 +132,14 @@ func (a *App) fartLokke(ctx context.Context) {
 				continue
 			} else if rest > 0 {
 				goto steg
+			} else if rest < -time.Minute { // maskinen har sovet forbi tidspunktet: gi den ro først
+				oppeSiden.Store(time.Now().Unix())
 			}
+			if fartRoIgjen(time.Now()) > 0 {
+				nyttForsok = igjen
+				continue
+			}
+			tidligst = time.Now().Add(fartVentHver) // gjelder bare når testen ikke blir tatt nå
 			if maalPause.Load() {
 				ferdigVentet()
 				continue // alle målinger er satt på pause
@@ -101,19 +154,25 @@ func (a *App) fartLokke(ctx context.Context) {
 			}
 			if mnd := maanedStart(time.Now()); overTak(tak, a.lager.alleFart(mnd), fartFeilet.mbI(mnd)) {
 				log.Println("Fartstest hoppet over: datataket for måneden er nådd")
+				behandlet, kontroll = time.Now(), time.Time{}
 				ferdigVentet()
 				continue
 			}
-			grunn, trafikk := a.fartGrunn(time.Now().Unix())
-			if grunn != "" && !(trafikk && hoppet) { // aldri to på rad: ellers ville et kamera som alltid sender, stoppet alle testene
+			grunn, trafikk := a.fartGrunn(time.Now().Unix()) // trafikk: kan bare stoppe én test på rad
+			if grunn != "" && !(trafikk && hoppet) {         // aldri to på rad: ellers ville et kamera som alltid sender, stoppet alle testene
 				if ventTil.IsZero() {
-					ventTil = time.Now().Add(fartVentMaks)
+					ventetFra = time.Now()
+					ventTil = time.Now().Add(fartVentMaksPC)
+					if trafikk {
+						ventTil = time.Now().Add(fartVentMaks)
+					}
 				}
 				if time.Now().Before(ventTil) {
 					a.settFartVenter(grunn)
 					continue
 				}
 				log.Println("Fartstest hoppet over:", grunn)
+				behandlet, kontroll = ventetFra, time.Time{} // ikke nå: da ville en natt-test som ble oppgitt på dagen, tatt med seg dagens
 				hoppet = hoppet || trafikk
 				ferdigVentet()
 				continue
@@ -121,11 +180,20 @@ func (a *App) fartLokke(ctx context.Context) {
 			hoppet = false
 		}
 		ferdigVentet()
-		if planlagt {
+		erKontroll := planlagt && !kontroll.IsZero() && !time.Now().Before(kontroll)
+		if planlagt && !erKontroll {
 			if s := a.lager.sisteFart(); s != nil && time.Since(time.Unix(s.T, 0)) < minAvstand {
 				continue
 			}
 		}
+		if planlagt && !tung.prov("fart") { // en annen tung jobb går: prøv igjen om litt
+			nyttForsok = igjen
+			tidligst = time.Now().Add(time.Minute)
+			continue
+		} else if !planlagt && !tung.vent(ctx, "fart") {
+			return
+		}
+		kontroll = time.Time{}
 		a.mu.Lock()
 		a.status.FartKjorer = true
 		a.mu.Unlock()
@@ -134,6 +202,8 @@ func (a *App) fartLokke(ctx context.Context) {
 		fartLive.start()
 		f, err := maalFart(ctx, a.maal)
 		a.maal.fart.Store(false)
+		tung.slipp()
+		tidligst = time.Time{}
 		a.mu.Lock()
 		a.status.FartKjorer = false
 		a.mu.Unlock()
@@ -145,10 +215,20 @@ func (a *App) fartLokke(ctx context.Context) {
 			fartFeilet.legg(maanedStart(time.Now()), f.MB)
 			fartLive.ferdig(err)
 			log.Println("Fartstest feilet:", err)
-			nyttForsok = planlagt && !igjen
+			nyttForsok = planlagt && !igjen && !erKontroll
+			if nyttForsok {
+				tidligst = time.Now().Add(15 * time.Minute)
+			} else if planlagt {
+				behandlet = time.Now()
+			}
 			continue
 		}
 		f.AL = a.ikkeStarlinkNaa() // en test gjennom VPN sier ikke hva Starlink-linja klarer
+		a.merkFart(&f)
+		if planlagt && !erKontroll && fartUvanlig(f, a.lager.alleFart(f.T-30*86400)) {
+			f.UB = true // kan være noen i huset som brukte linja, eller en treg testserver: sjekk før tallet blir stående
+			kontroll = time.Now().Add(15 * time.Minute)
+		}
 		rekord := rekordVarsel(f, a.lager.alleFart(0))
 		a.lager.leggTilFart(f)
 		if rekord != nil {
@@ -180,7 +260,7 @@ func (a *App) dagligForsinket(na time.Time) bool {
 
 // nesteFart regner ut når neste planlagte test skal gå. Minuttet er fast for hver enhet (spredt ut fra ID),
 // så ikke alle tester samtidig. Daglig test går mellom kl. 02 og 05.
-func (a *App) nesteFart() time.Duration {
+func (a *App) nesteFart(behandlet time.Time) time.Duration {
 	a.mu.Lock()
 	hver := a.cfg.FartHver
 	id := a.cfg.ID
@@ -192,7 +272,11 @@ func (a *App) nesteFart() time.Duration {
 	spredning := time.Duration(binary.BigEndian.Uint32(h[:4])%3600) * time.Second
 	naa := time.Now()
 	if hver == fartTre {
-		return time.Until(nesteTreGanger(naa, spredning))
+		siste := behandlet
+		if s := a.lager.sisteFart(); s != nil && s.T > siste.Unix() {
+			siste = time.Unix(s.T, 0)
+		}
+		return time.Until(nesteVindu(naa, siste, time.Unix(oppeSiden.Load(), 0), id))
 	}
 	if hver == 24 {
 		natt := time.Date(naa.Year(), naa.Month(), naa.Day(), 2, 0, 0, 0, naa.Location()).Add(spredning * 3)
@@ -368,6 +452,32 @@ func overfor(ctx context.Context, ned bool) (mbit float64, totalt int64, lastPin
 			}
 		}
 	}()
+	// Jevn fart: stopp når de siste halve sekundene etter oppvarmingen er nesten like, og ingen flere strømmer skal til.
+	go func() {
+		select {
+		case <-c.Done():
+			return
+		case <-time.After(varm):
+		}
+		t := time.NewTicker(jevnHver)
+		defer t.Stop()
+		var v []float64
+		sist, sistT := biter.Load(), time.Now()
+		for {
+			select {
+			case <-c.Done():
+				return
+			case <-t.C:
+				b, na := biter.Load(), time.Now()
+				v = append(v, float64(b-sist)/na.Sub(sistT).Seconds())
+				sist, sistT = b, na
+				if time.Since(t0) >= okTil && jevnFart(v) {
+					stopp()
+					return
+				}
+			}
+		}
+	}()
 	wg.Wait()
 	sek := time.Since(oppvarmet).Seconds() // før vi venter på den siste pingen, ellers blir farten for lav
 	stopp()
@@ -398,6 +508,9 @@ func hentNed(ctx context.Context, biter, etter *atomic.Int64, oppvarmet time.Tim
 	}
 	defer res.Body.Close()
 	if res.StatusCode != http.StatusOK {
+		if res.StatusCode == http.StatusTooManyRequests {
+			fartStengt.sett(res.Header.Get("Retry-After"), time.Now())
+		}
 		return avvist(res.StatusCode)
 	}
 	if r := res.Header.Get("Cf-Ray"); len(r) > 4 && r[len(r)-4] == '-' {
@@ -465,6 +578,9 @@ func sendOpp(ctx context.Context, biter, etter *atomic.Int64, oppvarmet time.Tim
 	io.Copy(io.Discard, io.LimitReader(res.Body, 1<<16))
 	res.Body.Close()
 	if res.StatusCode != http.StatusOK {
+		if res.StatusCode == http.StatusTooManyRequests {
+			fartStengt.sett(res.Header.Get("Retry-After"), time.Now())
+		}
 		return avvist(res.StatusCode)
 	}
 	return nil

@@ -93,6 +93,7 @@ type Minutt struct {
 	VS bool    `json:"vs,omitempty"` // antennen varmet (snøsmelting) dette minuttet
 	Mx float32 `json:"mx,omitempty"` // den tregeste pingen (0.8.1), så toppene ikke forsvinner i snittet
 	AL bool    `json:"al,omitempty"` // linja gikk en annen vei enn Starlink, se reserve.go
+	SP bool    `json:"sp,omitempty"` // maskinen sparte strøm, så svartidene kan være for høye (0.9.11)
 	WS int     `json:"ws,omitempty"` // Wi-Fi: signalet i prosent (0 = kabel eller ukjent). Blir på maskinen, bortsett fra det vanlige for døgnet når brukeren har sagt ja, se delhjem.go
 	WF int     `json:"wf,omitempty"` // Wi-Fi: farten på koblingen til ruteren, Mbit/s
 	IN bool    `json:"in,omitempty"` // IPv4 og IPv6 ble sammenlignet dette minuttet
@@ -756,6 +757,7 @@ func (m *Maaler) lagreMinutt(start time.Time, buf []pingSvar, vbuf []float64) {
 	}
 	m.mu.Unlock()
 	mn.VS = m.lokal.varmer()
+	mn.SP = stromSpar.Load()
 	mn.WS, mn.WF = m.lokal.wifiMinutt()
 	m.lager.leggTilMinutt(mn)
 }

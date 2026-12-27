@@ -81,7 +81,7 @@ func butikkStart(ingenNettleser *bool) bool {
 		return false // kjører et program fra før, viser main vinduet til det
 	}
 	if !*ingenNettleser {
-		visFeil("Starlink-vakt fra nettsiden er allerede installert på denne maskinen. Du trenger bare én av dem.\n\nStart den fra Start-menyen for å fortsette med målingene du har.\n\nVil du heller bruke utgaven fra Microsoft Store, avinstallerer du den andre først. Målingene blir ikke med over.")
+		visFeil("Linjevakt fra nettsiden er allerede installert på denne maskinen. Du trenger bare én av dem.\n\nStart den fra Start-menyen for å fortsette med målingene du har.\n\nVil du heller bruke utgaven fra Microsoft Store, avinstallerer du den andre først. Målingene blir ikke med over.")
 	}
 	return true
 }
@@ -245,7 +245,7 @@ func butikkSettAutostart(paa bool) error {
 			return errors.New("Windows svarte ikke")
 		}
 		if !oppgavePaa(t) { // slått av av brukeren før: da kan bare brukeren slå det på igjen
-			return errors.New("Windows holder oppstarten avslått. Åpne Innstillinger i Windows, velg Apper og Oppstart, og slå på Starlink-vakt")
+			return errors.New("Windows holder oppstarten avslått. Åpne Innstillinger i Windows, velg Apper og Oppstart, og slå på Linjevakt")
 		}
 		return nil
 	})

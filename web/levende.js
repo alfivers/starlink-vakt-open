@@ -277,7 +277,7 @@
     var tid = ro ? 99 : (t - start) / 1000;
     g.clearRect(0, 0, W, Hh); glidd = {};
     window.himmelScene.tegn(g, W, Hh, t, smal ? hodeB : 0); // sola, månen og stjernene slik de står over huset nå
-    if (!ro) { window.vaerScene.tegn(g, W, Hh, t, dt); window.juleScene.tegn(g, W, Hh, t, dt); } // snø, regn og vind når det er meldt, og nissen i romjula
+    if (!ro) window.vaerScene.tegn(g, W, Hh, t, dt); // snø, regn og vind når det er meldt
     kjedeTall(dt); ruteTall(dt);
     if (tid < 3 || !tegn.ferdig) { tegn.ferdig = tid >= 3; grafer(mykt((tid - 0.9) / 1.6)); } // åpningen: grafene tegnes inn
   }

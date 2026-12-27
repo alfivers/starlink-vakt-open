@@ -142,8 +142,11 @@ func (a *App) fartGrunn(na int64) (grunn string, trafikk bool) {
 		return "maskinen går på batteri", false
 	}
 	a.mu.Lock()
-	av := a.cfg.FartSmartAv
+	av, batteriAv := a.cfg.FartSmartAv, a.cfg.BatteriAv
 	a.mu.Unlock()
+	if stromSpar.Load() && !batteriAv {
+		return "maskinen sparer strøm", true // noen har det alltid på: da tas annenhver test likevel
+	}
 	if av {
 		return "", false
 	}

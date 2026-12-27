@@ -176,7 +176,7 @@ func (v *Varsler) toem() {
 // prov viser et prøvevarsel når brukeren ber om det. Det er usant når køen er full.
 func (v *Varsler) prov() bool {
 	select {
-	case v.ko <- Varsel{Type: "prov", Tittel: "Prøvevarsel fra Starlink-vakt", Tekst: "Varslene virker. Slik ser de ut når noe skjer med linja.", Kort: "ig-varsler"}:
+	case v.ko <- Varsel{Type: "prov", Tittel: "Prøvevarsel fra Linjevakt", Tekst: "Varslene virker. Slik ser de ut når noe skjer med linja.", Kort: "ig-varsler"}:
 		return true
 	default:
 		return false
@@ -423,7 +423,7 @@ func (u *uroVakt) steg(v *Varsel, na int64) (meld bool) {
 // er pakketap: en linje som faller ut ti sekunder hvert femte minutt, skal det sies fra om.
 func tiMinutter(mm []Minutt, na int64) (tap, ping, jit float64, ok bool) {
 	var pinger []float64
-	var n int
+	var n, nj int
 	for _, m := range mm {
 		if m.T < na-na%60-600 || m.T >= na-na%60 || m.N == 0 || m.F {
 			continue
@@ -433,6 +433,10 @@ func tiMinutter(mm []Minutt, na int64) (tap, ping, jit float64, ok bool) {
 		}
 		n++
 		tap += float64(m.L)
+		if m.SP { // maskinen sparte strøm: tapet er riktig, men svartidene kan være for høye
+			continue
+		}
+		nj++
 		jit += float64(m.J)
 		if p := m.A; p > 0 {
 			pinger = append(pinger, float64(p))
@@ -443,7 +447,10 @@ func tiMinutter(mm []Minutt, na int64) (tap, ping, jit float64, ok bool) {
 	if n < 8 {
 		return 0, 0, 0, false
 	}
-	return tap / float64(n), median(pinger), jit / float64(n), true
+	if nj < 8 {
+		return tap / float64(n), 0, 0, true
+	}
+	return tap / float64(n), median(pinger), jit / float64(nj), true
 }
 
 // normalt gir median ping og jitter for minuttene uten brudd. Under seks timer målt gir 0 (vet ikke ennå).

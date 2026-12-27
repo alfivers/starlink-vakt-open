@@ -111,7 +111,7 @@ func lesTekst(side string) []SideBit {
 
 // programmetForst flytter avsnittet om Starlink-vakt øverst. Resten av siden gjelder nettsiden, og får en egen overskrift.
 func programmetForst(biter []SideBit) []SideBit {
-	fra := slices.IndexFunc(biter, func(b SideBit) bool { return b.T == "h2" && b.Tekst == "Starlink-vakt" })
+	fra := slices.IndexFunc(biter, func(b SideBit) bool { return b.T == "h2" && (b.Tekst == "Starlink-vakt" || b.Tekst == "Linjevakt") })
 	if fra < 0 {
 		return biter
 	}

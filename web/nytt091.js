@@ -83,7 +83,7 @@
     if (spurt || !s || !s.godtatt || !s.kan_endre || s.fraLager) return; spurt = true;
     try {
       var foer = localStorage.getItem('vakt-sett-versjon'), brukt = !!localStorage.getItem('vakt-veiledning');
-      if (foer !== s.versjon && (foer || brukt)) { $('nyttlinje-t').textContent = 'Starlink-vakt er oppdatert til ' + s.versjon + '.'; $('nyttlinje').hidden = false; } else localStorage.setItem('vakt-sett-versjon', s.versjon);
+      if (foer !== s.versjon && (foer || brukt)) { $('nyttlinje-t').textContent = 'Linjevakt er oppdatert til ' + s.versjon + '.'; $('nyttlinje').hidden = false; } else localStorage.setItem('vakt-sett-versjon', s.versjon);
     } catch (e) { /* uten lagring vises den ikke */ }
   }
   function lukk() { $('nyttlinje').hidden = true; try { localStorage.setItem('vakt-sett-versjon', s.versjon); } catch (e) { /* vises igjen neste gang */ } }

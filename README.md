@@ -1,4 +1,4 @@
-# Starlink-vakt
+# Linjevakt (tidligere Starlink-vakt)
 
 Lite program som måler internettlinja di hele døgnet og viser det i en oversikt på `http://127.0.0.1:8790`, bare på din egen maskin. Laget for Starlink, men virker også på fiber, mobilt bredbånd og andre nett. Brukes på eget ansvar.
 
@@ -6,7 +6,7 @@ Nedlasting og veiledning: <https://starlink.iversenonline.no/vakt.html>
 
 Utviklet og vedlikeholdt av Alf Håvard Iversen ([@alfivers](https://github.com/alfivers)).
 
-*English: Starlink-vakt is an open source (MIT) internet connection monitor, developed and maintained by Alf Håvard Iversen ([@alfivers](https://github.com/alfivers)).*
+*English: Linjevakt (formerly Starlink-vakt) is an open source (MIT) internet connection monitor, developed and maintained by Alf Håvard Iversen ([@alfivers](https://github.com/alfivers)).*
 
 Programmet finnes for Windows, macOS (Apple-brikke og Intel) og Linux/Raspberry Pi. Det er uavhengig av Starlink/SpaceX og har ingen tilknytning til dem.
 
@@ -27,7 +27,7 @@ Ingen eksterne Go-biblioteker, bare standardbiblioteket. Programmet leser bare f
 ## Slå av deling, slette og avinstallere
 - **Bare lokalt:** I veiviseren og under Innstillinger kan du slå av «Del målingene anonymt». Da sendes ingen målinger, og alt blir på maskinen din. Programmet ser fortsatt etter nye versjoner (kan også slås av).
 - **Slett det som er sendt:** «Slett alt og avslutt» i Innstillinger sletter målingene dine hos oss og på maskinen.
-- **Avinstaller på Windows:** Innstillinger > Apper > Starlink-vakt > Avinstaller, eller kjør `starlink-vakt.exe -avinstaller`.
+- **Avinstaller på Windows:** Innstillinger > Apper > Linjevakt > Avinstaller, eller kjør `starlink-vakt.exe -avinstaller`.
 - **Avinstaller på Mac:** kjør `Starlink-vakt.app/Contents/MacOS/starlink-vakt -avinstaller`, og slett appen. Du blir spurt om målingene og innstillingene på maskinen også skal slettes.
 - **Linux og Raspberry Pi:** kjør `~/starlink-vakt/starlink-vakt -avinstaller`. Brukte du .deb-pakken, kjører du `sudo apt remove starlink-vakt` etterpå.
 

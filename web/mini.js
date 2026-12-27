@@ -25,9 +25,9 @@
     var boks = el('div', 'mini'), inni = el('div', 'mini-i'), prikk = el('i'), domT = el('span', '', 'Henter …'), dom = legg(el('b'), prikk, domT), aapne = el('button', '', 'Oppskaler'), linje = el('p'),
       stor = el('strong', '', '–'), enhet = el('small'), under = el('span'), topp = el('span', 'mini-topp'), graf = sv('svg', { viewBox: '0 0 200 100', preserveAspectRatio: 'none', role: 'img' }),
       flate = sv('path', { 'class': 'fl' }), strek = sv('path', { 'class': 'st' }), brudd = sv('g'), felt = el('div', 'mini-f'), F = [0, 1, 2].map(function () { var o = { h: el('small'), b: el('b'), u: el('span') }; felt.appendChild(legg(el('div'), o.h, o.b, o.u)); return o; });
-    aapne.type = 'button'; aapne.title = 'Åpne hele Starlink-vakt igjen'; dom.setAttribute('role', 'status'); legg(graf, flate, strek, brudd);
+    aapne.type = 'button'; aapne.title = 'Åpne hele Linjevakt igjen'; dom.setAttribute('role', 'status'); legg(graf, flate, strek, brudd);
     legg(inni, legg(el('div', 'mini-h'), dom, aapne, linje), legg(el('div', 'mini-p'), legg(el('div', 'mini-t'), legg(el('div'), stor, enhet), under), legg(el('div', 'mini-g'), graf, topp)), felt); boks.appendChild(inni);
-    d.body.textContent = ''; d.body.className = 'mini-kropp'; d.body.appendChild(boks); d.title = 'Starlink-vakt mini';
+    d.body.textContent = ''; d.body.className = 'mini-kropp'; d.body.appendChild(boks); d.title = 'Linjevakt mini';
 
     // Hele vinduet kan trykkes på. Knappen er der for den som bruker tastaturet.
     boks.addEventListener('click', function () {
@@ -108,7 +108,7 @@
     function hent() {
       w.fetch(location.origin + '/api/status', { cache: 'no-store' }).then(json).then(function (x) { svikt = 0; s = x; vis(); if (annenVei().felt || !(s.lokal || {}).dish) hentPC(); else hentBruk(); }).catch(function () {
         if (++svikt < 2) return;
-        boks.className = 'mini stille'; prikk.className = ''; sett(domT, 'Programmet svarer ikke'); sett(linje, 'Start Starlink-vakt på nytt hvis det varer.'); linje.className = ''; sett(stor, '–'); sett(enhet, ''); sett(under, '');
+        boks.className = 'mini stille'; prikk.className = ''; sett(domT, 'Programmet svarer ikke'); sett(linje, 'Start Linjevakt på nytt hvis det varer.'); linje.className = ''; sett(stor, '–'); sett(enhet, ''); sett(under, '');
       });
     }
     function hentPC() { w.fetch(location.origin + '/api/mini-data?pc=1', { cache: 'no-store' }).then(json).then(function (x) { pc = x.ned >= 0 ? x : null; vis(); }).catch(function () { }); }

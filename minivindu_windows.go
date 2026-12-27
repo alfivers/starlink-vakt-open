@@ -58,7 +58,9 @@ func (m *miniVindu) venter() bool {
 	return time.Since(m.startet) < 10*time.Second && len(miniVinduer()) == 0
 }
 
-func miniVinduer() []uintptr { return edgeVinduer("Starlink-vakt mini") }
+func miniVinduer() []uintptr {
+	return append(edgeVinduer("Linjevakt mini"), edgeVinduer("Starlink-vakt mini")...)
+}
 
 // aapneMini ber om minivinduet. Gir false når det ikke er noe her som kan åpne det.
 func aapneMini() bool {

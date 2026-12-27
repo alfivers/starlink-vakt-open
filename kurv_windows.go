@@ -167,6 +167,8 @@ type kurv struct {
 	vindu      uintptr
 	ikoner     [8]uintptr // grå, grønn, gul, rød, og de samme med lyn (varmen på antennen er på)
 	farge      int
+	haddeVindu bool // oversikten har vært åpen
+	uten       int  // runder på rad uten vindu
 	tips       string
 	lagtTil    bool
 	nyKurv     uint32 // meldingen Windows sender når oppgavelinja starter på nytt
@@ -308,7 +310,7 @@ func kjorKurv(ctx context.Context, a *App, adr string) {
 	}
 	inst, _, _ := kGetModuleHandle.Call(0)
 	klasse, _ := syscall.UTF16PtrFromString(kurvKlasse)
-	navn, _ := syscall.UTF16PtrFromString("Starlink-vakt")
+	navn, _ := syscall.UTF16PtrFromString("Linjevakt")
 	vk := kVindusklasse{Prosedyre: kurvProsedyr, Instans: inst, Klassenavn: klasse}
 	vk.Storrelse = uint32(unsafe.Sizeof(vk))
 	if r, _, err := kRegisterClassEx.Call(uintptr(unsafe.Pointer(&vk))); r == 0 {
@@ -354,7 +356,7 @@ func (k *kurv) data(flagg uint32) *kIkonData {
 
 func (k *kurv) leggTil() {
 	if k.tips == "" {
-		k.tips = "Starlink-vakt"
+		k.tips = "Linjevakt"
 	}
 	r, _, _ := kShellNotifyIcon.Call(nimLeggTil, uintptr(unsafe.Pointer(k.data(nifMelding|nifIkon|nifTips))))
 	k.lagtTil = r != 0
@@ -407,7 +409,7 @@ func (k *kurv) oppdater() {
 		k.varsle(v.Tittel, v.Tekst, v.Alvor)
 	}
 
-	farge, linjer := 0, []string{"Starlink-vakt"}
+	farge, linjer := 0, []string{"Linjevakt"}
 	if !a.godtatt() {
 		linjer = append(linjer, "Venter på at du fullfører oppsettet")
 	} else {
@@ -483,7 +485,7 @@ func (k *kurv) meny() {
 	if !k.a.godtatt() {
 		graa = mfGraa
 	}
-	legg(menyAapne, "Åpne Starlink-vakt", 0)
+	legg(menyAapne, "Åpne Linjevakt", 0)
 	legg(menyFart, "Kjør hastighetstest nå", graa)
 	legg(menyVerktoy, "Verktøy og tester", graa)
 	legg(menyPause, "Sett målingene på pause", hake(maalPause.Load()))
@@ -616,11 +618,12 @@ func kurvMelding(vindu, melding, wparam, lparam uintptr) (svar uintptr) {
 const kanSkjules = true
 
 // oversiktsVinduer finner programmets egne vinduer.
-func oversiktsVinduer() []uintptr { return edgeVinduer("Starlink-vakt") }
+func oversiktsVinduer() []uintptr {
+	return append(edgeVinduer("Linjevakt"), edgeVinduer("Starlink-vakt")...)
+} // det gamle navnet til siden er lastet på nytt etter oppdateringen
 
 var (
-	nettoppSkjult atomic.Bool
-	ikonOppe      atomic.Bool // ikonet ligger ved klokka nå (settes på ikonets tråd, leses av oversikten)
+	ikonOppe atomic.Bool // ikonet ligger ved klokka nå (settes på ikonets tråd, leses av oversikten)
 )
 
 // skjulVindu lukker vinduet. Programmet går videre ved klokka, og et klikk på ikonet åpner vinduet igjen.
@@ -631,7 +634,6 @@ func skjulVindu() bool {
 	if len(v) == 0 || !ikonOppe.Load() {
 		return false
 	}
-	nettoppSkjult.Store(true)
 	time.AfterFunc(250*time.Millisecond, func() { // svaret skal rekke fram først
 		for _, h := range v {
 			kPostMessage.Call(h, wmClose, 0, 0)
@@ -640,27 +642,51 @@ func skjulVindu() bool {
 	return true
 }
 
-// seMinimert flytter et minimert vindu fra oppgavelinja til ikonet, når brukeren har valgt det, og sier første gang
-// hvor programmet ble av.
+// seMinimert flytter et minimert vindu fra oppgavelinja til ikonet, når brukeren har valgt det, og sier fra
+// når det siste vinduet er borte.
 func (k *kurv) seMinimert() {
 	k.seMini()
 	k.a.mu.Lock()
-	paa, vist := k.a.cfg.MinimerKlokke, k.a.cfg.SkjultVist
+	paa := k.a.cfg.MinimerKlokke
 	k.a.mu.Unlock()
 	if skjul := skjulEtter.Load(); (paa || skjul) && k.lagtTil && !k.mini.venter() {
 		skjulEtter.Store(false)
 		for _, h := range oversiktsVinduer() {
 			if r, _, _ := kIsIconic.Call(h); r != 0 || skjul {
 				kPostMessage.Call(h, wmClose, 0, 0)
-				nettoppSkjult.Store(true)
 			}
 		}
 	}
-	if nettoppSkjult.Swap(false) && !vist && k.lagtTil {
-		k.varsle("Starlink-vakt måler videre her", "Klikk på ikonet for å åpne. Ser du det ikke, trykk på pila ved klokka og dra ikonet ned på linja.", false)
-		k.a.mu.Lock()
-		k.a.cfg.SkjultVist = true
-		k.a.mu.Unlock()
+	k.seLukket()
+}
+
+// seLukket sier fra når det siste vinduet er borte, også når det ble lukket med krysset (0.9.11). Ellers er det lett å tro at
+// målingen stoppet. Det sies de tre første gangene, og høyst én gang i døgnet. Er minivinduet framme, ser man det der.
+func (k *kurv) seLukket() {
+	n := len(oversiktsVinduer())
+	if n > 0 {
+		k.haddeVindu, k.uten = true, 0
+		return
+	}
+	if !k.haddeVindu {
+		return
+	}
+	if k.uten++; k.uten < 4 { // to sekunder: siden kan være i ferd med å lastes på nytt
+		return
+	}
+	k.haddeVindu, k.uten = false, 0
+	if !k.lagtTil || len(miniVinduer()) > 0 {
+		return
+	}
+	na := time.Now().Unix()
+	k.a.mu.Lock()
+	si := siFraLukket(k.a.cfg.VarselAv, k.a.cfg.SkjultAnt, k.a.cfg.SkjultSist, na)
+	if si {
+		k.a.cfg.SkjultAnt, k.a.cfg.SkjultSist = k.a.cfg.SkjultAnt+1, na
+	}
+	k.a.mu.Unlock()
+	if si {
+		k.varsle("Linjevakt kjører fortsatt", "Linja måles videre. Klikk på ikonet ved klokka for å åpne igjen. Høyreklikk og velg Avslutt hvis du vil stoppe målingen.", false)
 		k.a.lagre()
 	}
 }
@@ -694,7 +720,7 @@ func bergKjorende() bool {
 // spor viser en vanlig Windows-dialog med Ja, Nei og Avbryt. Gir 6 for ja, 7 for nei og 2 for avbryt.
 // visFeil viser en feilmelding i en dialog (programmet har ikke noe konsollvindu på Windows).
 func visFeil(tekst string) {
-	t, _ := syscall.UTF16PtrFromString("Starlink-vakt")
+	t, _ := syscall.UTF16PtrFromString("Linjevakt")
 	x, _ := syscall.UTF16PtrFromString(tekst)
 	kMessageBox.Call(0, uintptr(unsafe.Pointer(x)), uintptr(unsafe.Pointer(t)), 0x10|0x10000)
 }

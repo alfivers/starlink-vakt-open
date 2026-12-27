@@ -90,7 +90,8 @@ type undersokSak struct {
 type undersokTall struct {
 	Svar     undersokSvar
 	Starlink bool
-	Reserve  bool // trafikken går en annen vei enn Starlink akkurat nå
+	Nett     string // nettypen brukeren har valgt, til grensene
+	Reserve  bool   // trafikken går en annen vei enn Starlink akkurat nå
 
 	Minutter                     int // målte minutter det siste døgnet
 	Ping, Jitter, Tap            float64
@@ -347,7 +348,7 @@ func (a *App) byggUndersok(ctx context.Context, svar undersokSvar, naa time.Time
 	cfg := a.cfg
 	a.mu.Unlock()
 	starlink := cfg.Nett == "" || cfg.Nett == "sl"
-	tt := undersokTall{Svar: svar, Starlink: starlink, lokalSlaaAv: cfg.LokalAv, Plan: cfg.Plan}
+	tt := undersokTall{Svar: svar, Starlink: starlink, Nett: cfg.Nett, lokalSlaaAv: cfg.LokalAv, Plan: cfg.Plan}
 
 	// Det som må leses nå, leses samtidig.
 	var pc undersokPC
@@ -1009,22 +1010,27 @@ func undersokDommen(t undersokTall) undersokDom {
 		default:
 			bra("Pakketapet er %s %% i snitt det siste døgnet.", uN(t.Tap, 2))
 		}
+		g := grenserFor(t.Nett) // de samme som i oversikten
+		paa := nettNorsk[t.Nett]
+		if t.Starlink || paa == "" {
+			paa = "Starlink"
+		}
 		switch {
-		case t.Jitter > 50: // grensene er de samme som i web/grenser.js
+		case t.Jitter > g.Jitter[1]:
 			ikke("Jitteren er %s ms i snitt. Så mye gir hakk i lyd og bilde.", uN(t.Jitter, 0))
 			urolig = true
-		case t.Jitter > 30:
-			greit("Jitteren er %s ms i snitt. Det er mer enn vanlig på Starlink (opp til 30 ms) og kan gi hakk i lyd og bilde.", uN(t.Jitter, 0))
+		case t.Jitter > g.Jitter[0]:
+			greit("Jitteren er %s ms i snitt. Det er mer enn vanlig på %s (opp til %.0f ms) og kan gi hakk i lyd og bilde.", uN(t.Jitter, 0), paa, g.Jitter[0])
 		default:
-			bra("Jitteren er %s ms i snitt (opp til 30 ms er vanlig på Starlink).", uN(t.Jitter, 1))
+			bra("Jitteren er %s ms i snitt (opp til %.0f ms er vanlig på %s).", uN(t.Jitter, 1), g.Jitter[0], paa)
 		}
 		switch {
 		case t.Ping <= 0:
-		case t.Ping > 100:
-			ikke("Pingen er %s ms (median). Over 100 ms merkes i spill og møter.", uN(t.Ping, 0))
+		case t.Ping > g.Ping[1]:
+			ikke("Pingen er %s ms (median). Over %.0f ms er mye på %s, og kan merkes i spill og møter.", uN(t.Ping, 0), g.Ping[1], paa)
 			urolig = true
-		case t.Ping > 60:
-			greit("Pingen er %s ms (median). Starlink oppgir 25–60 ms.", uN(t.Ping, 0))
+		case t.Ping > g.Ping[0]:
+			greit("Pingen er %s ms (median). Vanlig på %s er under %.0f ms.", uN(t.Ping, 0), paa, g.Ping[0])
 		default:
 			bra("Pingen er %s ms (median).", uN(t.Ping, 0))
 		}

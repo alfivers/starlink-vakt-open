@@ -33,12 +33,12 @@ $fast = $fm.ToArray() # VS_FIXEDFILEINFO, 52 byte
 $vv = "$maj.$min.$pat.$Nr"
 $strenger = @(
   (Streng 'CompanyName' 'starlink.iversenonline.no'),
-  (Streng 'FileDescription' 'Starlink-vakt måler internettlinja hele døgnet'),
+  (Streng 'FileDescription' 'Linjevakt måler internettlinja hele døgnet'),
   (Streng 'FileVersion' $vv),
   (Streng 'InternalName' 'starlink-vakt'),
   (Streng 'LegalCopyright' 'MIT-lisens'),
   (Streng 'OriginalFilename' 'starlink-vakt.exe'),
-  (Streng 'ProductName' 'Starlink-vakt'),
+  (Streng 'ProductName' 'Linjevakt'),
   (Streng 'ProductVersion' $Versjon))
 $tabell = Node '040904B0' $null 0 1 $strenger
 $sfi = Node 'StringFileInfo' $null 0 1 (, $tabell)

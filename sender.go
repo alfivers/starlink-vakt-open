@@ -43,7 +43,7 @@ var sendIvrigTil atomic.Int64
 // sendKoMer: forrige sending tømte ikke køen, så neste kommer om et minutt.
 var sendKoMer atomic.Bool
 
-// nesteSending sier hvor lenge det er til neste sending. Til vanlig hvert kvarter, på et fast
+// nesteSending sier hvor lenge det er til neste sending. Til vanlig hvert kvarter (serveren kan be om sjeldnere, se takt.go), på et fast
 // minutt og sekund per enhet så ikke alle sender samtidig. I den ivrige perioden hvert minutt.
 func nesteSending(na time.Time, minutt int, sekund time.Duration, ivrig bool) time.Duration {
 	neste := na.Truncate(time.Minute).Add(time.Minute + sekund)
@@ -51,7 +51,8 @@ func nesteSending(na time.Time, minutt int, sekund time.Duration, ivrig bool) ti
 		neste = neste.Add(time.Minute)
 	}
 	if !ivrig {
-		for neste.Minute()%sendRolig != minutt%sendRolig {
+		takt := int64(taktNaa())
+		for (neste.Unix()/60)%takt != int64(minutt)%takt {
 			neste = neste.Add(time.Minute)
 		}
 	}
@@ -72,6 +73,7 @@ func (a *App) vaakneVakt(ctx context.Context) {
 		hopp := na.Sub(forrige)
 		forrige = na
 		if hopp > 2*time.Minute || hopp < -time.Minute {
+			oppeSiden.Store(na.Unix())
 			sendIvrigTil.Store(na.Add(sendIvrig * time.Minute).Unix())
 			select {
 			case a.sendNa <- struct{}{}:
@@ -96,6 +98,7 @@ var sendKlient = &http.Client{
 // Time er sammendraget av én time, slik det sendes.
 type Time struct {
 	T  int64    `json:"t"`            // starten av timen, unix
+	U  int      `json:"u,omitempty"`  // 1 = timen er ikke ferdig ennå. Den sendes på nytt når den er det (0.9.11)
 	N  int      `json:"n"`            // minutter med måling
 	A  float32  `json:"a"`            // median ping 1.1.1.1
 	B  float32  `json:"b"`            // median ping 8.8.8.8
@@ -200,18 +203,27 @@ type sendtStatus struct {
 	Delt int64 `json:"delt,omitempty"` // når delingen sist ble slått på: ingenting som er målt før dette, sendes
 }
 
+// timeMinst er så mange minutter en time må ha for å bli med. Under det er tallene for tilfeldige.
+const timeMinst = 5
+
 // timer slår sammen minutter til timer. Minutter med fartstest tas ikke med (fartstesten gir kunstig høy ping).
+// Sparte maskinen strøm en del av timen, brukes svartidene fra resten: i sparemodus svarer maskinen selv tregere.
 func timer(min []Minutt) []Time {
 	var ut []Time
 	var cur []Minutt
 	flush := func() {
-		if len(cur) < 10 {
+		if len(cur) < timeMinst {
 			cur = cur[:0]
 			return
 		}
 		var a, b, x, vv, rr, pp []float64
 		var j, l, rl, hh, pd float64
-		var o, rn, dn, vs int
+		var o, rn, dn, vs, vanlige, nj int
+		for _, m := range cur {
+			if !m.SP {
+				vanlige++
+			}
+		}
 		for _, m := range cur {
 			if m.RN {
 				rn++
@@ -231,6 +243,13 @@ func timer(min []Minutt) []Time {
 					pp = append(pp, float64(m.PP))
 				}
 			}
+			l += float64(m.L)
+			o += m.O
+			if m.SP && vanlige >= timeMinst {
+				continue
+			}
+			nj++
+			j += float64(m.J)
 			if m.A > 0 {
 				a = append(a, float64(m.A))
 			}
@@ -243,17 +262,14 @@ func timer(min []Minutt) []Time {
 			if m.V > 0 {
 				vv = append(vv, float64(m.V))
 			}
-			j += float64(m.J)
-			l += float64(m.L)
-			o += m.O
 		}
 		r := func(v float64) float32 { return float32(math.Round(v*10) / 10) }
 		t := Time{T: cur[0].T - cur[0].T%3600, N: len(cur), A: r(median(a)), B: r(median(b)), X: r(median(x)),
-			J: r(j / float64(len(cur))), L: r(l / float64(len(cur))), O: o, V: r(median(vv))}
-		if rn >= 10 {
+			J: r(j / float64(nj)), L: r(l / float64(len(cur))), O: o, V: r(median(vv))}
+		if rn >= timeMinst {
 			t.R, t.RL = r(median(rr)), r(rl/float64(rn))
 		}
-		if dn >= 10 {
+		if dn >= timeMinst {
 			h := float32(math.Round(hh/float64(dn)*100) / 100)
 			v := r(100 * float64(vs) / float64(dn))
 			t.H, t.PP, t.PD, t.varme = &h, r(median(pp)), r(pd/float64(dn)), &v
@@ -282,12 +298,12 @@ func (a *App) sendLokke(ctx context.Context) {
 	// første tre minuttene etter start og dvale. Timesammendragene sendes bare én gang hver, når timen er
 	// ferdig. Det som ikke kom fram, ligger i kø og sendes senere. Første sending kommer ett minutt etter start.
 	sekund := time.Duration(2+binary.BigEndian.Uint32(h[:4])%56) * time.Second
-	minutt := int(binary.BigEndian.Uint32(h[4:8]) % sendRolig)
+	minutt := int(binary.BigEndian.Uint32(h[4:8]) % (2 * taktMest))
 	sendIvrigTil.Store(time.Now().Add(sendIvrig * time.Minute).Unix())
 	go a.vaakneVakt(ctx)
 	vent := forsteSending
 	var sistSendt time.Time
-	avvist := 0 // avvisninger på rad fra serveren
+	avvist, stille := 0, 0 // avvisninger på rad, og forsøk på rad uten svar mens nettet ellers virker
 	for {
 		select {
 		case <-ctx.Done():
@@ -325,7 +341,8 @@ func (a *App) sendLokke(ctx context.Context) {
 		if err != nil {
 			log.Println("Sending:", err)
 		}
-		if errors.Is(err, errIngenKontakt) && !errors.Is(err, errForMange) {
+		hosOss := errors.Is(err, errIngenKontakt) && (a.maal.naa().Brudd || !harNett())
+		if hosOss && !errors.Is(err, errForMange) {
 			// Nettet er borte: når det kommer tilbake, vil vi se det med en gang og få inn køen.
 			sendIvrigTil.Store(time.Now().Add(sendIvrig * time.Minute).Unix())
 		}
@@ -334,14 +351,20 @@ func (a *App) sendLokke(ctx context.Context) {
 		var av avvistFeil
 		switch {
 		case err == nil:
-			avvist = 0
+			avvist, stille = 0, 0
 		case errors.Is(err, errForMange):
 			vent += 9 * time.Minute // serveren ber oss vente: ikke spør igjen før om ti minutter
 		case errors.As(err, &av):
 			avvist++
 			vent += ventEtterAvvisning(avvist) // serveren sa nei: det hjelper ikke å spørre hvert minutt
 		case errors.Is(err, errIngenKontakt):
-			vent += time.Minute // nettet er nede: prøv litt sjeldnere, målingene ligger trygt i kø
+			if hosOss {
+				stille = 0
+				vent += time.Minute // nettet er nede: prøv litt sjeldnere, målingene ligger trygt i kø
+			} else {
+				stille++
+				vent += ventUtenSvar(stille) // nettet virker, men serveren svarer ikke: gi den ro
+			}
 		}
 	}
 }
@@ -355,6 +378,12 @@ var errForMange = fmt.Errorf("%w", errIngenKontakt)
 type avvistFeil struct{ tekst string }
 
 func (e avvistFeil) Error() string { return e.tekst }
+
+// ventUtenSvar gir ekstra ventetid når serveren er nede: 1, 2, 4, 8 og deretter 15 minutter. Da får den ikke alle på en gang
+// når den kommer tilbake, og målingene ligger trygt i kø imens.
+func ventUtenSvar(n int) time.Duration {
+	return min(time.Minute<<min(max(n, 1)-1, 4), 15*time.Minute)
+}
 
 // ventEtterAvvisning gir ekstra ventetid etter n avvisninger på rad: 5, 10, 20 og 40 minutter, deretter en time.
 // En sending brukeren selv utløser (for eksempel ved å lagre innstillinger), går likevel med en gang.
@@ -434,7 +463,10 @@ func (a *App) send(ctx context.Context) error {
 	mer := a.cfg.DelMer == delMerJa
 	a.mu.Unlock()
 	for _, t := range timer(a.lager.minutter(fra)) {
-		if t.T < naa && t.T > s.Time {
+		if t.T <= naa && t.T > s.Time {
+			if t.T == naa { // timen som går: den vises hos oss med en gang, og erstattes når den er ferdig
+				t.U = 1
+			}
 			t.OH, t.ON, t.OA, t.OL, t.OU = aarsakSekunder(brudd, t.T)
 			t.OP = planlagtSekunder(brudd, t.T)
 			if mer {
@@ -451,7 +483,7 @@ func (a *App) send(ctx context.Context) error {
 	var ff []Fart
 	for _, f := range a.lager.alleFart(s.Fart + 1) {
 		if f.T > naa-koDager*24*3600 && !f.AL {
-			ff = append(ff, f)
+			ff = append(ff, fartTilSending(f))
 		}
 	}
 	if len(ff) > maksTimer { // eldst først, resten i neste sending
@@ -513,6 +545,7 @@ func (a *App) send(ctx context.Context) error {
 		Vaer     []Vaer          `json:"vaer"`
 		Varsel   []Vaer          `json:"varsel"`
 		Punkt    *Punkt          `json:"punkt"`
+		Takt     int             `json:"takt"`  // minutter mellom sendingene, se takt.go
 		Siste    int             `json:"siste"` // nyeste versjonsnummer hos oss: bare et hint om å se etter oppdatering nå
 	}
 	json.NewDecoder(io.LimitReader(res.Body, 64<<10)).Decode(&svar)
@@ -524,6 +557,9 @@ func (a *App) send(ctx context.Context) error {
 		case a.oppdNa <- false: // som en vanlig sjekk: trinnvis utrulling og brukerens valg gjelder som ellers
 		default:
 		}
+	}
+	if svar.OK {
+		settTakt(svar.Takt)
 	}
 	a.mu.Lock()
 	if svar.Starlink != nil {
@@ -547,8 +583,8 @@ func (a *App) send(ctx context.Context) error {
 			return avvistFeil{"serveren avviste sendingen: " + rensTekst(svar.Why, 80)}
 		}
 	}
-	if svar.Time > s.Time && svar.Time <= naa {
-		s.Time = svar.Time
+	if t := min(svar.Time, naa-3600); t > s.Time { // timen som går, er aldri levert: den sendes på nytt når den er ferdig
+		s.Time = t
 	}
 	if svar.Fart > s.Fart && svar.Fart <= time.Now().Unix() {
 		s.Fart = svar.Fart
@@ -628,8 +664,8 @@ func regnNaa(mm []Minutt, brudd []Brudd, timen, delt int64) *naaTall {
 	if nu.M > 60 {
 		nu.M = 60
 	}
-	if _, _, _, ol, _ := aarsakSekunder(brudd, timen); ol > 0 {
-		nu.O = max(0, nu.O-ol) // feil i hjemmenettet skal ikke se ut som brudd hos Starlink for de andre
+	if _, _, oa, ol, _ := aarsakSekunder(brudd, timen); oa+ol > 0 {
+		nu.O = max(0, nu.O-oa-ol) // omstart av antennen og feil i hjemmenettet skal ikke se ut som brudd hos Starlink for de andre
 	}
 	if nm > 0 {
 		nu.A, nu.L, nu.R = float32(median(pa)), float32(tap/float64(nm)), float32(median(pr))

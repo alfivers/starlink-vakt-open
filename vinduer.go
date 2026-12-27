@@ -97,8 +97,8 @@ func trinn(ja, greit bool) string {
 	return "nei"
 }
 
-// klarFor bygger på de siste minuttene og farten i fartstestene (Mbit/s, 0 = ukjent). Grensene for samtaler er de
-// samme som i «Videosamtale akkurat nå».
+// klarFor bygger på de siste minuttene og farten i fartstestene (Mbit/s, 0 = ukjent). Grensene står i
+// web/grensetall.js.
 func klarFor(mm []Minutt, ned, opp float64) Klar {
 	var ping, jit, tap []float64
 	for _, m := range mm {
@@ -110,7 +110,7 @@ func klarFor(mm []Minutt, ned, opp float64) Klar {
 			ping, jit = append(ping, float64(p)), append(jit, float64(m.J))
 		}
 	}
-	if len(tap) == 0 { // ett minutt er nok til et første svar, og det følger med på de neste
+	if len(tap) < grenseTall.Nok { // ett urolig minutt rett etter start skal ikke avgjøre
 		return Klar{}
 	}
 	var sum float64
@@ -122,12 +122,14 @@ func klarFor(mm []Minutt, ned, opp float64) Klar {
 		return Klar{"nei", "nei", "nei"}
 	}
 	p, j := median(ping), median(jit)
-	k := Klar{
-		Samtale: trinn(p <= 100 && j <= 30 && l <= 2 && (opp <= 0 || opp >= 3), p <= 200 && j <= 50 && l <= 5 && (opp <= 0 || opp >= 1.5)),
-		Spill:   trinn(p <= 50 && j <= 15 && l <= 1, p <= 100 && j <= 30 && l <= 2),
+	sa, sp, fi := grenseTall.Klar.Samtale, grenseTall.Klar.Spill, grenseTall.Klar.Film
+	samtale := func(i int) bool {
+		return p <= sa.Ping[i] && j <= sa.Jitter[i] && l <= sa.Tap[i] && (opp <= 0 || opp >= sa.Opp[i])
 	}
+	spill := func(i int) bool { return p <= sp.Ping[i] && j <= sp.Jitter[i] && l <= sp.Tap[i] }
+	k := Klar{Samtale: trinn(samtale(0), samtale(1)), Spill: trinn(spill(0), spill(1))}
 	if ned > 0 { // 4K trenger rundt 25 Mbit/s, og vanlig HD klarer seg med mye mindre
-		k.Film = trinn(ned >= 25 && l <= 5, ned >= 8 && l <= 10)
+		k.Film = trinn(ned >= fi.Ned[0] && l <= fi.Tap[0], ned >= fi.Ned[1] && l <= fi.Tap[1])
 	}
 	return k
 }

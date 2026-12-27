@@ -79,7 +79,7 @@ function run(argv) {
   var mottaker = $.VaktMeny.alloc.init;
   for (var i = 0; i < 4; i++) { var l = $.NSMenuItem.alloc.initWithTitleActionKeyEquivalent('', null, ''); l.enabled = false; meny.addItem(l); linjer.push(l); }
   meny.addItem($.NSMenuItem.separatorItem);
-  valg('Åpne Starlink-vakt', 'aapne:');
+  valg('Åpne Linjevakt', 'aapne:');
   valg('Kjør hastighetstest nå', 'fart:');
   valg('Verktøy og tester', 'verktoy:');
   valg('Sett målingene på pause / fortsett', 'pause:');
@@ -96,7 +96,7 @@ function run(argv) {
 
 // menyTilstand er innholdet skriptet leser: først fargen (med «+lyn» når antennen varmer), så linjene.
 func (a *App) menyTilstand() string {
-	farge, linjer := "graa", []string{"Starlink-vakt"}
+	farge, linjer := "graa", []string{"Linjevakt"}
 	if !a.godtatt() {
 		linjer = append(linjer, "Venter på at du fullfører oppsettet")
 	} else {

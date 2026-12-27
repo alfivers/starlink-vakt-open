@@ -55,6 +55,12 @@ type Fart struct {
 	POpp float32 `json:"popp,omitempty"` // ping mens opplastingen pågikk
 	Colo string  `json:"colo,omitempty"` // Cloudflare-datasenteret testen gikk mot (f.eks. OSL)
 	AL   bool    `json:"al,omitempty"`   // testen gikk en annen vei enn Starlink. Sendes ikke
+	// Resten er fra 0.9.11 og blir på maskinen, se fartTilSending
+	KO string `json:"ko,omitempty"` // kabel eller wifi
+	WS int    `json:"ws,omitempty"` // Wi-Fi: signal i prosent
+	WF int    `json:"wf,omitempty"` // Wi-Fi: farten på koblingen til ruteren, Mbit/s
+	WB string `json:"wb,omitempty"` // Wi-Fi: båndet
+	UB bool   `json:"ub,omitempty"` // langt under det vanlige: testet en gang til
 }
 
 func nyttLager(dir string) *Lager {

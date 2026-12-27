@@ -57,7 +57,10 @@ func (v *fartVisning) ferdig(err error) {
 	v.t.Feil = "Testen ble ikke ferdig. Sjekk at nettet virker, og prøv igjen."
 	var nei avvist
 	if errors.As(err, &nei) {
-		v.t.Feil = "Cloudflare tar ikke imot flere tester akkurat nå. Prøv igjen om en stund."
+		v.t.Feil = "Cloudflare tar ikke imot flere tester fra nettet ditt akkurat nå. Prøv igjen om en stund. Det er ikke noe galt med linja."
+		if igjen := fartStengt.igjen(time.Now()); int(nei) == http.StatusTooManyRequests && igjen > 0 {
+			v.t.Feil = "Cloudflare tar ikke imot flere tester fra nettet ditt akkurat nå. Prøv igjen etter kl. " + time.Now().Add(igjen+time.Minute).Format("15.04") + ". Det er ikke noe galt med linja."
+		}
 	}
 }
 

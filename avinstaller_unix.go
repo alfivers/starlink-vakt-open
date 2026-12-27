@@ -42,7 +42,7 @@ func plattformFlagg(valg string) (int, bool) {
 		fmt.Println("Tjenesten er fjernet, men ikke alle filene:", err)
 		return 1, true
 	}
-	fmt.Println("Starlink-vakt er fjernet. Det som alt er sendt til nettstedet, sletter du fra programmet før avinstallering.")
+	fmt.Println("Linjevakt er fjernet. Det som alt er sendt til nettstedet, sletter du fra programmet før avinstallering.")
 	return 0, true
 }
 

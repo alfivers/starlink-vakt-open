@@ -140,7 +140,7 @@ func varselTekst(h Hendelse) string {
 	if varselKanTrykkes {
 		return "Trykk for å se mer."
 	}
-	return "Se loggen i Starlink-vakt."
+	return "Se loggen i Linjevakt."
 }
 
 // medTall legger forklaringen og tallene rundt på hendelsene som gjelder linja eller antennen.

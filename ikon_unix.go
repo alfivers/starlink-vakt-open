@@ -38,7 +38,7 @@ func harSkrivebord() bool {
 
 func ikonTekst(exe string) string {
 	sti := strings.NewReplacer(`\`, `\\\\`, `"`, `\\"`, "`", "\\\\`", `$`, `\\$`, `%`, `%%`).Replace(exe)
-	return "[Desktop Entry]\nType=Application\nName=Starlink-vakt\nComment=Følger med på Starlink-linja di\nExec=\"" + sti + "\" -aapne\n" +
+	return "[Desktop Entry]\nType=Application\nName=Linjevakt\nComment=Følger med på Starlink-linja di\nExec=\"" + sti + "\" -aapne\n" +
 		"Icon=starlink-vakt\nTerminal=false\nCategories=Network;Monitor;\nKeywords=starlink;ping;internett;\n"
 }
 
@@ -91,7 +91,7 @@ func aapneApp() int {
 		if !kjorerAllerede(port) {
 			tekst := "Programmet startet ikke. Se " + filepath.Join(data, "vakt.log")
 			fmt.Println(tekst)
-			exec.Command("notify-send", "Starlink-vakt", tekst).Run()
+			exec.Command("notify-send", "Linjevakt", tekst).Run()
 			return 1
 		}
 	}

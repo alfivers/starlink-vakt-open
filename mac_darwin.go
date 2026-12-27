@@ -378,9 +378,9 @@ func avinstaller() int {
 		}
 	}
 	if feil == 0 && slettData {
-		fmt.Println("Starlink-vakt er fjernet fra denne maskinen.")
+		fmt.Println("Linjevakt er fjernet fra denne maskinen.")
 	} else if feil == 0 {
-		fmt.Println("Starlink-vakt er fjernet. Målingene og innstillingene ligger igjen i", filepath.Dir(macDatamappe()))
+		fmt.Println("Linjevakt er fjernet. Målingene og innstillingene ligger igjen i", filepath.Dir(macDatamappe()))
 	}
 	return feil
 }
@@ -406,6 +406,6 @@ func visFeil(tekst string) {
 	defer stopp()
 	exec.CommandContext(c, "/usr/bin/osascript",
 		"-e", "on run argv",
-		"-e", `display dialog (item 1 of argv) with title "Starlink-vakt" buttons {"OK"} default button 1 with icon stop`,
+		"-e", `display dialog (item 1 of argv) with title "Linjevakt" buttons {"OK"} default button 1 with icon stop`,
 		"-e", "end run", tekst).Run()
 }

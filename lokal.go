@@ -774,7 +774,7 @@ func (l *Lokal) aarsak(fra, til int64) (k, kd string) {
 		}
 	}
 	switch {
-	case n == 0:
+	case n == 0, n == 1 && tapt == 1: // ett tapt svar fra ruteren er ikke nok til å gi hjemmenettet skylda
 		return "", ""
 	case tapt*2 > n && l.ruterKilde == kildeStarlink:
 		return "nett", "" // gatewayen er på den andre siden av satellitten, ikke hjemme

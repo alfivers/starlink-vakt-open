@@ -24,6 +24,25 @@ func paaBatteri() bool {
 	return batteriLinux("/sys/class/power_supply")
 }
 
+// sparerStrom: strømsparing er på. På Mac heter det «Low Power Mode». På Linux finnes det ikke ett felles valg.
+func sparerStrom() bool {
+	if runtime.GOOS != "darwin" {
+		return false
+	}
+	ut, err := kjorKort("/usr/bin/pmset", "-g")
+	if err != nil {
+		return false
+	}
+	for _, l := range strings.Split(ut, "\n") {
+		if f := strings.Fields(l); len(f) == 2 && f[0] == "lowpowermode" {
+			return f[1] == "1"
+		}
+	}
+	return false
+}
+
+func fullFart() {}
+
 // batteriLinux: et batteri som lades ut, og ingen strømforsyning som er koblet til. Batterier i mus og tastatur teller ikke.
 func batteriLinux(rot string) bool {
 	ut := false

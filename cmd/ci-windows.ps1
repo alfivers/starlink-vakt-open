@@ -38,7 +38,7 @@ if ($status) {
   Sjekk 'starter med Windows' ([bool]$run) "[$run]"
   $avi = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Starlink-vakt' -ErrorAction SilentlyContinue
   Sjekk 'står i Apper' ([bool]$avi) "[$($avi.DisplayName) $($avi.DisplayVersion)]"
-  $lnk = Get-ChildItem (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs') -Filter '*tarlink*' -Recurse -ErrorAction SilentlyContinue
+  $lnk = Get-ChildItem (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs') -Filter 'Linjevakt.lnk' -Recurse -ErrorAction SilentlyContinue
   Sjekk 'snarvei i Start-menyen' ([bool]$lnk) "[$($lnk.Name)]"
   if ($lnk) { $s = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk[0].FullName); Sjekk 'snarveien peker riktig' ($s.TargetPath -like "$inst*") "[$($s.TargetPath)]" }
 
@@ -56,48 +56,48 @@ if ($status) {
 '@
   function Vindu($navn) { [W.M]::FindWindowW('Chrome_WidgetWin_1', $navn) }
   function Vent($sek, $proeve) { foreach ($j in 1..($sek * 4)) { if (& $proeve) { return $true }; Start-Sleep -Milliseconds 250 }; return $false }
-  $null = Vent 20 { (Vindu 'Starlink-vakt') -ne [IntPtr]::Zero }
-  $stor = Vindu 'Starlink-vakt'
+  $null = Vent 20 { (Vindu 'Linjevakt') -ne [IntPtr]::Zero }
+  $stor = Vindu 'Linjevakt'
   if ($stor -eq [IntPtr]::Zero) { "::warning::Minivinduet er IKKE prøvd: Edge åpnet ikke noe vindu på testmaskinen." }
   else {
     Start-Sleep 2
     $null = [W.M]::PostMessageW($stor, 0x0112, [IntPtr]0xF020, [IntPtr]::Zero)
-    Sjekk 'minivinduet kommer når oversikten minimeres' (Vent 20 { (Vindu 'Starlink-vakt mini') -ne [IntPtr]::Zero })
+    Sjekk 'minivinduet kommer når oversikten minimeres' (Vent 20 { (Vindu 'Linjevakt mini') -ne [IntPtr]::Zero })
     Start-Sleep 2
-    $lite = Vindu 'Starlink-vakt mini'; $r = New-Object W.M+R; $null = [W.M]::GetWindowRect($lite, [ref]$r)
+    $lite = Vindu 'Linjevakt mini'; $r = New-Object W.M+R; $null = [W.M]::GetWindowRect($lite, [ref]$r)
     Sjekk 'minivinduet ligger øverst' (([W.M]::GetWindowLongW($lite, -20) -band 8) -eq 8)
     Sjekk 'minivinduet er lite' (($r.H - $r.V) -le 400 -and ($r.B - $r.T) -le 330 -and ($r.H - $r.V) -ge 200) "[$($r.H - $r.V) x $($r.B - $r.T) ved $($r.V),$($r.T)]"
     $md = Invoke-RestMethod 'http://127.0.0.1:8790/api/mini-data' -TimeoutSec 5
     Sjekk 'tallene til minivinduet' ($null -ne $md.punkter -and $null -ne $md.viktig) "[$(($md.PSObject.Properties.Name) -join ', ')]"
     $v = Invoke-RestMethod 'http://127.0.0.1:8790/api/vis' -Method Post -Headers $h -Body '{}'
     Sjekk 'et klikk åpner det store vinduet' ($v.ok -and (Vent 10 { -not [W.M]::IsIconic($stor) })) "[$($v.ok)]"
-    Sjekk 'og det lille lukkes' (Vent 10 { (Vindu 'Starlink-vakt mini') -eq [IntPtr]::Zero })
+    Sjekk 'og det lille lukkes' (Vent 10 { (Vindu 'Linjevakt mini') -eq [IntPtr]::Zero })
     $v = Invoke-RestMethod 'http://127.0.0.1:8790/api/mini' -Method Post -Headers $h -Body '{}'
-    Sjekk 'knappen «Minivindu»' ($v.ok -and (Vent 20 { (Vindu 'Starlink-vakt mini') -ne [IntPtr]::Zero -and [W.M]::IsIconic($stor) })) "[$($v.ok)]"
+    Sjekk 'knappen «Minivindu»' ($v.ok -and (Vent 20 { (Vindu 'Linjevakt mini') -ne [IntPtr]::Zero -and [W.M]::IsIconic($stor) })) "[$($v.ok)]"
     Start-Sleep 3
-    $null = [W.M]::PostMessageW((Vindu 'Starlink-vakt mini'), 0x0112, [IntPtr]0xF030, [IntPtr]::Zero)
+    $null = [W.M]::PostMessageW((Vindu 'Linjevakt mini'), 0x0112, [IntPtr]0xF030, [IntPtr]::Zero)
     Sjekk 'firkanten i minivinduet åpner hele programmet' (Vent 10 { -not [W.M]::IsIconic($stor) })
-    Sjekk 'og minivinduet lukkes' (Vent 10 { (Vindu 'Starlink-vakt mini') -eq [IntPtr]::Zero })
+    Sjekk 'og minivinduet lukkes' (Vent 10 { (Vindu 'Linjevakt mini') -eq [IntPtr]::Zero })
     Start-Sleep 3
     $null = [W.M]::PostMessageW($stor, 0x0112, [IntPtr]0xF020, [IntPtr]::Zero)
-    Sjekk 'minivinduet kommer igjen etterpå' (Vent 20 { (Vindu 'Starlink-vakt mini') -ne [IntPtr]::Zero })
+    Sjekk 'minivinduet kommer igjen etterpå' (Vent 20 { (Vindu 'Linjevakt mini') -ne [IntPtr]::Zero })
     Start-Sleep 3
-    $lite = Vindu 'Starlink-vakt mini'; $null = [W.M]::GetWindowRect($lite, [ref]$r)
+    $lite = Vindu 'Linjevakt mini'; $null = [W.M]::GetWindowRect($lite, [ref]$r)
     Sjekk 'og er fortsatt lite' ([W.M]::IsIconic($stor) -and ($r.H - $r.V) -le 400) "[$($r.H - $r.V) x $($r.B - $r.T)]"
     $null = [W.M]::PostMessageW($lite, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero); Start-Sleep 3
-    Sjekk 'lukket minivindu holder seg lukket' ((Vindu 'Starlink-vakt mini') -eq [IntPtr]::Zero)
+    Sjekk 'lukket minivindu holder seg lukket' ((Vindu 'Linjevakt mini') -eq [IntPtr]::Zero)
     $null = Invoke-RestMethod 'http://127.0.0.1:8790/api/vis' -Method Post -Headers $h -Body '{}'; Start-Sleep 3
     $v = Invoke-RestMethod 'http://127.0.0.1:8790/api/skjul' -Method Post -Headers $h -Body '{}'
-    Sjekk '«Legg ved klokka» gir minivinduet' ($v.ok -and (Vent 20 { (Vindu 'Starlink-vakt mini') -ne [IntPtr]::Zero -and (Vindu 'Starlink-vakt') -eq [IntPtr]::Zero }))
+    Sjekk '«Legg ved klokka» gir minivinduet' ($v.ok -and (Vent 20 { (Vindu 'Linjevakt mini') -ne [IntPtr]::Zero -and (Vindu 'Linjevakt') -eq [IntPtr]::Zero }))
     Start-Sleep 3
     $v = Invoke-RestMethod 'http://127.0.0.1:8790/api/vis' -Method Post -Headers $h -Body '{}'
-    Sjekk 'og «Oppskaler» åpner programmet derfra' ($v.ok -and (Vent 20 { (Vindu 'Starlink-vakt') -ne [IntPtr]::Zero -and -not [W.M]::IsIconic((Vindu 'Starlink-vakt')) }) -and (Vent 10 { (Vindu 'Starlink-vakt mini') -eq [IntPtr]::Zero }))
+    Sjekk 'og «Oppskaler» åpner programmet derfra' ($v.ok -and (Vent 20 { (Vindu 'Linjevakt') -ne [IntPtr]::Zero -and -not [W.M]::IsIconic((Vindu 'Linjevakt')) }) -and (Vent 10 { (Vindu 'Linjevakt mini') -eq [IntPtr]::Zero }))
     Start-Sleep 6
     $null = Invoke-RestMethod 'http://127.0.0.1:8790/api/skjul' -Method Post -Headers $h -Body '{}'
-    Sjekk '«Legg ved klokka» en gang til' (Vent 20 { (Vindu 'Starlink-vakt mini') -ne [IntPtr]::Zero -and (Vindu 'Starlink-vakt') -eq [IntPtr]::Zero })
+    Sjekk '«Legg ved klokka» en gang til' (Vent 20 { (Vindu 'Linjevakt mini') -ne [IntPtr]::Zero -and (Vindu 'Linjevakt') -eq [IntPtr]::Zero })
     Start-Sleep 3
-    $null = [W.M]::PostMessageW((Vindu 'Starlink-vakt mini'), 0x0112, [IntPtr]0xF030, [IntPtr]::Zero)
-    Sjekk 'og firkanten åpner programmet derfra' ((Vent 20 { (Vindu 'Starlink-vakt') -ne [IntPtr]::Zero -and -not [W.M]::IsIconic((Vindu 'Starlink-vakt')) }) -and (Vent 10 { (Vindu 'Starlink-vakt mini') -eq [IntPtr]::Zero }))
+    $null = [W.M]::PostMessageW((Vindu 'Linjevakt mini'), 0x0112, [IntPtr]0xF030, [IntPtr]::Zero)
+    Sjekk 'og firkanten åpner programmet derfra' ((Vent 20 { (Vindu 'Linjevakt') -ne [IntPtr]::Zero -and -not [W.M]::IsIconic((Vindu 'Linjevakt')) }) -and (Vent 10 { (Vindu 'Linjevakt mini') -eq [IntPtr]::Zero }))
   }
 
   "Venter på målinger, fartstest og sending ..."
@@ -114,7 +114,7 @@ if ($status) {
   Sjekk 'deling står på' ($s2.deler -eq $true)
   "      dns: $($s2.dom.dns_ms) ms, tls: $($s2.dom.tls_ms) ms, ipv6: $($s2.dom.ipv6), hakk: $($s2.dom.hakk), sene: $($s2.dom.sene)"
   $dg = Invoke-RestMethod 'http://127.0.0.1:8790/api/diagnose' -TimeoutSec 10
-  Sjekk 'diagnosen lages' ($dg.ok -and $dg.tekst -match 'Starlink-vakt' -and $dg.tekst -notmatch [regex]::Escape($status.id)) "($($dg.tekst.Length) tegn)"
+  Sjekk 'diagnosen lages' ($dg.ok -and $dg.tekst -match 'Linjevakt' -and $dg.tekst -notmatch [regex]::Escape($status.id)) "($($dg.tekst.Length) tegn)"
   $dg.tekst
   $post = { param($sti, $kropp) Invoke-RestMethod "http://127.0.0.1:8790$sti" -Method Post -Headers $h -ContentType 'application/json' -Body $kropp }
   $null = & $post '/api/pause' '{"pause":true}'; Start-Sleep 3

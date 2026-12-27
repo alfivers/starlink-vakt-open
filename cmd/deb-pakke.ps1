@@ -31,7 +31,7 @@ $les = 0x1A4   # 644
 $program = [IO.File]::ReadAllBytes((Resolve-Path $Binar))
 $oppsett = @'
 #!/bin/sh
-# Setter opp Starlink-vakt for brukeren din. Kjør uten sudo.
+# Setter opp Linjevakt for brukeren din. Kjør uten sudo.
 set -eu
 if [ "$(id -u)" = "0" ]; then echo "Kjør uten sudo, som din egen bruker."; exit 1; fi
 mappe="$HOME/starlink-vakt"
@@ -53,7 +53,7 @@ loginctl enable-linger "$(id -un)" 2>/dev/null || echo "For at programmet skal g
 # Ikonet i programmenyen. Første klikk legger programmet i brukerens egen mappe og starter det. Senere klikk åpner bare oversikten.
 $starter = @'
 #!/bin/bash
-# Åpner Starlink-vakt. Trenger ikke sudo.
+# Åpner Linjevakt. Trenger ikke sudo.
 if [ "$(id -u)" = "0" ]; then echo "Kjør uten sudo, som din egen bruker."; exit 1; fi
 mappe="$HOME/starlink-vakt"
 prog="$mappe/starlink-vakt"
@@ -74,7 +74,7 @@ if ! svarer; then
   for i in $(seq 1 60); do svarer && break; sleep 0.25; done
 fi
 if ! svarer; then
-  notify-send "Starlink-vakt" "Programmet startet ikke. Se $mappe/data/vakt.log" 2>/dev/null
+  notify-send "Linjevakt" "Programmet startet ikke. Se $mappe/data/vakt.log" 2>/dev/null
   echo "Programmet startet ikke. Se $mappe/data/vakt.log"; exit 1
 fi
 # Eget vindu uten adresselinje når en nettleser kan det. Firefox kan ikke, og da åpnes en vanlig fane.
@@ -90,7 +90,7 @@ xdg-open "http://127.0.0.1:$port/"
 $meny = @'
 [Desktop Entry]
 Type=Application
-Name=Starlink-vakt
+Name=Linjevakt
 Comment=Følger med på Starlink-linja di
 Exec=/usr/bin/starlink-vakt
 Icon=starlink-vakt
@@ -124,11 +124,11 @@ Depends: bash
 Recommends: libnotify-bin, xdg-utils
 Description: Måler Starlink-linja di hele døgnet
  Ping, brudd, fart og årsaken til bruddene, i en oversikt på din egen maskin.
- Etter installasjonen: åpne Starlink-vakt fra programmenyen. Uten skjerm:
+ Etter installasjonen: åpne Linjevakt fra programmenyen. Uten skjerm:
  kjør starlink-vakt-oppsett (uten sudo).
 
 "@
-$postinst = "#!/bin/sh`necho 'Starlink-vakt er lagt inn. Åpne det fra programmenyen. Uten skjerm: kjør starlink-vakt-oppsett som din egen bruker.'`n"
+$postinst = "#!/bin/sh`necho 'Linjevakt er lagt inn. Åpne det fra programmenyen. Uten skjerm: kjør starlink-vakt-oppsett som din egen bruker.'`n"
 $kontroll = New-TarGz @(
   @{ navn = './control'; modus = $les; data = (ConvertTo-Unix $control) },
   @{ navn = './postinst'; modus = $mappe; data = (ConvertTo-Unix $postinst) }

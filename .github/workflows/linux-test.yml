@@ -69,7 +69,7 @@ jobs:
             : > /tmp/aapnet
             "$start"; "$start"; sleep 1
             test "$(grep -c '^--app=http://127.0.0.1:8790/$' /tmp/aapnet)" = 2
-            curl -fsS http://127.0.0.1:8790/ | grep -q Starlink-vakt
+            curl -fsS http://127.0.0.1:8790/ | grep -q Linjevakt
             test "$(pgrep -c -f 'starlink-vakt/starlink-vakt')" = 1
           }
           prov; systemctl --user is-active starlink-vakt.service; echo "OK med systemd"

@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Starlink-vakt</title>
+<title>Linjevakt</title>
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="forside.css">
 <link rel="stylesheet" href="naa.css">
+<script src="grensetall.js" defer></script>
 <script src="grenser.js" defer></script>
 <script src="vaerscene.js" defer></script>
 <script src="himmelscene.js" defer></script>
 <script src="spol.js" defer></script>
-<script src="julescene.js" defer></script>
 <script src="app.js" defer></script>
 <script src="mer.js" defer></script>
 <script src="nytt.js" defer></script>
@@ -45,7 +45,7 @@
 </head>
 <body>
 <header class="topp">
-  <a class="merke" href="https://starlink.iversenonline.no/" target="_blank" rel="noopener"><img src="icon.svg" alt="" width="32" height="32"><span><b>Starlink-vakt</b><small>fra starlink.iversenonline.no</small></span></a>
+  <a class="merke" href="https://starlink.iversenonline.no/" target="_blank" rel="noopener"><img src="icon.svg" alt="" width="32" height="32"><span><b>Linjevakt</b><small>fra starlink.iversenonline.no</small></span></a>
   <span class="topp-h"><button type="button" class="nerdknapp oppd-klar" id="b-oppd-klar" hidden>Ny versjon klar · anbefalt</button><button type="button" class="nerdknapp" id="b-mini" title="Et lite vindu med ping, fart, antennen og været, øverst på skjermen. Det viktigste dukker opp av seg selv.">Minivindu</button><button type="button" class="nerdknapp" id="b-skjul" title="Lukker vinduet. Programmet måler videre, og ligger som et ikon ved klokka." hidden>Legg ved klokka</button><button class="nerdknapp" id="b-nerd" aria-pressed="false" title="Vis flere tekniske detaljer">Nerdemodus</button><button type="button" class="nerdknapp" id="b-pause" hidden>Pause alle målinger</button><button type="button" class="pille" id="statuspille">Starter …</button></span>
 </header>
 <nav class="side" id="sidemeny" aria-label="Meny" hidden>
@@ -100,7 +100,7 @@
 <dialog id="sjekk-boks" aria-labelledby="sjekk-tittel"><div class="korthode"><h2 id="sjekk-tittel">Status</h2><button type="button" id="sjekk-lukk">Lukk</button></div><ul class="sjekkliste" id="sjekk-liste"></ul></dialog>
 
 <main>
-<section id="laster" class="kort smal"><p id="laster-tekst">Starter Starlink-vakt … Skjer det ingenting etter noen sekunder, lukker du vinduet og starter programmet på nytt.</p></section>
+<section id="laster" class="kort smal"><p id="laster-tekst">Starter Linjevakt … Skjer det ingenting etter noen sekunder, lukker du vinduet og starter programmet på nytt.</p></section>
 <div class="kort smal" id="kodekort" hidden>
   <h2>Sett opp fra denne maskinen</h2>
   <p>Skriv koden som står i terminalen der programmet kjører. Etterpå kommer veiviseren. Koden gjelder i 30 minutter.</p>
@@ -118,7 +118,7 @@
   <p class="vilkar" id="g-nyevilkar" hidden><b>Vilkårene er oppdatert.</b> Programmet kan nå brukes på alle nett, og du velger selv hva slags nett du har. Pingen går som før, men ingenting sendes før du har gått gjennom stegene på nytt.</p>
 
   <div class="vv-steg" data-steg="1">
-    <h1>Velkommen til Starlink-vakt</h1>
+    <h1>Velkommen til Linjevakt</h1>
     <p class="ingress">Programmet måler internettlinja di hele døgnet og viser svartid (ping), brudd, hvor jevn linja er, og fart. På Starlink ser du også <b>hvorfor</b> linja falt ut. Oppsettet tar ett minutt.</p>
     <div class="skjema">
       <label>Hva slags nett har du? <select id="g-nett"><option value="-" selected disabled>Velg …</option><option value="sl">Starlink</option><option value="fiber">Fiber</option><option value="mobil">Mobilt bredbånd eller 5G</option><option value="kabel">Kabel eller DSL</option><option value="annet">Annet</option></select></label>
@@ -129,12 +129,12 @@
   <div class="vv-steg" data-steg="2" hidden>
     <h1>Vilkår: du bruker programmet på eget ansvar</h1>
     <div class="vilkar">
-      <p>Starlink-vakt er et gratis hobbyprosjekt fra starlink.iversenonline.no, ikke et kommersielt produkt. Programmet leveres <b>«som det er»</b>, uten garanti, uten brukerstøtte og uten løfte om at det virker, at målingene er riktige eller at det er feilfritt.</p>
+      <p>Linjevakt er et gratis hobbyprosjekt fra starlink.iversenonline.no, ikke et kommersielt produkt. Programmet leveres <b>«som det er»</b>, uten garanti, uten brukerstøtte og uten løfte om at det virker, at målingene er riktige eller at det er feilfritt.</p>
       <p>Så langt loven tillater, har starlink.iversenonline.no og Alf Håvard Iversen <b>ikke noe ansvar</b> for tap eller skade, direkte eller indirekte, som følger av at du laster ned, installerer, åpner, oppdaterer eller bruker programmet. Det gjelder blant annet feil i programmet, tapte data, datatrafikk og kostnader, driftsstans, at maskinen eller nettet ditt oppfører seg annerledes, og beslutninger du tar ut fra målingene.</p>
       <p>Du er selv ansvarlig for at du har lov til å kjøre programmet på maskinen og nettet der det står, for eksempel på en jobb-PC eller et nett som andre eier.</p>
       <p>Målingene er ikke offisielle tall. Vi er ikke tilknyttet Starlink eller SpaceX. Du kan stoppe og slette programmet når som helst. Vilkårene står også på <a href="https://starlink.iversenonline.no/vakt.html#vilkar" target="_blank" rel="noopener">starlink.iversenonline.no/vakt.html</a>.</p>
     </div>
-    <label class="kryss"><input type="checkbox" id="g-ansvar"> <span>Jeg har lest vilkårene og bruker Starlink-vakt <b>helt på eget ansvar</b>.</span></label>
+    <label class="kryss"><input type="checkbox" id="g-ansvar"> <span>Jeg har lest vilkårene og bruker Linjevakt <b>helt på eget ansvar</b>.</span></label>
   </div>
 
   <div class="vv-steg" data-steg="3" hidden>
@@ -176,11 +176,13 @@
   <div class="vv-steg" data-steg="5" hidden>
     <h1>Klart til start</h1>
     <ul class="vv-oppsum" id="vv-oppsum"></ul>
-    <label class="kryss"><input type="checkbox" id="g-autostart" checked> Start Starlink-vakt automatisk når maskinen starter (anbefalt). Da måler programmet hele døgnet uten at du må gjøre noe.</label>
+    <label class="kryss"><input type="checkbox" id="g-autostart" checked> Start Linjevakt automatisk når maskinen starter (anbefalt). Da måler programmet hele døgnet uten at du må gjøre noe.</label>
+    <label class="kryss" id="g-skrivebord-rad" hidden><input type="checkbox" id="g-skrivebord" checked> Legg en snarvei på skrivebordet.</label>
     <label class="kryss" id="g-auto-rad"><input type="checkbox" id="g-auto" checked> Oppdater automatisk (anbefalt). Programmet bytter bare ut sin egen programfil og starter på nytt i løpet av noen sekunder. Bare versjoner signert av starlink.iversenonline.no blir installert.</label>
+    <p class="liten" id="g-klokke-tekst" hidden>Lukker du vinduet, måler Linjevakt videre. Du finner ikonet ved klokka.</p>
     <details class="hjelp" id="vv-maaling"><summary>Endre hvordan programmet måler (valgfritt)</summary>
     <div class="skjema">
-      <label>Hastighetstest <select id="g-fart"><option value="0">Av (ingen hastighetstester)</option><option value="8" selected>Tre ganger i døgnet, kl. 04:00, 08:15 og 20:30 (ca. 18 GB i måneden)</option><option value="24">Én gang i døgnet, om natten (ca. 6 GB i måneden)</option><option value="6">Hver 6. time (ca. 24 GB i måneden)</option><option value="3">Hver 3. time (ca. 48 GB i måneden)</option><option value="1">Hver time (ca. 144 GB i måneden)</option></select></label>
+      <label>Hastighetstest <select id="g-fart"><option value="0">Av (ingen hastighetstester)</option><option value="8" selected>Tre ganger i døgnet: natt, dag og kveld (ca. 18 GB i måneden)</option><option value="24">Én gang i døgnet, om natten (ca. 6 GB i måneden)</option><option value="6">Hver 6. time (ca. 24 GB i måneden)</option><option value="3">Hver 3. time (ca. 48 GB i måneden)</option><option value="1">Hver time (ca. 144 GB i måneden)</option></select></label>
       <label>Ping hvert mål hvert <select id="g-ping"><option value="2">2. sekund</option><option value="5" selected>5. sekund (anbefalt)</option><option value="10">10. sekund</option><option value="30">30. sekund</option><option value="60">minutt</option></select></label>
     </div>
     <p class="liten">De anbefalte valgene er satt for deg. Har du Roaming, mobilt bredbånd eller en datagrense, bør du velge sjelden hastighetstest eller av. Alt kan endres under Innstillinger senere.</p>
@@ -249,6 +251,7 @@
     <p class="liten" id="hjemdel-feil" role="status">Du kan ombestemme deg under Innstillinger, Deling og personvern. Sier du nei senere, slettes tallene hos oss.</p>
   </div>
 
+  <p class="nyttlinje maalelinje" id="maalelinje" data-side="oversikt" data-gr="topp" role="status" hidden></p>
   <p class="nyttlinje" id="nyttlinje" data-side="oversikt" data-gr="topp" hidden><span id="nyttlinje-t"></span> <button type="button" class="lenkeknapp" id="b-nyttlinje">Se hva som er nytt</button><button type="button" class="lenkeknapp" id="b-nyttlukk">Lukk</button></p>
 
   <p class="reserve" id="reservelinje" data-side="oversikt" data-gr="topp" role="status" hidden></p>
@@ -631,7 +634,7 @@
       <ul class="samrader" id="samrader"></ul>
       <div id="sam-typer"></div>
       <div id="samtimer-boks" hidden><h3>Ping gjennom døgnet</h3><div class="samtimer" id="samtimer" role="img" aria-label="Din ping og andres ping for hvert klokkeslett"></div><p class="liten"><span class="nokkel meg"></span> Du (siste 28 dager) <span class="nokkel"></span> Starlink i Norge (siste 7 dager)</p></div>
-    </div><div id="sammen"><p class="liten">Kommer når nok Starlink-vakter i nærheten har målt.</p></div></div>
+    </div><div id="sammen"><p class="liten">Kommer når nok Linjevakter i nærheten har målt.</p></div><p class="liten" id="v-maalt7" hidden></p></div>
 
   <div class="kort" id="jordakort" data-side="oversikt" data-gr="norge">
     <div class="korthode"><h2>Ping jorda rundt</h2><button type="button" class="pri" id="b-jorda">Mål ping jorda rundt</button></div>
@@ -1335,6 +1338,7 @@
       <div class="g-inn">
         <label class="rad" id="i-auto-rad"><span><b>Oppdater automatisk</b><small>Installerer bare versjoner signert av oss. Vi anbefaler å ha den på. Er den av, sier programmet tydelig fra når en ny versjon er klar, og du velger selv.</small></span><input type="checkbox" role="switch" id="i-auto"></label>
         <label class="rad"><span><b>Start med maskinen</b></span><input type="checkbox" role="switch" id="i-autostart"></label>
+        <label class="rad" id="i-skrivebord-rad" hidden><span><b>Snarvei på skrivebordet</b></span><input type="checkbox" role="switch" id="i-skrivebord"></label>
         <label class="rad" id="i-mini-rad" hidden><span><b>Minivindu</b><small>Vises øverst på skjermen når du minimerer programmet.</small></span><input type="checkbox" role="switch" id="i-mini"></label>
         <label class="rad" id="i-klokke-rad" hidden><span><b>Legg ved klokka når jeg minimerer</b><small>I stedet for på oppgavelinja. Klikk på ikonet for å åpne igjen.</small></span><input type="checkbox" role="switch" id="i-klokke"></label>
         <div class="rad"><span><b>Versjon</b><small id="v-oppd"></small><small id="oppd-last" hidden><a href="https://starlink.iversenonline.no/vakt.html" target="_blank" rel="noopener">Last ned den nyeste versjonen her</a>. Målingene dine beholdes.</small></span><span class="rad-knapper"><button type="button" id="b-oppdater">Se etter oppdatering</button><button type="button" id="i-nytt" aria-haspopup="dialog">Change log</button></span></div>
@@ -1394,7 +1398,7 @@
 
   <div class="kort" id="omkort" data-side="innstillinger">
     <h2>Hjelp og lenker</h2>
-    <p class="liten">Starlink-vakt er laget av starlink.iversenonline.no, en norsk dugnad av og for Starlink-brukere. Lenkene åpnes i nettleseren din.</p>
+    <p class="liten">Linjevakt er laget av starlink.iversenonline.no, en norsk dugnad av og for Starlink-brukere. Lenkene åpnes i nettleseren din.</p>
     <div class="knapper"><button type="button" id="b-veiledning">Vis veiledningen</button></div>
     <div class="lenker">
       <a href="https://starlink.iversenonline.no/" target="_blank" rel="noopener"><b>Nettsiden vår</b><small>Kart, nyheter og alt om Starlink i Norge</small></a>
@@ -1404,7 +1408,7 @@
       <a href="https://starlink.iversenonline.no/vaer.html" target="_blank" rel="noopener"><b>Vær og Starlink</b><small>Snø, regn og vind: hva merkes?</small></a>
       <a href="https://starlink.iversenonline.no/fart.html" target="_blank" rel="noopener"><b>Hastighetstest</b><small>Test i nettleseren og sammenlign med andre</small></a>
       <a href="https://starlink.iversenonline.no/statistikk.html" target="_blank" rel="noopener"><b>Statistikk</b><small>Tallene for Starlink i Norge</small></a>
-      <a href="https://starlink.iversenonline.no/vakt.html" target="_blank" rel="noopener"><b>Om Starlink-vakt</b><small>Hva programmet gjør, sikkerhet og tall</small></a>
+      <a href="https://starlink.iversenonline.no/vakt.html" target="_blank" rel="noopener"><b>Om Linjevakt</b><small>Hva programmet gjør, sikkerhet og tall</small></a>
       <a href="https://starlink.iversenonline.no/personvern.html#vakt" target="_blank" rel="noopener"><b>Personvern</b><small>Hva som sendes, og hvordan du sletter det</small></a>
       <a href="https://starlink.iversenonline.no/vakt.html#vilkar" target="_blank" rel="noopener"><b>Vilkår</b><small>Programmet brukes på eget ansvar</small></a>
     </div>
@@ -1416,7 +1420,7 @@
   <div class="kort" id="tilbakemelding" data-side="innstillinger">
     <h2>Tilbakemelding til utvikler</h2>
     <p class="liten">Fant du en feil, er noe uklart, eller savner du noe? Skriv det her. Meldingen går til oss som lager programmet. Sammen med teksten sendes e-postadressen din, programversjonen og operativsystemet, og diagnosen med teknisk informasjon om programmet hvis du krysser av for den. Meldingen sendes sammen med enhets-ID-en din, så vi kan stoppe misbruk.</p>
-    <p id="tb-lan" hidden><b>Du ser oversikten fra en annen maskin, og da kan den ikke sende herfra.</b> Skriv til <a href="mailto:post@iversenonline.no?subject=Tilbakemelding%20til%20utvikler%20(Starlink-vakt)">post@iversenonline.no</a>, eller åpne oversikten på maskinen der programmet kjører.</p>
+    <p id="tb-lan" hidden><b>Du ser oversikten fra en annen maskin, og da kan den ikke sende herfra.</b> Skriv til <a href="mailto:post@iversenonline.no?subject=Tilbakemelding%20til%20utvikler%20(Linjevakt)">post@iversenonline.no</a>, eller åpne oversikten på maskinen der programmet kjører.</p>
     <label class="blokk">Meldingen din <textarea id="tb-tekst" rows="5" maxlength="1500" placeholder="Skriv her …"></textarea></label>
     <label class="blokk">E-post (så vi kan svare deg) <input id="tb-epost" type="email" maxlength="120" autocomplete="email" required></label>
     <label class="kryss"><input type="checkbox" id="tb-diag"> <span>Legg ved diagnosen og teknisk informasjon om programmet (tall om linja og utstyret, oppsettet og de siste linjene i programmets logg, uten adresser og navn). Du ser alt under før du sender.</span></label>
@@ -1444,7 +1448,7 @@
 </section>
 
 <footer class="bunn">
-  <p><a href="https://starlink.iversenonline.no/vakt.html" target="_blank" rel="noopener">Starlink-vakt</a> er laget av <a href="https://starlink.iversenonline.no/" target="_blank" rel="noopener">starlink.iversenonline.no</a>, en norsk dugnad. <b>Brukes helt på eget ansvar</b>, uten garanti (<a href="https://starlink.iversenonline.no/vakt.html#vilkar" target="_blank" rel="noopener">vilkår</a>). Ikke tilknyttet Starlink eller SpaceX.</p>
+  <p><a href="https://starlink.iversenonline.no/vakt.html" target="_blank" rel="noopener">Linjevakt</a> er laget av <a href="https://starlink.iversenonline.no/" target="_blank" rel="noopener">starlink.iversenonline.no</a>, en norsk dugnad. <b>Brukes helt på eget ansvar</b>, uten garanti (<a href="https://starlink.iversenonline.no/vakt.html#vilkar" target="_blank" rel="noopener">vilkår</a>). Ikke tilknyttet Starlink eller SpaceX.</p>
 </footer>
 </body>
 </html>

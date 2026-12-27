@@ -55,11 +55,11 @@
     ting(V[4], 'vaer', 'Været og linja', 'vaerkort', 'En vurdering ut fra værvarselet de neste tolv timene.');
     graf(ting(V[4], 'dogn', 'Når på døgnet', 'timekort', 'Pingen time for time de siste fire ukene. Lave stolper er best.'), 'vd-soyler');
     ting(V[4], 'natt', 'Natta som gikk', 'fortellkort', 'Fra midnatt til klokka sju.');
-    ting(V[5], 'norge', 'Norge den siste timen', 'radarkort', 'Starlink-vakter som har sendt målinger den siste timen, og hvor mange av dem som var uten nett i minst 15 sekunder.');
+    ting(V[5], 'norge', 'Norge den siste timen', 'radarkort', 'Linjevakter som har sendt målinger den siste timen, og hvor mange av dem som var uten nett i minst 15 sekunder.');
     ting(V[5], 'mnd', 'Denne måneden', 'maanedkort');
   }
 
-  var JA = { ja: ['Ja', 'ok'], greit: ['Greit', 'gul'], nei: ['Nei', 'rod'], '': ['Om et minutt', ''] };
+  var JA = { ja: ['Ja', 'ok'], greit: ['Greit', 'gul'], nei: ['Nei', 'rod'], '': ['Om noen minutter', ''] };
   function vis() {
     if (!s || !d || !rot) return;
     if (!rot.firstChild) bygg();
@@ -118,7 +118,7 @@
     // Akkurat nå
     var kn = nede ? { samtale: 'nei', film: 'nei', spill: 'nei' } : d.klar;
     sett('klar', '', '', ''); R.klar.v.hidden = true;
-    rader('klar', [['Videosamtale', kn.samtale], ['Strømming i 4K', kn.film], ['Raske spill', kn.spill]].map(function (x) { var j = JA[x[1]] || JA['']; return [x[0], x[1] ? j[0] : x[0] === 'Strømming i 4K' && kn.samtale ? 'Kjør en hastighetstest' : 'Om et minutt', j[1]]; }));
+    rader('klar', [['Videosamtale', kn.samtale], ['Strømming i 4K', kn.film], ['Raske spill', kn.spill]].map(function (x) { var j = JA[x[1]] || JA['']; return [x[0], x[1] ? j[0] : x[0] === 'Strømming i 4K' && kn.samtale ? 'Kjør en hastighetstest' : 'Om noen minutter', j[1]]; }));
     var w = l.wifi, under = [];
     if (l.ruter_ms > 0) under.push((l.ruter_ms < 10 ? k(l.ruter_ms, 1) : Math.round(l.ruter_ms)) + ' ms til ruteren');
     if (d.enheter > 0) under.push(d.enheter + (d.enheter === 1 ? ' enhet' : ' enheter') + ' funnet');

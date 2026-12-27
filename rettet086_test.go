@@ -3,7 +3,6 @@ package main
 import (
 	"bytes"
 	"encoding/json"
-	"os"
 	"strings"
 	"testing"
 )
@@ -115,14 +114,14 @@ func TestVanligStarlinkErBra(t *testing.T) {
 	}
 }
 
-func TestGrenserErLike(t *testing.T) {
-	b, err := os.ReadFile("web/grenser.js")
-	if err != nil {
-		t.Fatal(err)
+func TestGrenseneLesesFraSkjermbildet(t *testing.T) {
+	if g := grenserFor(""); g.Ping != (grensePar{60, 100}) || g.Jitter != (grensePar{30, 50}) {
+		t.Errorf("Starlink: %+v", g)
 	}
-	for _, vil := range []string{"ping: trinn(60, 100)", "jitter: trinn(30, 50)", "hindring: trinn(1, 2)", "p >= 99.5"} {
-		if !strings.Contains(string(b), vil) {
-			t.Errorf("grenser.js mangler %q. Endres den, må undersok.go endres også", vil)
-		}
+	if g := grenserFor("annet"); g.Ping[0] >= grenserFor("sl").Ping[0] {
+		t.Error("«annet nett» skal ha strengere grenser enn Starlink")
+	}
+	if grenseTall.Nok != 5 || grenseTall.Klar.Samtale.Opp != (grensePar{3, 1.5}) || grenseTall.Klar.Film.Ned[0] != 25 {
+		t.Errorf("resten av tallene: %+v", grenseTall)
 	}
 }

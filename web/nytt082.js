@@ -114,7 +114,7 @@
       if (d.getHours() === 12) skriv(d.toLocaleDateString('nb-NO', { weekday: 'short' }).replace('.', ''), Math.min(1120, Math.max(80, 60 + (i + 0.5) * bredde)), 548, '20px', FARGE.dus, 'center');
     }
     skriv('starlink.iversenonline.no', 60, 600, '600 26px', FARGE.bla);
-    skriv('Målt med Starlink-vakt', 1140, 600, '22px', FARGE.dus, 'right');
+    skriv('Målt med Linjevakt', 1140, 600, '22px', FARGE.dus, 'right');
     lerret.setAttribute('aria-label', 'Bilde av uka: ' + hvem + (sted ? ' i ' + sted : '') + ', oppetid ' + opp + ' %, ping ' + komma(u.ping) + ' ms, ' + (u.brudd ? u.brudd : 'ingen') + ' brudd');
   }
   function hentUka() {

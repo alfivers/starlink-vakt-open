@@ -1,7 +1,25 @@
-Starlink-vakt: hva som er nytt, nyeste øverst.
+Linjevakt (tidligere Starlink-vakt): hva som er nytt, nyeste øverst.
+
+## 0.9.11 (ikke sluppet)
+- Nytt: programmet heter nå Linjevakt. Det er det samme programmet, og målingene og innstillingene dine er som før.
+- Nytt: under Norge Rundt ser du hastighet, ping og jitter hos NTE, Telenor, Altibox og de andre. Starlink står med Bolig 100, 200 og Max hver for seg.
+- Nytt: du kan få en snarvei på skrivebordet (Windows). Velg det under Innstillinger.
+- Nytt: lukker du vinduet, sier programmet fra om at det fortsatt måler, og hvor du finner det (Windows).
+- Nytt: slutter ruteren, antennen eller navneoppslag å gi tall, får du beskjed.
+- Nytt: testen viser om maskinen gikk på kabel eller Wi-Fi, og sier fra når det kan være Wi-Fi som holder igjen.
+- Nytt: har maskinen målt under halve uka, står det ved tallene.
+- Endret: nissen som fløy over forsiden, er borte.
+- Bedre: hastighetstesten tas om natta, på dagen og om kvelden. Er maskinen av, tas den når den er på igjen.
+- Bedre: testen venter ti minutter etter oppstart og dvale, og når maskinen sparer strøm.
+- Bedre: er farten mye lavere enn vanlig, testes den en gang til.
+- Bedre: fargene skifter ikke fram og tilbake når tallene ligger på grensen. Et brudd vises med en gang.
+- Bedre: Norge blir først gult når minst to linjer har brudd samtidig.
+- Bedre: er antennen eller ruteren ikke målt, sier vurderingen det.
+- Bedre: «annet nett» har fått egne grenser for hva som er bra.
+- Bedre: programmet sender sjeldnere hvis nettsiden er treg eller nede. Målingene venter på maskinen din.
 
 ## 0.9.10 (27. desember 2026)
-- Nytt: programmet er gjort klart for Microsoft Store. Bruker du utgaven herfra, oppdateres den som før.
+- Nytt: programmet finnes nå i Microsoft Store, og oppdateres der. Har du lastet det ned fra nettsiden, oppdaterer det seg selv som før.
 - Rettet: undermenyen i menyen til venstre tar deg til toppen av delen du velger.
 - Bedre: på Mac venter ikke programmet lenger på nettleseren når det skal åpne oversikten.
 
