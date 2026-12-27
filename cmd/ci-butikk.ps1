@@ -84,8 +84,15 @@ Sjekk 'avslutter' (VentStopp)
 Sjekk 'husker innstillingene etter omstart' ($s.godtatt -and $s.id -eq $id)
 $null = Invoke-RestMethod "$api/avslutt" -Method Post -Headers @{ 'X-Vakt' = $s.token } -Body '{}'; $null = VentStopp
 
-# Utgaven fra nettsiden finnes fra før: butikkutgaven gir seg, så to programmer aldri måler samtidig.
+# Utgaven fra nettsiden er bare lastet ned, aldri satt opp: den skal ikke stoppe butikkutgaven.
 New-Item -ItemType Directory -Force $web | Out-Null; Copy-Item ut\starlink-vakt-windows-amd64.exe (Join-Path $web 'starlink-vakt.exe')
+& $start; $s = VentStatus 60
+Sjekk 'måler selv om utgaven fra nettsiden bare er lastet ned' ($s.godtatt -and $s.id -eq $id)
+$null = Invoke-RestMethod "$api/avslutt" -Method Post -Headers @{ 'X-Vakt' = $s.token } -Body '{}'; $null = VentStopp
+
+# Den er satt opp: butikkutgaven gir seg, så to programmer aldri måler samtidig.
+New-Item -ItemType Directory -Force (Join-Path $web 'data') | Out-Null
+'{"godtatt":"2026-12-01T12:00:00Z"}' | Set-Content (Join-Path $web 'data\innstillinger.json')
 & $start; Start-Sleep 8
 Sjekk 'måler ikke ved siden av utgaven fra nettsiden' (-not (Status))
 Get-Process starlink-vakt* -ErrorAction SilentlyContinue | Stop-Process -Force
