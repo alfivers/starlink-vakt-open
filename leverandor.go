@@ -24,12 +24,3 @@ func leverandorFra(navn ...string) string {
 	}
 	return ""
 }
-
-// leverandor er tom når vi ikke vet, og på VPN: da hører adressen til VPN-tjenesten.
-func leverandor() string {
-	v, ok := lesMinIP().(minIP)
-	if !ok || vpnNaa() {
-		return ""
-	}
-	return leverandorFra(v.N4, v.N6)
-}

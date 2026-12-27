@@ -541,7 +541,7 @@ func (a *App) apiStatus(w http.ResponseWriter, r *http.Request) {
 	ut["ping_snitt"], ut["veier"], ut["reserve"] = sn.ping, sn.veier, reserveStatus()
 	ut["behold"], ut["fart_smart"] = a.lager.beholdNaa(), !cfg.FartSmartAv
 	ut["batteri"] = map[string]bool{"paa": !cfg.BatteriAv, "sparer": batteriSpar.Load()}
-	ut["strom_spar"], ut["maalt7"], ut["leverandor"] = stromSpar.Load(), sn.dekning, leverandor()
+	ut["strom_spar"], ut["maalt7"] = stromSpar.Load(), sn.dekning
 	ut["skrivebord"] = map[string]bool{"kan": kanSkrivebord && fraMaskinen(r), "paa": harSnarvei()}
 	ut["klokke"] = map[string]bool{"kan": kanSkjules, "paa": cfg.MinimerKlokke}
 	ut["mini"] = map[string]bool{"kan": kanSkjules, "paa": !cfg.MiniAv}
@@ -551,7 +551,7 @@ func (a *App) apiStatus(w http.ResponseWriter, r *http.Request) {
 		ut["sha256"] = egenSum()
 		ut["signatur"] = egenSignatur()
 		ut["nokkel_laast"], ut["krasj"] = cfg.NokkelK != "", lesKrasj(a.dir) != ""
-		ut["min_ip"] = lesMinIP()
+		ut["min_ip"], ut["leverandor"] = lesMinIP(), leverandor()
 		ut["hook"] = a.hookStatus()
 		ut["mitt"] = mittVaer.status(time.Now()) // adressen og været der
 	} else if v := mittVaer.tall(time.Now()); v != nil {

@@ -145,3 +145,13 @@ func skalSpoerreIP(na, sist int64, fant bool, bb []Brudd) bool {
 	}
 	return false
 }
+
+// leverandor gir bare navnet på leverandøren, aldri adressen, og bare til oversikten på maskinen selv. Den er tom når
+// vi ikke vet, og på VPN: da hører adressen til VPN-tjenesten.
+func leverandor() string {
+	v, ok := lesMinIP().(minIP)
+	if !ok || vpnNaa() {
+		return ""
+	}
+	return leverandorFra(v.N4, v.N6)
+}

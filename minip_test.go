@@ -51,7 +51,7 @@ func TestMinIPBareLokalt(t *testing.T) {
 			continue
 		}
 		b, _ := os.ReadFile(n)
-		if s := string(b); strings.Contains(s, "minIPNaa") || strings.Contains(s, "lesMinIP") || strings.Contains(s, "spoerMinIP") || strings.Contains(s, "ipNavn(") {
+		if s := string(b); strings.Contains(s, "minIPNaa") || strings.Contains(s, "lesMinIP") || strings.Contains(s, "spoerMinIP") || strings.Contains(s, "ipNavn(") || strings.Contains(s, "leverandor()") {
 			t.Errorf("%s bruker den offentlige adressen", n)
 		}
 	}
