@@ -1,6 +1,6 @@
 Linjevakt (tidligere Starlink-vakt): hva som er nytt, nyeste øverst.
 
-## 0.9.12
+## 0.9.12 (27. desember 2026)
 - Nytt: oppsettet er kortet ned til tre enkle steg.
 - Nytt: velg stedet ditt rett på kartet. Du kan også skrive en GPS-posisjon, for eksempel 59.4172, 10.4834. Fint for hytter og steder uten gateadresse.
 - Nytt: du får beskjed før det kommer snø, sterk vind eller kraftig regn der du er. Etterpå kan du se om linja merket det.
