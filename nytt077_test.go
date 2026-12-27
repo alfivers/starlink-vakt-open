@@ -19,8 +19,11 @@ func TestFarevarsel(t *testing.T) {
 	if !ok || len(f) != 1 || f[0].Niva != 3 {
 		t.Fatalf("bare vindvarselet på land som ikke er over: %+v", f)
 	}
-	if v := fareVarsel(f[0], "i Smøla", "ved Storgata 1", true, na); v.Type != "storm" || !strings.Contains(v.Tekst, "i Smøla") || strings.Contains(v.Tekst, "Storgata") || !strings.Contains(v.Skjerm, "ved Storgata 1") || !strings.Contains(v.Tekst, "mandag") {
+	if v := fareVarsel(f[0], "i Smøla", "ved Storgata 1", true, na); v.Type != "storm" || !strings.Contains(v.Tekst, "i Smøla") || strings.Contains(v.Tekst, "Storgata") || !strings.Contains(v.Skjerm, "ved Storgata 1") || !strings.Contains(v.Tekst, "fra i morgen kl. ") {
 		t.Fatalf("på forhånd: %+v", v)
+	}
+	if v := fareVarsel(f[0], "", "", true, f[0].Start-3*86400); !strings.Contains(v.Tittel, "fra mandag kl. ") {
+		t.Fatalf("flere dager før skal ukedagen stå: %+v", v)
 	}
 	if v := fareVarsel(f[0], "der du er", "der du er", true, f[0].Start+60); v.Type != "storm_naa" || !v.Alvor || !strings.Contains(v.Tekst, "Linjevakt følger med") {
 		t.Fatalf("når den er her: %+v", v)
@@ -60,7 +63,7 @@ func TestVarselTak(t *testing.T) {
 	v = &Varsler{ko: make(chan Varsel, 64), sist: map[string]int64{}}
 	vist = 0
 	for i := 0; i < 30; i++ {
-		if v.leggTil(Varsel{Type: "ny_punkt"}, true, na+int64(i)*3700) && int64(i)*3700 < 86400 {
+		if v.leggTil(Varsel{Type: "reserve"}, true, na+int64(i)*3700) && int64(i)*3700 < 86400 {
 			vist++
 		}
 	}
