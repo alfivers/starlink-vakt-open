@@ -31,11 +31,49 @@
   }
   function visFlyttet() {
     var t = oppstart();
-    $('flyttkort').hidden = !(s && s.godtatt && s.kan_endre && husket('bobil', false) && t && s.lokal.dish.oppe < 6 * 3600 && Math.abs(t - husket('flytt-sett', 0)) > 900);
+    $('flyttkort').hidden = !(s && s.godtatt && s.kan_endre && husket('bobil', false) && !(s.antenne && s.antenne.spoer) && t && s.lokal.dish.oppe < 6 * 3600 && Math.abs(t - husket('flytt-sett', 0)) > 900);
   }
   function settFlyttet() { husk('flytt-sett', oppstart()); $('flyttkort').hidden = true; }
   $('b-flytt-ja').addEventListener('click', function () { settFlyttet(); til('innstillinger'); var g = $('i-postnr') && $('i-postnr').closest('details'); if (g) g.open = true; var a = $('i-adr'); if (a) a.focus(); });
   $('b-flytt-nei').addEventListener('click', settFlyttet);
+
+  // ---------- Flere antenner: hjemme og på hytta ----------
+  var stedVist = null, ANTTEKST = $('antenne-tekst').textContent;
+  function visAntenne() {
+    var a = s && s.kan_endre && s.antenne, boks = $('antenne-valg');
+    $('antennekort').hidden = !(a && a.spoer); $('stedrad').hidden = !a;
+    if (!a) return;
+    var steder = a.igjen ? [{ id: a.id, navn: a.navn }].concat(a.andre) : a.andre, n = JSON.stringify([a.igjen, steder]); // en knapp for hvert sted vi kjenner fra før
+    if (boks.getAttribute('data-n') !== n) {
+      boks.setAttribute('data-n', n);
+      Array.prototype.slice.call(boks.querySelectorAll('[data-sted]')).forEach(function (b) { b.remove(); });
+      $('antenne-tittel').textContent = a.igjen ? 'Hvor er du nå?' : 'Er du et nytt sted?';
+      $('antenne-tekst').textContent = a.igjen ? 'Velg stedet denne antennen hører til. Er det et nytt sted, får det sin egen adresse, sitt eget vær og sin egen statistikk. Ingenting endres før du har svart.' : ANTTEKST;
+      $('b-antenne-byttet').hidden = !!a.igjen; // da er stedene selv svaret
+      if (steder.concat([{ navn: a.navn }]).some(function (x) { return x.navn === $('i-antenne-navn').value; })) $('i-antenne-navn').value = '';
+      steder.forEach(function (x) {
+        var b = document.createElement('button'); b.type = 'button'; b.setAttribute('data-sted', x.id); b.textContent = 'Jeg er her: ' + x.navn;
+        b.addEventListener('click', function () { antenneSvar({ valg: 'sted', id: x.id }, $('antenne-feil')); }); boks.appendChild(b);
+      });
+    }
+    if (stedVist !== a.navn) { stedVist = a.navn; $('i-sted-navn').value = a.navn; }
+    $('sted-hjelp').textContent = a.andre.length ? 'Andre steder: ' + a.andre.map(function (x) { return x.navn; }).join(', ') + '. Programmet bytter selv når det ser antennen der.' : 'Har du Starlink flere steder, spør programmet når det ser en ny antenne.';
+    $('b-sted-angre').hidden = !a.flere || a.spoer;
+  }
+  function antenneSvar(data, ut) {
+    var k = document.querySelectorAll('#antennekort button, #stedrad button'); Array.prototype.forEach.call(k, function (b) { b.disabled = true; }); ut.textContent = '';
+    send('/api/antenne', data).then(function (r) {
+      if (!r.ok) { ut.textContent = r.why; return; }
+      $('antennekort').hidden = true;
+      if (r.velg_sted) visAdrKort(true); // et nytt sted trenger en adresse, ellers blir været feil
+      else if (data.valg === 'angre') { til('oversikt'); }
+      else if (data.valg === 'navn') ut.textContent = 'Lagret.';
+    }).catch(function (e) { ut.textContent = e.message; }).then(function () { Array.prototype.forEach.call(k, function (b) { b.disabled = false; }); });
+  }
+  $('b-antenne-nytt').addEventListener('click', function () { antenneSvar({ valg: 'nytt', navn: $('i-antenne-navn').value }, $('antenne-feil')); });
+  $('b-antenne-byttet').addEventListener('click', function () { antenneSvar({ valg: 'byttet' }, $('antenne-feil')); });
+  $('b-sted-navn').addEventListener('click', function () { antenneSvar({ valg: 'navn', navn: $('i-sted-navn').value }, $('sted-hjelp')); });
+  $('b-sted-angre').addEventListener('click', function () { antenneSvar({ valg: 'angre' }, $('sted-hjelp')); });
 
   // ---------- Vintersjekk ----------
   function visVinter() {
@@ -67,23 +105,29 @@
   var token = '';
   function send(sti, data) { return fetch(sti, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Vakt': token }, body: JSON.stringify(data) }).then(function (r) { if (!r.ok) throw new Error(window.vaktAvvist ? window.vaktAvvist(r.status) : 'Avvist (' + r.status + ')'); return r.json(); }); }
   var RETN = ['nord', 'nordøst', 'øst', 'sørøst', 'sør', 'sørvest', 'vest', 'nordvest'];
-  function visAdrKort(vis) { $('adrkort').hidden = !vis; if (vis) { $('adrkort').scrollIntoView({ block: 'center' }); $('i-minadr').focus(); } }
+  function visAdrKort(vis) {
+    var hadde = !vis && $('adrkort').contains(document.activeElement);
+    $('adrkort').hidden = !vis; $('minadr-treff').textContent = $('minadr-feil').textContent = '';
+    if (vis === $('minadr-kart').hidden) window.vaktAapneKart('minadr-kart'); // kartet åpnes og lukkes sammen med kortet
+    if (vis) { $('minadr-svar').textContent = 'Zoom inn og trykk på kartet der ' + ((s && s.nett || 'sl') === 'sl' ? 'antennen står.' : 'du er.'); $('adrkort').scrollIntoView({ block: 'center' }); $('minadr-svar').focus({ preventScroll: true }); }
+    else if (hadde) $('b-adr').focus({ preventScroll: true }); // tastaturet mister ikke plassen sin
+  }
   $('b-adr').addEventListener('click', function () { visAdrKort(true); });
   $('b-minadr-lukk').addEventListener('click', function () { visAdrKort(false); });
   $('b-adrmas').addEventListener('click', function () { $('adrmas').hidden = true; visAdrKort(true); });
   $('b-adrmas-nei').addEventListener('click', function () { husk('adrmas', Date.now()); $('adrmas').hidden = true; });
-  $('b-minadr-fjern').addEventListener('click', function () { send('/api/min-adresse', { fjern: true }).then(function (r) { if (!r.ok) { $('minadr-feil').textContent = r.why || 'Adressen ble ikke fjernet. Prøv igjen.'; return; } $('i-minadr').value = ''; visAdrKort(false); }).catch(function (e) { $('minadr-feil').textContent = e.message; }); });
+  $('b-minadr-fjern').addEventListener('click', function () { send('/api/min-adresse', { fjern: true }).then(function (r) { if (!r.ok) { $('minadr-feil').textContent = r.why || 'Stedet ble ikke fjernet. Prøv igjen.'; return; } $('i-minadr').value = ''; visAdrKort(false); }).catch(function (e) { $('minadr-feil').textContent = e.message; }); });
   function sok() {
     var ul = $('minadr-treff'), feil = $('minadr-feil'); ul.textContent = ''; feil.textContent = '';
     send('/api/adresse', { sok: $('i-minadr').value }).then(function (r) {
       if (!r.ok) { feil.textContent = r.why; return; }
-      if (!r.treff.length) { feil.textContent = 'Fant ingen adresse. Prøv med gate, nummer og poststed.'; return; }
+      if (!r.treff.length) { feil.textContent = 'Fant ingen adresse. Prøv med gate, nummer og poststed, eller trykk på kartet.'; return; }
       r.treff.forEach(function (t) {
-        var li = document.createElement('li'), b = document.createElement('button'); b.type = 'button'; b.textContent = t.navn + (t.kommune ? ' (' + t.kommune + ')' : '');
+        var li = document.createElement('li'), b = document.createElement('button'); b.type = 'button'; b.textContent = t.navn + (t.gate && t.kommune ? ' (' + t.kommune + ')' : '');
         b.addEventListener('click', function () {
           send('/api/min-adresse', { navn: t.navn, gate: t.gate, kommune: t.kommune, lat: t.nlat, lon: t.nlon, postnr: t.postnr }).then(function (r2) {
             if (!r2.ok) { feil.textContent = r2.why; return; }
-            ul.textContent = ''; visAdrKort(false);
+            ul.textContent = ''; visAdrKort(false); window.vaktPostnrMld(r2);
           }).catch(function (e) { feil.textContent = e.message; });
         });
         li.appendChild(b); ul.appendChild(li);
@@ -96,7 +140,7 @@
   // Kalles av app.js hver gang værflisa tegnes. Med adresse vises tallene for akkurat det stedet.
   window.vaktMittVaer = function (st, h) {
     var m = st.mitt, a = m && m.adresse, x = m && m.timer && m.timer[0];
-    $('b-adr').hidden = !st.kan_endre; $('b-adr').textContent = a ? 'Endre adresse' : 'Legg inn adressen din';
+    $('b-adr').hidden = !st.kan_endre; $('b-adr').textContent = a ? 'Endre stedet' : 'Velg stedet ditt';
     $('b-minadr-fjern').hidden = !a;
     // Med adresse står stedet i overskriftene (bare på denne maskinen). Uten adresse spør vi om den, høyst hver 14. dag.
     $('v-linja-sted').textContent = a && a.gate ? 'Linja, målt nå i ' + a.gate : a && a.kommune ? 'Linja, målt nå i ' + a.kommune : 'Linja nå';
@@ -105,7 +149,7 @@
     $('v-vaer-sted').hidden = !a; $('v-vaer-mer').hidden = !x; $('timevaer').hidden = !x;
     // Fra en annen maskin på hjemmenettet kommer værtallene uten adressen (0.9.5): da vises været, ikke stedet.
     if (!a && !x) return;
-    if (a) $('v-vaer-sted').textContent = a.gate + ', ' + a.kommune + (x ? '' : ' · ' + (m.feil || 'henter været …'));
+    if (a) $('v-vaer-sted').textContent = window.vaktStedNavn(a) + (x ? '' : ' · ' + (m.feil || 'henter været …'));
     if (!x) return;
     window.vaerScene.sett(x);
     var ik = $('v-vaer-ikon'); ik.textContent = ''; if (x.sym) ik.appendChild(h.ikon(x.sym, x.vind));
@@ -250,6 +294,6 @@
     $('kodekort').hidden = !(s.trenger_kode && !e.detail.token);
     var feil = !!(s.status && s.status.oppd_feil && !s.status.oppd_server); // feil i fila fra serveren: da skal ingen lastes ned for hånd
     $('oppd-last').hidden = !feil; $('nv-last').hidden = !feil;
-    visFlyttet(); visVinter(); visDvale(); visPris(); visVaerNaa();
+    visFlyttet(); visAntenne(); visVinter(); visDvale(); visPris(); visVaerNaa();
   });
 })();

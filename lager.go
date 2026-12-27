@@ -4,6 +4,8 @@ import (
 	"bufio"
 	"bytes"
 	"encoding/json"
+	"log"
+	"net/http"
 	"os"
 	"path/filepath"
 	"sort"
@@ -20,13 +22,14 @@ import (
 //
 // De siste 31 dagene ligger også i minnet. Dagfiler eldre enn 400 dager, eller det brukeren har valgt, slettes.
 type Lager struct {
-	dir   string
-	mu    sync.RWMutex
-	min   []Minutt
-	brudd []Brudd
-	fart  []Fart
-	vaer  map[int64]Vaer // været i kommunen per time (fra serveren)
-	merk  map[int64]Merknad
+	dir     string
+	mu      sync.RWMutex
+	startet int64 // siste minutt som var målt da programmet startet
+	min     []Minutt
+	brudd   []Brudd
+	fart    []Fart
+	vaer    map[int64]Vaer // været i kommunen per time (fra serveren)
+	merk    map[int64]Merknad
 
 	behold  atomic.Int32 // dager dagfilene beholdes, se settBehold
 	filLaas sync.Mutex   // fila og lista med brudd og fartstester endres samtidig
@@ -36,7 +39,7 @@ type Lager struct {
 
 	snittMu sync.Mutex // snittene øverst i oversikten, se snittene.go
 	snitt   *snittTall
-	snittNr [4]int64
+	snittNr [5]int64
 }
 
 const (
@@ -77,6 +80,9 @@ func nyttLager(dir string) *Lager {
 		})
 	}
 	sort.Slice(l.min, func(i, j int) bool { return l.min[i].T < l.min[j].T })
+	if n := len(l.min); n > 0 && l.min[n-1].T <= naa.Unix()+7*86400 {
+		l.startet = l.min[n-1].T
+	}
 	lesLinjer(filepath.Join(dir, "brudd.jsonl"), func(b []byte) {
 		var x Brudd
 		if json.Unmarshal(b, &x) == nil && x.S > 0 {
@@ -148,10 +154,48 @@ func lesLinjer(p string, f func([]byte)) {
 	}
 }
 
+// linjeKo holder linjer som ikke kom på disken (full disk, låst fil). De prøves igjen ved neste skriving og ved avslutning.
+var linjeKo struct {
+	sync.Mutex
+	l []ventendeLinje
+}
+
+type ventendeLinje struct {
+	fil string
+	b   []byte
+}
+
+const linjeKoMaks = 3000 // to døgn med minutter
+
 func leggTilLinje(p string, v any) {
-	if b, err := json.Marshal(v); err == nil {
-		leggTilBytes(p, append(b, '\n'))
+	b, err := json.Marshal(v)
+	if err != nil {
+		return
 	}
+	linjeKo.Lock()
+	defer linjeKo.Unlock()
+	linjeKo.l = append(linjeKo.l, ventendeLinje{p, append(b, '\n')})
+	tomLinjeKo()
+}
+
+// tomLinjeKo skriver det som venter. Feiler en fil, prøves den ikke igjen i samme runde, og linjene beholdes i rekkefølge.
+// Kalles med låsen holdt.
+func tomLinjeKo() {
+	var igjen []ventendeLinje
+	feil := map[string]bool{}
+	for _, x := range linjeKo.l {
+		if feil[x.fil] || !leggTilBytes(x.fil, x.b) {
+			feil[x.fil] = true
+			igjen = append(igjen, x)
+		}
+	}
+	linjeKo.l = igjen[max(0, len(igjen)-linjeKoMaks):]
+}
+
+func skrivLinjeKo() {
+	linjeKo.Lock()
+	defer linjeKo.Unlock()
+	tomLinjeKo()
 }
 
 // leggTilBytes legger hele linjer til slutt i fila. Svaret er usant bare når ingenting kom på disken, så det samme
@@ -219,7 +263,24 @@ func (l *Lager) leggTilMinutt(m Minutt) {
 	l.mu.Unlock()
 }
 
+// klokkeSikker er sann når et svar fra nettet har vist at klokka på maskinen går riktig. Da gjelder ikke vernet under: det siste
+// lagrede minuttet kan ligge fram i tid fordi klokka gikk feil den gangen.
+var klokkeSikker atomic.Bool
+
+// sjekkKlokke leser klokkeslettet i svaret fra en nettjener.
+func sjekkKlokke(dato string, na time.Time) {
+	if t, err := http.ParseTime(dato); err == nil && na.Sub(t).Abs() < 2*time.Minute {
+		klokkeSikker.Store(true)
+	}
+}
+
+// leggTilBrudd lagrer et brudd. Er det over før siste minutt som var målt da programmet startet, går klokka feil (en Raspberry Pi
+// uten nett etter strømbrudd). Da vet vi ikke når bruddet var, og et brudd på feil tid er verre enn ett som mangler.
 func (l *Lager) leggTilBrudd(b Brudd) {
+	if b.S+int64(b.D) < l.startet && !klokkeSikker.Load() {
+		log.Println("Et brudd ble ikke lagret: klokka på maskinen går trolig feil.")
+		return
+	}
 	l.filLaas.Lock()
 	defer l.filLaas.Unlock()
 	leggTilLinje(filepath.Join(l.dir, "brudd.jsonl"), b)
@@ -298,7 +359,7 @@ func (l *Lager) bruddFra(fra int64, medReserve bool) []Brudd {
 	defer l.mu.RUnlock()
 	var ut []Brudd
 	for _, b := range l.brudd {
-		if b.S >= fra && (medReserve || !b.AL) {
+		if b.S >= fra && (medReserve || !b.AL && !annetSted(b.S)) {
 			b = l.medMerknad(b)
 			if b.Plan = planlagtBrudd(b, sw); !b.Plan {
 				b.Str = stromBrudd(b, strom)
@@ -330,7 +391,7 @@ func (l *Lager) alleFart(fra int64) []Fart {
 	defer l.mu.RUnlock()
 	var ut []Fart
 	for _, f := range l.fart {
-		if f.T >= fra {
+		if f.T >= fra && !annetSted(f.T) {
 			ut = append(ut, f)
 		}
 	}
@@ -409,5 +470,6 @@ func (l *Lager) slettAlt() {
 	os.Remove(filepath.Join(l.dir, "kobletest.json"))
 	os.Remove(l.merknadFil())
 	merkene.toem()
+	antenner.toem()
 	toemHjemme()
 }

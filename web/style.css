@@ -141,19 +141,42 @@ details.hjelp p.nerd-bare{color:var(--nerdfg);border-left:3px solid var(--up);pa
 .pinkart iframe{height:340px}
 .stedtekst{align-self:center}
 /* Veiviseren ved første start */
-.vv-topp{display:flex;align-items:center;gap:14px;margin-bottom:6px}
-.vv-teller{color:var(--mute);font-size:13px;white-space:nowrap}
-.vv-linje{flex:1;height:6px;border-radius:3px;background:var(--panel2);overflow:hidden}
-.vv-linje i{display:block;height:100%;width:16%;background:var(--pri);border-radius:3px;transition:width .2s}
-.vv-steg h1{margin-top:10px}.vv-steg h1:focus{outline:none}
+.veiviser{padding:28px 32px 24px}
+/* Framdriften er selve linja: fra deg til nettet, ett punkt om gangen. */
+.vv-spor{display:flex;list-style:none;margin:0 0 26px;padding:0}
+.vv-spor li{flex:1;position:relative;padding-top:22px;color:var(--mute);font-size:14px}
+.vv-spor li::before{content:"";position:absolute;left:0;top:4px;width:12px;height:12px;border-radius:50%;background:var(--panel);border:2px solid var(--mute);box-sizing:border-box;z-index:1}
+.vv-spor li::after{content:"";position:absolute;left:12px;right:0;top:9px;height:2px;background:var(--line)}
+.vv-spor li:last-child{flex:0 0 auto}.vv-spor li:last-child::after{display:none}
+.vv-spor .naa{color:var(--fg);font-weight:600}.vv-spor .naa::before{border-color:var(--acc);background:var(--acc)}
+.vv-spor .ferdig::before{border-color:var(--ok);background:var(--ok)}.vv-spor .ferdig::after{background:var(--ok)}
+.vv-steg .ingress{margin:0 0 18px;max-width:56ch}
+.vv-valg{border:0;margin:0 0 6px;padding:0;display:flex;flex-wrap:wrap;gap:10px}
+.vv-valg legend{padding:0;margin:14px 0 8px;font-weight:600}
+.vv-valg label{position:relative;cursor:pointer}
+.vv-valg input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.vv-valg span{display:flex;align-items:center;min-height:48px;padding:0 20px;border-radius:12px;background:var(--panel2);border:2px solid transparent}
+.vv-valg[data-for=g-nett] span{min-height:60px;font-size:18px;font-weight:600}
+.vv-valg label:hover span{border-color:var(--line)}
+.vv-valg input:checked+span{background:var(--pri);color:#fff}
+.vv-valg input:focus-visible+span{outline:3px solid var(--acc);outline-offset:2px}
+.annet-steg{display:none}
+.topp:has(~main #velkommen:not([hidden])) .topp-h button{display:none}
+.vv-kartknapp{text-align:center;justify-content:center;width:100%;min-height:56px;margin:4px 0}
+.vv-sted{color:var(--mute);margin:12px 0}.vv-sted.valgt{color:var(--ok);font-weight:600}
+.vv-bryter{display:flex;justify-content:space-between;align-items:center;gap:18px;padding:14px 0;border-top:1px solid var(--line);cursor:pointer}
+.vv-bryter small{display:block;color:var(--mute);font-size:14px;max-width:62ch}
+.vv-bryter input{flex:none}
+.skjult{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.vv-steg h1{margin-top:0}.vv-steg h1:focus{outline:none}
 .vv-knapper{margin-top:18px;align-items:center}
 .vv-avslutt{margin-left:auto;background:none;border-color:transparent;color:var(--mute)}
-.vv-oppsum{list-style:none;padding:0;margin:8px 0 14px}.vv-oppsum li{padding:7px 0;border-bottom:1px solid var(--line)}
+.vv-oppsum{list-style:none;padding:0;margin:8px 0 6px}.vv-oppsum li{display:flex;align-items:center;gap:14px;padding:8px 0}.vv-oppsum li b{flex:0 0 52px}.vv-oppsum li span{flex:1;min-width:0;overflow-wrap:anywhere}
+@media (max-width:520px){.veiviser{padding:20px 16px}.vv-valg span{padding:0 15px}}
 [hidden]{display:none!important}
 /* Vervekortet for dem som måler et annet nett */
 .verve{position:relative}
 .annonse{position:absolute;top:14px;right:16px;font-size:12px;color:var(--mute);border:1px solid var(--line);border-radius:6px;padding:2px 8px}
-@media (prefers-reduced-motion:reduce){.vv-linje i{transition:none}}
 /* Veien ut: ledd for ledd */
 /* Sidemeny som i et vanlig Windows-program. Smal skjerm: en rad øverst som kan rulles sidelengs. */
 .side{position:fixed;top:61px;bottom:0;left:0;width:212px;padding:14px 10px;display:flex;flex-direction:column;gap:2px;border-right:1px solid var(--line);background:var(--toppbg);backdrop-filter:blur(6px);overflow-y:auto;z-index:4}
@@ -924,3 +947,10 @@ details.jorda-stat>summary::before{content:"";width:7px;height:7px;border-right:
 .kvote progress::-moz-progress-bar{background:var(--ok)}.kvote progress.middels::-moz-progress-bar{background:var(--warn)}.kvote progress.daarlig::-moz-progress-bar{background:var(--bad)}
 .kvotevalg{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:end;margin-top:14px}.kvotevalg input{width:110px}
 .pvtekst{max-width:76ch}.pvtekst h3{margin:20px 0 4px;font-size:17px}.pvtekst h4{margin:14px 0 4px;font-size:15px}.pvtekst p,.pvtekst li{color:var(--fg2);font-size:14.5px}.pvtekst ul{margin:6px 0;padding-left:20px}
+
+/* Dag for dag i Statistikk (0.9.12) */
+.kal{display:grid;grid-template-rows:repeat(7,16px);grid-auto-flow:column;grid-auto-columns:16px;gap:3px;overflow-x:auto;padding:4px 0 8px}
+.kal i,.kaltegn i{border-radius:3px;background:var(--panel2)}.kal i[data-les]{cursor:pointer}.kal i[data-les]:hover{outline:2px solid var(--fg)}
+.kal .ktom{background:none}.kal .kikke,.kaltegn .kikke{background:none;border:1px solid var(--line)}
+.kal .kgod,.kaltegn .kgod{background:var(--ok)}.kal .klitt,.kaltegn .klitt{background:#a3b84a}.kal .kmer,.kaltegn .kmer{background:var(--warn)}.kal .kmye,.kaltegn .kmye{background:var(--bad)}
+.kaltegn{display:flex;flex-wrap:wrap;gap:6px 16px}.kaltegn span{display:inline-flex;align-items:center;gap:6px}.kaltegn i{width:12px;height:12px}

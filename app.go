@@ -20,11 +20,14 @@ import (
 // Innstillinger. Lagres i data/innstillinger.json. Nøkkelen er enhetens hemmelige nøkkel mot serveren
 // (tilfeldig, laget her). Serveren lagrer bare et avtrykk (hash) av den.
 type Config struct {
-	Godtatt        string           `json:"godtatt,omitempty"`  // tidspunkt brukeren godtok vilkårene
-	IkkeDel        bool             `json:"ikke_del,omitempty"` // brukeren har valgt «bare lokalt»: ingenting sendes til starlink.iversenonline.no
-	DelMer         int              `json:"del_mer,omitempty"`  // del GPS-antall, avvik i retning og snøsmelting: 0 = ikke spurt, 1 = ja, 2 = nei
-	DelHjem        int              `json:"del_hjem,omitempty"` // del kabel eller Wi-Fi, bånd, signal og «Ping jorda rundt» (0.9.1), et eget ja: 0 = ikke spurt, 1 = ja, 2 = nei
-	DelFW          int              `json:"del_fw,omitempty"`   // del programvareversjonen til antennen (0.8.6), et eget ja: 0 = ikke spurt, 1 = ja, 2 = nei
+	Godtatt        string           `json:"godtatt,omitempty"`    // tidspunkt brukeren godtok vilkårene
+	IkkeDel        bool             `json:"ikke_del,omitempty"`   // brukeren har valgt «bare lokalt»: ingenting sendes til starlink.iversenonline.no
+	DelMer         int              `json:"del_mer,omitempty"`    // del GPS-antall, avvik i retning og snøsmelting: 0 = ikke spurt, 1 = ja, 2 = nei
+	DelHjem        int              `json:"del_hjem,omitempty"`   // del kabel eller Wi-Fi, bånd, signal og «Ping jorda rundt» (0.9.1), et eget ja: 0 = ikke spurt, 1 = ja, 2 = nei
+	HjemSpurt      bool             `json:"hjem_spurt,omitempty"` // satt opp fra 0.9.12: ikke spør om DelHjem på forsiden. Spørsmålet står under Norge Rundt og i innstillingene
+	DelFW          int              `json:"del_fw,omitempty"`     // del programvareversjonen til antennen (0.8.6), et eget ja: 0 = ikke spurt, 1 = ja, 2 = nei
+	KrasjSend      int              `json:"krasj_send,omitempty"` // send krasjrapporter av seg selv (0.9.12): 0 = ikke spurt, 1 = ja, 2 = nei
+	NettSpurt      int              `json:"nett_spurt,omitempty"` // spørsmålet om riktig nett, se nettvalg.go: 0 = ikke spurt, 1 = spurt, 2 = besvart
 	VilkarNr       int              `json:"vilkar_nr,omitempty"`
 	ID             string           `json:"id"`
 	Nokkel         string           `json:"nokkel"`             // tom i fila når nøkkelen ligger i nøkkellageret, se nokkel.go
@@ -117,6 +120,7 @@ type App struct {
 	sendNa       chan struct{} // ber om sending med en gang
 	oppdNa       chan bool
 	hintetNr     int           // siste versjonsnummer serveren har hintet om (bare brukt av sendeløkka)
+	nettTreff    int           // sendinger på rad der serveren kjente igjen Starlink, se nettvalg.go
 	installerNa  chan int      // versjonsnummeret brukeren har godkjent
 	fartEndret   chan struct{} // brukeren har endret hvor ofte farten skal testes
 	punkt        *Punkt        // et punkt i kommunen (fra serveren), for satellittkartet
@@ -188,7 +192,8 @@ func nyApp(dir string) (*App, error) {
 	merkene.last(merkeFil(dir))
 	manifestFil = filepath.Join(dir, "manifest-sett.txt")
 	a.maal = nyMaaler(a.lager)
-	a.lokal = &Lokal{vedBrudd: a.lager.merkFraAntennen, vedLogg: hendelser.fraStarlink}
+	a.lokal = &Lokal{vedBrudd: a.lager.merkFraAntennen, vedLogg: hendelser.fraStarlink, vedAntenne: a.settAntenne}
+	antenner.last(dir)
 	a.cfg.settIntervall()
 	if !pingValg[a.cfg.PingHver] {
 		a.cfg.PingHver = standardPingHver
@@ -301,7 +306,7 @@ func (a *App) kjor(ctx context.Context) {
 		}, a.maal.tempo, func() bool {
 			a.mu.Lock()
 			defer a.mu.Unlock()
-			return a.cfg.Nett == "" || a.cfg.Nett == "sl" // antennen leses bare på Starlink
+			return a.lesAntennen()
 		})
 	}()
 	go func() { defer wg.Done(); a.maal.kjor(ctx) }()

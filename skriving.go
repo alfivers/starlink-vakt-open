@@ -65,6 +65,7 @@ func (l *Lager) skrivVentende() {
 
 // skrivAlt skriver det som venter, når programmet eller maskinen slås av.
 func (a *App) skrivAlt() {
+	skrivLinjeKo()
 	a.lager.skrivVentende()
 	forbruket.skriv()
 	stromen.skriv()

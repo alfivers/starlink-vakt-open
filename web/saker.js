@@ -75,7 +75,7 @@
   }
   $('b-alle-saker').addEventListener('click', function () { til('sakerkort'); });
   $('b-slett-saker').addEventListener('click', function () {
-    if (!confirm('Alle sakene slettes for godt. Målingene og loggen under Historikk beholdes. Vil du fortsette?')) return;
+    if (!confirm('Alle sakene slettes for godt. Målingene og loggen under Statistikk beholdes. Vil du fortsette?')) return;
     this.disabled = true; endreSak('slett', { alle: true }, this);
   });
   $('b-meld-feil').addEventListener('click', function () { til('tilbakemelding'); $('tb-diag').checked = true; visDiagnose(); });

@@ -81,9 +81,9 @@
       fakta: function () { var d = svar.dish || {}; return [['Ned til huset', tx('ned', 1, 'Mbit/s')], ['Opp fra huset', tx('opp', 1, 'Mbit/s')], ['Strøm', tx('watt', 0, 'W')], ['Hindret', d.hindring != null ? k(d.hindring, 2) + ' %' : '–']]; }, note: 'Alt nettet hele huset bruker, lest fra antennen.' },
     sat: { i: 3, n: 'Satellitt', f: 'km', d: 0, e: 'km', t: 'Satellitten: avstand og svartid', graf: 'pop', ge: 'ms', knapp: 'Åpne satellittkartet', til: 'satkort',
       fakta: function () { var v = siste('km'); return [['Trolig', v < 0 ? '–' : sat.navn], ['Avstand', v < 0 ? '–' : k(v, 0) + ' km'], ['Lyset bruker opp', v < 0 ? '–' : k(v / 299.8, 1) + ' ms'], ['Fart', 'ca. 7,6 km/s']]; }, note: 'Beregnet fra åpne banedata. Antennen forteller ikke hvilken satellitt den bruker.' },
-    bak: { i: 4, n: 'Starlink bakkestasjon', f: 'pop', d: 0, e: 'ms', t: 'Svartid til Starlink-punktet', knapp: 'Se hele historikken', til: 'k-ping',
+    bak: { i: 4, n: 'Starlink bakkestasjon', f: 'pop', d: 0, e: 'ms', t: 'Svartid til Starlink-punktet', knapp: 'Se all statistikk', til: 'k-ping',
       fakta: function () { var p = s && s.status && s.status.pop; return tall3('pop', 0, 'ms').concat([['Pakketap', tx('ptap', 0, '%')], ['Punkt', p ? p.navn || p.kode : '–']]).slice(0, 5); }, note: 'Fra antennen, opp til satellitten og ned igjen. Målt av antennen selv.' },
-    net: { i: 5, n: 'Internett', f: 'a', d: 0, e: 'ms', t: 'Ping ut på internett', knapp: 'Se hele historikken', til: 'k-ping',
+    net: { i: 5, n: 'Internett', f: 'a', d: 0, e: 'ms', t: 'Ping ut på internett', knapp: 'Se all statistikk', til: 'k-ping',
       fakta: function () { return [['Cloudflare', tx('a', 0, 'ms')], ['Google', tx('b', 0, 'ms')], ['vg.no', tx('v', 0, 'ms')]]; }, note: 'Målt med ping fra denne maskinen.' }
   };
   function sortert(f) { return H[f].filter(function (x) { return f === 'jit' || f === 'tap' || f === 'ptap' ? x >= 0 : x > 0; }).sort(function (a, b) { return a - b; }); }
@@ -91,7 +91,7 @@
   function ping(f, n) {
     return function () { var p = (s && s.ping_snitt) || {}, t = p.time && p.time[n], d = p.dogn && p.dogn[n]; return tall3(f, 0, 'ms').concat([['Siste time', t ? k(t, 0) + ' ms' : '–'], ['Siste døgn', d ? k(d, 0) + ' ms' : '–']]); };
   }
-  var HIST = 'Se hele historikken';
+  var HIST = 'Se all statistikk';
   function trafikk(f, retn) {
     return function () {
       var d = svar.data || {}, t = d['topp_' + f], sn = d['snitt_' + f], r = tall3(f, 1, 'Mbit/s'); r[2][0] = 'Høyest siste 15 min';

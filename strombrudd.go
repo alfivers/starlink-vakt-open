@@ -88,6 +88,7 @@ type stromVakt struct {
 	vanlig bool   // forrige kjøring sluttet på vanlig måte
 	oppe   uint64 // hvor lenge antennen hadde vært på da vi sist så det (0 = ikke lest ennå)
 	sist   int64  // sist antennen svarte
+	sw     string // programvaren antennen hadde da
 }
 
 // steg gir hendelsen når antennen har startet på nytt fordi strømmen var borte, ellers nil.
@@ -95,9 +96,14 @@ func (s *stromVakt) steg(n tilstand, na, maskinStart int64, hvordan func(fra, ti
 	if !n.HarDish || n.Oppe == 0 || n.DishTid == 0 {
 		return nil
 	}
-	oppstart, for0, sist := n.DishTid-int64(n.Oppe), s.oppe, s.sist
-	s.sist, s.oppe = n.DishTid, n.Oppe
-	if for0 != 0 && n.Oppe >= for0 || n.Oppstart != dishOppstart[2] { // ikke startet på nytt, eller av en annen grunn
+	if s.oppe == 0 && na < s.maalt { // klokka er ikke stilt ennå (Raspberry Pi etter strømbrudd): vurder det når den er riktig
+		return nil
+	}
+	oppstart, for0, sist, sw := n.DishTid-int64(n.Oppe), s.oppe, s.sist, s.sw
+	s.sist, s.oppe, s.sw = n.DishTid, n.Oppe, n.Sw
+	// Nyere programvare (sett i desember 2026) oppgir ikke hvorfor antennen startet. Da må maskinen vise at strømmen var borte.
+	ukjent := n.Oppstart == ""
+	if for0 != 0 && n.Oppe >= for0 || !ukjent && n.Oppstart != dishOppstart[2] || ukjent && sw != "" && sw != n.Sw { // ikke startet på nytt, eller av en annen grunn
 		return nil
 	}
 	h := &Hendelse{T: na, Gruppe: "antenne", Slag: stromSlag, Tittel: "Antennen mistet strømmen", Tekst: "Den startet igjen kl. " + kl(oppstart) + "."}
@@ -109,7 +115,11 @@ func (s *stromVakt) steg(n tilstand, na, maskinStart int64, hvordan func(fra, ti
 		h.Tittel, h.Tekst = "Strømbrudd", "Både maskinen og antennen mistet strømmen. Siste måling var kl. "+kl(s.maalt)+", og antennen startet igjen kl. "+kl(oppstart)+". Tiden telles ikke som brudd på linja."
 		return h
 	}
-	switch hvordan(sist, na) {
+	hvor := hvordan(sist, na)
+	if ukjent && hvor != "batteri" {
+		return nil // kan like gjerne være en omstart fra appen
+	}
+	switch hvor {
 	case "batteri":
 		h.Tittel, h.Tekst = "Strømbrudd", "Antennen mistet strømmen, og maskinen gikk over på batteri samtidig. Strømmen var trolig borte i hele huset. Antennen startet igjen kl. "+kl(oppstart)+"."
 	case "nett":

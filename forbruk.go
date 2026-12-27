@@ -200,9 +200,7 @@ func (f *Forbruk) last(fil string) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.fil = fil
-	if b, err := os.ReadFile(fil); err == nil {
-		json.Unmarshal(b, f)
-	}
+	lesJSON(fil, 32<<20, f)
 }
 
 func (f *Forbruk) toem() {
@@ -237,6 +235,13 @@ func tolkDishTrafikk(b []byte) (teller uint64, ned, opp []float32) {
 		}
 	})
 	return teller, ned, opp
+}
+
+// nyAntenne glemmer telleren: en annen antenne har sin egen.
+func (f *Forbruk) nyAntenne() {
+	f.mu.Lock()
+	f.Sist = 0
+	f.mu.Unlock()
 }
 
 // leggTil fører bare de sekundene som er nye siden sist. Listene er en ringbuffer der sekund nummer i

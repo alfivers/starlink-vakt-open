@@ -61,7 +61,7 @@
     merk('m-naa', !fersk ? '' : n.Brudd ? 'Brudd' : p > 0 ? Math.round(p) + ' ms' : '', n.Brudd ? 'daarlig' : p > 0 && G.ping ? G.ping(p) : '');
     merk('m-nettet', w && w.signal && !s.fraLager ? w.signal + ' %' : '', w && w.signal && G.wifi ? G.wifi(w.signal) : '');
     window.vaktPlass = plass && Date.now() - plass.t < 7 * 86400000 && s.deler !== false ? plass : null;
-    merk('m-norge', plass && Date.now() - plass.t < 7 * 86400000 && s.deler !== false ? Math.round(plass.p / 10) + ' av 10' : '');
+    merk('m-norge', plass && Date.now() - plass.t < 7 * 86400000 && s.deler !== false ? window.vaktAvTi(plass.p) + ' av 10' : '');
     if (s.godtatt && !s.fraLager && s.deler !== false && Date.now() - plassHentet > 6 * 3600000) { // ferdige samletall, hentes sjelden
       plassHentet = Date.now();
       les('/api/norge').then(function (d) { window.vaktNorge = d || null; window.vaktMidt = d && d.midt || 0; if (d && !(d.maalt >= 1440)) plassHentet = Date.now() - 5.5 * 3600000; var b = d && d.min && d.min.ping && d.min.ping.bedre; if (b == null) return; plass = { p: b, t: Date.now(), n: d.min.ping.antall, min: d.maalt }; window.vaktPlass = plass; husk('plass', plass); visMeny(); }).catch(function () {});
@@ -179,7 +179,7 @@
     var l = ((s.mitt && s.mitt.timer) || []).filter(function (x) { return x.t * 1000 > Date.now() - 3600000; }).slice(0, 12), u = null, n = null;
     l.forEach(function (x) { if (!u && erUvaer(x)) u = x; if (!n && nedborOrd(x)) n = x; });
     uvEgen = !!u;
-    $('uvaer-egen').textContent = !l.length ? 'Legg inn adressen din øverst på siden, så ser du været framover hos deg.'
+    $('uvaer-egen').textContent = !l.length ? 'Velg stedet ditt øverst på siden, så ser du været framover hos deg.'
       : u ? 'Hos deg ' + naar(u) + ': ' + [/thunder/.test(u.sym || '') ? 'torden' : '', u.vind >= 10.8 ? 'vind ' + Math.round(u.vind) + ' m/s' : u.kast >= 17 ? 'vindkast ' + Math.round(u.kast) + ' m/s' : '', u.nedbor > 0 ? (nedborOrd(u) || 'nedbør') + ', ' + k(u.nedbor) + ' mm på en time' : ''].filter(Boolean).join(', ') + '. Det kan gi korte hakk på linja.'
       : 'Hos deg: ikke noe uvær i varselet de neste ' + l.length + (l.length === 1 ? ' timen' : ' timene') + '.' + (n ? ' ' + nedborOrd(n).charAt(0).toUpperCase() + nedborOrd(n).slice(1) + ' ' + naar(n) + (nedborOrd(n) === 'regn' ? '. Det merkes som regel ikke på linja.' : '.') : ' Ingen nedbør.');
     $('uvaer-egen').className = u ? 'middels' : ''; visTittel();

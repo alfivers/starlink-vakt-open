@@ -19,6 +19,7 @@ const histMaks = 501 // ping samles i ruter på 1 ms, 0 til 500 ms og over
 // samling er tallene for en tidsrute. Samlinger kan slås sammen, så en måned og et år regnes likt.
 type samling struct {
 	min     int // minutter med målinger
+	kval    int // minutter som teller i ping, jitter og tap (ikke de der hastighetstesten gikk)
 	ute     int // sekunder med brudd
 	hakk    int
 	pinger  int
@@ -36,6 +37,10 @@ func (s *samling) leggTil(m Minutt) {
 	s.ute += m.O
 	s.hakk += m.K
 	s.pinger += m.N
+	if m.F { // vår egen hastighetstest fylte linja: brudd og målt tid teller, svartidene gjør ikke
+		return
+	}
+	s.kval++
 	s.jitter += float64(m.J)
 	s.tap += float64(m.L)
 	p, n := 0.0, 0
@@ -67,6 +72,7 @@ func (s *samling) leggTil(m Minutt) {
 
 func (s *samling) slaaSammen(o *samling) {
 	s.min += o.min
+	s.kval += o.kval
 	s.ute += o.ute
 	s.hakk += o.hakk
 	s.pinger += o.pinger
@@ -195,7 +201,7 @@ func (l *Lager) dag(d, naa time.Time) *dagSamling {
 	x := &dagSamling{}
 	lesLinjer(navn, func(b []byte) {
 		var m Minutt
-		if json.Unmarshal(b, &m) == nil && m.T > 0 && !m.AL {
+		if json.Unmarshal(b, &m) == nil && m.T > 0 && !m.AL && !annetSted(m.T) {
 			x.timer[time.Unix(m.T, 0).Hour()].leggTil(m)
 		}
 	})
@@ -268,8 +274,8 @@ func summer(s *samling, sekunder int64, brudd []Brudd, fart []Fart, fra, til int
 	}
 	if s.min > 0 {
 		u.Oppe = oppetidPst(float64(s.ute), float64(s.min*60))
-		u.Jitter = en(s.jitter / float64(s.min))
-		u.Tap = to(s.tap / float64(s.min))
+		u.Jitter = en(s.jitter / float64(max(s.kval, 1)))
+		u.Tap = to(s.tap / float64(max(s.kval, 1)))
 	}
 	if s.pingN > 0 {
 		u.Snitt = en(s.pingSum / float64(s.pingN))
@@ -306,7 +312,7 @@ func punkt(t int64, s *samling) HistPunkt {
 		return p
 	}
 	p.Ping, p.Lav, p.Hoy = s.persentil(0.5), en(s.lav), en(s.hoy)
-	p.Jitter, p.Tap, p.Ute = en(s.jitter/float64(s.min)), to(s.tap/float64(s.min)), s.ute
+	p.Jitter, p.Tap, p.Ute = en(s.jitter/float64(max(s.kval, 1))), to(s.tap/float64(max(s.kval, 1))), s.ute
 	return p
 }
 
@@ -327,7 +333,7 @@ func (l *Lager) hverMinutt(naa time.Time, fra, til int64, f func(Minutt)) {
 	for d := midnatt(time.Unix(fra, 0)); d.Unix() < til; d = d.AddDate(0, 0, 1) {
 		lesLinjer(l.dagFil(d), func(b []byte) {
 			var m Minutt
-			if json.Unmarshal(b, &m) == nil && !m.AL {
+			if json.Unmarshal(b, &m) == nil && !m.AL && !annetSted(m.T) {
 				bruk(m)
 			}
 		})

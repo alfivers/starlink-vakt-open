@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
-	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -384,9 +383,7 @@ type Landet struct {
 var landet = &Landet{}
 
 func lesFil(fil string, v any) {
-	if b, err := os.ReadFile(fil); err == nil && len(b) < 8<<20 {
-		json.Unmarshal(b, v)
-	}
+	lesJSON(fil, 8<<20, v)
 }
 
 func (x *Landet) last(fil string) {

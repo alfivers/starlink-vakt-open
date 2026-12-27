@@ -303,6 +303,7 @@ var varselNorsk = map[string]string{
 	"lower_signal_than_predicted":   "Signalet er svakere enn ventet. Sjekk om noe skygger for antennen, eller om det ligger snø på den.",
 	"dish_water_detected":           "Antennen melder vann der det ikke skal være. Kontakt Starlink.",
 	"router_water_detected":         "Ruteren melder vann der det ikke skal være. Kontakt Starlink.",
+	"upsu_router_port_slow":         "Porten til ruteren på strømforsyningen går sakte. Prøv en annen kabel.",
 	"no_ethernet_link":              "Antennen har ikke kontakt med ruteren gjennom kabelen. Sjekk pluggene.",
 }
 

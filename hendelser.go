@@ -51,7 +51,7 @@ func (g *Logg) last(fil string) {
 	defer g.mu.Unlock()
 	g.fil = fil
 	var l []Hendelse
-	if b, err := os.ReadFile(fil); err == nil && len(b) < 4<<20 && json.Unmarshal(b, &l) != nil {
+	if b, err := lesDatafil(fil); err == nil && len(b) < 4<<20 && json.Unmarshal(b, &l) != nil {
 		l = nil
 	}
 	n := len(l)
@@ -158,7 +158,7 @@ var antenneNavn = map[string]string{
 	"install_pending": "programvareoppdatering venter", "power_supply_thermal_throttle": "strømforsyningen er varm",
 	"is_power_save_idle": "strømsparing er på", "low_motor_current": "lav motorstrøm", "lower_signal_than_predicted": "svakere signal enn ventet",
 	"obstruction_map_reset": "hindringskartet er nullstilt", "dish_water_detected": "vann oppdaget i antennen",
-	"router_water_detected": "vann oppdaget i ruteren", "no_ethernet_link": "ingen kabelforbindelse",
+	"router_water_detected": "vann oppdaget i ruteren", "upsu_router_port_slow": "porten til ruteren på strømforsyningen går sakte", "no_ethernet_link": "ingen kabelforbindelse",
 }
 
 // tilstand er det loggen ser på akkurat nå. Tomme felt betyr «vet ikke», og gir ingen hendelse.
@@ -176,6 +176,7 @@ type tilstand struct {
 	Oppe     uint64
 	DishTid  int64 // når antennen sist svarte
 	Oppstart string
+	Trykk    string // avtrykket av antennen, se antenner.go
 	Ruter    string
 	Wifi     string
 	DNS      string
@@ -499,7 +500,7 @@ func (a *App) les() tilstand {
 		if d.Aarsak != "" {
 			t.Grunn = d.Aarsak
 		}
-		t.Varsler, t.Sw, t.Oppe, t.DishTid, t.Oppstart = d.Varsler, d.Sw, d.Oppe, d.Tid, d.Oppstart
+		t.Varsler, t.Sw, t.Oppe, t.DishTid, t.Oppstart, t.Trykk = d.Varsler, d.Sw, d.Oppe, d.Tid, d.Oppstart, d.Trykk
 		dishTilstand(&t, d)
 	} else if l.DishFeil != "" {
 		t.Antenne = "nei"
@@ -541,6 +542,7 @@ func (a *App) vakthold(ctx context.Context) {
 	hendelser.legg(start)
 	s := overvaker{ro: na + roSek}
 	korte := korteBrudd{sist: na}
+	trykk := antenner.naa() // antennen fra sist, også når programmet startes et annet sted
 	for {
 		select {
 		case <-ctx.Done():
@@ -552,7 +554,17 @@ func (a *App) vakthold(ctx context.Context) {
 		}
 		na = time.Now().Unix()
 		n := a.les()
+		if n.Trykk != "" && trykk != "" && n.Trykk != trykk { // en annen antenne: forskjellene er ikke hendelser
+			s = overvaker{ro: na + roSek, sist: s.sist, brudd: s.brudd, bruddFra: s.bruddFra, aarsak: s.aarsak}
+			strom = stromVakt{vanlig: true}
+		}
+		if n.Trykk != "" {
+			trykk = n.Trykk
+		}
 		ut := s.steg(n, na)
+		if strom.oppe == 0 && n.HarDish && n.Oppe != 0 { // en Raspberry Pi har feil klokke til nettet er oppe: regn ut på nytt til antennen er lest første gang
+			maskin = maskinStartet()
+		}
 		h := strom.steg(n, na, maskin, batteritid.strom)
 		if h != nil { // sier det samme som «Antennen startet på nytt», og mer
 			ut = append(slices.DeleteFunc(ut, func(x Hendelse) bool { return x.Slag == "omstart" }), *h)

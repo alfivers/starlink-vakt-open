@@ -16,7 +16,7 @@ type snittTall struct {
 
 func (l *Lager) snittene(t int64) *snittTall {
 	l.mu.RLock()
-	n := [4]int64{t / 60, int64(len(l.min)), int64(len(l.fart))}
+	n := [5]int64{t / 60, int64(len(l.min)), int64(len(l.fart)), 0, antUtgave.Load()}
 	if len(l.min) > 0 {
 		n[3] = l.min[len(l.min)-1].T
 	}
@@ -85,11 +85,16 @@ func regnSnitt(mm []Minutt, ff []Fart, t int64) *snittTall {
 		var tap, jit float64
 		nj, vanlige := 0, 0
 		for _, m := range d {
-			if !m.SP {
+			if !m.SP && !m.F {
 				vanlige++
 			}
 		}
+		maalt := 0
 		for _, m := range d {
+			if m.F { // vår egen hastighetstest fylte linja
+				continue
+			}
+			maalt++
 			tap += float64(m.L)
 			if m.SP && vanlige >= timeMinst { // maskinen sparte strøm: svartidene sier ikke hvordan linja var
 				continue
@@ -100,7 +105,7 @@ func regnSnitt(mm []Minutt, ff []Fart, t int64) *snittTall {
 			}
 			jit += float64(m.J)
 		}
-		s.egen7 = map[string]float64{"ping": median(p), "tap": tap / float64(len(d)), "jitter": jit / float64(max(nj, 1))}
+		s.egen7 = map[string]float64{"ping": median(p), "tap": tap / float64(max(maalt, 1)), "jitter": jit / float64(max(nj, 1))}
 	}
 	s.dekning = dekningFor(mm, t)
 	s.veier = toVeier(fra(7 * 86400))

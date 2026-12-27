@@ -7,6 +7,9 @@ import "math"
 func pingSnitt(mm []Minutt) map[string]float64 {
 	var sum, n [3]float64
 	for _, m := range mm {
+		if m.F { // vår egen hastighetstest fylte linja
+			continue
+		}
 		for i, v := range [3]float32{m.A, m.B, m.V} {
 			if v > 0 {
 				sum[i] += float64(v)

@@ -56,9 +56,10 @@ func (l *Lager) lesEldreDager(naa time.Time, fra, til int) {
 			continue
 		}
 		var mm []Minutt
+		utgave := antUtgave.Load()
 		lesLinjer(navn, func(b []byte) {
 			var m Minutt
-			if json.Unmarshal(b, &m) == nil && m.T > 0 && !m.AL {
+			if json.Unmarshal(b, &m) == nil && m.T > 0 && !m.AL && !annetSted(m.T) {
 				mm = append(mm, m)
 			}
 		})
@@ -69,8 +70,14 @@ func (l *Lager) lesEldreDager(naa time.Time, fra, til int) {
 			}
 		}
 		dagMinne.Lock()
-		dagMinne.dager[navn] = d
+		nyttSted := antUtgave.Load() != utgave
+		if !nyttSted {
+			dagMinne.dager[navn] = d
+		}
 		dagMinne.Unlock()
+		if nyttSted { // stedet ble byttet imens. Dagene leses på nytt neste gang oversikten spør
+			return
+		}
 		time.Sleep(20 * time.Millisecond) // skånsomt mot en liten maskin
 	}
 }

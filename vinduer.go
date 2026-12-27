@@ -338,6 +338,7 @@ var vindu struct {
 	dag     string
 	maaned  *MotFor
 	regnetM bool
+	utgave  int64 // stedet tallene gjelder, se antUtgave
 }
 
 // Kval er kvaliteten i dag: midtverdien av ping og jitter, og snittet av pakketapet. Min er minutter målt.
@@ -404,6 +405,9 @@ func (a *App) vinduTall(na time.Time) map[string]any {
 	vindu.Lock()
 	defer vindu.Unlock()
 	t := na.Unix()
+	if u := antUtgave.Load(); u != vindu.utgave { // brukeren er et annet sted nå
+		vindu.svar, vindu.regnetM, vindu.utgave = nil, false, u
+	}
 	if vindu.l == a.lager && vindu.svar != nil && vindu.nr == t/60 {
 		return vindu.svar
 	}
@@ -439,7 +443,7 @@ func (a *App) vinduTall(na time.Time) map[string]any {
 	// Går trafikken en annen vei enn Starlink, viser vinduene linja som er i bruk, og sier fra om det.
 	_, _, annen := a.lager.linjeNaa(idag, 30)
 	if annen {
-		mm, bb = a.lager.alleMinutter(fra30), a.lager.hvertBrudd(fra30-86400)
+		mm, bb = a.lager.herMinutter(fra30), a.lager.herBrudd(fra30-86400)
 		naa, rekord = roligNaa(mm, bb, fra30, t)
 		d7, d30 = oppetid(etter(t-7*86400)), oppetid(mm)
 	}
@@ -457,7 +461,7 @@ func (a *App) vinduTall(na time.Time) map[string]any {
 		"oppe":  map[string]any{"idag": oppetid(etter(idag)), "d7": d7, "d30": d30},
 		"klar":  klarFor(a.lager.alleMinutter(t-15*60), kf["ned"], kf["opp"]), // det du bruker nå, uansett linje
 		"dogn":  dogn, "natt": natt,
-		"mnd":  map[string]any{"oppe": mndOppe, "borte": borteFraStarlink(a.lager.alleMinutter(forste)), "brudd": md.Antall, "ute": md.Ute, "mot": vindu.maaned, "dager": dageneFor(mm, bb, na)},
+		"mnd":  map[string]any{"oppe": mndOppe, "borte": borteFraStarlink(a.lager.herMinutter(forste)), "brudd": md.Antall, "ute": md.Ute, "mot": vindu.maaned, "dager": dageneFor(mm, bb, na)},
 		"wifi": linjePunkter(etter(t-86400), "wifi", t-86400, 1800),
 	}
 	vindu.l, vindu.nr, vindu.svar = a.lager, t/60, ut

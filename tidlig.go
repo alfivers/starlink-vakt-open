@@ -139,8 +139,8 @@ func (l *Lager) linjeNaa(fra int64, minst int) (mm []Minutt, bb []Brudd, annen b
 	if len(mm) >= minst {
 		return mm, bb, false
 	}
-	if alle := l.alleMinutter(fra); len(alle) > 2*len(mm) {
-		return alle, l.hvertBrudd(fra), true
+	if alle := l.herMinutter(fra); len(alle) > 2*len(mm) {
+		return alle, l.herBrudd(fra), true
 	}
 	return mm, bb, false
 }

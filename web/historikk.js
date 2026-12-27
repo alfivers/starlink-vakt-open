@@ -104,7 +104,7 @@
     $('stat-stor').textContent = !s.min ? 'Ingen målinger her' : !s.brudd && !s.ute ? 'Ingen brudd' : s.brudd ? tall(s.brudd, 0) + ' brudd' : nede ? 'Brudd nå' : 'Brudd fra før';
     $('stat-under').textContent = !s.min ? 'Programmet må stå på for å samle tall.' : (s.brudd ? 'Nettet var borte i ' + varighet(s.ute) + ' til sammen. Det lengste varte ' + varighet(s.lengste) + '.' : s.ute ? 'Nettet var borte i ' + varighet(s.ute) + '. ' + (nede ? 'Bruddet pågår ennå.' : 'Bruddet begynte før denne perioden.') : 'Nettet var oppe hele tiden vi målte.') + (s.dekning < 90 ? ' Målt ' + tall(s.dekning, 0) + ' % av ' + navn + '.' : '');
     b.textContent = '';
-    [['Oppetid', s.min ? tall(window.vaktOppe(a), 2) : '–', '%', f && endring(a, f.oppetid, ' pp', false, 2)], ['Ping', s.ping ? tall(s.ping, 0) : '–', 'ms', f && endring(s.ping, f.ping, ' ms', true, 0)],
+    [['Oppetid', s.min ? tall(window.vaktOppe(a), 2) : '–', '%', f && endring(a, f.oppetid, ' prosentpoeng', false, 2)], ['Ping', s.ping ? tall(s.ping, 0) : '–', 'ms', f && endring(s.ping, f.ping, ' ms', true, 0)],
       ['Ned', s.tester ? tall(s.ned, 0) : '–', 'Mbit/s', f && s.tester && f.tester ? endring(s.ned, f.ned, '', false, 0) : null], ['Opp', s.tester ? tall(s.opp, 0) : '–', 'Mbit/s', f && s.tester && f.tester ? endring(s.opp, f.opp, '', false, 0) : null]].forEach(function (x) {
       var d = el('div', 'nr-flis'), v = el('b', null, x[1]); if (x[1] !== '–') v.appendChild(el('small', null, ' ' + x[2]));
       d.appendChild(el('span', null, x[0])); d.appendChild(v); d.appendChild(el('span', 'endr ' + (x[3] ? x[3].k : ''), x[3] ? x[3].t : x[1] === '–' ? 'ikke målt' : 'ingen å sammenligne med')); b.appendChild(d);
@@ -113,14 +113,14 @@
   function fliser() {
     helt();
     var s = H.sum, f = H.for && H.for.min > s.min / 4 ? H.for : null, b = $('stat-fliser'); b.textContent = '';
-    flis(b, 'Oppetid', s.min ? tall(s.oppetid, 3) + ' %' : '–', 'nede ' + varighet(s.ute), f && endring(s.oppetid, f.oppetid, ' pp', false, 2));
+    flis(b, 'Oppetid', s.min ? tall(s.oppetid, 3) + ' %' : '–', 'nede ' + varighet(s.ute), f && endring(s.oppetid, f.oppetid, ' prosentpoeng', false, 2));
     flis(b, 'Brudd', tall(s.brudd, 0), s.brudd ? 'lengste ' + varighet(s.lengste) : 'ingen registrert', f && endring(s.brudd, f.brudd, '', true, 0));
     flis(b, 'Lengste rolige strekk', s.min ? varighet(s.rolig) : '–', 'uten brudd', null);
     flis(b, 'Typisk ping', s.ping ? tall(s.ping, 0) + ' ms' : '–', s.min ? 'snitt ' + tall(s.snitt) + ' ms' : '', f && endring(s.ping, f.ping, ' ms', true, 0));
-    flis(b, '95 % under', s.p95 ? tall(s.p95, 0) + ' ms' : '–', '99 % under ' + tall(s.p99, 0) + ' ms', f && endring(s.p95, f.p95, ' ms', true, 0));
+    flis(b, '95 % av tiden under', s.p95 ? tall(s.p95, 0) + ' ms' : '–', '99 % under ' + tall(s.p99, 0) + ' ms', f && endring(s.p95, f.p95, ' ms', true, 0));
     flis(b, 'Laveste / høyeste', s.lav ? tall(s.lav) + ' / ' + tall(s.hoy, 0) : '–', 'ms', null);
     flis(b, 'Jitter', s.min ? tall(s.jitter) + ' ms' : '–', 'variasjon i ping', f && endring(s.jitter, f.jitter, ' ms', true, 1));
-    flis(b, 'Pakketap', s.min ? tall(s.tap, 2) + ' %' : '–', tall(s.hakk, 0) + ' korte hakk', f && endring(s.tap, f.tap, ' pp', true, 2));
+    flis(b, 'Pakketap', s.min ? tall(s.tap, 2) + ' %' : '–', tall(s.hakk, 0) + ' korte hakk', f && endring(s.tap, f.tap, ' prosentpoeng', true, 2));
     flis(b, 'Nedlasting', s.tester ? tall(s.ned, 0) + ' Mbit/s' : '–', s.tester ? 'best ' + tall(s.ned_maks, 0) + ', ' + s.tester + ' tester' : 'ingen hastighetstest', f && s.tester && f.tester ? endring(s.ned, f.ned, '', false, 0) : null);
     flis(b, 'Opplasting', s.tester ? tall(s.opp, 0) + ' Mbit/s' : '–', s.tester ? 'best ' + tall(s.opp_maks, 0) : '', f && s.tester && f.tester ? endring(s.opp, f.opp, '', false, 0) : null);
     flis(b, 'Ping sendt', tall(s.pinger, 0), 'av denne maskinen', null);
@@ -186,6 +186,29 @@
       harVerdi: function () { return sum > 0; }, akse: function (x) { return grenser[x.t] + ' ms'; }, les: function (x) { return tall(x.andel) + ' % (' + varighet(x.m * 60) + ')'; } });
   }
 
+  // Én rute per dag, mandag øverst (0.9.12). Fargen er tiden nettet var borte. Dager uten målinger er tomme, ikke grønne.
+  var KAL = [['kgod', 'Ingen brudd', 0], ['klitt', 'Under 1 min', 60], ['kmer', 'Under 10 min', 600], ['kmye', '10 min eller mer', Infinity]];
+  function kalender() {
+    var boks = $('stg-kal'), dager = {}; boks.textContent = ''; boks.hidden = H.rute < 7200 || !H.dager.length; if (boks.hidden) return;
+    function nokkel(d) { return d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate(); }
+    H.dager.forEach(function (p) { dager[nokkel(new Date(p.t * 1000))] = p; });
+    var d = new Date(Math.max(H.fra, H.forste || H.fra) * 1000), slutt = new Date((H.til - 1) * 1000), rute = el('div', 'kal'), les = el('p', 'liten statles', 'Pek eller trykk på en dag.'), rene = 0, maalt = 0;
+    d.setHours(12, 0, 0, 0); slutt.setHours(12, 0, 0, 0);
+    for (var tomme = (d.getDay() + 6) % 7; tomme > 0; tomme--) rute.appendChild(el('i', 'ktom'));
+    for (; d <= slutt; d.setDate(d.getDate() + 1)) {
+      var p = dager[nokkel(d)], har = p && p.min > 0, i = el('i', !har ? 'kikke' : KAL.filter(function (k) { return p.ute <= k[2] && (k[2] || !p.ute); })[0][0]);
+      if (har) { maalt++; if (!p.ute) rene++; }
+      i.setAttribute('data-les', dato(d.getTime() / 1000, { weekday: 'long', day: 'numeric', month: 'long' }) + ': ' + (!har ? 'ikke målt' : (p.ute ? 'borte i ' + varighet(p.ute) : 'ingen brudd') + (p.ping ? ', ping ' + tall(p.ping, 0) + ' ms' : '') + (p.min < 1200 ? ', målt ' + varighet(p.min * 60) : '')));
+      rute.appendChild(i);
+    }
+    var svar = rene + ' av ' + maalt + ' dager uten brudd';
+    rute.setAttribute('role', 'img'); rute.setAttribute('aria-label', svar + '. Tallene for hver dag står i tabellen under Logg.');
+    function pek(e) { var t = e.target.getAttribute && e.target.getAttribute('data-les'); if (t) les.textContent = t.charAt(0).toUpperCase() + t.slice(1); }
+    rute.addEventListener('pointerover', pek); rute.addEventListener('pointerdown', pek);
+    var tegn = el('p', 'liten kaltegn'); KAL.concat([['kikke', 'Ikke målt']]).forEach(function (k) { var s = el('span'); s.appendChild(el('i', k[0])); s.appendChild(document.createTextNode(k[1])); tegn.appendChild(s); });
+    [el('h3', null, 'Dag for dag'), el('p', 'nr-svar', svar), rute, tegn, les].forEach(function (x) { boks.appendChild(x); });
+  }
+
   function tabell() {
     var tb = $('stat-tab'); tb.textContent = '';
     var liste = H.rute >= 1800 ? H.dager : H.punkter.filter(function (p) { return p.min > 0; });
@@ -203,10 +226,10 @@
     $('stat-frem').disabled = n === 0;
     $('stat-bak').disabled = !H.forste || H.fra <= H.forste;
     $('stat-siden').textContent = H.forste ? 'Du har målinger tilbake til ' + dato(H.forste, { day: 'numeric', month: 'long', year: 'numeric' }) + '. De ligger på maskinen din så lenge du har valgt under Innstillinger.' : 'Ingen målinger ennå.';
-    fliser(); innsikt(); funfacts(); grafer(); tabell();
+    fliser(); innsikt(); funfacts(); kalender(); grafer(); tabell();
   }
   // Temaene. Kortene har faste plasser, og et kort som ikke står her, vises under «Oversikt».
-  var TEMA = { ping: ['histping', 'k-ping', 'jitterkort', 'timekort', 'ukegrafer', 'fysikkkort', 'merkekort'], brudd: ['k-brudd', 'stormkort'], fart: ['histfart', 'k-fart', 'jordahistkort'], vaer: ['vaerkort', 'stormkort'], logg: ['loggkort', 'varselkort', 'stattabkort'] }, tema = 'over';
+  var TEMA = { ping: ['histping', 'k-ping', 'jitterkort', 'timekort', 'ukegrafer', 'fysikkkort', 'merkekort'], brudd: ['k-brudd', 'stormkort'], fart: ['histfart', 'k-fart', 'jordahistkort'], vaer: ['vaerkort', 'taalerkort', 'stormkort'], logg: ['loggkort', 'varselkort', 'stattabkort'] }, tema = 'over';
   function iTema(id, t) { return t === 'over' ? !Object.keys(TEMA).some(function (x) { return TEMA[x].indexOf(id) >= 0; }) : TEMA[t].indexOf(id) >= 0; }
   function visTema(t) {
     tema = t;

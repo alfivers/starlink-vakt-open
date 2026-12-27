@@ -82,6 +82,7 @@ const (
 	nifInfo    = 0x10
 	niifInfo   = 0x01
 	niifAdvar  = 0x02
+	niifStille = 0x10 // uten lyd
 
 	mfTekst    = 0x0000
 	mfHake     = 0x0008
@@ -375,16 +376,19 @@ func (k *kurv) fjern() {
 	}
 }
 
-func (k *kurv) varsle(tittel, tekst string, advarsel bool) {
+func (k *kurv) varsle(tittel, tekst string, advarsel, lyd bool) {
 	if !k.lagtTil {
 		return
 	}
 	d := k.data(nifInfo)
-	u16(d.InfoTittel[:], kortVarsel(tittel, len(d.InfoTittel)-1))
+	u16(d.InfoTittel[:], kortVarsel(tittel, len(d.InfoTittel)-3))
 	u16(d.Info[:], kortVarsel(tekst, len(d.Info)-1)) // Windows viser høyst 255 tegn
 	d.InfoFlagg = niifInfo
 	if advarsel {
 		d.InfoFlagg = niifAdvar
+	}
+	if !lyd {
+		d.InfoFlagg |= niifStille
 	}
 	kShellNotifyIcon.Call(nimEndre, uintptr(unsafe.Pointer(d)))
 }
@@ -406,7 +410,7 @@ func (k *kurv) oppdater() {
 			k.sisteNy = a.status.NyNr
 			a.mu.Unlock()
 		}
-		k.varsle(v.Tittel, v.Tekst, v.Alvor)
+		k.varsle(varselTegn(v)+" "+v.Tittel, v.skjermTekst(), v.Alvor, varselLyd(v))
 	}
 
 	farge, linjer := 0, []string{"Linjevakt"}
@@ -587,9 +591,13 @@ func kurvMelding(vindu, melding, wparam, lparam uintptr) (svar uintptr) {
 		case wmSluttOkt: // Windows logger ut eller slår seg av: lagre før prosessen stoppes
 			if wparam != 0 {
 				k.fjern()
+				k.a.maal.avbryt(true) // et brudd som pågår, er målt fram til nå og skal i bruddlista
 				k.a.lagre()
 				k.a.skrivAlt()
 				k.a.merkSlutt()
+				if lparam&1 != 0 { // ENDSESSION_CLOSEAPP: Microsoft Store skal oppdatere. Windows gir 30 sekunder, så avslutt med en gang
+					k.a.avslutt()
+				}
 			}
 			return 0
 		case wmClose:
@@ -686,7 +694,7 @@ func (k *kurv) seLukket() {
 	}
 	k.a.mu.Unlock()
 	if si {
-		k.varsle("Linjevakt kjører fortsatt", "Linja måles videre. Klikk på ikonet ved klokka for å åpne igjen. Høyreklikk og velg Avslutt hvis du vil stoppe målingen.", false)
+		k.varsle("Linjevakt kjører fortsatt", "Linja måles videre. Klikk på ikonet ved klokka for å åpne igjen. Høyreklikk og velg Avslutt hvis du vil stoppe målingen.", false, false)
 		k.a.lagre()
 	}
 }

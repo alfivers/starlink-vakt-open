@@ -61,7 +61,7 @@ func (m *minVaer) last(dir string) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.fil = filepath.Join(dir, "adresse.json")
-	if b, err := os.ReadFile(m.fil); err == nil && len(b) < 4096 {
+	if b, err := lesDatafil(m.fil); err == nil && len(b) < 4096 {
 		var a MinAdresse
 		if json.Unmarshal(b, &a) == nil && gyldigAdresse(&a) {
 			m.adr = &a
@@ -306,11 +306,19 @@ func (a *App) apiMinAdresse(w http.ResponseWriter, r *http.Request, b []byte) {
 	// Det vi får, er som før: en rute på noen kilometer og postnummeret.
 	a.mu.Lock()
 	a.cfg.Lat, a.cfg.Lon = rundSted(adr.Lat, adr.Lon)
-	if rePostnr.MatchString(inn.Postnr) {
+	// Postnummeret følger stedet. Ble det endret, eller fant ikke Kartverket noe nytt, får skjermen vite det.
+	ut := map[string]any{"ok": true}
+	if gml := a.cfg.Postnr; rePostnr.MatchString(inn.Postnr) {
 		a.cfg.Postnr = inn.Postnr
+		if gml != "" && gml != inn.Postnr {
+			ut["postnr_ny"] = inn.Postnr
+		}
+	} else if gml != "" {
+		ut["postnr_sjekk"] = gml
 	}
 	a.mu.Unlock()
 	a.lagre()
+	a.bestillSending() // kan ha ventet på stedet, se manglerSted
 	mittVaer.hent(r.Context())
-	svarJSON(w, map[string]any{"ok": true})
+	svarJSON(w, ut)
 }

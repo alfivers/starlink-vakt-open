@@ -50,9 +50,24 @@
     });
   }
 
+  // Uværene samlet etter slag (0.9.12). Bare de med nok målt tid både under og døgnet før er med.
+  var SLAG = [['Snø', /sno|snow/i], ['Vind', /vind|wind|gale|polarLow/i], ['Kraftig regn', /regn/]];
+  function visTaaler(ss) {
+    var ul = $('taaler-rader'), n = 0; ul.textContent = '';
+    SLAG.forEach(function (g) {
+      var l = ss.filter(function (x) { return g[1].test(x.hendelse) && x.slutt * 1000 < Date.now() && x.tall && x['for'] && x.tall.min >= 30 && x['for'].min >= 360; }); if (!l.length) return; n++;
+      function snitt(f) { return l.reduce(function (a, x) { return a + f(x); }, 0) / l.length; }
+      var tu = snitt(function (x) { return x.tall.tap; }), tf = snitt(function (x) { return x['for'].tap; }), pu = snitt(function (x) { return x.tall.ping; }), pf = snitt(function (x) { return x['for'].ping; });
+      var mye = tu > tf + 1 || pu > pf * 1.4 + 5, litt = tu > tf + 0.3 || pu > pf * 1.15 + 2;
+      rad(ul, g[0], mye ? 'Merkes godt' : litt ? 'Merkes litt' : 'Merkes ikke', (l.length === 1 ? 'Én gang' : l.length + ' ganger') + '. Ping ' + tall(pu, 0) + ' ms mot ' + tall(pf, 0) + ' ms døgnet før. Tap ' + tall(tu) + ' % mot ' + tall(tf) + ' %.', mye ? 'uvaer' : '');
+    });
+    $('taalerkort').hidden = !n;
+  }
+
   function visStorm(ss, av) {
+    visTaaler(ss);
     var ul = $('storm-rader'); ul.textContent = '';
-    $('storm-tom').textContent = ss.length ? '' : av ? 'Værvarsler er slått av under Innstillinger. Da henter ikke programmet farevarsler, og stormloggen står stille.' : 'Ingen farevarsler der du bor siden loggen startet. Det neste uværet kommer hit.';
+    $('storm-tom').textContent = ss.length ? '' : av ? 'Værvarsler er slått av under Innstillinger. Da henter ikke programmet farevarsler, og stormloggen står stille.' : 'Ikke noe kraftig vær der du bor siden loggen startet. Det neste uværet kommer hit.';
     ss.slice().reverse().slice(0, 20).forEach(function (x) {
       var l = x.tall, f = x['for'], pagaar = x.slutt * 1000 > Date.now();
       var u = dato(x.start, true) + ' – ' + dato(x.slutt, true) + '.';

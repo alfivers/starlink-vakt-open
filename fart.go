@@ -89,7 +89,7 @@ func (a *App) fartLokke(ctx context.Context) {
 	var ventTil time.Time   // en planlagt test venter på ledig linje, høyst til dette tidspunktet
 	var ventetFra time.Time // og da begynte ventingen
 	hoppet := false         // forrige planlagte test ble hoppet over fordi linja var i bruk
-	tattIgjen := false      // den daglige testen er tatt igjen etter en natt der maskinen var av
+	var tattIgjen time.Time // når en planlagt test sist ble prøvd: en daglig test som gikk tapt om natta, tas igjen høyst én gang i døgnet
 	var tidligst time.Time  // ikke se på nytt før dette (noe sto i veien)
 	var behandlet time.Time // når en planlagt test sist ble forsøkt eller hoppet over, så samme tidsrom ikke prøves i ring
 	var kontroll time.Time  // farten var langt under det vanlige: test én gang til da
@@ -100,7 +100,7 @@ func (a *App) fartLokke(ctx context.Context) {
 	}
 	for {
 		vent := a.nesteFart(behandlet)
-		if !tattIgjen && a.dagligForsinket(time.Now()) {
+		if kanTaIgjen(tattIgjen, time.Now()) && a.dagligForsinket(time.Now()) {
 			vent = min(vent, 10*time.Minute)
 		}
 		if !ventTil.IsZero() {
@@ -144,7 +144,7 @@ func (a *App) fartLokke(ctx context.Context) {
 				ferdigVentet()
 				continue // alle målinger er satt på pause
 			}
-			planlagt, tattIgjen = true, true
+			planlagt, tattIgjen = true, time.Now().Round(0)
 			a.mu.Lock()
 			av, tak := a.cfg.FartHver == 0, a.cfg.FartTak
 			a.mu.Unlock()
@@ -182,7 +182,7 @@ func (a *App) fartLokke(ctx context.Context) {
 		ferdigVentet()
 		erKontroll := planlagt && !kontroll.IsZero() && !time.Now().Before(kontroll)
 		if planlagt && !erKontroll {
-			if s := a.lager.sisteFart(); s != nil && time.Since(time.Unix(s.T, 0)) < minAvstand {
+			if s := a.lager.sisteFart(); s != nil && time.Since(time.Unix(s.T, 0)).Abs() < minAvstand { // en test fra «framtida» (klokka gikk feil) stopper ikke de neste
 				continue
 			}
 		}
@@ -246,6 +246,11 @@ const fartStegMaks = 10 * time.Minute
 // fartSteg gir hvor lenge det skal ventes før klokka sees på igjen. 0 = tidspunktet er nådd.
 func fartSteg(na, maal time.Time) time.Duration {
 	return max(0, min(maal.Round(0).Sub(na.Round(0)), fartStegMaks))
+}
+
+// kanTaIgjen: sov maskinen forbi natta flere døgn på rad, skal testen tas igjen hver dag, ikke bare den første.
+func kanTaIgjen(sist, na time.Time) bool {
+	return sist.IsZero() || na.Before(sist) || na.Round(0).Sub(sist) > 20*time.Hour
 }
 
 // dagligForsinket er sann når den daglige testen ikke har gått på over et døgn. Den går om natta, og en PC som er av da,

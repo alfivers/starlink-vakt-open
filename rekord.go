@@ -35,7 +35,7 @@ func rekordVarsel(f Fart, tidligere []Fart) *Varsel {
 		return nil
 	}
 	return &Varsel{Type: "rekord", Tittel: fmt.Sprintf("Ny rekord: %.0f Mbit/s ned", ny), Kort: "k-fart",
-		Tekst: fmt.Sprintf("Det raskeste linja di har målt. Den forrige rekorden var %.0f Mbit/s, %s.", gml, dagMnd(time.Unix(best.T, 0)))}
+		Tekst: fmt.Sprintf("Linja di har aldri målt raskere. Forrige rekord var %.0f Mbit/s, %s.", gml, dagMnd(time.Unix(best.T, 0)))}
 }
 
 // dagMnd skriver datoen som «12. desember».

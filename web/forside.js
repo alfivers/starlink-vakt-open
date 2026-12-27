@@ -58,7 +58,7 @@
   function aapneFor(e) { var c = e && e.closest && e.closest('[data-gr]'), g = c && c.getAttribute('data-gr'); if (g && skjult.indexOf(g) >= 0) settSkjul(g, false); }
   window.addEventListener('hashchange', function () { if (location.hash.length > 1) aapneFor(document.getElementById(location.hash.slice(1))); });
   if (location.hash.length > 1) aapneFor(document.getElementById(location.hash.slice(1)));
-  $('b-adr').addEventListener('click', function () { aapneFor($('adrkort')); if (!$('adrkort').hidden) { $('adrkort').scrollIntoView({ block: 'center' }); $('i-minadr').focus(); } });
+  $('b-adr').addEventListener('click', function () { aapneFor($('adrkort')); if (!$('adrkort').hidden) { $('adrkort').scrollIntoView({ block: 'center' }); } });
 
   // ---------- Brikkene: et trykk hopper til delen ----------
   Array.prototype.forEach.call(document.querySelectorAll('.delnav a'), function (a) {
@@ -93,7 +93,8 @@
     else t = { pause: 'På pause', starter: 'Starter', test: 'Tester farten' }[L.slag] || L.ord;
     dom('linja', t, niva, s.fraLager ? 'Programmet svarer ikke nå' : n.Tid ? 'Siste måling kl. ' + kl(n.Tid, true) : '');
     // Antennen
-    if (!d) dom('antennen', l.dish_feil ? (l.dish_kjent ? 'Svarer ikke nå' : 'Ikke funnet') : 'Leter', '', l.dish_kjent ? 'Antennen har svart før. Programmet prøver igjen hvert halve minutt' : l.dish_feil ? 'Får ikke kontakt med antennen' : '');
+    if (!d && l.dish_nekter) dom('antennen', 'Gir ikke fra seg tall', '', 'Antennen svarer, men programvaren i den stenger for lesing. Linja måles som før');
+    else if (!d) dom('antennen', l.dish_feil ? (l.dish_kjent ? 'Svarer ikke nå' : 'Ikke funnet') : 'Leter', '', l.dish_kjent ? 'Antennen har svart før. Programmet prøver igjen hvert halve minutt' : l.dish_feil ? 'Får ikke kontakt med antennen' : '');
     else {
       if (d.sperre) { t = 'Sperret'; niva = 'daarlig'; }
       else if (d.aarsak) { t = 'Ikke på nett'; niva = 'daarlig'; }
@@ -103,7 +104,7 @@
     }
     // Været
     var v = V && V.vaer, timer = s.mitt && s.mitt.timer, adr = s.mitt && s.mitt.adresse;
-    dom('vaer', v ? v.tittel : adr || timer ? 'Henter varselet' : 'Uten adresse', v ? (v.merkes ? 'middels' : 'godt') : '', timer && timer[0] ? 'Varselet gjelder fra kl. ' + kl(timer[0].t) : '');
+    dom('vaer', v ? v.tittel : adr || timer ? 'Henter varselet' : 'Uten sted', v ? (v.merkes ? 'middels' : 'godt') : '', timer && timer[0] ? 'Varselet gjelder fra kl. ' + kl(timer[0].t) : '');
     // Hjemme
     var w = wifi();
     if (w) dom('hjemme', 'Wi-Fi ' + w.signal + ' %', G.wifi(w.signal), abo ? 'Forbruket lest kl. ' + kl(aboTid / 1000) : '');
@@ -163,7 +164,7 @@
     var l = s.lokal || {}, d = l.dish, h = l.hist || {}, st = s.strom, V = window.vaktVinduer;
     if (!d) {
       sett($('ant-sikt-dom'), l.dish_feil ? 'Får ikke lest antennen' : 'Leter etter antennen'); klasse($('ant-sikt-dom'), 'fs-sv', '');
-      sett($('ant-sikt-tekst'), l.dish_feil ? 'Programmet får ikke kontakt med 192.168.100.1. Det er vanlig med egen ruter. Resten av målingene virker som før.' : '');
+      sett($('ant-sikt-tekst'), l.dish_feil ? 'Programmet får ikke kontakt med 192.168.100.1. Med egen ruter må den slippe trafikken dit, port 9200. Resten av målingene virker som før.' : '');
       $('kuppel-boks').hidden = true; tallrad($('ant-strom-tall'), []); sett($('ant-strom-tekst'), 'Kommer når antennen er lest.');
       sett($('ant-start-dom'), '–'); $('ant-start-steg').hidden = $('ant-start-navn').hidden = true; sett($('ant-start-tekst'), 'Kommer når antennen er lest.');
       sett($('ant-merket-dom'), '–'); $('ant-merket-linje').hidden = $('ant-merket-akse').hidden = true; sett($('ant-merket-tekst'), 'Kommer når antennen er lest.');
@@ -402,18 +403,18 @@
       var nv = gr.navn.toLowerCase(), bedre = e7.ping <= gr.ping, biter = ['Pingen din er ' + k(e7.ping, 0) + ' ms. Hos andre med ' + nv + ' er den ' + k(gr.ping, 0) + ' ms'];
       if (f7 && f7.ned && gr.ned) biter.push('Farten din ned er ' + k(f7.ned, 0) + ' Mbit/s, hos de andre ' + k(gr.ned, 0));
       sett($('dm-dom'), bedre ? 'Pingen din er like god eller bedre enn hos andre med ' + nv : 'Pingen din er høyere enn hos andre med ' + nv); sk.hidden = true;
-      sett($('dm-tekst'), biter.join('. ') + '.'); sett($('dm-fot'), 'Bygger på ' + flere(gr.n, 'linje', 'linjer') + ' med ' + nv + ' som deler målingene sine, siste 30 dager. Midtverdier.'); return;
+      sett($('dm-tekst'), biter.join('. ') + '.'); sett($('dm-fot'), 'Bygger på ' + flere(gr.n, 'linje', 'linjer') + ' med ' + nv + ' som deler målingene sine, siste 7 dager. Midtverdier.'); return;
     }
     if (!erSl() || (N && N.starlink === false) || (V && V.annen)) { sett($('dm-dom'), 'Sammenligningen gjelder Starlink'); sk.hidden = true; sett($('dm-tekst'), 'Du måler et annet nett nå, så linja di sammenlignes ikke med Starlink i Norge.'); sett($('dm-fot'), ''); return; }
     if (p && p.bedre != null) {
-      sett($('dm-dom'), 'Pingen din er bedre enn hos ' + Math.round(p.bedre / 10) + ' av 10'); sk.hidden = false; $('dm-prikk').style.left = Math.min(97, Math.max(3, p.bedre)) + '%';
+      sett($('dm-dom'), window.vaktAvTi(p.bedre) ? 'Pingen din er bedre enn hos ' + window.vaktAvTi(p.bedre) + ' av 10' : 'Pingen din er høyere enn hos de fleste'); sk.hidden = false; $('dm-prikk').style.left = Math.min(97, Math.max(3, p.bedre)) + '%';
       var pk = d && d.punkt && d.punkt[0], mer = [];
-      if (m.ned && m.ned.bedre != null) mer.push('nedlasting bedre enn ' + Math.round(m.ned.bedre / 10) + ' av 10');
-      if (m.oppetid && m.oppetid.bedre != null) mer.push('oppetid bedre enn ' + Math.round(m.oppetid.bedre / 10) + ' av 10');
+      if (m.ned && m.ned.bedre != null) mer.push('nedlasting ' + window.vaktBedreEnn(m.ned.bedre).toLowerCase());
+      if (m.oppetid && m.oppetid.bedre != null) mer.push('oppetid ' + window.vaktBedreEnn(m.oppetid.bedre).toLowerCase());
       sett($('dm-tekst'), 'Du ' + Math.round(p.min) + ' ms, vanlig er ' + Math.round(p.midt) + ' ms blant ' + flere(p.antall, 'linje', 'linjer') + '.' + (mer.length ? ' Ellers: ' + mer.join(', ') + '.' : '') + (pk ? (d.punkt.length === 1 ? ' Alle går ut i ' : ' De fleste går ut i ') + pk.navn + '.' : ''));
       sett($('dm-fot'), 'Linja di de siste 30 dagene. Lengst til høyre er best.' + (N.maalt < 1440 ? ' Foreløpig, målt i ' + tid(N.maalt * 60) + '.' : ''));
     } else if (pl) {
-      sett($('dm-dom'), 'Pingen din er bedre enn hos ' + Math.round(pl.p / 10) + ' av 10'); sk.hidden = false; $('dm-prikk').style.left = Math.min(97, Math.max(3, pl.p)) + '%';
+      sett($('dm-dom'), window.vaktAvTi(pl.p) ? 'Pingen din er bedre enn hos ' + window.vaktAvTi(pl.p) + ' av 10' : 'Pingen din er høyere enn hos de fleste'); sk.hidden = false; $('dm-prikk').style.left = Math.min(97, Math.max(3, pl.p)) + '%';
       sett($('dm-tekst'), pl.n ? 'Pingen din mot ' + flere(pl.n, 'annen linje', 'andre linjer') + '.' : 'Gjelder pingen din.'); sett($('dm-fot'), 'Lengst til høyre er best.');
     } else {
       sk.hidden = true; sett($('dm-dom'), s.deler === false ? 'Vises når du deler målingene dine' : window.vaktMidt > 0 ? Math.round(window.vaktMidt) + ' ms er vanlig i Norge' : 'Kommer etter 3 timer med målinger');

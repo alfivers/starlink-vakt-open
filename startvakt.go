@@ -24,6 +24,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strconv"
+	"sync/atomic"
 	"time"
 )
 
@@ -102,6 +103,9 @@ var startDir string
 
 // startPent trekker tilbake tellingen av denne oppstarten. Brukes når programmet stopper av en grunn som ikke er
 // en feil i versjonen: brukeren avsluttet det, eller porten var opptatt av en annen kopi.
+// webOppe er sann når oversikten har startet.
+var webOppe atomic.Bool
+
 func startPent() {
 	if startDir == "" {
 		return
@@ -175,6 +179,9 @@ func startVakt(dir string) {
 	}
 	go func() { // to minutter uten krasj: oppstarten var vellykket
 		time.Sleep(startFrisk)
+		if !webOppe.Load() { // står og venter på en opptatt port: da vet vi ikke om versjonen virker
+			return
+		}
 		f := lesStart(dir)
 		if f.Nr == nr {
 			f.Frisk, f.Forsok = true, 0

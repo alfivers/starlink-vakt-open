@@ -64,6 +64,7 @@ var hendelseRaad = map[string]string{
 	"lower_signal_than_predicted":   "Se etter snø, vann eller noe som står i veien for antennen.",
 	"dish_water_detected":           "Se etter skader og vann i kontakten. Ta kontakt med Starlink hvis varselet blir stående.",
 	"router_water_detected":         "Koble fra strømmen og la ruteren tørke. Ta kontakt med Starlink hvis varselet blir stående.",
+	"upsu_router_port_slow":         "Prøv en annen kabel mellom strømforsyningen og ruteren.",
 	"no_ethernet_link":              "Sjekk at kabelen sitter i begge ender.",
 	"obstruction_map_reset":         "Antennen måler sikten på nytt. Det tar noen timer før kartet er fullt igjen.",
 }

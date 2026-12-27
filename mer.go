@@ -93,9 +93,10 @@ func hindringOker(mm []Minutt, na int64) string {
 
 // nettID er det vi husker for å kunne si fra når noe er byttet. IP-adressen lagres bare som kontrollsum.
 type nettID struct {
-	IP  string `json:"ip,omitempty"`
-	Pop string `json:"pop,omitempty"`
-	SL  bool   `json:"sl,omitempty"` // linja har gått ut via Starlink fra denne maskinen
+	IP   string `json:"ip,omitempty"`
+	Pop  string `json:"pop,omitempty"`
+	SL   bool   `json:"sl,omitempty"`   // linja har gått ut via Starlink fra denne maskinen
+	Nett string `json:"nett,omitempty"` // maskinens adresse på nettet der linja sist var bekreftet som Starlink. Blir på maskinen
 }
 
 func ipSum(ip string) string {
@@ -165,6 +166,7 @@ func (a *App) nettLokke(ctx context.Context) {
 			wifiEndret.Store(forrigeNett != "") // ikke etter dvale på samme nett: da har maskinen nok å gjøre
 			forrigeNett = merke
 		}
+		linjeUkjent.Store(f.SL && f.Nett != "" && merke != "" && !(merke == f.Nett || sammeNett(net.ParseIP(merke), net.ParseIP(f.Nett))) && !fant && a.paaStarlink())
 		if !a.godtatt() || maalPause.Load() || !harNett() {
 			continue
 		}
@@ -190,6 +192,9 @@ func (a *App) nettLokke(ctx context.Context) {
 		if a.paaStarlink() {
 			hva := linjaNaa(ctx, ip, f.SL, a.antenneNede(na))
 			f.SL = f.SL || hva == "sl"
+			if hva == "sl" {
+				f.Nett = merke
+			}
 			a.vurderReserve(hva, time.Now().Unix())
 			if hva == "annen" {
 				ip = "" // reservelinja er meldt alt: ikke si fra om ny adresse også
@@ -198,6 +203,9 @@ func (a *App) nettLokke(ctx context.Context) {
 			reserven.sett("sl", na)
 		}
 		sist, fant = time.Now().Unix(), adr.V4 != "" || adr.V6 != ""
+		if fant {
+			linjeUkjent.Store(false) // nå vet vi hvilken linje det er
+		}
 		vakt.sist = sist
 		var pop, navn string
 		a.mu.Lock()

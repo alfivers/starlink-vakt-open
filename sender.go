@@ -145,6 +145,7 @@ type rapport struct {
 	Naa      *naaTall  `json:"naa,omitempty"`  // linja akkurat nå, så en ny bruker synes hos oss med en gang
 	AutoOppd bool      `json:"ao"`             // automatisk oppdatering er slått på
 	OppdFeil bool      `json:"of,omitempty"`   // siste forsøk på å installere en ny versjon feilet (ja eller nei, aldri feilteksten)
+	Butikk   bool      `json:"bu,omitempty"`   // installert fra Microsoft Store (0.9.12)
 	FW       string    `json:"fw,omitempty"`   // antennens programvareversjon, bare når brukeren har sagt ja til den (Config.DelFW, fra 0.8.6)
 	// Bare når brukeren har sagt ja til nettopp dette (Config.DelHjem, fra 0.9.1), se delhjem.go
 	Hjem  *hjemTall      `json:"hj,omitempty"` // kabel eller Wi-Fi, bånd, signal og fart på koblingen
@@ -329,6 +330,13 @@ func (a *App) sendLokke(ctx context.Context) {
 			a.mu.Unlock()
 			continue
 		}
+		if why := a.manglerSted(time.Now().Unix()); why != "" {
+			a.mu.Lock()
+			a.status.SendFeil = why
+			a.mu.Unlock()
+			vent = 5 * time.Minute
+			continue
+		}
 		err := a.send(ctx)
 		sistSendt = time.Now()
 		a.mu.Lock()
@@ -447,6 +455,7 @@ func (a *App) send(ctx context.Context) error {
 	if err := a.aapneNokkelen(); err != nil {
 		return errors.New("nøkkellageret på maskinen svarer ikke. Målingene ligger i kø")
 	}
+	utgave := antUtgave.Load()
 	pingHver := a.maal.hver() // før låsen: den spør innstillingene selv
 	s, err := a.lesSendt()
 	if err != nil {
@@ -495,6 +504,7 @@ func (a *App) send(ctx context.Context) error {
 		Ver: versjon, OS: osNavn(), Metode: a.maal.hentMetode(), Samtykke: a.cfg.Godtatt, Vilkar: a.cfg.VilkarNr, Timer: tt, Fart: ff}
 	r.PingHver = pingHver
 	r.AutoOppd, r.OppdFeil = a.cfg.AutoOppdater, a.status.OppdFeil
+	r.Butikk = iButikk()
 	delFW, delHjem := a.cfg.delerFW(), a.cfg.DelHjem == delMerJa
 	r.Nett = a.cfg.Nett
 	if r.Nett == "" {
@@ -504,13 +514,17 @@ func (a *App) send(ctx context.Context) error {
 		r.Sted = []float64{a.cfg.Lat, a.cfg.Lon}
 	}
 	a.mu.Unlock()
-	if delFW { // etter at låsen er sluppet: innsikten har sin egen lås
+	if delFW && innsikt.gjelderHer() { // etter at låsen er sluppet: innsikten har sin egen lås
 		r.FW = innsikt.sisteSw()
 	}
 	if delHjem {
 		r.Hjem, r.Jorda = a.hjemTilDeling()
 	}
 	r.Naa = regnNaa(a.lager.minutter(time.Now().Unix()-3600), brudd, naa, s.Delt)
+	if antUtgave.Load() != utgave { // målingene hører til ett sted og postnummeret til et annet: begynn på nytt
+		a.bestillSending()
+		return errors.New("stedet ble byttet. Målingene sendes om litt")
+	}
 	body, _ := json.Marshal(r)
 	for len(body) > 60000 && len(r.Timer) > 1 { // serveren tar imot 64 kB: del opp heller enn å bli avvist
 		r.Timer = r.Timer[:len(r.Timer)/2]
@@ -545,8 +559,9 @@ func (a *App) send(ctx context.Context) error {
 		Vaer     []Vaer          `json:"vaer"`
 		Varsel   []Vaer          `json:"varsel"`
 		Punkt    *Punkt          `json:"punkt"`
-		Takt     int             `json:"takt"`  // minutter mellom sendingene, se takt.go
-		Siste    int             `json:"siste"` // nyeste versjonsnummer hos oss: bare et hint om å se etter oppdatering nå
+		Takt     int             `json:"takt"`   // minutter mellom sendingene, se takt.go
+		Siste    int             `json:"siste"`  // nyeste versjonsnummer hos oss: bare et hint om å se etter oppdatering nå
+		Butikk   int             `json:"butikk"` // nyeste versjonsnummer som er godkjent i Microsoft Store
 	}
 	json.NewDecoder(io.LimitReader(res.Body, 64<<10)).Decode(&svar)
 	// Serveren kan ikke installere noe: hintet får bare programmet til å hente den signerte versjonsfila nå
@@ -557,6 +572,9 @@ func (a *App) send(ctx context.Context) error {
 		case a.oppdNa <- false: // som en vanlig sjekk: trinnvis utrulling og brukerens valg gjelder som ellers
 		default:
 		}
+	}
+	if egetNr, _ := strconv.Atoi(versjonNr); iButikk() && egetNr > 0 && svar.Butikk > egetNr { // Windows oppdaterer selv, men kan vente lenge når programmet alltid er i gang
+		a.settOppd("En nyere versjon er klar i Microsoft Store. Windows henter den av seg selv, eller du kan åpne Microsoft Store og hente den nå.", nil)
 	}
 	if svar.OK {
 		settTakt(svar.Takt)
@@ -569,6 +587,9 @@ func (a *App) send(ctx context.Context) error {
 		a.status.Nett = svar.Nett
 	}
 	a.mu.Unlock()
+	if svar.Starlink != nil {
+		a.spoerOmNett(*svar.Starlink)
+	}
 	if !svar.OK {
 		switch svar.Why {
 		case "ikke-starlink":
@@ -599,6 +620,13 @@ func (a *App) send(ctx context.Context) error {
 			hendelser.legg(Hendelse{T: time.Now().Unix(), Gruppe: "brudd", Tittel: "Var det bare deg?", Tekst: "Bruddet kl. " + kl(b.S) + ": " + andreTekst(b.Andre)})
 		}
 	}
+	a.mu.Lock()
+	a.status.SistSendt = time.Now().Unix()
+	a.mu.Unlock()
+	if antUtgave.Load() != utgave { // svaret gjelder stedet vi forlot
+		a.bestillSending()
+		return nil
+	}
 	// Været brukes bare til visning. Likevel sjekkes hver rad: riktig tidsrom, rimelige tall og høyst 60 rader.
 	na := time.Now().Unix()
 	var varsel []Vaer
@@ -619,7 +647,6 @@ func (a *App) send(ctx context.Context) error {
 		}
 	}
 	a.mu.Lock()
-	a.status.SistSendt = time.Now().Unix()
 	if svar.Pop != nil {
 		a.status.Pop = &Pop{Kode: rensTekst(svar.Pop.Kode, 16), Navn: rensTekst(svar.Pop.Navn, 40)}
 	}
@@ -647,6 +674,12 @@ func regnNaa(mm []Minutt, brudd []Brudd, timen, delt int64) *naaTall {
 			continue
 		}
 		nu.M++
+		if m.F { // vår egen hastighetstest fylte linja: brudd teller, svartidene gjør ikke
+			if m.T >= timen {
+				nu.O += m.O
+			}
+			continue
+		}
 		nu.P, nu.P2, nu.PV, nu.J = m.A, m.B, m.V, m.J
 		if m.T < timen {
 			continue

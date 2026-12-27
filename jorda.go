@@ -6,7 +6,6 @@ package main
 import (
 	"encoding/json"
 	"log"
-	"os"
 	"sync"
 	"time"
 )
@@ -46,7 +45,7 @@ func (j *JordaLogg) last(fil string) {
 	j.mu.Lock()
 	defer j.mu.Unlock()
 	j.fil, j.Runder = fil, nil
-	if b, err := os.ReadFile(fil); err == nil {
+	if b, err := lesDatafil(fil); err == nil {
 		if err := json.Unmarshal(b, &j.Runder); err != nil {
 			log.Println("Jorda rundt: filen kunne ikke leses:", err)
 			j.Runder = nil

@@ -77,6 +77,7 @@ type Innsikt struct {
 	fil   string
 	Kabel []KabelDag    `json:"kabel"`
 	Sw    []Programvare `json:"sw"`
+	Trykk string        `json:"trykk,omitempty"` // antennen tallene gjelder, se antenner.go
 	Storm []Storm       `json:"storm"`
 	Gps   []GpsTime     `json:"gps"`           // se nytt079.go
 	Retn  []Programvare `json:"retn"`          // hver gang antennen er justert: Sw er avviket fra det ideelle
@@ -95,9 +96,7 @@ func (x *Innsikt) last(fil string) {
 	x.mu.Lock()
 	defer x.mu.Unlock()
 	x.fil = fil
-	if b, err := os.ReadFile(fil); err == nil && len(b) < 1<<20 {
-		json.Unmarshal(b, x)
-	}
+	lesJSON(fil, 1<<20, x)
 }
 
 // lagre kalles med låsen holdt.
@@ -115,6 +114,7 @@ func (x *Innsikt) toem() {
 	defer x.mu.Unlock()
 	x.Kabel, x.Sw, x.Storm, x.sist = nil, nil, nil, 0
 	x.Gps, x.Retn, x.Pek, x.nyPek, x.monstre, x.monsterTid = nil, nil, nil, nil, MonsterSvar{}, 0
+	x.Trykk = "" // nøkkelen avtrykket ble laget med, er også slettet
 	if x.fil != "" {
 		os.Remove(x.fil)
 	}
@@ -234,6 +234,37 @@ func swFraLogg(hh []Hendelse) []Programvare {
 	return ut
 }
 
+// riktigAntenne sier om målingene av programvare, kabel, GPS og retning hører til antennen innsikten følger. På et annet sted
+// tas de ikke med, ellers ser forskjellen på to antenner ut som en oppdatering eller en dårlig plugg.
+func (x *Innsikt) riktigAntenne(trykk, sw string, na int64) bool {
+	x.mu.Lock()
+	defer x.mu.Unlock()
+	switch {
+	case trykk == "" || trykk == x.Trykk:
+		return true
+	case x.Trykk == "" || !antenner.harSett(x.Trykk): // første gang, eller nøkkelen er ny: det er trolig den samme antennen
+		x.Trykk = trykk
+		x.lagre()
+		return true
+	case !antenner.sammeSted(x.Trykk, trykk, na):
+		return false
+	}
+	x.Trykk, x.Sw = trykk, nil // byttet antenne på samme sted: begynn på nytt med den nye
+	if sw != "" {
+		x.Sw = []Programvare{{Sw: sw}}
+	}
+	x.lagre()
+	return true
+}
+
+// gjelderHer er sann når det som er ført om kabel og programvare, hører til antennen vi er på nå.
+func (x *Innsikt) gjelderHer() bool {
+	naa := antenner.naa()
+	x.mu.Lock()
+	defer x.mu.Unlock()
+	return x.Trykk == "" || naa == "" || x.Trykk == naa
+}
+
 func (x *Innsikt) swMaalt(sw string, na int64, logg func() []Hendelse) {
 	if sw == "" {
 		return
@@ -324,7 +355,7 @@ func (x *Innsikt) stormMaalt(ff []Fare, na int64) {
 		funnet := false
 		for i := range x.Storm {
 			s := &x.Storm[i]
-			if s.Hendelse != f.Hendelse || f.Start > s.Slutt+3600 {
+			if s.Hendelse != f.Hendelse || f.Start > s.Slutt+3600 || annetSted(s.Start) {
 				continue
 			}
 			funnet = true
@@ -342,7 +373,11 @@ func (x *Innsikt) stormMaalt(ff []Fare, na int64) {
 			if f.Uvaer != "" {
 				navn = f.Uvaer
 			}
-			x.Storm = append(x.Storm, Storm{Hendelse: f.Hendelse, Navn: navn, Niva: f.Niva, Start: f.Start, Slutt: f.Slutt})
+			start := f.Start
+			if annetSted(start) { // uværet var her før brukeren kom
+				start = na
+			}
+			x.Storm = append(x.Storm, Storm{Hendelse: f.Hendelse, Navn: navn, Niva: f.Niva, Start: start, Slutt: f.Slutt})
 			endret = true
 		}
 	}
@@ -361,10 +396,15 @@ func stormRegn(ss []Storm, l *Lager, na int64) (endret bool) {
 			continue
 		}
 		til := min(s.Slutt, na)
-		mm, bb := l.minutter(s.Start-86400), l.alleBrudd(s.Start-86400)
+		mm, bb, _ := l.forSted(antenner.stedVed(s.Start), s.Start-86400)
 		s.Tall, s.For = linjeTall(mm, bb, s.Start, til), linjeTall(mm, bb, s.Start-86400, s.Start)
-		s.Vind, s.Nedbor = 0, 0
-		for _, v := range l.alleVaer(s.Start - 3599) {
+		vaer := l.alleVaer(s.Start - 3599)
+		if annetSted(s.Start) { // været som er lagret nå, kan gjelde stedet brukeren er på. Det som er regnet ut, står
+			vaer = nil
+		} else {
+			s.Vind, s.Nedbor = 0, 0
+		}
+		for _, v := range vaer {
 			if v.T >= til {
 				break
 			}
@@ -568,7 +608,7 @@ func (a *App) innsiktLokke(ctx context.Context) {
 			continue
 		}
 		t := time.Now()
-		if d := a.lokal.status().Dish; d != nil && t.Unix()-d.Tid < 180 {
+		if d := a.lokal.status().Dish; d != nil && t.Unix()-d.Tid < 180 && innsikt.riktigAntenne(d.Trykk, d.Sw, t.Unix()) {
 			innsikt.kabelMaalt(d.Kabel, t)
 			innsikt.swMaalt(d.Sw, t.Unix(), hendelser.alle)
 			innsikt.gpsMaalt(d.GpsSat, d.GpsOk, t.Unix())
@@ -577,7 +617,7 @@ func (a *App) innsiktLokke(ctx context.Context) {
 		}
 		if runde++; runde%30 == 0 {
 			a.innsiktRegn(t.Unix())
-			if n, tekst := innsikt.kabelNaa(t); n == "bad" {
+			if n, tekst := innsikt.kabelNaa(t); n == "bad" && innsikt.gjelderHer() {
 				v := Varsel{Type: "kabel_veksler", Tittel: "Kabelen til antennen er ustabil", Tekst: tekst, Kort: hendelseKort(t.Unix())}
 				if a.meld(v) {
 					a.loggMedTall(Hendelse{T: t.Unix(), Gruppe: "antenne", Tittel: v.Tittel, Tekst: v.Tekst, Alvor: true, Slag: v.Type})
@@ -610,7 +650,8 @@ func (a *App) innsiktRegn(na int64) {
 		mm, bb := a.lager.minutter(0), a.lager.alleBrudd(0)
 		if trenger {
 			for_ := slices.Clone(innsikt.Sw)
-			s, r := swRegn(innsikt.Sw, mm, bb, na), retnRegn(innsikt.Retn, mm, bb, na)
+			am, ab, _ := a.lager.forSted(antenner.stedFor(innsikt.Trykk), 0) // stedet der antennen innsikten følger, står
+			s, r := swRegn(innsikt.Sw, am, ab, na), retnRegn(innsikt.Retn, am, ab, na)
 			hendelser.legg(swFerdigLogg(for_, innsikt.Sw, na)...)
 			endret = s || r
 		}

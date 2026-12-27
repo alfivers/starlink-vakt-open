@@ -121,15 +121,31 @@
   }
 
   // ---------- Krasjrapport ----------
+  // Valgt nett stemmer ikke med adressen ut mot internett. Programmet spør, og bytter aldri selv.
+  var NETTVALG = { fiber: 'fiber', mobil: 'mobilt bredbånd', kabel: 'kabel eller DSL', annet: 'et annet nett' }, valgtNett = '';
+  function visNett(s) {
+    valgtNett = s.nett || '';
+    $('nettkort').hidden = !s.nett_spurt || !s.kan_endre || !NETTVALG[valgtNett];
+    $('nettkort-tekst').textContent = 'Linja gikk ut på internett via Starlink, men du har valgt ' + (NETTVALG[valgtNett] || 'noe annet') + '. Med Starlink valgt leser programmet også antennen, og du sammenlignes med andre på Starlink. Var du bare innom et annet nett, beholder du valget.';
+  }
+  function nettSvar(v) {
+    var k = [$('b-nett-sl'), $('b-nett-behold')]; k.forEach(function (b) { b.disabled = true; }); $('nettkort-feil').textContent = '';
+    post('/api/innstillinger', { nett: v }).then(function (r) { if (r && r.ok === false) throw 0; if (v === 'sl') location.reload(); else $('nettkort').hidden = true; })
+      .catch(function () { $('nettkort-feil').textContent = 'Fikk ikke lagret det. Prøv igjen.'; })
+      .then(function () { k.forEach(function (b) { b.disabled = false; }); });
+  }
+  $('b-nett-sl').addEventListener('click', function () { nettSvar('sl'); });
+  $('b-nett-behold').addEventListener('click', function () { nettSvar(valgtNett); });
   function visKrasj(s) {
-    if (!s.krasj || !s.kan_endre) { $('krasjkort').hidden = true; krasjHentet = false; return; }
+    if (!s.krasj || !s.kan_endre || (s.krasj_send === 1 && s.deler !== false)) { $('krasjkort').hidden = true; krasjHentet = false; return; }
+    $('b-krasj-alltid').hidden = s.deler === false; // bare lokalt: ingenting sendes av seg selv
     if (krasjHentet) return; krasjHentet = true;
     fetch('/api/krasj', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (r) {
       $('krasj-tekst').textContent = r.tekst || ''; $('krasjkort').hidden = !r.tekst;
     }).catch(function () { krasjHentet = false; });
   }
   function krasjSvar(ja) {
-    var k = [$('b-krasj-send'), $('b-krasj-slett')]; k.forEach(function (b) { b.disabled = true; });
+    var k = [$('b-krasj-alltid'), $('b-krasj-send'), $('b-krasj-slett')]; k.forEach(function (b) { b.disabled = true; });
     $('krasj-feil').textContent = ja ? 'Sender …' : '';
     post('/api/krasj/svar', { send: ja }).then(function (r) {
       k.forEach(function (b) { b.disabled = false; });
@@ -138,6 +154,7 @@
       $('krasj-innhold').hidden = true;
     }).catch(function (e) { k.forEach(function (b) { b.disabled = false; }); $('krasj-feil').textContent = e.message; });
   }
+  $('b-krasj-alltid').addEventListener('click', function () { post('/api/innstillinger', { krasj_send: true }).then(function () { krasjSvar(true); }, function () { krasjSvar(true); }); });
   $('b-krasj-send').addEventListener('click', function () { krasjSvar(true); });
   $('b-krasj-slett').addEventListener('click', function () { krasjSvar(false); });
 
@@ -145,7 +162,7 @@
     var s = e.detail.s; token = e.detail.token || token;
     if (kanEndre !== !!s.kan_endre) { kanEndre = !!s.kan_endre; sistMerker = ''; }
     $('merkekort').hidden = !kanEndre;
-    visVeier(s.veier); visKrasj(s);
+    visVeier(s.veier); visNett(s); visKrasj(s);
     var st = s.status || {}, r = s.reserve || {}, b = s.batteri || {};
     $('fart-venter').hidden = !st.fart_venter;
     $('fart-venter').textContent = st.fart_venter ? 'Den planlagte hastighetstesten venter: ' + st.fart_venter + '. Trykk «Hastighetstest» hvis du vil teste likevel.' : '';

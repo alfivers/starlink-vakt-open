@@ -3,8 +3,12 @@
 package main
 
 import (
+	"encoding/json"
 	"errors"
+	"fmt"
+	"io"
 	"log"
+	"net/http"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -63,6 +67,30 @@ func butikkData() string {
 	return filepath.Join(os.Getenv("LOCALAPPDATA"), "Packages", butikkFamilie(), "LocalState", "data")
 }
 
+// installertOppsatt: utgaven fra nettsiden ligger på maskinen og er tatt i bruk. En som bare er lastet ned og aldri satt opp, skal
+// ikke stoppe utgaven fra butikken (0.9.12).
+func installertOppsatt() bool {
+	if _, err := os.Stat(installertExe()); err != nil {
+		return false
+	}
+	c, ok := lesOppsett(filepath.Join(installMappe(), "data"))
+	return ok && c.Godtatt != ""
+}
+
+// butikkKjorer: utgaven fra Microsoft Store måler på denne maskinen nå.
+func butikkKjorer() bool {
+	kl := &http.Client{Timeout: 3 * time.Second}
+	res, err := kl.Get(fmt.Sprintf("http://127.0.0.1:%d/api/status", standardPort))
+	if err != nil {
+		return false
+	}
+	defer res.Body.Close()
+	var s struct {
+		Butikk bool `json:"butikk"`
+	}
+	return json.NewDecoder(io.LimitReader(res.Body, 8<<20)).Decode(&s) == nil && s.Butikk
+}
+
 // butikkStart kjøres tidlig ved oppstart fra pakken. Er det Windows som starter programmet ved innlogging, åpnes ikke
 // oversikten. Finnes utgaven fra nettsiden på maskinen, skal ikke to programmer måle samtidig: da gir denne seg.
 // Svaret er sant når programmet skal avslutte.
@@ -76,7 +104,7 @@ func butikkStart(ingenNettleser *bool) bool {
 	if *ingenNettleser && kjorerAllerede(standardPort) {
 		return true
 	}
-	if _, err := os.Stat(installertExe()); err != nil || kjorerAllerede(standardPort) {
+	if !installertOppsatt() || kjorerAllerede(standardPort) {
 		gjenapneEtterOppdatering()
 		return false // kjører et program fra før, viser main vinduet til det
 	}

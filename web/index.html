@@ -53,7 +53,7 @@
   <a href="#sakerkort" data-fane="saker"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM9 12l2 2 4-4M9 18h6"/></svg><span data-kort="Saker">Saker</span><em id="sak-antall" hidden></em></a>
   <a href="#lokalkort" data-fane="nettet"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9a15 15 0 0 1 20 0M5 13a10 10 0 0 1 14 0M8.5 16.5a5 5 0 0 1 7 0M12 20h.01"/></svg><span data-kort="Nettet">Nettet mitt</span><em class="maaltall" id="m-nettet" hidden></em></a>
   <div class="undermeny sl-bare" id="undermeny" role="group" aria-label="Deler av Nettet mitt" hidden><button type="button" data-del="">Alt</button><button type="button" data-del="antennen">Antennen</button><button type="button" data-del="hjemme">Hjemmenettet</button><button type="button" data-del="vinter">Vinter</button></div>
-  <a href="#statkort" data-fane="historikk"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V4M4 20h16M7 15l4-5 3 3 5-7"/></svg><span data-kort="Historikk">Historikk</span></a>
+  <a href="#statkort" data-fane="historikk"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V4M4 20h16M7 15l4-5 3 3 5-7"/></svg><span data-kort="Statistikk">Statistikk</span></a>
   <a href="#norgekort" data-fane="norge"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/></svg><span data-kort="Norge">Norge Rundt</span><em class="maaltall" id="m-norge" hidden></em></a>
   <a href="#nyhetkort" data-fane="nyheter"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M8 9h5M8 13h5M8 16h3"/></svg><span data-kort="Nytt">Nyheter</span></a>
   <a href="#verktoyflis" data-fane="verktoy"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 7a4 4 0 0 0 5 5l-9 9-4-4 9-9zM14 7l3-3"/></svg><span data-kort="Verktøy">Verktøy</span></a>
@@ -111,75 +111,66 @@
 </div>
 
 <section id="velkommen" class="kort smal veiviser" hidden>
-  <div class="vv-topp">
-    <span class="vv-teller" id="vv-teller">Steg 1 av 5</span>
-    <div class="vv-linje" aria-hidden="true"><i id="vv-fyll"></i></div>
-  </div>
+  <ol class="vv-spor" aria-label="Framdrift i oppsettet">
+    <li>Nettet ditt</li><li>Stedet ditt</li><li>Start</li>
+  </ol>
   <p class="vilkar" id="g-nyevilkar" hidden><b>Vilkårene er oppdatert.</b> Programmet kan nå brukes på alle nett, og du velger selv hva slags nett du har. Pingen går som før, men ingenting sendes før du har gått gjennom stegene på nytt.</p>
 
   <div class="vv-steg" data-steg="1">
-    <h1>Velkommen til Linjevakt</h1>
-    <p class="ingress">Programmet måler internettlinja di hele døgnet og viser svartid (ping), brudd, hvor jevn linja er, og fart. På Starlink ser du også <b>hvorfor</b> linja falt ut. Oppsettet tar ett minutt.</p>
-    <div class="skjema">
-      <label>Hva slags nett har du? <select id="g-nett"><option value="-" selected disabled>Velg …</option><option value="sl">Starlink</option><option value="fiber">Fiber</option><option value="mobil">Mobilt bredbånd eller 5G</option><option value="kabel">Kabel eller DSL</option><option value="annet">Annet</option></select></label>
+    <h1>Hva slags nett har du?</h1>
+    <p class="ingress">Linjevakt måler linja di hele døgnet og sier fra når noe skjer.</p>
+    <select id="g-nett" hidden><option value="-" selected disabled>Velg …</option><option value="sl">Starlink</option><option value="fiber">Fiber</option><option value="mobil">Mobilt bredbånd eller 5G</option><option value="kabel">Kabel eller DSL</option><option value="annet">Annet</option></select>
+    <fieldset class="vv-valg" data-for="g-nett"><legend class="skjult">Nett</legend></fieldset>
+    <div class="bare-sl">
+      <select id="g-plan" hidden><option value="-" selected disabled>Velg …</option><option value="100">Bolig 100</option><option value="200">Bolig 200</option><option value="max">Bolig Max</option><option value="lite">Bolig Lite</option><option value="roam">Roaming</option><option value="">Vet ikke</option></select>
+      <fieldset class="vv-valg" data-for="g-plan"><legend>Abonnement</legend></fieldset>
+      <p class="liten">Står i Starlink-appen, under kontoen din.</p>
+      <select id="g-kit" hidden><option value="-" selected disabled>Velg …</option><option>Standard</option><option>Mini</option><option>Performance</option><option value="">Vet ikke</option></select>
+      <fieldset class="vv-valg" data-for="g-kit"><legend>Antenne</legend></fieldset>
     </div>
-    <p class="liten">Programmet er laget for Starlink, men virker på alle nett. Målinger fra andre nett føres for seg, så du kan sammenligne linja di med Starlink.</p>
   </div>
 
   <div class="vv-steg" data-steg="2" hidden>
-    <h1>Vilkår: du bruker programmet på eget ansvar</h1>
-    <div class="vilkar">
-      <p>Linjevakt er et gratis hobbyprosjekt fra starlink.iversenonline.no, ikke et kommersielt produkt. Programmet leveres <b>«som det er»</b>, uten garanti, uten brukerstøtte og uten løfte om at det virker, at målingene er riktige eller at det er feilfritt.</p>
-      <p>Så langt loven tillater, har starlink.iversenonline.no og Alf Håvard Iversen <b>ikke noe ansvar</b> for tap eller skade, direkte eller indirekte, som følger av at du laster ned, installerer, åpner, oppdaterer eller bruker programmet. Det gjelder blant annet feil i programmet, tapte data, datatrafikk og kostnader, driftsstans, at maskinen eller nettet ditt oppfører seg annerledes, og beslutninger du tar ut fra målingene.</p>
-      <p>Du er selv ansvarlig for at du har lov til å kjøre programmet på maskinen og nettet der det står, for eksempel på en jobb-PC eller et nett som andre eier.</p>
-      <p>Målingene er ikke offisielle tall. Vi er ikke tilknyttet Starlink eller SpaceX. Du kan stoppe og slette programmet når som helst. Vilkårene står også på <a href="https://starlink.iversenonline.no/vakt.html#vilkar" target="_blank" rel="noopener">starlink.iversenonline.no/vakt.html</a>.</p>
-    </div>
-    <label class="kryss"><input type="checkbox" id="g-ansvar"> <span>Jeg har lest vilkårene og bruker Linjevakt <b>helt på eget ansvar</b>.</span></label>
+    <h1>Hvor er du?</h1>
+    <p class="ingress">Da får du beskjed før snøen og stormen kommer, og ser om linja merker det.</p>
+    <div class="adr"><label>Adresse, postnummer eller GPS-posisjon <input id="g-adr" maxlength="120" autocomplete="street-address" placeholder="Storgata 1, Horten"></label><button type="button" id="g-adr-sok">Søk</button></div>
+    <ul class="adr-treff" id="g-adr-treff" hidden></ul>
+    <button type="button" class="vv-kartknapp" id="g-kart">Velg på kartet</button>
+    <div class="kart pinkart" id="g-kartboks" hidden></div>
+    <p class="vv-sted" id="g-sted" role="status">Ikke valgt</p>
+    <div class="skjema" id="g-postnr-rad" hidden><label>Postnummer <input id="g-postnr" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="postal-code" placeholder="3189"></label></div>
+    <details class="hjelp"><summary>Hvem får vite hvor du er?</summary>
+    <p>Det nøyaktige stedet lagres bare på denne maskinen, og først når du er ferdig her. Deler du målingene, får vi postnummeret og en rute på ca. 3 x 5 km.</p>
+    <p>Kartverket finner adressen og kommunen. Meteorologisk institutt får posisjonen for å gi været. Kartet hentes fra starlink.iversenonline.no og OpenStreetMap når du åpner det. Skriver du bare postnummeret, gjelder været midt i kommunen.</p>
+    </details>
   </div>
 
   <div class="vv-steg" data-steg="3" hidden>
-    <h1>Vil du dele målingene uten navn?</h1>
-    <p>Det er hele poenget med programmet: målingene fra alle blir til felles statistikk. Én gang i timen sendes et sammendrag av timen. Imellom, hvert kvarter og oftere rett etter start, sendes de samme tallene for timen så langt, så du raskt ser at det virker.</p>
+    <h1>Klar til å starte</h1>
+    <ul class="vv-oppsum" id="vv-oppsum"></ul>
+
+    <label class="vv-bryter"><span><b>Del målingene uten navn</b><small>Målingene fra alle blir til felles statistikk for Norge. Et sammendrag sendes hver time, og tallene så langt hvert kvarter og oftere rett etter start.</small></span><input type="checkbox" role="switch" id="g-deling" checked></label>
     <details class="hjelp"><summary>Se nøyaktig hva som sendes og ikke sendes</summary>
     <ul>
       <li><b>Sendes om deg:</b> postnummer, hva slags nett du har, og abonnement og antenne (på Starlink, hvis du oppgir dem). Stedet du eventuelt velger på kartet (en rute på ca. 3 x 5 km).</li>
       <li><b>Sendes om linja:</b> ping (mot 1.1.1.1, 8.8.8.8 og vg.no), jitter, pakketap, brudd og fartstester per time, og svartiden til ruteren din (bare tallet).</li>
       <li><b>Sendes fra antennen:</b> det Starlink-antennen selv melder: hindring, antennens egen ping, årsaken til brudd, antall GPS-satellitter, hvor mange grader den peker feil, hvor mye den smelter snø og hvilken programvareversjon antennen kjører.</li>
-      <li><b>Sendes bare hvis du sier ja senere:</b> om maskinen går på kabel eller Wi-Fi, med bånd og avrundet signal og fart, og siste «Ping jorda rundt». Programmet spør om det for seg.</li>
-      <li><b>Sendes om programmet:</b> programversjon, operativsystem, ping-metode, hvor ofte du pinger, om automatisk oppdatering er på og om siste oppdatering feilet, når du godtok dette og hvilken utgave av vilkårene, og en tilfeldig enhets-ID og en hemmelig nøkkel som programmet lager. Nøkkelen viser at sendingen kommer fra din enhet.</li>
+      <li><b>Sendes bare hvis du sier ja senere:</b> om maskinen går på kabel eller Wi-Fi, med bånd og avrundet signal og fart, og siste «Ping jorda rundt». Du slår det på under Norge Rundt eller i innstillingene.</li>
+      <li><b>Sendes om programmet:</b> programversjon, operativsystem, ping-metode, hvor ofte du pinger, om automatisk oppdatering er på og om siste oppdatering feilet, om programmet kom fra Microsoft Store, når du godtok dette og hvilken utgave av vilkårene, og en tilfeldig enhets-ID og en hemmelig nøkkel som programmet lager. Nøkkelen viser at sendingen kommer fra din enhet.</li>
+      <li><b>Sendes hvis programmet stopper av en feil:</b> hvor i koden det skjedde, tidspunktet, versjonen og systemet. Du kan slå det av her og i innstillingene.</li>
       <li><b>Sendes ikke:</b> navn, e-post, adresse, filer eller annet fra maskinen din. Heller ikke adressen til ruteren, serienummeret til antennen eller nøyaktig posisjon. IP-adressen brukes bare i øyeblikket til å se om du er på Starlink og hvilket Starlink-punkt linja går gjennom, og lagres ikke i databasen (bare en grov kode på fire tegn som er lik for titusenvis av adresser, mot juks i statistikken).</li>
-      <li><b>Legges til hos oss:</b> været der du er (fra Meteorologisk institutt) og romvær (fra NOAA). Det hentes av serveren vår. Legger du inn adressen din, henter programmet også været for akkurat det stedet rett fra Meteorologisk institutt, som da får posisjonen.</li>
+      <li><b>Legges til hos oss:</b> været der du er (fra Meteorologisk institutt) og romvær (fra NOAA). Det hentes av serveren vår. Velger du stedet ditt på kartet, eller legger inn adresse eller GPS-posisjon, henter programmet også været for akkurat det stedet rett fra Meteorologisk institutt, som da får posisjonen.</li>
       <li><b>Brukes til:</b> statistikken på starlink.iversenonline.no. Starlink og andre nett føres hver for seg, og holdes adskilt fra hastighetstesten på nettsiden. Tall per kommune vises først når minst tre enheter har målt der. Aldri salg eller deling med andre.</li>
       <li><b>Lagres:</b> i inntil 400 dager. Dataene er knyttet til enhets-ID-en, ikke til navnet ditt, men regnes likevel som personopplysninger. Behandlingsansvarlig er starlink.iversenonline.no (Alf Håvard Iversen). Mer i <a href="https://starlink.iversenonline.no/personvern.html#vakt" target="_blank" rel="noopener">personvernerklæringen</a>.</li>
       <li>Du kan når som helst slette alt vi har lagret fra deg, med én knapp under Innstillinger.</li>
     </ul>
     </details>
-    <label class="kryss"><input type="checkbox" id="g-deling" checked> Ja, send sammendrag uten navn til starlink.iversenonline.no (anbefalt).</label>
-    <p class="liten">Tar du bort krysset, virker alt som før, men bare lokalt på maskinen din. Ingen målinger sendes da, og du blir ikke med i den felles statistikken. Programmet ser fortsatt etter nye versjoner og henter tallene for hele Norge. Du kan ombestemme deg under Innstillinger.</p>
-  </div>
+    <p class="liten">Slår du av delingen, måles alt som før, men bare på maskinen din. Programmet ser fortsatt etter nye versjoner og henter tallene for hele Norge. Du kan ombestemme deg under Innstillinger.</p>
 
-  <div class="vv-steg" data-steg="4" hidden>
-    <h1>Om linja di</h1>
-    <p class="ingress bare-sl">Abonnementet avgjør hvilken fart du kan vente deg. Da sammenlignes du med andre som har det samme. Du finner det i Starlink-appen under kontoen din.</p>
-    <div class="skjema">
-      <label class="bare-sl">Abonnement <select id="g-plan"><option value="-" selected disabled>Velg …</option><option value="100">Bolig 100</option><option value="200">Bolig 200</option><option value="max">Bolig Max</option><option value="lite">Bolig Lite</option><option value="roam">Roaming</option><option value="">Vet ikke</option></select></label>
-      <label class="bare-sl">Antenne <select id="g-kit"><option value="-" selected disabled>Velg …</option><option>Standard</option><option>Mini</option><option>Performance</option><option value="">Vet ikke</option></select></label>
-      <label>Postnummer der du bor <input id="g-postnr" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="postal-code" placeholder="f.eks. 3189"></label>
-    </div>
-    <p class="liten">Postnummeret trengs når du deler målingene, og gir været for midten av kommunen. Vil du ha riktigere vær, kan du søke opp adressen din eller peke omtrent der du bor. Søket går til Kartverket. Adressen lagres bare på denne maskinen, og først når du er ferdig her. Været for stedet hentes fra Meteorologisk institutt, som får posisjonen. Vi får bare postnummeret og en rute på ca. 3 x 5 km, aldri punktet du trykker på. Kartet hentes fra starlink.iversenonline.no og OpenStreetMap når du åpner det.</p>
-    <div class="adr"><label>Adressen din <input id="g-adr" maxlength="120" autocomplete="street-address" placeholder="f.eks. Storgata 1, Horten"></label><button type="button" id="g-adr-sok">Søk</button></div>
-    <ul class="adr-treff" id="g-adr-treff" hidden></ul>
-    <div class="knapper"><button type="button" id="g-kart">Velg sted på kart</button><span class="liten stedtekst" id="g-sted">Ikke valgt</span></div>
-    <div class="kart pinkart" id="g-kartboks" hidden></div>
-  </div>
-
-  <div class="vv-steg" data-steg="5" hidden>
-    <h1>Klart til start</h1>
-    <ul class="vv-oppsum" id="vv-oppsum"></ul>
-    <label class="kryss"><input type="checkbox" id="g-autostart" checked> Start Linjevakt automatisk når maskinen starter (anbefalt). Da måler programmet hele døgnet uten at du må gjøre noe.</label>
-    <label class="kryss" id="g-skrivebord-rad" hidden><input type="checkbox" id="g-skrivebord" checked> Legg en snarvei på skrivebordet.</label>
-    <label class="kryss" id="g-auto-rad"><input type="checkbox" id="g-auto" checked> Oppdater automatisk (anbefalt). Programmet bytter bare ut sin egen programfil og starter på nytt i løpet av noen sekunder. Bare versjoner signert av starlink.iversenonline.no blir installert.</label>
-    <p class="liten" id="g-klokke-tekst" hidden>Lukker du vinduet, måler Linjevakt videre. Du finner ikonet ved klokka.</p>
+    <label class="vv-bryter"><span><b>Start sammen med maskinen</b><small>Da måles linja hele døgnet uten at du gjør noe.</small></span><input type="checkbox" role="switch" id="g-autostart" checked></label>
+    <label class="vv-bryter" id="g-krasj-rad"><span><b>Send feilrapport hvis programmet stopper</b><small>Viser hvor i koden det stoppet, versjonen og systemet. Brukernavn, maskinnavn og adresser fjernes først.</small></span><input type="checkbox" role="switch" id="g-krasj" checked></label>
+    <label class="vv-bryter" id="g-auto-rad"><span><b>Oppdater automatisk</b><small>Bare versjoner signert av starlink.iversenonline.no blir installert. Programmet starter på nytt i løpet av noen sekunder.</small></span><input type="checkbox" role="switch" id="g-auto" checked></label>
+    <label class="vv-bryter" id="g-skrivebord-rad" hidden><span><b>Snarvei på skrivebordet</b></span><input type="checkbox" role="switch" id="g-skrivebord" checked></label>
     <details class="hjelp" id="vv-maaling"><summary>Endre hvordan programmet måler (valgfritt)</summary>
     <div class="skjema">
       <label>Hastighetstest <select id="g-fart"><option value="0">Av (ingen hastighetstester)</option><option value="8" selected>Tre ganger i døgnet: natt, dag og kveld (ca. 18 GB i måneden)</option><option value="24">Én gang i døgnet, om natten (ca. 6 GB i måneden)</option><option value="6">Hver 6. time (ca. 24 GB i måneden)</option><option value="3">Hver 3. time (ca. 48 GB i måneden)</option><option value="1">Hver time (ca. 144 GB i måneden)</option></select></label>
@@ -192,6 +183,19 @@
     </div>
     <p class="liten" id="g-ruterhjelp">Starlink-ruteren har adressen 192.168.1.1. Har du egen ruter, skriver du adressen til den (ofte 192.168.0.1 eller 10.0.0.1). Adressen blir på maskinen din og sendes aldri til oss.</p>
     </details>
+
+    <h2>Du bruker programmet på eget ansvar</h2>
+    <p>Linjevakt er et gratis hobbyprosjekt uten garanti.</p>
+    <details class="hjelp"><summary>Les vilkårene</summary>
+    <div class="vilkar">
+      <p>Linjevakt er et gratis hobbyprosjekt fra starlink.iversenonline.no, ikke et kommersielt produkt. Programmet leveres <b>«som det er»</b>, uten garanti, uten brukerstøtte og uten løfte om at det virker, at målingene er riktige eller at det er feilfritt.</p>
+      <p>Så langt loven tillater, har starlink.iversenonline.no og Alf Håvard Iversen <b>ikke noe ansvar</b> for tap eller skade, direkte eller indirekte, som følger av at du laster ned, installerer, åpner, oppdaterer eller bruker programmet. Det gjelder blant annet feil i programmet, tapte data, datatrafikk og kostnader, driftsstans, at maskinen eller nettet ditt oppfører seg annerledes, og beslutninger du tar ut fra målingene.</p>
+      <p>Du er selv ansvarlig for at du har lov til å kjøre programmet på maskinen og nettet der det står, for eksempel på en jobb-PC eller et nett som andre eier.</p>
+      <p>Målingene er ikke offisielle tall. Vi er ikke tilknyttet Starlink eller SpaceX. Du kan stoppe og slette programmet når som helst. Vilkårene står også på <a href="https://starlink.iversenonline.no/vakt.html#vilkar" target="_blank" rel="noopener">starlink.iversenonline.no/vakt.html</a>.</p>
+    </div>
+    </details>
+    <label class="kryss"><input type="checkbox" id="g-ansvar"> <span>Jeg har lest vilkårene og bruker Linjevakt <b>helt på eget ansvar</b>.</span></label>
+    <p class="liten" id="g-klokke-tekst" hidden>Lukker du vinduet, måler Linjevakt videre. Du finner ikonet ved klokka.</p>
   </div>
 
   <p class="feil" id="g-feil" role="alert"></p>
@@ -214,12 +218,26 @@
     <p class="liten" id="nv-last" hidden>Oppdateringen gikk ikke. <a href="https://starlink.iversenonline.no/vakt.html" target="_blank" rel="noopener">Last ned på nytt</a> og åpne fila. Målingene dine beholdes.</p>
   </div>
 
+  <div class="kort" id="nettkort" data-side="oversikt" data-gr="topp" hidden>
+    <h2>Er du på Starlink nå?</h2>
+    <p id="nettkort-tekst"></p>
+    <div class="knapper"><button class="pri" type="button" id="b-nett-sl">Ja, bytt til Starlink</button><button type="button" id="b-nett-behold">Nei, behold valget</button></div>
+    <p class="liten" id="nettkort-feil" role="status"></p>
+  </div>
+  <div class="kort" id="antennekort" data-side="oversikt" data-gr="topp" hidden>
+    <h2 id="antenne-tittel">Er du et nytt sted?</h2>
+    <p id="antenne-tekst">En annen Starlink-antenne svarer nå. Er du for eksempel på hytta, får stedet sin egen adresse, sitt eget vær og sin egen statistikk. Neste gang kjenner programmet det igjen av seg selv. Velg også abonnementet for stedet under Innstillinger. Databruk og strøm telles samlet.</p>
+    <div class="adr"><label>Navn på stedet <input id="i-antenne-navn" maxlength="40" value="Hytta" autocomplete="off"></label></div>
+    <div class="knapper" id="antenne-valg"><button class="pri" type="button" id="b-antenne-nytt">Ja, nytt sted</button><button type="button" id="b-antenne-byttet">Nei, bare ny antenne</button></div>
+    <p class="liten">Antennen kjennes igjen på en kode som bare finnes på denne maskinen. Serienummeret lagres og sendes ikke.</p>
+    <p class="feil" id="antenne-feil" role="alert"></p>
+  </div>
   <div class="kort" id="krasjkort" data-side="oversikt" data-gr="topp" hidden>
     <h2>Programmet stoppet av en feil</h2>
     <div id="krasj-innhold">
-      <p>Vil du sende rapporten til oss, så vi kan rette feilen? Den viser hvor i koden det stoppet, versjonen og systemet ditt. Brukernavn, maskinnavn og adresser er fjernet. Dette er hele teksten:</p>
+      <p>Send rapporten, så kan vi rette feilen. Den viser hvor i koden det stoppet, versjonen og systemet ditt. Brukernavn, maskinnavn og adresser er fjernet. Dette er hele teksten:</p>
       <pre class="sendt" id="krasj-tekst" tabindex="0" aria-label="Krasjrapporten"></pre>
-      <div class="knapper"><button class="pri" type="button" id="b-krasj-send">Send rapporten</button><button type="button" id="b-krasj-slett">Slett den</button></div>
+      <div class="knapper"><button class="pri" type="button" id="b-krasj-alltid">Send, også neste gang</button><button type="button" id="b-krasj-send">Send bare denne</button><button type="button" id="b-krasj-slett">Slett den</button></div>
     </div>
     <p class="liten" id="krasj-feil" role="status"></p>
   </div>
@@ -269,7 +287,7 @@
       <div class="helt-vaer">
         <span class="vaerikon" id="v-vaer-ikon" aria-hidden="true"></span>
         <div><b id="v-vaer">–</b><small id="v-vaer-u">Været kommer etter første sending</small><small id="v-vaer-mer" hidden></small><small id="v-vaer-sted" hidden></small>
-          <button type="button" class="lenkeknapp" id="b-adr" hidden>Legg inn adressen din</button></div>
+          <button type="button" class="lenkeknapp" id="b-adr" hidden>Velg stedet ditt</button></div>
       </div>
     </div>
     <section class="fartpanel" id="fartpanel" aria-label="Hastighetstest" hidden>
@@ -306,7 +324,7 @@
     <button type="button" class="stor" id="b-hurtigjorda">Ping jorda rundt</button>
     <details class="nt-ip"><summary>IP-adressen</summary><div class="lv-ip" id="minip" role="group" aria-label="Din offentlige IP-adresse" title="Vises bare på denne maskinen. Sendes ikke til oss." hidden></div></details>
   </div>
-  <div class="adrmas" id="adrmas" hidden><span><b>Legg inn adressen din</b> Da gjelder været og målingene akkurat ditt sted. Adressen blir på denne maskinen.</span><button type="button" class="pri" id="b-adrmas">Legg inn adressen</button><button type="button" id="b-adrmas-nei">Ikke nå</button></div>
+  <div class="adrmas" id="adrmas" hidden><span><b>Velg stedet ditt</b> Da gjelder været og målingene akkurat der du er. Stedet blir på denne maskinen.</span><button type="button" class="pri" id="b-adrmas">Velg på kart</button><button type="button" id="b-adrmas-nei">Ikke nå</button></div>
   <div class="spol">
     <button type="button" id="spol-spill">Spill av døgnet</button>
     <div class="spol-bane"><div class="spol-merker" id="spol-merker" role="group" aria-label="Brudd det siste døgnet"></div><input type="range" id="spol-tid" min="0" max="1440" step="1" value="1440" aria-label="Spol tilbake i det siste døgnet" aria-valuetext="Nå"><div class="spol-tekst" aria-hidden="true"><span>24 timer siden</span><span>12 timer siden</span><span>Nå</span></div></div>
@@ -463,12 +481,14 @@
   </div>
 
   <div class="kort" id="adrkort" data-side="oversikt" data-gr="vaer" hidden>
-    <h2 class="sl-bare">Hvor står antennen?</h2><h2 class="annet-bare">Hva er adressen din?</h2>
-    <label class="blokk">Adresse <input id="i-minadr" autocomplete="street-address" maxlength="120" placeholder="Gate og nummer, gjerne poststed"></label>
-    <div class="knapper"><button type="button" class="pri" id="b-minadr-sok">Søk</button><button type="button" id="b-minadr-fjern" hidden>Fjern adressen</button><button type="button" id="b-minadr-lukk">Lukk</button></div>
+    <h2 class="sl-bare">Hvor står antennen?</h2><h2 class="annet-bare">Hvor er du?</h2>
+    <p id="minadr-svar" role="status" tabindex="-1">Zoom inn og trykk på kartet der du er.</p>
+    <div class="kart pinkart" id="minadr-kart" hidden></div>
+    <div class="adr"><label>Eller skriv adresse eller GPS-posisjon <input id="i-minadr" autocomplete="street-address" maxlength="120" placeholder="Storgata 1, Horten eller 59.4172, 10.4834"></label><button type="button" id="b-minadr-sok">Søk</button></div>
     <ul class="adrtreff" id="minadr-treff"></ul>
     <p class="feil" id="minadr-feil" role="alert"></p>
-    <p class="liten">Adressen og den nøyaktige posisjonen blir på denne maskinen. Søket går til Kartverket, og været hentes rett fra Meteorologisk institutt, som får posisjonen for å kunne svare. Vi får bare postnummeret og en rute på noen kilometer.</p>
+    <div class="knapper"><button type="button" class="pri" id="b-minadr-lukk">Ferdig</button><button type="button" id="b-minadr-fjern" hidden>Fjern stedet</button></div>
+    <p class="liten">Adressen og den nøyaktige posisjonen blir på denne maskinen. Kartet kommer fra starlink.iversenonline.no og OpenStreetMap. Søket går til Kartverket, som også finner kommunen når du trykker på kartet, og været hentes rett fra Meteorologisk institutt, som får posisjonen for å kunne svare. Vi får bare postnummeret og en rute på noen kilometer.</p>
   </div>
 
   <div class="kort" id="flyttkort" hidden>
@@ -528,7 +548,7 @@
   </div>
 
   <div class="kort" id="pdkort" data-side="oversikt" data-gr="dogn">
-    <div class="korthode"><h2>Ping time for time, siste døgn</h2><button type="button" data-til="k-ping">Se hele historikken</button></div>
+    <div class="korthode"><h2>Ping time for time, siste døgn</h2><button type="button" data-til="k-ping">Se all statistikk</button></div>
     <div class="nt-soyler" id="pd-timer" role="img"></div>
     <p class="liten" id="pdk-tekst"></p>
   </div>
@@ -696,7 +716,7 @@
 
   <div class="kort" id="sakerkort" data-side="saker">
     <div class="korthode"><h2>Saker</h2><em class="deldom" id="sak-dom" role="status" hidden></em><button type="button" id="b-slett-saker" hidden>Slett alle</button><button type="button" id="b-meld-feil">Meld fra om feil</button></div>
-    <p class="liten">Programmet oppretter en sak når noe skjer, finner årsaken når det kan, og foreslår ett tiltak. Saken er løst når det har vært rolig i et døgn. Du kan også lukke eller slette den selv. Sakene blir på maskinen din, og loggen under Historikk beholdes.</p>
+    <p class="liten">Programmet oppretter en sak når noe skjer, finner årsaken når det kan, og foreslår ett tiltak. Saken er løst når det har vært rolig i et døgn. Du kan også lukke eller slette den selv. Sakene blir på maskinen din, og loggen under Statistikk beholdes.</p>
     <ul class="saker" id="sak-liste"></ul>
     <p class="liten" id="sak-tom">Ingen saker ennå. Det er en god ting. Programmet oppretter en sak av seg selv når linja faller ut eller hakker.</p>
   </div>
@@ -746,8 +766,8 @@
       <p><b>Signal og kabel:</b> signalet er antennens eget mål på hvor godt den hører satellittene. Kabelen til ruteren skal stå på 1 Gbit/s. Står den på 100 Mbit/s, er det kabelen eller pluggene som bremser.</p>
       <p><b>Antennens egen bruddlogg:</b> antennen fører sin egen liste over brudd. Programmet setter den ved siden av sin egen. Ser bare programmet et brudd, hadde antennen kontakt med Starlink, og feilen lå i hjemmenettet eller lenger ute på internett. Antennen teller også hakk på under 3 sekunder, som programmet ikke regner som brudd.</p>
       <p><b>Strømforbruk:</b> hva antennen trekker, i snitt de siste minuttene. Det stiger når den smelter snø.</p>
-      <p><b>Bare lesing:</b> programmet spør antennen om status, historikk og hindringskart. Det kan ikke starte den på nytt, parkere den eller endre innstillinger. Posisjon og serienummer leses ikke. Har du Starlink-ruteren, spør programmet den på samme måte om status, historikk og Starlinks egen hendelseslogg. Den offentlige IP-adressen, navn på nett og passord leses ikke ut. Hindringskartet og alt fra ruteren blir på maskinen din. Deler du målingene, sendes bare tallene som står under «Se hva som ble sendt sist».</p>
-      <p class="nerd-bare">Nerd: antennen leses med get_status (hvert 10. sekund), get_history og dish_get_obstruction_map (hvert 5. minutt) over gRPC på 192.168.100.1:9200. Alle tre er bare lesing. Starlink-ruteren leses med get_status hvert 30. sekund og get_history hvert 5. minutt på 192.168.1.1:9000. Svarer den ikke, prøver programmet sjeldnere. Ruteren er alltid maskinens default gateway. Har du egen ruter uten rute til 192.168.100.1, finner ikke programmet antennen. Serienummeret til antennen leses ikke.</p>
+      <p><b>Bare lesing:</b> programmet spør antennen om status, historikk og hindringskart. Det kan ikke starte den på nytt, parkere den eller endre innstillinger. Posisjonen leses ikke. Serienummeret brukes bare til å lage en kode på denne maskinen, så programmet kjenner igjen antennen hvis du har Starlink flere steder. Verken serienummeret eller koden sendes, og serienummeret lagres ikke. Har du Starlink-ruteren, spør programmet den på samme måte om status, historikk og Starlinks egen hendelseslogg. Den offentlige IP-adressen, navn på nett og passord leses ikke ut. Hindringskartet og alt fra ruteren blir på maskinen din. Deler du målingene, sendes bare tallene som står under «Se hva som ble sendt sist».</p>
+      <p class="nerd-bare">Nerd: antennen leses med get_status (hvert 10. sekund), get_history og dish_get_obstruction_map (hvert 5. minutt) over gRPC på 192.168.100.1:9200. Alle tre er bare lesing. Starlink-ruteren leses med get_status hvert 30. sekund og get_history hvert 5. minutt på 192.168.1.1:9000. Svarer den ikke, prøver programmet sjeldnere. Ruteren er alltid maskinens default gateway. Har du egen ruter uten rute til 192.168.100.1, finner ikke programmet antennen. Serienummeret ligger i samme svar. Programmet lager bare en kode av det (HMAC-SHA256 med en nøkkel som ligger på denne maskinen). Nummeret lagres, vises og sendes ikke.</p>
       </div>
     </details>
   </div>
@@ -891,7 +911,7 @@
       <p><b>SCP, XPHY og AAP</b> er navn på deler inne i antennen. Starlink har ikke forklart dem offentlig, så vi gjetter ikke. Det nyttige er om alle er klare.</p>
       <p><b>Oppstarten</b> viser hvor lang tid hvert steg tok fra antennen fikk strøm. Tar GPS lang tid, er det ofte noe over antennen. Tar «Stabil forbindelse» lang tid, kan sikten være dårlig.</p>
       <p><b>API-versjon</b> er versjonen av grensesnittet programmet leser antennen gjennom. <b>Land</b> er landet antennen er satt opp for. Ingen av dem sier noe om kvaliteten på linja.</p>
-      <p><b>Temperatur:</b> antennen oppgir ikke grader, bare om den er for varm. <b>Serienummeret (ID)</b> leser vi bevisst ikke: det kan knyttes til deg og hjelper ikke med å finne feil. Du finner det i Starlink-appen. Ingenting i dette kortet sendes fra maskinen.</p>
+      <p><b>Temperatur:</b> antennen oppgir ikke grader, bare om den er for varm. <b>Serienummeret (ID)</b> vises, lagres og sendes ikke: det kan knyttes til deg. Programmet lager bare en kode av det, som blir på denne maskinen, for å kjenne igjen antennen. Du finner nummeret i Starlink-appen. Ingenting i dette kortet sendes fra maskinen.</p>
     </details>
   </div>
 
@@ -918,7 +938,7 @@
   </div>
 
   <div class="nr" id="statkort" data-side="historikk">
-    <div class="korthode"><h2 class="nr-h">Historikk</h2>
+    <div class="korthode"><h2 class="nr-h">Statistikk</h2>
       <div class="valg" id="stat-per" role="group" aria-label="Periode"><button type="button" data-p="1t">1 time</button><button type="button" data-p="24t" class="paa">Døgn</button><button type="button" data-p="7d">Uke</button><button type="button" data-p="30d">Måned</button><button type="button" data-p="6m">6 mnd</button><button type="button" data-p="1aa">År</button></div></div>
     <div class="statnav"><button type="button" id="stat-bak" aria-label="Forrige periode">‹ Forrige</button><span id="stat-naar">Henter …</span><button type="button" id="stat-frem" aria-label="Neste periode" disabled>Neste ›</button></div>
     <section class="nr-helt" id="stat-helt">
@@ -930,6 +950,7 @@
 
   <div class="nr-rutenett" id="histover" data-side="historikk">
     <section class="nr-kort nr-bred" id="stg-ping"></section>
+    <section class="nr-kort nr-bred" id="stg-kal" hidden></section>
     <section class="nr-kort"><h2>Dette forteller tallene</h2><ul class="statliste" id="stat-innsikt"></ul></section>
     <section class="nr-kort" id="stg-ute"></section>
     <section class="nr-kort nr-bred"><h2>Alle tallene</h2><div class="naarute" id="stat-fliser"></div></section>
@@ -966,7 +987,7 @@
   <div class="kort" id="k-ping" data-side="historikk">
     <div class="korthode"><h2>Ping over tid</h2>
       <div class="valg" id="periode" role="group" aria-label="Periode"><button data-p="1t">1 t</button><button data-p="24t" class="paa">24 t</button><button data-p="7d">7 d</button><button data-p="30d">30 d</button></div></div>
-    <canvas id="c-ping" height="260" role="img" aria-label="Graf: ping over tid. Tallene står i kortene over og i statistikken under Historikk."></canvas>
+    <canvas id="c-ping" height="260" role="img" aria-label="Graf: ping over tid. Tallene står i kortene over og under Statistikk."></canvas>
     <div class="forklaring" id="ping-lag"><button type="button" class="lag" data-lag="a" aria-pressed="true"><i class="pk a"></i>1.1.1.1</button><button type="button" class="lag" data-lag="b" aria-pressed="true"><i class="pk b"></i>8.8.8.8</button><button type="button" class="lag" data-lag="v" aria-pressed="true"><i class="pk v"></i>vg.no</button><button type="button" class="lag" data-lag="x" aria-pressed="true"><i class="pk x"></i>spredning</button><button type="button" class="lag" data-lag="t" aria-pressed="true"><i class="pk t"></i>topper</button><button type="button" class="lag" data-lag="n" aria-pressed="true"><i class="pk n"></i>vanlig for deg</button> <i class="pk o"></i>brudd</div>
     <p class="liten" id="hakk-tekst"></p>
     <details class="hjelp"><summary>Hva betyr dette?</summary>
@@ -1015,7 +1036,7 @@
     <details class="hjelp"><summary>Hva betyr dette?</summary>
       <p>Kraftig regn og våt snø kan dempe signalet fra satellittene, og snø som legger seg på antennen kan gi brudd. Her ser du de siste 48 timene: øverst linja di, nederst været der du er. Henger røde stolper sammen med grønne nedbørsstolper, påvirker været linja.</p>
       <p>Programmet fører været time for time ved siden av målingene, og regner ut pingen og pakketapet i timene med og uten nedbør. Teksten over grafen sier om været ser ut til å påvirke linja di. Værmeldingen for de neste timene viser om det er snø, mye regn eller sterk vind i vente. Trykk eller pek på grafen for å se været og linja for en bestemt time.</p>
-      <p>Værdataene er de samme som Yr bruker, fra Meteorologisk institutt. De hentes av starlink.iversenonline.no for midten av kommunen din, eller for en rute på ca. 3 x 5 km når du har valgt sted. Har du lagt inn adressen, henter programmet i tillegg været for akkurat det stedet rett fra Meteorologisk institutt, som får posisjonen for å kunne svare. Vi får aldri adressen eller den nøyaktige posisjonen.</p>
+      <p>Værdataene er de samme som Yr bruker, fra Meteorologisk institutt. De hentes av starlink.iversenonline.no for midten av kommunen din, eller for en rute på ca. 3 x 5 km når du har valgt sted. Har du valgt stedet ditt, henter programmet i tillegg været for akkurat det stedet rett fra Meteorologisk institutt, som får posisjonen for å kunne svare. Vi får aldri adressen eller den nøyaktige posisjonen.</p>
       <p class="nerd-bare">Nerd: MET locationforecast 2.0 (gjeldende time og de tre neste), punkt fra Kartverket eller ruta du valgte. Kp-indeksen (romvær, 0–9) er fra NOAA. Kp 5 eller mer er geomagnetisk storm.</p>
     </details>
   </div>
@@ -1229,9 +1250,15 @@
       <p class="forklar forklaring">Et brudd er minst 3 sekunder uten svar fra både Cloudflare og Google. Årsaken kommer fra antennen når den vet det selv. Ellers ser programmet på ruteren: svarte den, lå feilen utenfor huset. Svarte den ikke, lå feilen i hjemmenettet.</p></div>
   </div>
 
+  <div class="kort" id="taalerkort" data-side="historikk" hidden>
+    <h2>Slik tåler linja været</h2>
+    <ul class="typerader" id="taaler-rader"></ul>
+    <p class="liten">Snittet av hver gang i stormloggen, mot døgnet før. Noen få ganger kan være tilfeldig.</p>
+  </div>
+
   <div class="kort" id="stormkort" data-side="historikk" hidden>
     <h2>Stormlogg</h2>
-    <p class="liten">Hvordan linja di klarte hvert farevarsel fra Meteorologisk institutt. Brudd i hjemmenettet er ikke med.</p>
+    <p class="liten">Hvordan linja di klarte været: farevarsler fra Meteorologisk institutt, snø, sterk vind og kraftig regn, sammenlignet med døgnet før. Brudd i hjemmenettet er ikke med.</p>
     <p id="storm-tom"></p>
     <ul class="typerader" id="storm-rader"></ul>
   </div>
@@ -1262,10 +1289,11 @@
         <label class="rad"><span><b>Abonnement</b></span><select id="i-plan"><option value="">Vet ikke</option><option value="100">Bolig 100</option><option value="200">Bolig 200</option><option value="max">Bolig Max</option><option value="lite">Bolig Lite</option><option value="roam">Roaming</option></select></label>
         <label class="rad"><span><b>Antenne</b></span><select id="i-kit"><option value="">Vet ikke</option><option>Standard</option><option>Mini</option><option>Performance</option></select></label>
         <div class="rad bred"><span><b>Stedet ditt</b><small id="i-sted">Ikke valgt</small><small>Gir været og målingene for akkurat ditt sted. Adressen blir på denne maskinen. Vi får bare postnummeret og en rute på ca. 3 x 5 km. Søket går til Kartverket.</small></span>
-          <div class="adr"><label>Adresse <input id="i-adr" maxlength="120" autocomplete="street-address" placeholder="Storgata 1, Horten"></label><button type="button" id="i-adr-sok">Søk</button><button type="button" id="i-kart">Velg på kart</button><button type="button" id="i-kart-fjern" hidden>Fjern stedet</button></div>
+          <div class="adr"><button type="button" class="pri" id="i-kart">Velg på kart</button><label>Adresse eller GPS-posisjon <input id="i-adr" maxlength="120" autocomplete="street-address" placeholder="Storgata 1, Horten eller 59.4172, 10.4834"></label><button type="button" id="i-adr-sok">Søk</button><button type="button" id="i-kart-fjern" hidden>Fjern stedet</button></div>
           <ul class="adr-treff" id="i-adr-treff" hidden></ul>
           <div class="kart pinkart" id="i-kartboks" hidden></div>
         </div>
+        <div class="rad sl-bare" id="stedrad" hidden><span><b>Navn på stedet</b><small id="sted-hjelp"></small></span><span class="adr"><input id="i-sted-navn" maxlength="40" autocomplete="off" aria-label="Navn på stedet"><button type="button" id="b-sted-navn">Lagre</button><button type="button" id="b-sted-angre" hidden>Spør på nytt</button></span></div>
         <label class="rad"><span><b>Jeg flytter på antennen</b><small>Bobil, båt eller hytte. Spør om stedet når antennen har vært uten strøm.</small></span><input type="checkbox" role="switch" id="i-bobil"></label>
         <label class="rad"><span><b>Prisområde for strøm</b><small>Brukes bare til å regne ut hva antennen koster.</small></span><select id="i-strom-sone"><option value="">Finn selv ut fra postnummeret</option><option value="NO1">NO1 Østlandet</option><option value="NO2">NO2 Sørlandet</option><option value="NO3">NO3 Midt-Norge</option><option value="NO4">NO4 Nord-Norge</option><option value="NO5">NO5 Vestlandet</option></select></label>
         <label class="rad"><span><b>Nettleie</b><small>Øre per kWh. Står på strømregningen. Er du i tvil, la 45 stå.</small></span><input type="number" id="i-strom-nett" min="0" max="300" step="1" inputmode="numeric"></label>
@@ -1280,7 +1308,7 @@
           <label class="rad"><span><b>Ping, pakketap og svakt Wi-Fi</b><small>Når det er dårligere enn vanlig på linja di. Høyst fire i døgnet.</small></span><input type="checkbox" role="switch" id="i-varsel-kval"></label>
           <label class="rad"><span><b>Antennen</b><small>Strømbrudd, omstart, høy trafikk, ny programvare, varme, kabel, hindringer, fartsgrense og ny IP-adresse. Høyst åtte i døgnet.</small></span><input type="checkbox" role="switch" id="i-varsel-ant"></label>
           <label class="rad"><span><b>Morgenoppsummering</b><small>Bare hvis noe skjedde i natt.</small></span><input type="checkbox" role="switch" id="i-varsel-morgen"></label>
-          <label class="rad"><span><b>Vær</b><small>Farevarsler, mye snø og kraftig solstorm. Meteorologisk institutt får stedet ditt, omtrentlig hvis du ikke har lagt inn adressen.</small></span><input type="checkbox" role="switch" id="i-varsel-vaer"></label>
+          <label class="rad"><span><b>Vær</b><small>Farevarsler, snø, sterk vind, kraftig regn og solstorm, med klokkeslett. Meteorologisk institutt får stedet ditt, omtrentlig hvis du ikke har lagt inn adressen.</small></span><input type="checkbox" role="switch" id="i-varsel-vaer"></label>
           <label class="rad"><span><b>Stille om natta</b><small>Ingen varsler mellom kl. 23 og 07, bortsett fra farevarsler om været. Det som skjer, står i loggen og i morgenoppsummeringen.</small></span><input type="checkbox" role="switch" id="i-varsel-natt"></label>
           <div class="rad"><span><b>Prøv et varsel</b><small id="i-prov-svar" role="status">Se at varslene kommer fram på maskinen din.</small></span><button type="button" id="i-prov">Send prøvevarsel</button></div>
         </div>
@@ -1321,6 +1349,7 @@
         <div id="del-slag">
           <label class="rad"><span><b>Ta med mer fra antennen</b><small>Antall GPS-satellitter, hvor mange grader den peker feil og hvor mye den smelter snø.</small></span><input type="checkbox" role="switch" id="i-delmer"></label>
           <label class="rad"><span><b>Ta med programvareversjonen</b></span><input type="checkbox" role="switch" id="i-delfw"></label>
+          <label class="rad"><span><b>Send feilrapport hvis programmet stopper</b><small>Viser hvor i koden det stoppet, versjonen og systemet. Brukernavn, maskinnavn og adresser fjernes først.</small></span><input type="checkbox" role="switch" id="i-krasj"></label>
           <label class="rad"><span><b>Ta med Wi-Fi og «Ping jorda rundt»</b><small>Kabel eller Wi-Fi, bånd, avrundet signal og fart på koblingen, og siste måling av jorda rundt. Aldri navnet på nettet.</small></span><input type="checkbox" role="switch" id="i-delhjem"></label>
         </div>
         <div class="rad"><span><b>Se hva som ble sendt</b><small><span id="i-delt"></span>Akkurat slik det gikk ut.</small></span><button type="button" id="i-sendt">Vis</button></div>
@@ -1341,7 +1370,7 @@
         <label class="rad" id="i-skrivebord-rad" hidden><span><b>Snarvei på skrivebordet</b></span><input type="checkbox" role="switch" id="i-skrivebord"></label>
         <label class="rad" id="i-mini-rad" hidden><span><b>Minivindu</b><small>Vises øverst på skjermen når du minimerer programmet.</small></span><input type="checkbox" role="switch" id="i-mini"></label>
         <label class="rad" id="i-klokke-rad" hidden><span><b>Legg ved klokka når jeg minimerer</b><small>I stedet for på oppgavelinja. Klikk på ikonet for å åpne igjen.</small></span><input type="checkbox" role="switch" id="i-klokke"></label>
-        <div class="rad"><span><b>Versjon</b><small id="v-oppd"></small><small id="oppd-last" hidden><a href="https://starlink.iversenonline.no/vakt.html" target="_blank" rel="noopener">Last ned den nyeste versjonen her</a>. Målingene dine beholdes.</small></span><span class="rad-knapper"><button type="button" id="b-oppdater">Se etter oppdatering</button><button type="button" id="i-nytt" aria-haspopup="dialog">Change log</button></span></div>
+        <div class="rad"><span><b>Versjon</b><small id="v-oppd"></small><small id="oppd-last" hidden><a href="https://starlink.iversenonline.no/vakt.html" target="_blank" rel="noopener">Last ned den nyeste versjonen her</a>. Målingene dine beholdes.</small></span><span class="rad-knapper"><button type="button" id="b-oppdater">Se etter oppdatering</button><a class="knapp" id="oppd-butikk" href="ms-windows-store://downloadsandupdates" hidden>Åpne Microsoft Store</a><button type="button" id="i-nytt" aria-haspopup="dialog">Change log</button></span></div>
         <details class="under" id="ig-kort">
           <summary><span class="g-tekst"><span class="g-navn">Kort på skjermen</span><span class="g-naa">Velg hva du ser, og i hvilken rekkefølge</span></span></summary>
           <div><ul class="kortvalg" id="kortvalg"></ul><div class="knapper"><button type="button" id="b-kort-nullstill">Tilbake til standard</button></div></div>

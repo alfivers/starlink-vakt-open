@@ -37,8 +37,9 @@ window.vaktGrense = (function () {
 // «Bra for …» (0.9.5): tre enkle dommer ut fra ping, jitter, tap og farten fra fartstestene. Grensene er våre egne
 // tommelfingerregler, ikke en standard. De står i grensetall.js, så ingen kort sier hver sin ting. f er medianen av siste ukes fartstester (kan mangle).
 // Fra 0.9.11: tom liste til det er målt i fem minutter, og grunnen står med når dommen ikke er «Bra».
+// Fra 0.9.12: er alt bra, sies det etter to minutter. Noe dårligere venter i fem, for én tapt ping veier tungt i starten.
 window.vaktBraFor = function (L, f) {
-  if (!L.nok) return [];
+  if (!L.nok && !(L.min >= 2)) return [];
   var p = L.ping, j = L.jitter || 0, t = L.tap || 0, ned = f && f.ned, opp = f && f.opp, ord = ['Bra', 'Greit', 'Dårlig'], kl = ['godt', 'middels', 'daarlig'];
   function trinn(a, b) { return a ? 0 : b ? 1 : 2; }
   var S = window.vaktTall.klar.spill, M = window.vaktTall.klar.samtale, F = window.vaktTall.klar.film;
@@ -46,6 +47,8 @@ window.vaktBraFor = function (L, f) {
   function moter(i) { return p <= M.ping[i] && j <= M.jitter[i] && t <= M.tap[i] && !(opp > 0 && opp < M.opp[i]); }
   function ser(i) { return t <= F.tap[i] && !(ned > 0 && ned < F.ned[i]); }
   var spill = trinn(spiller(0), spiller(1)), mote = trinn(moter(0), moter(1)), strom = trinn(ser(0), ser(1));
+  if (!(ned > 0)) strom = 0; // farten er ikke målt: strømming tas ikke med i svaret
+  if (!L.nok && spill + mote + strom > 0) return [];
   function over(v, g, o) { return [v > g[0], v > g[1]].concat(o); }
   function under(v, g, o) { return [v > 0 && v < g[0], v > 0 && v < g[1]].concat(o); }
   // Den første grensen som ryker, er grunnen. Hver prøve: brutt for «Bra», brutt for «Greit», ord for greit, ord for dårlig.
@@ -57,7 +60,7 @@ window.vaktBraFor = function (L, f) {
     grunn(spill, [over(p, S.ping, hoy), over(t, S.tap, borte), over(j, S.jitter, hopp)])
   ];
   return [['Strømming', strom, 'Film og TV i god kvalitet trenger fart ned og lite tap' + (ned > 0 ? '. Farten din ned er ' + Math.round(ned) + ' Mbit/s' : '')], ['Videomøter', mote, 'Møter trenger jevn ping og litt fart opp' + (opp > 0 ? '. Farten din opp er ' + Math.round(opp) + ' Mbit/s' : '')], ['Spill', spill, 'Spill trenger lav og jevn ping. Pingen din er ' + Math.round(p) + ' ms, jitter ' + Math.round(j) + ' ms']]
-    .map(function (x, i) { return { navn: x[0], ord: ord[x[1]], niva: kl[x[1]], grunn: hvorfor[i], hvorfor: x[2] }; });
+    .map(function (x, i) { return { navn: x[0], ord: ord[x[1]], niva: kl[x[1]], grunn: hvorfor[i], hvorfor: x[2] }; }).slice(ned > 0 ? 0 : 1);
 };
 // De siste minuttene: snittet av tapet, og typisk jitter og ping, slik som i klarFor i vinduer.go. Minutter med
 // hastighetstest er ikke med (0.9.11): testen fyller linja, så pingen hopper da uansett. n er antall minutter.
@@ -68,14 +71,18 @@ window.vaktSiste = function (punkter, min) {
   function midt(x) { x.sort(function (y, z) { return y - z; }); return x.length ? x[x.length >> 1] : 0; }
   return n ? { n: n, tap: l / n, jitter: midt(j), ping: midt(a) } : null;
 };
+// Navnet på stedet brukeren har valgt. Et punkt fra kartet eller GPS har ingen gate, bare kommunen.
+window.vaktStedNavn = function (a) { return a.gate ? a.gate + (a.kommune ? ', ' + a.kommune : '') : a.kommune ? 'valgt punkt i ' + a.kommune : 'valgt punkt'; };
 // Oppetid rundes alltid ned til to desimaler, så 100 % bare står der når linja aldri var nede.
 window.vaktOppe = function (v) { return Math.floor(v * 100 + 1e-6) / 100; };
 // Fargen byttes først når den nye har holdt seg i tre minutter (0.9.11). Ligger pingen rett ved grensen, ville den ellers
 // skiftet fram og tilbake. Et brudd vises med en gang.
 window.vaktRolig = (function () {
-  var vist = '', ny = '', fra = 0;
+  var vist = '', ny = '', fra = 0, sist = 0, trinn = ['godt', 'middels', 'daarlig'];
   return function (niva, na) {
-    if (!vist || niva === vist) { vist = niva; ny = ''; return vist; }
+    // Har vinduet vært skjult en stund, eller hopper linja rett fra god til treg, vises det nye med en gang.
+    var borte = na - sist > 60, hopp = Math.abs(trinn.indexOf(niva) - trinn.indexOf(vist)) > 1; sist = na;
+    if (!vist || niva === vist || borte || hopp) { vist = niva; ny = ''; return vist; }
     if (niva !== ny) { ny = niva; fra = na; }
     if (na - fra >= 180) { vist = niva; ny = ''; }
     return vist;
@@ -92,8 +99,11 @@ window.vaktLinje = function (s, punkter) {
   if (s.status && s.status.fart_kjorer) return { slag: 'test', ord: 'Tester farten' };
   var k = window.vaktSiste(punkter, 15), tap = k ? k.tap : 0, p = k && k.ping || (n.A > 0 ? n.A : n.B);
   if (!(p > 0)) return { slag: 'ujevn', ord: 'Ujevn' };
-  var niva = window.vaktRolig(G.verst(G.ping(p), G.tapKort(tap)), Date.now() / 1000);
-  return { slag: 'maalt', niva: niva, ping: p, kvarter: !!(k && k.ping), nok: !!(k && k.n >= window.vaktNok), tap: tap, jitter: k ? k.jitter : 0, ord: { godt: 'Linja er god', middels: 'Linja er grei', daarlig: 'Linja er treg' }[niva] };
+  var fersk = G.verst(G.ping(p), G.tapKort(tap)), niva = window.vaktRolig(fersk, Date.now() / 1000);
+  return { slag: 'maalt', niva: niva, fersk: fersk, ping: p, kvarter: !!(k && k.ping), min: k ? k.n : 0, nok: !!(k && k.n >= window.vaktNok), tap: tap, jitter: k ? k.jitter : 0, ord: { godt: 'Linja er god', middels: 'Linja er grei', daarlig: 'Linja er treg' }[niva] };
 };
 // Navnet på abonnementet, som på nettsiden. Tomt når det ikke er valgt.
 window.vaktPlanNavn = function (p) { return { 100: 'Bolig 100', 200: 'Bolig 200', max: 'Bolig Max', lite: 'Bolig Lite', roam: 'Roaming' }[p] || ''; };
+// «N av 10» (0.9.12): aldri 10, for ingen er bedre enn alle.
+window.vaktAvTi = function (p) { return Math.max(0, Math.min(9, Math.round(p / 10))); };
+window.vaktBedreEnn = function (p) { var n = window.vaktAvTi(p); return n ? 'Bedre enn ' + n + ' av 10' : 'Blant de svakeste'; };

@@ -19,10 +19,10 @@ func TestFarevarsel(t *testing.T) {
 	if !ok || len(f) != 1 || f[0].Niva != 3 {
 		t.Fatalf("bare vindvarselet på land som ikke er over: %+v", f)
 	}
-	if v := fareVarsel(f[0], "Smøla", na); v.Type != "storm" || !strings.Contains(v.Tittel, "på vei · Smøla") || !strings.Contains(v.Tekst, "mandag") {
+	if v := fareVarsel(f[0], "i Smøla", "ved Storgata 1", true, na); v.Type != "storm" || !strings.Contains(v.Tekst, "i Smøla") || strings.Contains(v.Tekst, "Storgata") || !strings.Contains(v.Skjerm, "ved Storgata 1") || !strings.Contains(v.Tekst, "mandag") {
 		t.Fatalf("på forhånd: %+v", v)
 	}
-	if v := fareVarsel(f[0], "", f[0].Start+60); v.Type != "storm_naa" || !v.Alvor || !strings.Contains(v.Tekst, "Programmet følger med") {
+	if v := fareVarsel(f[0], "der du er", "der du er", true, f[0].Start+60); v.Type != "storm_naa" || !v.Alvor || !strings.Contains(v.Tekst, "Linjevakt følger med") {
 		t.Fatalf("når den er her: %+v", v)
 	}
 }
@@ -30,11 +30,11 @@ func TestFarevarsel(t *testing.T) {
 func TestSnoOgSol(t *testing.T) {
 	na := int64(1_800_000_000)
 	x := func(v float64) *float64 { return &v }
-	timer := []Vaer{{T: na + 3600, Temp: x(-2), Nedbor: x(3)}, {T: na + 7200, Temp: x(-1), Nedbor: x(3)}, {T: na + 9000, Temp: x(3), Nedbor: x(9)}}
-	if v := snoVarsel(timer, "", na); v == nil || !strings.Contains(v.Tekst, "6 cm") {
+	timer := []VaerTime{{T: na + 3600, Temp: x(-2), Nedbor: x(3)}, {T: na + 7200, Temp: x(-1), Nedbor: x(3)}, {T: na + 9000, Temp: x(3), Nedbor: x(9)}}
+	if v, m := vaerVarsler(timer, "der du er", "der du er", "", true, nil, na); len(v) != 2 || v[0].Type != "sno" || !strings.Contains(v[0].Tekst, "6 cm") || v[1].Type != "regn" || len(m) != 2 || m[0].Start != na+3600 {
 		t.Fatalf("snø: %+v", v)
 	}
-	if v := snoVarsel(timer[:1], "", na); v != nil {
+	if v, _ := vaerVarsler([]VaerTime{{T: na + 3600, Temp: x(-2), Nedbor: x(1)}}, "", "", "", true, nil, na); len(v) != 0 {
 		t.Fatal("lite snø skal ikke varsles")
 	}
 	if solVarsel([]Vaer{{T: na - 3600, Kp: x(8)}, {T: na - 600, Kp: x(3)}}, na) != nil {

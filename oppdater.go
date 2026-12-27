@@ -265,6 +265,7 @@ func hent(ctx context.Context, url string, maks int64) ([]byte, error) {
 		return nil, errors.New("fikk ikke kontakt med starlink.iversenonline.no")
 	}
 	defer res.Body.Close()
+	sjekkKlokke(res.Header.Get("Date"), time.Now())
 	if res.StatusCode != 200 {
 		return nil, fmt.Errorf("serveren svarte %d", res.StatusCode)
 	}

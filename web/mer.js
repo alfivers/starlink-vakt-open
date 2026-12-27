@@ -285,7 +285,7 @@
     var l = (s && s.lokal) || {}, st = (s && s.status) || {}, boks = $('lokal');
     if (!boks || !l.paa || l.dish || !l.dish_feil || (st.nett || s.nett || 'sl') !== 'sl') return;
     var t = st.starlink === false ? 'Maskinen ser ikke ut til å gå ut på internett via Starlink akkurat nå: et annet nett, mobildeling eller VPN.'
-      : l.ruter && l.ruter !== '192.168.1.1' ? 'Du har egen ruter (' + l.ruter + '). Står Starlink-ruteren i bypass, må din ruter slippe trafikk til 192.168.100.1. Står den ikke i bypass, kan din ruter sperre veien dit.'
+      : l.ruter && l.ruter !== '192.168.1.1' ? 'Du har egen ruter (' + l.ruter + '). Den må slippe trafikk fra maskinen til 192.168.100.1, port 9200, også når Starlink-ruteren står i bypass. Se etter en regel i brannmuren som sperrer private adresser ut mot internett, eller legg inn en statisk rute til 192.168.100.1 gjennom WAN-porten.'
       : 'Sjekk at antennen har strøm, at maskinen er på Starlink-nettet, og at brannmuren på maskinen ikke sperrer programmet (192.168.100.1, port 9200).';
     boks.appendChild(el('p', 'liten grunn', 'Mulig grunn: ' + t));
     if (!s.nett && s.kan_endre && !l.dish_kjent) { // eldre oppsett uten valgt nettype: spør én gang, så programmet slutter å lete etter en antenne som ikke finnes
@@ -492,7 +492,7 @@
   // ---------- Veiledning første gang ----------
   var VEIL = [
     ['Velkommen til Linjevakt', 'Programmet måler linja di hele tiden. Øverst på «Nå» står det om den er god akkurat nå. La det gå et døgn før du dømmer.'],
-    ['Når noe er galt', 'Under «Saker» står det hva som har skjedd og hva du kan gjøre. Under «Historikk» ser du når. Under «Nettet mitt» ser du ruteren, antennen og om kabel eller Wi-Fi er best.'],
+    ['Når noe er galt', 'Under «Saker» står det hva som har skjedd og hva du kan gjøre. Under «Statistikk» ser du når. Under «Nettet mitt» ser du ruteren, antennen og om kabel eller Wi-Fi er best.'],
     ['Varsler og databruk','Programmet sier fra ved klokka når noe er unormalt. Under Innstillinger velger du hva det skal varsle om, og hvor mye data hastighetstestene får bruke.'],
     ['Ditt og vårt', 'Målingene ligger på maskinen din. Deler du, sendes sammendrag uten navn, og du kan se nøyaktig hva under Innstillinger. «Change log» nede i menyen forteller hva som er nytt.']
   ];

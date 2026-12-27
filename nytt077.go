@@ -11,7 +11,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"math"
 	"net/http"
 	"strconv"
 	"strings"
@@ -83,43 +82,20 @@ func tolkFare(r io.Reader, na int64) ([]Fare, bool) {
 
 var ukedager = [...]string{"søndag", "mandag", "tirsdag", "onsdag", "torsdag", "fredag", "lørdag"}
 
-// fareVarsel lager varselet: «på vei» når det er mer enn en time til, ellers «nå». Nøkkelen holder seg lik
+// fareVarsel lager varselet: én gang på forhånd, og én gang når det er mindre enn en time til. Nøkkelen holder seg lik
 // når instituttet sender samme varsel på nytt, så det bare plinger én gang for hver.
-func fareVarsel(f Fare, sted string, na int64) Varsel {
+func fareVarsel(f Fare, logg, skjerm string, antenne bool, na int64) Varsel {
 	nokkel := f.Hendelse + "|" + strconv.Itoa(f.Niva) + "|" + time.Unix(f.Start, 0).Format("2006-01-02")
-	sn := ""
-	if sted != "" {
-		sn = " · " + sted
+	naar, mer := naarOrd(f.Start, na), ""
+	v := Varsel{Type: "storm", Nokkel: nokkel, Tittel: f.Navn + " " + naar, Kort: "stormkort"}
+	if f.Start-na <= 3600 {
+		v.Type, v.Nokkel, v.Alvor = "storm_naa", "naa|"+nokkel, f.Niva >= 3
+	} else if antenne && (f.Hendelse == "wind" || f.Hendelse == "gale" || f.Hendelse == "polarLow") {
+		mer = "Sjekk at antennen står godt fast."
 	}
-	if f.Start-na > 3600 {
-		t := time.Unix(f.Start, 0)
-		if f.Hendelse == "wind" || f.Hendelse == "gale" || f.Hendelse == "polarLow" {
-			f.Tekst = "Sjekk at antennen står godt fast. " + f.Tekst
-		}
-		return Varsel{Type: "storm", Nokkel: nokkel, Tittel: f.Navn + " på vei" + sn, Kort: "statkort",
-			Tekst: "Fra " + ukedager[t.Weekday()] + " kl. " + t.Format("15") + ". " + f.Tekst}
-	}
-	return Varsel{Type: "storm_naa", Nokkel: "naa|" + nokkel, Tittel: f.Navn + " nå" + sn, Alvor: f.Niva >= 3, Kort: "statkort",
-		Tekst: "Hakker linja, kan det være været. Programmet følger med. " + f.Tekst}
-}
-
-// snoVarsel legger sammen nedbøren som kommer som snø de neste 12 timene. 1 mm er omtrent 1 cm snø.
-func snoVarsel(timer []Vaer, sted string, na int64) *Varsel {
-	var mm float64
-	for _, v := range timer {
-		if v.T > na-3600 && v.T <= na+12*3600 && v.Temp != nil && v.Nedbor != nil && *v.Temp <= 0.5 {
-			mm += *v.Nedbor
-		}
-	}
-	if mm < 5 {
-		return nil
-	}
-	sn := ""
-	if sted != "" {
-		sn = " · " + sted
-	}
-	return &Varsel{Type: "sno", Tittel: "Mye snø på vei" + sn, Kort: "lokalkort",
-		Tekst: fmt.Sprintf("Det er ventet omtrent %.0f cm snø de neste 12 timene.", math.Round(mm))}
+	v.Tekst = strings.TrimSpace(vaerTekst(strings.ToLower(f.Navn), naar, logg, mer) + " " + f.Tekst)
+	v.Skjerm = strings.TrimSpace(vaerTekst(strings.ToLower(f.Navn), naar, skjerm, mer) + " " + f.Tekst)
+	return v
 }
 
 // snoRaad sier det vi vet om snøsmeltingen i antennen. Uten antenne, eller når innstillingen ikke kan leses, sies ingenting.
@@ -146,7 +122,7 @@ func solVarsel(timer []Vaer, na int64) *Varsel {
 		return nil
 	}
 	return &Varsel{Type: "sol", Tittel: "Solstorm akkurat nå", Kort: "statkort",
-		Tekst: fmt.Sprintf("Kraftig solstorm (Kp %.0f). Som regel merkes den lite på Starlink. Programmet følger med. Se gjerne etter nordlys.", kp)}
+		Tekst: fmt.Sprintf("Kp %.0f. Starlink merker som regel lite. Se etter nordlys når det er mørkt!", kp)}
 }
 
 // mittSted gir punktet farevarslene hentes for, og navnet på stedet hvis vi har det.
@@ -193,6 +169,8 @@ func hentFare(ctx context.Context, lat, lon float64, na int64) (l []Fare, ok boo
 // vaerVarselLokke ser etter vær som er verdt å varsle om, hvert 20. minutt.
 func (a *App) vaerVarselLokke(ctx context.Context) {
 	vent := 2 * time.Minute
+	var forrige []Fare // farevarslene fra sist det gikk bra
+	var fLat, fLon float64
 	for {
 		select {
 		case <-ctx.Done():
@@ -210,30 +188,37 @@ func (a *App) vaerVarselLokke(ctx context.Context) {
 			continue
 		}
 		na := time.Now().Unix()
-		lat, lon, sted := a.mittSted()
+		lat, lon, _ := a.mittSted()
+		if lat != fLat || lon != fLon { // et annet sted: de forrige farevarslene gjelder ikke her
+			forrige, fLat, fLon = nil, lat, lon
+		}
+		logg, skjerm := mittStedOrd()
+		d := a.lokal.status().Dish
+		var farer []Fare
 		if lat != 0 {
 			ff, ok := hentFare(ctx, lat, lon, na)
+			if la, lo, _ := a.mittSted(); la != lat || lo != lon { // stedet ble byttet mens vi ventet på svar
+				vent = 10 * time.Second
+				continue
+			}
 			if ok {
 				settFarer(ff)
+				forrige = ff
 			}
 			for _, f := range ff {
-				a.meld(fareVarsel(f, sted, na))
+				a.meld(fareVarsel(f, logg, skjerm, d != nil, na))
 			}
-			innsikt.stormMaalt(ff, na)
+			farer = forrige // uten svar gjelder de forrige, ellers ble det samme været meldt en gang til
 		}
-		timer := hentVarsel(na)                   // fra serveren
-		if egne := egneTimer(na); len(egne) > 0 { // adressen gir et mer presist værvarsel
-			timer = nil
-			for _, x := range egne {
-				timer = append(timer, Vaer{T: x.T, Temp: x.Temp, Nedbor: x.Nedbor})
-			}
+		smelting := ""
+		if d != nil {
+			smelting = d.Smelting
 		}
-		if v := snoVarsel(timer, sted, na); v != nil {
-			if d := a.lokal.status().Dish; d != nil {
-				v.Tekst += snoRaad(d.Smelting)
-			}
-			a.meld(*v)
+		vv, maal := vaerVarsler(varselTimer(na), logg, skjerm, smelting, d != nil, farer, na)
+		for _, v := range vv {
+			a.meld(v)
 		}
+		innsikt.stormMaalt(append(farer, maal...), na)
 		if v := solVarsel(a.lager.alleVaer(na-3*3600), na); v != nil {
 			a.meld(*v)
 		}

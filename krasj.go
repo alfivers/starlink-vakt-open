@@ -1,10 +1,13 @@
 package main
 
 // Krasjrapport (0.8.1): stopper programmet på grunn av en feil, skriver Go hvor i koden det skjedde til data/krasj.txt.
-// Ved neste start får brukeren se teksten og velger selv om den skal sendes. Ingenting sendes av seg selv.
+// Ved neste start sendes den av seg selv hvis brukeren har sagt ja til det (Config.KrasjSend, 0.9.12) og deler målinger.
+// Ellers får brukeren se teksten på forsiden og velger der.
 
 import (
+	"context"
 	"encoding/json"
+	"log"
 	"net/http"
 	"os"
 	"os/user"
@@ -37,7 +40,7 @@ func (a *App) startKrasjvakt() {
 		}
 		if t := rensKrasj(string(b), naar, krasjPersonlig()); t != "" {
 			skrivTrygt(krasjRapportFil(dir), []byte(t))
-			a.startLogg = append(a.startLogg, Hendelse{T: naar.Unix(), Gruppe: "program", Tittel: "Programmet stoppet av en feil", Tekst: "På hovedsiden kan du se rapporten og velge om den skal sendes."})
+			a.startLogg = append(a.startLogg, Hendelse{T: naar.Unix(), Gruppe: "program", Tittel: "Programmet stoppet av en feil", Tekst: krasjTekst(a.cfg.krasjAuto())})
 		}
 	}
 	f, err := os.OpenFile(p, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
@@ -111,11 +114,52 @@ func (a *App) apiKrasjSvar(w http.ResponseWriter, r *http.Request, b []byte) {
 		return
 	}
 	if in.Send {
-		if ok, why := a.sendMelding(r.Context(), "Krasjrapport fra programmet. Sendt av brukeren.", "", t); !ok {
+		if ok, why := a.sendMelding(r.Context(), krasjEmne+" Sendt av brukeren.", "", t); !ok {
 			svarJSON(w, map[string]any{"ok": false, "why": why})
 			return
 		}
 	}
 	os.Remove(krasjRapportFil(a.dir))
 	svarJSON(w, map[string]any{"ok": true})
+}
+
+const krasjEmne = "Krasjrapport fra programmet." // mottaket kjenner den igjen på denne starten
+
+// krasjAuto: brukeren har sagt ja til dette, og deler målinger. «Bare lokalt» betyr at ingenting sendes av seg selv.
+func (c *Config) krasjAuto() bool { return c.KrasjSend == delMerJa && !c.IkkeDel && c.Godtatt != "" }
+
+func krasjTekst(auto bool) string {
+	if auto {
+		return "Rapporten sendes til oss av seg selv, så vi kan rette feilen."
+	}
+	return "På forsiden kan du se rapporten og velge om den skal sendes."
+}
+
+// krasjLokke sender rapporten to minutter etter start, når nettet er oppe. Går det ikke, prøves det igjen hver time.
+// Stopper programmet gang på gang, blir det likevel høyst én rapport i døgnet.
+func (a *App) krasjLokke(ctx context.Context) {
+	merke := filepath.Join(a.dir, "krasj-sendt.txt")
+	for vent := 2 * time.Minute; ; vent = time.Hour {
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(vent):
+		}
+		a.mu.Lock()
+		auto := a.cfg.krasjAuto()
+		a.mu.Unlock()
+		t := lesKrasj(a.dir)
+		if t == "" {
+			return // en ny rapport kommer først ved neste start
+		}
+		if st, err := os.Stat(merke); !auto || (err == nil && time.Since(st.ModTime()).Abs() < 20*time.Hour) {
+			continue
+		}
+		if ok, _ := a.sendMelding(ctx, krasjEmne+" Sendt av seg selv.", "", t); ok {
+			skrivTrygt(merke, []byte(versjon+"\n"))
+			os.Remove(krasjRapportFil(a.dir))
+			log.Println("Krasjrapporten er sendt.")
+			return
+		}
+	}
 }

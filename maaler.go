@@ -128,13 +128,15 @@ type Maaler struct {
 	sist     [2]float32 // siste svartid per adresse (ms), 0 = tapt
 	sistVG   float32
 	sistTid  int64
-	rad      int   // tapte pinger på rad
-	bruddFra int64 // når pågående brudd startet (0 = ingen)
-	tapFra   int64 // når den første tapte pingen i raden ble sendt
-	tapSist  int64 // og den siste
-	radMin   int   // tapte på rad ved slutten av forrige minutt (brudd over minuttskiftet)
-	alSist   bool  // det siste minuttet som ble lagret, gikk over en reservelinje
-	bruddAL  bool  // og slik var det da bruddet som pågår, begynte
+	rad      int       // tapte pinger på rad
+	bruddFra int64     // når pågående brudd startet (0 = ingen)
+	tapFra   int64     // når den første tapte pingen i raden ble sendt
+	tapTid   time.Time // det samme med en klokke som ikke lar seg stille
+	tapSist  int64     // og den siste
+	lagrer   bool      // bruddet er på vei til disken: en annen tråd skal ikke lagre det en gang til
+	radMin   int       // tapte på rad ved slutten av forrige minutt (brudd over minuttskiftet)
+	alSist   bool      // det siste minuttet som ble lagret, gikk over en reservelinje
+	bruddAL  bool      // og slik var det da bruddet som pågår, begynte
 
 	reserve   func() bool     // går linja en annen vei enn Starlink nå?
 	intervall func() int      // sekunder mellom pingene, valgt av brukeren (nil = standard)
@@ -204,6 +206,7 @@ func (m *Maaler) kjor(ctx context.Context) {
 	neste := func() <-chan time.Time { return time.After(tilFase(0, time.Second)) }
 	tick := neste()
 	var sistSek int64
+	var klokke klokkeVakt
 	var seq uint16
 	var i int
 	vsvar := make(chan float32, 2)
@@ -258,6 +261,14 @@ func (m *Maaler) kjor(ctx context.Context) {
 			t := time.Now()
 			behandle(rekke.foreldet(t)) // skal ikke skje: en ping som aldri ble meldt, får ikke holde de andre igjen
 			lagre(samler.moden(t))
+			if d := t.Unix() - sistSek; sistSek > 0 && (d > dvaleGrense || d < -5) { // sov maskinen, eller ble klokka stilt?
+				if s := klokke.steg(t.Unix(), oppeSek()); s != 0 {
+					m.flyttBrudd(s)
+					sistSek += s
+				}
+			} else if sistSek == 0 || t.Unix()%3600 == 0 {
+				klokke.steg(t.Unix(), oppeSek())
+			}
 			if sistSek > 0 && t.Unix()-sistSek > dvaleGrense {
 				// Maskinen sov: et brudd som pågikk, er bare målt fram til den sovnet. Resten vet vi ikke noe om.
 				stans(t)
@@ -607,10 +618,15 @@ func (x *minuttSamler) alt() []ferdigMinutt {
 func (m *Maaler) avbryt(taVare bool) {
 	m.mu.Lock()
 	var b *Brudd
+	if m.lagrer {
+		m.mu.Unlock()
+		return
+	}
 	if taVare && m.bruddFra > 0 && m.tapSist > m.bruddFra {
 		k, kd := m.lokal.aarsak(m.bruddFra, m.tapSist)
 		b = &Brudd{S: m.bruddFra, D: int(m.tapSist - m.bruddFra), K: k, KD: kd, AL: m.bruddAL}
 	}
+	m.lagrer = true
 	m.mu.Unlock()
 	m.bruddSlutt(b)
 }
@@ -622,7 +638,7 @@ func (m *Maaler) bruddSlutt(b *Brudd) {
 		m.lager.leggTilBrudd(*b)
 	}
 	m.mu.Lock()
-	m.rad, m.bruddFra = 0, 0
+	m.rad, m.bruddFra, m.lagrer = 0, 0, false
 	m.mu.Unlock()
 }
 
@@ -646,6 +662,39 @@ func (m *Maaler) avbrytUtenNett() (tattVare bool) {
 	m.mu.Unlock()
 	m.avbryt(sikkert)
 	return sikkert
+}
+
+// klokkeVakt skiller en klokke som ble stilt, fra en maskin som sov. Tiden maskinen har vært på, går også i dvale, men følger ikke
+// klokka. Flytter tidspunktet den ble slått på seg, er det altså klokka som ble stilt.
+type klokkeVakt struct{ paa int64 }
+
+// steg gir hvor mange sekunder klokka ble stilt siden sist (0 = ikke stilt, eller ukjent).
+func (k *klokkeVakt) steg(na, oppe int64) int64 {
+	if oppe <= 0 {
+		return 0
+	}
+	forr := k.paa
+	k.paa = na - oppe
+	if s := k.paa - forr; forr != 0 && (s > 5 || s < -5) {
+		return s
+	}
+	return 0
+}
+
+func oppeSek() int64 { return int64(maskinOppe().Seconds()) }
+
+// flyttBrudd retter tidspunktene i et brudd som pågår, når klokka stilles.
+func (m *Maaler) flyttBrudd(sek int64) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.rad == 0 && m.bruddFra == 0 {
+		return
+	}
+	if m.bruddFra > 0 {
+		m.bruddFra += sek
+	}
+	m.tapFra += sek
+	m.tapSist += sek
 }
 
 // nyLinje ser etter på nytt om linja går en annen vei enn Starlink, når maskinen har byttet adresse. Ellers ble et brudd
@@ -690,7 +739,7 @@ func (m *Maaler) tell(s *pingSvar) (b *Brudd, over bool) {
 		m.rad++
 		t := s.tid.Unix()
 		if m.rad == 1 || t < m.tapFra {
-			m.tapFra = t
+			m.tapFra, m.tapTid = t, s.tid
 		}
 		m.tapSist = t
 		if m.rad == bruddGrense {
@@ -700,11 +749,16 @@ func (m *Maaler) tell(s *pingSvar) (b *Brudd, over bool) {
 		return nil, false
 	}
 	m.rad = 0
-	if m.bruddFra > 0 {
+	if m.bruddFra > 0 && !m.lagrer {
+		// Ble klokka stilt under bruddet (en Raspberry Pi får riktig tid først når nettet er oppe), regnes starten ut fra lengden.
+		if varte := int64(s.tid.Sub(m.tapTid).Seconds()); m.bruddFra == m.tapFra && varte > 0 && (s.tid.Unix()-m.bruddFra-varte > 5 || s.tid.Unix()-m.bruddFra-varte < -5) {
+			m.bruddFra = s.tid.Unix() - varte
+		}
 		if d := int(s.tid.Unix() - m.bruddFra); d > 0 { // er klokka stilt tilbake under bruddet, vet vi ikke hvor lenge det varte
 			k, kd := m.lokal.aarsak(m.bruddFra, s.tid.Unix())
 			b = &Brudd{S: m.bruddFra, D: d, K: k, KD: kd, AL: m.bruddAL}
 		}
+		m.lagrer = true
 		return b, true
 	}
 	return nil, false

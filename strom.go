@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"math"
-	"os"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -79,9 +78,7 @@ func (s *Strom) last(fil string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.fil = fil
-	if b, err := os.ReadFile(fil); err == nil && len(b) < 1<<20 {
-		json.Unmarshal(b, s)
-	}
+	lesJSON(fil, 1<<20, s)
 }
 
 func (s *Strom) lagre() {

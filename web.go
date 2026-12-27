@@ -105,6 +105,7 @@ func (a *App) startWeb(ctx context.Context) error {
 	mux.HandleFunc("/api/adresse", a.godtaTilgang(a.apiAdresse))
 	mittVaer.last(a.dir)
 	mux.HandleFunc("/api/min-adresse", a.endring(a.apiMinAdresse))
+	mux.HandleFunc("/api/antenne", a.endring(a.apiAntenne))
 	mux.HandleFunc("/api/saker", a.apiSaker)
 	mux.HandleFunc("/api/saker/lukk", a.endring(a.apiSakLukk))
 	mux.HandleFunc("/api/saker/slett", a.endring(a.apiSakSlett))
@@ -529,7 +530,7 @@ func (a *App) apiStatus(w http.ResponseWriter, r *http.Request) {
 	}
 	ut := map[string]any{
 		"versjon": versjon, "os": osNavn(), "butikk": iButikk(), "godtatt": cfg.Godtatt != "" && cfg.VilkarNr >= vilkarNr,
-		"postnr": cfg.Postnr, "nett": cfg.Nett, "plan": cfg.Plan, "kit": cfg.Kit, "fart_hver": cfg.FartHver, "auto_oppdater": cfg.AutoOppdater, "deler": !cfg.IkkeDel, "del_mer": cfg.DelMer, "del_fw": cfg.DelFW, "del_hjem": cfg.DelHjem, "pause": maalPause.Load(),
+		"postnr": cfg.Postnr, "nett": cfg.Nett, "plan": cfg.Plan, "kit": cfg.Kit, "fart_hver": cfg.FartHver, "auto_oppdater": cfg.AutoOppdater, "deler": !cfg.IkkeDel, "del_mer": cfg.DelMer, "del_fw": cfg.DelFW, "del_hjem": cfg.DelHjem, "hjem_spurt": cfg.HjemSpurt, "krasj_send": cfg.KrasjSend, "nett_spurt": cfg.NettSpurt == nettSpurt, "pause": maalPause.Load(),
 		"lan": cfg.LAN, "status": st, "naa": naa, "lokal_paa": !cfg.LokalAv,
 		"oppetid":    sn.oppetid,
 		"siste_fart": a.lager.sisteFart(), "fart7": sn.fart7, "fart_linja": fartForLinja(sn.fart7, sn.fartAL, a.ikkeStarlinkNaa()), "egen7": sn.egen7, "sammen": sam, "kan_endre": fraMaskinen(r),
@@ -554,6 +555,7 @@ func (a *App) apiStatus(w http.ResponseWriter, r *http.Request) {
 		ut["min_ip"], ut["leverandor"] = lesMinIP(), leverandor()
 		ut["hook"] = a.hookStatus()
 		ut["mitt"] = mittVaer.status(time.Now()) // adressen og været der
+		ut["antenne"] = antenner.status()
 	} else if v := mittVaer.tall(time.Now()); v != nil {
 		ut["mitt"] = v // andre på hjemmenettet får værtallene, aldri adressen eller posisjonen (0.9.3b)
 	}
@@ -761,6 +763,7 @@ type innst struct {
 	DelMer       *bool      `json:"del_mer"`       // ta med GPS-antall, avvik i retning og snøsmelting i det som deles
 	DelFW        *bool      `json:"del_fw"`        // ta med programvareversjonen til antennen
 	DelHjem      *bool      `json:"del_hjem"`      // ta med tall fra hjemmenettet og «Ping jorda rundt»
+	KrasjSend    *bool      `json:"krasj_send"`    // send krasjrapporter av seg selv
 	Behold       *int       `json:"behold"`        // dager målingene lagres
 	FartSmart    *bool      `json:"fart_smart"`    // vent med planlagte fartstester når linja er i bruk
 	Batteri      *bool      `json:"batteri"`       // mål sjeldnere på batteri
@@ -842,6 +845,7 @@ func (a *App) bruk(b []byte) (bool, string) {
 	}
 	if in.Nett != nil {
 		a.cfg.Nett = *in.Nett
+		a.cfg.NettSpurt, a.nettTreff = nettSvart, 0 // brukeren har nettopp valgt: ikke spør om det samme
 	}
 	if in.Plan != nil {
 		a.cfg.Plan = *in.Plan
@@ -923,6 +927,12 @@ func (a *App) bruk(b []byte) (bool, string) {
 			a.cfg.DelMer = delMerJa
 		}
 	}
+	if in.KrasjSend != nil {
+		a.cfg.KrasjSend = delMerNei
+		if *in.KrasjSend {
+			a.cfg.KrasjSend = delMerJa
+		}
+	}
 	if in.DelHjem != nil {
 		a.cfg.DelHjem = delMerNei
 		if *in.DelHjem {
@@ -999,11 +1009,15 @@ func (a *App) apiGodta(w http.ResponseWriter, r *http.Request, b []byte) {
 		svarJSON(w, map[string]any{"ok": false, "why": "Skriv ruterens adresse, for eksempel 192.168.1.1, eller slå av måling av hjemmenettet."})
 		return
 	}
+	a.mu.Lock()
+	spurt := a.cfg.NettSpurt
+	a.mu.Unlock()
 	if ok, why := a.bruk(b); !ok {
 		svarJSON(w, map[string]any{"ok": false, "why": why})
 		return
 	}
 	a.mu.Lock()
+	a.cfg.NettSpurt = spurt // valget i veiviseren er ikke et svar på spørsmålet: det er der det er lettest å velge feil
 	varLokal := a.cfg.IkkeDel && a.cfg.Godtatt != ""
 	a.mu.Unlock()
 	if in.Deling && varLokal { // brukte programmet bare lokalt før: de gamle målingene sendes aldri
@@ -1021,6 +1035,9 @@ func (a *App) apiGodta(w http.ResponseWriter, r *http.Request, b []byte) {
 		if a.cfg.DelFW == 0 {
 			a.cfg.DelFW = delMerJa
 		}
+	}
+	if a.cfg.Godtatt == "" { // ny bruker: har nettopp svart på alt i veiviseren
+		a.cfg.HjemSpurt = true
 	}
 	a.cfg.Godtatt = time.Now().Format(time.RFC3339)
 	a.cfg.VilkarNr = vilkarNr

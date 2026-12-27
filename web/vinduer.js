@@ -92,7 +92,7 @@
     var pl = window.vaktPlass;
     R.plass.b.hidden = !sl;
     if (d.annen) sett('plass', '–', '', 'Sammenlignes når trafikken går via Starlink');
-    else if (pl) sett('plass', 'Bedre enn ' + Math.round(pl.p / 10) + ' av 10', '', (pl.n ? 'Pingen din mot ' + pl.n + ' andre' : 'Gjelder pingen din') + (pl.min < 1440 ? '. Foreløpig, målt i ' + tid(pl.min * 60) : ''));
+    else if (pl) sett('plass', window.vaktBedreEnn(pl.p), '', (pl.n ? 'Pingen din mot ' + pl.n + ' andre' : 'Gjelder pingen din') + (pl.min < 1440 ? '. Foreløpig, målt i ' + tid(pl.min * 60) : ''));
     else if (window.vaktMidt > 0 && s.deler !== false) sett('plass', Math.round(window.vaktMidt) + ' ms', 'er vanlig i Norge', 'Plassen din kommer etter 3 timer med målinger');
     else sett('plass', '–', '', s.deler === false ? 'Vises når du deler målingene dine' : 'Kommer etter 3 timer med målinger');
 
@@ -138,7 +138,7 @@
     else sett('antenne', '–', '', 'Får ikke lest antennen');
 
     // Vær og tid
-    var v = d.vaer; if (v) sett('vaer', v.tittel, '', v.tekst); else sett('vaer', '–', '', 'Legg inn adressen din, så kommer været');
+    var v = d.vaer; if (v) sett('vaer', v.tittel, '', v.tekst); else sett('vaer', '–', '', 'Velg stedet ditt, så kommer været');
     var g = d.dogn; R.dogn.x.hidden = !g;
     if (g) {
       sett('dogn', '', '', (g.norge ? 'Hele Norge: best kl. ' + to(g.best) + ' · tregest kl. ' + to(g.treg) + '. Dine egne timer kommer etter 3 timer' : g.best === g.treg ? 'Omtrent likt hele døgnet' : 'Best kl. ' + to(g.best) + ' · tregest kl. ' + to(g.treg)) + (!g.norge && g.timer < 24 ? ' · målt i ' + g.timer + ' av 24 timer' : '')); R.dogn.v.hidden = true;

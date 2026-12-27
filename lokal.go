@@ -10,7 +10,7 @@ package main
 // Programmet stiller tre faste spørsmål som kun leser: status («get_status») hvert 10. sekund, og
 // historikk og hindringskart hvert 5. minutt (se antenne.go). Det sender aldri kommandoer som
 // omstart, parkering eller innstillinger. Svarene tolkes for hånd (protobuf), med grenser på alt.
-// Serienummeret til antennen og posisjonen leses ikke ut og lagres ikke.
+// Posisjonen leses ikke ut. ID-en til antennen brukes bare til et lokalt avtrykk (se antenner.go) og lagres ikke.
 
 import (
 	"bytes"
@@ -88,7 +88,9 @@ type DishStatus struct {
 	WattAnt  float32 `json:"watt_ant,omitempty"`
 	WattRut  float32 `json:"watt_rut,omitempty"`
 
-	// Selvsjekken (0.8.6). Serienummeret (id) leses fortsatt ikke.
+	Trykk string `json:"-"` // avtrykket av antennen, se antenner.go. Forlater aldri maskinen
+
+	// Selvsjekken (0.8.6)
 	Land    string     `json:"land,omitempty"`    // landkoden antennen er satt opp med
 	Api     int        `json:"api,omitempty"`     // versjonen av grensesnittet i antennen
 	Starter int        `json:"starter,omitempty"` // hvor mange ganger antennen har startet
@@ -115,7 +117,7 @@ func aarsakGruppe(a string) string {
 var dishVarsler = map[int]string{1: "motors_stuck", 2: "thermal_shutdown", 3: "thermal_throttle", 4: "unexpected_location", 5: "mast_not_near_vertical",
 	6: "slow_ethernet_speeds", 8: "install_pending", 9: "is_heating", 10: "power_supply_thermal_throttle", 11: "is_power_save_idle",
 	16: "low_motor_current", 17: "lower_signal_than_predicted", 18: "slow_ethernet_speeds_100", 19: "obstruction_map_reset",
-	20: "dish_water_detected", 21: "router_water_detected", 23: "no_ethernet_link"}
+	20: "dish_water_detected", 21: "router_water_detected", 22: "upsu_router_port_slow", 23: "no_ethernet_link"}
 
 var dishSperrer = map[uint64]string{2: "NO_ACTIVE_ACCOUNT", 3: "TOO_FAR_FROM_SERVICE_ADDRESS", 4: "IN_OCEAN", 6: "BLOCKED_COUNTRY", 7: "DATA_OVERAGE_SANDBOX_POLICY",
 	8: "CELL_IS_DISABLED", 10: "ROAM_RESTRICTED", 11: "UNKNOWN_LOCATION", 12: "ACCOUNT_DISABLED", 13: "UNSUPPORTED_VERSION", 14: "MOVING_TOO_FAST_FOR_POLICY",
@@ -167,12 +169,17 @@ func pbLes(b []byte, f func(nr int, wt int, v uint64, d []byte)) bool {
 	return true
 }
 
-// pbFloat gir et desimaltall fra et felt av typen float, og 0 for alt som ikke er et vanlig tall.
+// pbFloat gir et desimaltall fra et felt av typen float (eller double, om Starlink skulle bytte), og 0 for alt som ikke er et vanlig tall.
 func pbFloat(wt int, v uint64, lo, hi float64) float32 {
-	if wt != 5 {
+	var x float64
+	switch wt {
+	case 5:
+		x = float64(math.Float32frombits(uint32(v)))
+	case 1:
+		x = math.Float64frombits(v)
+	default:
 		return 0
 	}
-	x := float64(math.Float32frombits(uint32(v)))
 	if math.IsNaN(x) || math.IsInf(x, 0) || x < lo {
 		return 0
 	}
@@ -211,7 +218,7 @@ func tolkDishSvar(b []byte) (s DishStatus, ok bool) {
 	r1 := func(x float32) float32 { return float32(math.Round(float64(x)*10) / 10) }
 	heltOK := pbLes(status, func(nr, wt int, v uint64, d []byte) {
 		switch nr {
-		case 1: // device_info. Felt 1 (id, serienummeret) leses bevisst ikke.
+		case 1: // device_info. Felt 1 er ID-en (serienummeret): bare avtrykket tas vare på, se antenner.go
 			if wt == 2 {
 				pbLes(d, func(nr, wt int, v uint64, d []byte) {
 					if nr == 8 && wt == 0 && v < 1e6 {
@@ -220,7 +227,9 @@ func tolkDishSvar(b []byte) (s DishStatus, ok bool) {
 					if wt != 2 {
 						return
 					}
-					if nr == 2 {
+					if nr == 1 {
+						s.Trykk = antennetrykk(d)
+					} else if nr == 2 {
 						s.Hw = renTekst(d)
 					} else if nr == 3 {
 						s.Sw = renTekst(d)
@@ -338,6 +347,9 @@ func hentDish(ctx context.Context, web bool) (DishStatus, error) {
 	return s, nil
 }
 
+// errDishNekter: antennen svarer, men gir ikke fra seg tallene. Det skjer hvis Starlink stenger for lesing i en ny programvare.
+var errDishNekter = errors.New("antennen svarer, men gir ikke fra seg tallene")
+
 // spoerDish sender ett av de faste spørsmålene og gir tilbake svaret uten gRPC-rammen.
 func spoerDish(ctx context.Context, web bool, sporsmal []byte) ([]byte, error) {
 	var s []byte
@@ -361,7 +373,10 @@ func spoerDish(ctx context.Context, web bool, sporsmal []byte) ([]byte, error) {
 	}
 	defer res.Body.Close()
 	if res.StatusCode != 200 {
-		return s, errors.New("antennen svarte " + res.Status)
+		return s, errDishNekter
+	}
+	if k := res.Header.Get("Grpc-Status"); k == "7" || k == "12" || k == "16" { // ikke lov, finnes ikke, ikke logget inn: et svar uten innhold
+		return s, errDishNekter
 	}
 	b, err := io.ReadAll(io.LimitReader(res.Body, dishMaksSvar))
 	if len(b) < 5 || b[0]&0x81 != 0 { // første ramme må være en vanlig, ukomprimert melding
@@ -405,16 +420,18 @@ type LokalStatus struct {
 	RuterMaate string      `json:"ruter_maate,omitempty"` // hvordan ruteren måles når den ikke svarer på ping (rutersvar.go)
 	Dish       *DishStatus `json:"dish,omitempty"`
 	DishFeil   string      `json:"dish_feil,omitempty"`
-	DishKjent  bool        `json:"dish_kjent,omitempty"` // antennen har svart på denne maskinen før
-	Hist       *DishHist   `json:"hist,omitempty"`       // antennens bruddlogg og strømforbruk
-	Vei        []Ledd      `json:"vei,omitempty"`        // leddene på veien ut, i rekkefølge
-	Wifi       *Wifi       `json:"wifi,omitempty"`       // trådløs forbindelse, nil på kabel
-	Srut       *Srut       `json:"srut,omitempty"`       // tallene fra Starlink-ruteren, nil uten en slik
+	DishKjent  bool        `json:"dish_kjent,omitempty"`  // antennen har svart på denne maskinen før
+	DishNekter bool        `json:"dish_nekter,omitempty"` // antennen svarer, men gir ikke fra seg tallene
+	Hist       *DishHist   `json:"hist,omitempty"`        // antennens bruddlogg og strømforbruk
+	Vei        []Ledd      `json:"vei,omitempty"`         // leddene på veien ut, i rekkefølge
+	Wifi       *Wifi       `json:"wifi,omitempty"`        // trådløs forbindelse, nil på kabel
+	Srut       *Srut       `json:"srut,omitempty"`        // tallene fra Starlink-ruteren, nil uten en slik
 }
 
 type Lokal struct {
 	vedBrudd   func([]DishBrudd) // får antennens bruddlogg hver gang den er lest
 	vedLogg    func([]UXHendelse)
+	vedAntenne func(trykk string, na int64) // får avtrykket av antennen etter hver avlesning
 	srut       *Srut
 	mu         sync.Mutex
 	ruter      net.IP
@@ -424,6 +441,7 @@ type Lokal struct {
 	dp         []dishProeve
 	dish       *DishStatus
 	dishFeil   string
+	dishNekter bool
 	hist       *DishHist
 	himmel     *Himmel
 	paa        bool
@@ -606,7 +624,7 @@ func (l *Lokal) settTilkobling(valg string) {
 }
 
 func (l *Lokal) dishLokke(ctx context.Context, valgt func() (string, bool), tempo func() (int, bool)) {
-	web := false
+	web, trykk := false, antenner.naa() // antennen fra sist: maskinen kan være slått på et annet sted enn der den ble slått av
 	feilRad := 0
 	vent := lokalHver
 	nesteHist := time.Now().Add(20 * time.Second)
@@ -640,6 +658,9 @@ func (l *Lokal) dishLokke(ctx context.Context, valgt func() (string, bool), temp
 			if feilRad >= 3 {
 				l.dish = nil
 				l.dishFeil = "Fant ikke antennen på " + dishIP
+				if l.dishNekter = errors.Is(err, errDishNekter); l.dishNekter {
+					l.dishFeil = "Antennen svarer, men gir ikke fra seg tallene"
+				}
 			}
 			l.mu.Unlock()
 			// Finnes ikke antennen (annen ruter uten rute dit, eller ikke Starlink), spørres det sjelden.
@@ -664,8 +685,21 @@ func (l *Lokal) dishLokke(ctx context.Context, valgt func() (string, bool), temp
 			vent = time.Duration(dishHver(int(antHver.Load()), hver)) * time.Second
 		}
 		levende.fraStatus(s)
+		if s.Trykk != "" && trykk != "" && s.Trykk != trykk { // en annen antenne: ikke bland tallene med den forrige
+			forbruket.nyAntenne()
+			l.mu.Lock()
+			l.dp, l.hist, l.himmel = nil, nil, nil
+			l.mu.Unlock()
+			nesteHist = time.Now()
+		}
+		if s.Trykk != "" {
+			trykk = s.Trykk
+		}
+		if l.vedAntenne != nil {
+			l.vedAntenne(s.Trykk, s.Tid)
+		}
 		l.mu.Lock()
-		l.dish, l.dishFeil, l.web = &s, "", web
+		l.dish, l.dishFeil, l.dishNekter, l.web = &s, "", false, web
 		l.dp = append(l.dp, dishProeve{t: s.Tid, aarsak: s.Aarsak, hindr: s.HindretNaa, pping: s.PopPing, ptap: s.PopTap, andel: s.Hindring, ned: s.Ned, opp: s.Opp})
 		if len(l.dp) > lokalBehold {
 			l.dp = append([]dishProeve(nil), l.dp[len(l.dp)-lokalBehold/2:]...)
@@ -685,7 +719,7 @@ func (l *Lokal) status() LokalStatus {
 	kabel := spoer && gaarPaaKabel() // kan starte et annet program på Mac: aldri med låsen holdt
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	s := LokalStatus{Paa: l.paa, RuterKilde: l.ruterKilde, RuterMaate: l.rsvar.maate, DishFeil: l.dishFeil, DishKjent: l.dishFeil != "" && antenneKjent()}
+	s := LokalStatus{Paa: l.paa, RuterKilde: l.ruterKilde, RuterMaate: l.rsvar.maate, DishFeil: l.dishFeil, DishNekter: l.dishFeil != "" && l.dishNekter, DishKjent: l.dishFeil != "" && antenneKjent()}
 	if l.ruter != nil {
 		s.Ruter = l.ruter.String()
 	}

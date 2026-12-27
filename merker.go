@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"math"
 	"net/http"
-	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -55,9 +54,7 @@ func (k *merkeBok) last(fil string) {
 	k.mu.Lock()
 	defer k.mu.Unlock()
 	k.fil, k.l, k.tid = fil, nil, 0
-	if b, err := os.ReadFile(fil); err == nil && len(b) < 1<<20 {
-		json.Unmarshal(b, &k.l)
-	}
+	lesJSON(fil, 1<<20, &k.l)
 }
 
 func (k *merkeBok) lagre() {
@@ -110,8 +107,9 @@ func (k *merkeBok) alle(l *Lager, na int64) []Merke {
 	k.mu.Lock()
 	defer k.mu.Unlock()
 	if na-k.tid >= 300 && slices.ContainsFunc(k.l, func(m Merke) bool { return !m.Ferdig }) {
-		mm, ff := l.minutter(0), l.alleFart(0)
-		ferdig := false
+		var mm []Minutt
+		var ff []Fart
+		sted, ferdig := -1, false
 		for i := range k.l {
 			if k.l[i].Ferdig {
 				continue
@@ -122,6 +120,10 @@ func (k *merkeBok) alle(l *Lager, na int64) []Merke {
 			}
 			if i+1 < len(k.l) {
 				til = min(til, k.l[i+1].T)
+			}
+			if s := antenner.stedVed(k.l[i].T); s != sted { // merket gjelder stedet det ble satt på
+				mm, _, ff = l.forSted(s, 0)
+				sted = s
 			}
 			k.l[i].regn(mm, ff, fra, til)
 			k.l[i].Ferdig = na >= til+120

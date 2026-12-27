@@ -42,7 +42,7 @@
     if (v.length < 2) return false;
     var harMin = punkter.some(function (p) { return p.m != null; }), s = sv('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'nr-svg', role: 'img', 'aria-label': hva + '. ' + punkter.map(les).join('. ') });
     tegnInn(s, W, H, v);
-    var u = el('ul', null, 'nr-forkl nr-rad2'); (harMin ? [['nr-imin', 'Min linje']] : []).concat([['nr-inorge', 'Snitt Starlink i Norge']]).forEach(function (y) { var li = el('li'); li.appendChild(el('i', null, y[0])); li.appendChild(el('span', y[1])); u.appendChild(li); });
+    var u = el('ul', null, 'nr-forkl nr-rad2'); [['nr-imin', harMin ? 'Min linje' : 'Min linje (kommer når programmet har målt litt)']].concat([['nr-inorge', 'Snitt Starlink i Norge']]).forEach(function (y) { var li = el('li'); li.appendChild(el('i', null, y[0])); li.appendChild(el('span', y[1])); u.appendChild(li); });
     var svar = el('li', '', 'nr-les'); u.appendChild(svar); k.appendChild(u); k.appendChild(s);
     var strek = s.querySelector('.nr-pek'), b = Number(s.getAttribute('data-b')), x0 = Number(s.getAttribute('data-x'));
     s.addEventListener('pointermove', function (e) {
@@ -76,6 +76,8 @@
       [['v', 'nr-lnorge'], ['m', 'nr-lmin']].forEach(function (l) {
         var d = '', med = false; punkter.forEach(function (p, i) { var o = p[l[0]]; if (o != null) d += (med ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(o).toFixed(1); med = o != null; });
         if (d) s.appendChild(sv('path', { d: d, class: l[1] }));
+        // Et klokkeslett uten nabo gir ingen strek. Da vises det som en prikk.
+        punkter.forEach(function (p, i) { var o = p[l[0]], f = punkter[i - 1], n = punkter[i + 1]; if (o != null && !(f && f[l[0]] != null) && !(n && n[l[0]] != null)) s.appendChild(sv('circle', { cx: X(i), cy: Y(o), r: 4.5, class: l[0] === 'm' ? 'nr-pmin' : 'nr-pnorge' })); });
       });
       var y = ytter(punkter, 'm'), felt = y ? 'm' : 'v'; y = y || ytter(punkter, 'v');
       if (y) [[y.lav[0], 20], [y.hoy[0], -11]].forEach(function (z) {
@@ -148,7 +150,7 @@
   }
   function plass(k, navn, p, enhet, des) {
     var rad = el('div', null, 'nr-plass'), topp = el('div', null, 'nr-ptopp'), spor = el('div', null, 'nr-skala'), prikk = el('i');
-    topp.appendChild(el('b', navn)); topp.appendChild(el('span', 'Bedre enn ' + Math.round(p.bedre / 10) + ' av 10', 'nr-tall'));
+    topp.appendChild(el('b', navn)); topp.appendChild(el('span', window.vaktBedreEnn(p.bedre), 'nr-tall'));
     prikk.style.left = Math.min(97, Math.max(3, p.bedre)) + '%'; spor.appendChild(prikk);
     rad.appendChild(topp); rad.appendChild(spor);
     rad.appendChild(el('small', 'Du ' + tall(p.min, des) + ' ' + enhet + ' · vanlig ' + tall(p.midt, des) + ' ' + enhet + ' blant ' + linjer(p.antall)));
@@ -213,14 +215,15 @@
     tid: ['Døgn og uke', function (g, d) {
       var k, x; hentEgen();
       if (d.dogn && d.dogn.length === 24) {
-        x = d.dogn.map(function (p) { var h = String(p.t).padStart(2, '0'); return { v: p.ping, m: egenPing('timer', p.t, 30), navn: 'kl. ' + h, kort: p.t % 3 === 0 ? h : '' }; });
+        x = d.dogn.map(function (p) { var h = String(p.t).padStart(2, '0'); return { v: p.ping, m: egenPing('timer', p.t, 5), navn: 'kl. ' + h, kort: p.t % 3 === 0 ? h : '' }; });
         var df = forskjell(x), mi = ytter(x, 'm'), no = ytter(x, 'v'), ms = df == null ? 0 : Math.round(Math.abs(df));
         k = kort(g, 'Når svarer nettet raskest?', df == null ? (no ? 'Raskest ' + navnene(no.lav) + ' i Norge' : '') : ms === 0 ? 'Nettet ditt svarer like raskt som snittet' : 'Nettet ditt svarer ' + tall(ms) + ' ms ' + (df < 0 ? 'raskere' : 'tregere') + ' enn snittet', true);
-        if (!toLinjer(k, x)) k.remove(); else fot(k, (df != null && mi ? 'Hos deg: raskest ' + navnene(mi.lav) + ', tregest ' + navnene(mi.hoy) + '. ' : '') + (no ? 'I Norge: raskest ' + navnene(no.lav) + ', tregest ' + navnene(no.hoy) + '. ' : '') + 'Ping i ms, lavere er bedre.' + (ms > 0 && ms < 15 ? ' Under 15 ms forskjell merker du knapt.' : ''));
+        var egne = x.filter(function (p) { return p.m != null; }).length;
+        if (!toLinjer(k, x)) k.remove(); else fot(k, (egne < 24 ? 'Linja di fylles ut etter hvert: ' + egne + ' av 24 klokkeslett er målt. ' : '') + (df != null && mi ? 'Hos deg: raskest ' + navnene(mi.lav) + ', tregest ' + navnene(mi.hoy) + '. ' : '') + (no ? 'I Norge: raskest ' + navnene(no.lav) + ', tregest ' + navnene(no.hoy) + '. ' : '') + 'Ping i ms, lavere er bedre.' + (ms > 0 && ms < 15 ? ' Under 15 ms forskjell merker du knapt.' : ''));
       }
       if (d.uke && d.uke.length === 7) {
-        x = d.uke.map(function (p, i) { return { v: p.ping, m: egenPing('ukedager', i, 360), navn: p.dag.toLowerCase(), kort: p.dag.slice(0, 3) }; });
-        var mu = ytter(x, 'm'), nu = ytter(x, 'v'), stor = function (t) { return t.charAt(0).toUpperCase() + t.slice(1); };
+        x = d.uke.map(function (p, i) { return { v: p.ping, m: egenPing('ukedager', i, 30), navn: p.dag.toLowerCase(), kort: p.dag.slice(0, 3) }; });
+        var mu = x.filter(function (p) { return p.m != null; }).length > 3 ? ytter(x, 'm') : null, nu = ytter(x, 'v'), stor = function (t) { return t.charAt(0).toUpperCase() + t.slice(1); };
         k = kort(g, 'Hvilken ukedag er best?', mu ? stor(navnene(mu.lav)) + ' hos deg' : nu ? stor(navnene(nu.lav)) : '');
         if (!toSoyler(k, x)) k.remove(); else fot(k, (mu && nu ? 'I Norge: ' + navnene(nu.lav) + '. ' : '') + 'Ping i ms, lavere er bedre. Dager uten målinger står tomme.');
       }
@@ -301,7 +304,7 @@
       if (sporr || !h && !(d.jorda || []).length) {
         k = kort(g, h ? 'Bli med på disse tallene' : 'Dette er helt nytt', h ? '' : 'Tallene kommer når de første har sagt ja');
         k.appendChild(el('p', 'Kabel eller Wi-Fi, bånd, avrundet signal og fart, og siste «Ping jorda rundt». Aldri navnet på nettet eller enhetene dine.', 'nr-under'));
-        if (sporr) { var b = el('button', 'Ja, del mine', 'pri'); b.type = 'button'; b.addEventListener('click', function () { b.disabled = true; document.getElementById('b-hjemdel-ja').click(); b.textContent = 'Takk! Kommer med i neste runde'; }); k.appendChild(b); }
+        if (sporr) { var b = el('button', 'Ja, del mine', 'pri'); b.type = 'button'; b.addEventListener('click', function () { b.disabled = true; window.vaktDelHjem().then(function (ok) { b.disabled = ok; b.textContent = ok ? 'Takk! Kommer med i neste runde' : 'Ble ikke lagret. Prøv igjen'; }); }); k.appendChild(b); }
       }
     }]
   };

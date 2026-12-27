@@ -64,7 +64,7 @@ func TestHoyBruk(t *testing.T) {
 		t.Error("ukjent tak skal ikke varsles")
 	}
 	v := hoyBrukVarsel(93, 12, 100, true)
-	if v == nil || v.Type != "hoy_bruk" || v.Tittel != "Høy trafikk på linja" {
+	if v == nil || v.Type != "hoy_bruk" || v.Tittel != "Linja er nesten full" {
 		t.Fatalf("93 av 100 skal varsles: %+v", v)
 	}
 	if _, ro := varselRo("hoy_bruk"); ro != 3600 {

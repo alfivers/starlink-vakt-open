@@ -681,9 +681,7 @@ func (a *App) hjemmeLokke(ctx context.Context) {
 	forbruket.last(filepath.Join(a.dir, "forbruk.json"))
 	enheter.Lock()
 	enheter.fil = filepath.Join(a.dir, "enheter.json")
-	if b, err := os.ReadFile(enheter.fil); err == nil {
-		json.Unmarshal(b, &enheter.Kjent)
-	}
+	lesJSON(enheter.fil, 8<<20, &enheter.Kjent)
 	enheter.Unlock()
 	nesteEnheter := time.Now().Add(2 * time.Minute)
 	for {

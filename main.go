@@ -163,9 +163,18 @@ func main() {
 				return
 			}
 		}
-		startPent() // porten er opptatt: ikke en feil i denne versjonen
+		startPent()                           // porten er opptatt: ikke en feil i denne versjonen
+		if os.Getenv("INVOCATION_ID") != "" { // systemd starter oss igjen etter ti sekunder: vent, så ikke minnekortet slites av stadige omstarter
+			log.Printf("Porten %d er i bruk av et annet program. Prøver igjen om ti minutter.", app.port)
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(10 * time.Minute):
+			}
+		}
 		fatal("Klarte ikke å starte oversikten på port %d: %v", app.port, err)
 	}
+	webOppe.Store(true)
 	fmt.Println("Oversikten:", adr)
 	fmt.Println("Stopp programmet fra ikonet ved klokka (Windows), eller med Ctrl+C.")
 	if !*ingenNettleser && os.Getenv("INVOCATION_ID") == "" {
@@ -173,6 +182,7 @@ func main() {
 	}
 
 	go sikreInstallasjon()
+	go app.krasjLokke(ctx)
 	go kjorKurv(ctx, app, adr)
 
 	app.kjor(ctx)

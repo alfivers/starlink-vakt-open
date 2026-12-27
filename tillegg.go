@@ -91,12 +91,17 @@ func regnUke(mm []Minutt) *ukeTallene {
 	var p []float64
 	var tap, jit float64
 	u := &ukeTallene{}
+	kval := 0
 	for _, m := range mm {
 		if m.N == 0 {
 			continue
 		}
 		u.Min++
 		u.Brudd += m.O
+		if m.F { // vår egen hastighetstest fylte linja
+			continue
+		}
+		kval++
 		tap += float64(m.L)
 		jit += float64(m.J)
 		if m.A > 0 {
@@ -106,7 +111,7 @@ func regnUke(mm []Minutt) *ukeTallene {
 	if u.Min == 0 {
 		return nil
 	}
-	u.Ping, u.Tap, u.Jitter = median(p), tap/float64(u.Min), jit/float64(u.Min)
+	u.Ping, u.Tap, u.Jitter = median(p), tap/float64(max(kval, 1)), jit/float64(max(kval, 1))
 	u.Oppetid = oppetidPst(float64(u.Brudd), float64(u.Min*60))
 	return u
 }

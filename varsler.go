@@ -5,7 +5,7 @@ package main
 // Reglene er laget for at det bare skal plinge når noe er unormalt. Korte hakk og litt ujevn ping er vanlig
 // på Starlink, fordi antennen bytter satellitt hele tiden. Slikt står i loggen og grafene, uten pling.
 //   - Høyst 6 varsler i timen og 20 i døgnet til sammen. De siste seks i døgnet er spart til brudd og storm.
-//   - Brudd: varsles først når det har vart i 30 sekunder, høyst ett hvert kvarter. «Tilbake» sies for hvert brudd det ble varslet om.
+//   - Brudd: varsles først når det har vart i 30 sekunder, høyst ett hvert kvarter. Varer et nytt brudd lenger enn kvarteret, sies det fra da. «Tilbake» sies for hvert brudd det ble varslet om.
 //   - Pakketap, høy ping og høy jitter: måles over ti minutter. Ett varsel per periode med uro (ikke noe nytt før
 //     linja har vært normal i en halvtime), og høyst 4 i døgnet. Ping og jitter måles mot det som er normalt på
 //     akkurat denne linja de siste sju dagene, med faste gulv (100 ms ping og 50 ms jitter).
@@ -63,6 +63,7 @@ type Varsel struct {
 	Vist   bool   `json:"vist,omitempty"`   // spratt opp ved klokka (ellers bare loggført)
 	Nokkel string `json:"nokkel,omitempty"` // samme nøkkel varsles bare én gang (farevarsler)
 	demp   bool   // stille om natta: loggføres, men vises ikke
+	Skjerm string `json:"-"` // teksten på skjermen når den er en annen enn i loggen: gateadressen lagres og sendes aldri
 }
 
 type Varsler struct {
@@ -121,14 +122,14 @@ func varselRo(typ string) (gruppe string, ro int64) {
 		return "morgen", 20 * 3600
 	case "storm", "storm_naa":
 		return typ, 0 // nøkkelen hindrer gjentak
-	case "reserve":
+	case "reserve", "antenne_ny", "antenne_sted":
 		return typ, 0 // både når linja går en annen vei, og når den er tilbake
-	case "sno", "oppdatering":
+	case "sno", "vind", "regn", "oppdatering":
 		return typ, 20 * 3600
 	case "kabel_veksler", "ant_strup", "kabel":
 		return typ, 7 * 24 * 3600
-	case "ny_ip", "ny_punkt":
-		return typ, 3600
+	case "ny_ip", "ny_punkt": // helt vanlig, og alle byttene står i loggen
+		return typ, 24 * 3600
 	case "varme_paa", "varme_av":
 		return typ, 60 * 60
 	case "hoy_bruk":
@@ -145,7 +146,7 @@ func (v *Varsler) last(fil string) {
 	v.mu.Lock()
 	defer v.mu.Unlock()
 	v.fil = fil
-	if b, err := os.ReadFile(fil); err == nil && len(b) < 1<<20 {
+	if b, err := lesDatafil(fil); err == nil && len(b) < 1<<20 {
 		var l []Varsel
 		if json.Unmarshal(b, &l) == nil && len(l) <= varselLoggMaks {
 			v.logg = l
@@ -176,7 +177,7 @@ func (v *Varsler) toem() {
 // prov viser et prøvevarsel når brukeren ber om det. Det er usant når køen er full.
 func (v *Varsler) prov() bool {
 	select {
-	case v.ko <- Varsel{Type: "prov", Tittel: "Prøvevarsel fra Linjevakt", Tekst: "Varslene virker. Slik ser de ut når noe skjer med linja.", Kort: "ig-varsler"}:
+	case v.ko <- Varsel{Type: "prov", Tittel: "Prøvevarsel fra Linjevakt", Tekst: "Varslene virker. Du får beskjed her når noe skjer med linja.", Kort: "ig-varsler"}:
 		return true
 	default:
 		return false
@@ -337,8 +338,8 @@ func (a *App) meld(x Varsel) bool {
 	a.mu.Unlock()
 	paa := !c.VarselAv
 	switch gruppe, _ := varselRo(x.Type); gruppe {
-	case "brudd", "tilbake", "oppdatering", "reserve", "rekord", "forbruk", "kvote", "ny_enhet": // de tre siste har sitt eget valg
-	case "storm", "storm_naa", "sno", "sol":
+	case "brudd", "tilbake", "oppdatering", "reserve", "nettvalg", "antenne_ny", "antenne_sted", "rekord", "forbruk", "kvote", "ny_enhet": // de tre siste har sitt eget valg
+	case "storm", "storm_naa", "sno", "vind", "regn", "sol":
 		paa = paa && !c.VarselVaerAv
 	case "kvalitet", "wifi_svak":
 		paa = paa && !c.VarselKvalAv
@@ -360,35 +361,35 @@ func kvalitetsVarsel(tap, ping, jit, nPing, nJit float64) *Varsel {
 		return s[:len(s)-2] + "," + s[len(s)-1:]
 	}
 	if tap >= tapGrense {
-		return &Varsel{Type: "tap", Tittel: "Pakketap oppdaget", Tekst: komma(tap) + " % av pingene ble borte de siste 10 minuttene. Det gir hakk i samtaler og spill.", Alvor: true, Kort: "k-ping"}
+		return &Varsel{Type: "tap", Tittel: "Linja hakker", Tekst: komma(tap) + " % av pingene forsvant de siste 10 minuttene. Samtaler og spill kan hakke.", Alvor: true, Kort: "k-ping"}
 	}
 	grense := 150.0
 	if nPing > 0 {
 		grense = max(2.5*nPing, nPing+60, 100)
 	}
 	if ping >= grense {
-		t := fmt.Sprintf("Pingen har ligget på %.0f ms de siste 10 minuttene.", ping)
+		t := fmt.Sprintf("Pingen er %.0f ms.", ping)
 		if nPing > 0 {
-			t += fmt.Sprintf(" Normalt hos deg er %.0f ms.", nPing)
+			t += fmt.Sprintf(" Hos deg er %.0f ms vanlig.", nPing)
 		}
-		return &Varsel{Type: "ping", Tittel: "Høy ping oppdaget", Tekst: t, Kort: "k-ping"}
+		return &Varsel{Type: "ping", Tittel: "Nettet svarer tregt", Tekst: t + " Videomøter og spill kan henge.", Kort: "k-ping"}
 	}
 	grense = 60.0
 	if nJit > 0 {
 		grense = max(3*nJit, 50)
 	}
 	if jit >= grense {
-		t := fmt.Sprintf("Pingen hopper %.0f ms i snitt.", jit)
+		t := fmt.Sprintf("Pingen hopper %.0f ms fram og tilbake.", jit)
 		if nJit > 0 {
-			t += fmt.Sprintf(" Normalt hos deg er %.0f ms.", nJit)
+			t += fmt.Sprintf(" Hos deg er %.0f ms vanlig.", nJit)
 		}
-		return &Varsel{Type: "jitter", Tittel: "Høy jitter akkurat nå", Tekst: t + " Ujevn ping merkes i samtaler og spill.", Kort: "k-ping"}
+		return &Varsel{Type: "jitter", Tittel: "Linja er ujevn", Tekst: t + " Det merkes mest i spill og samtaler.", Kort: "k-ping"}
 	}
 	return nil
 }
 
 // uroVakt holder styr på en periode med dårlig kvalitet. Tallene for ti minutter kan vippe over og under grensen
-// fra minutt til minutt. Uten litt treghet ville loggen fått «Pakketap oppdaget» og «Linja er normal igjen» annethvert minutt.
+// fra minutt til minutt. Uten litt treghet ville loggen fått «Linja hakker» og «Linja er normal igjen» annethvert minutt.
 type uroVakt struct {
 	iUro     bool
 	roligFra int64  // når tallene sist ble normale (0 = de er ikke normale)
@@ -533,13 +534,10 @@ func (a *App) varselLokke(ctx context.Context) {
 			if !n.Brudd {
 				varsletBrudd = false
 			}
-			if n.Brudd && !varsletBrudd && !iRo && na-n.BruddFra >= bruddVarselSek {
+			// Er det under et kvarter siden forrige varsel om brudd, ventes det til roen er over. Varer bruddet da ennå, sies det fra.
+			if n.Brudd && !varsletBrudd && !iRo && na-n.BruddFra >= bruddVarselSek && varslene.klar("brudd", na) {
 				varsletBrudd = true
-				tekst := "Ingen svar siden kl. " + time.Unix(n.BruddFra, 0).Format("15:04") + ". Programmet sier fra når du er på nett igjen."
-				if t := varselAarsak[n.Aarsak]; t != "" {
-					tekst += " Det ser ut til å være " + t + "."
-				}
-				bruddVist = a.meld(Varsel{Type: "brudd", Tittel: "Nettet falt ut", Tekst: tekst, Alvor: true, Kort: "k-brudd"})
+				bruddVist = a.meld(Varsel{Type: "brudd", Tittel: "Nettet falt ut", Tekst: bruddTekst(n), Alvor: true, Kort: "k-brudd"})
 			} else if !n.Brudd && varBrudd {
 				tilbakeVenter, bruddVist = bruddVist, false
 			}
@@ -551,6 +549,7 @@ func (a *App) varselLokke(ctx context.Context) {
 			if tilbakeVenter && linjaSvarer(n, na, a.maal.utenNett.Load()) {
 				tilbakeVenter = false
 				if v := tilbakeVarsel(a.lager.hvertBrudd(bruddFra - 5)); v != nil {
+					v.Tekst += bruddIdag(a.lager.hvertBrudd(dagStart(time.Now())))
 					a.meld(*v)
 				}
 			}
@@ -645,7 +644,7 @@ func wifiVarsel(mm []Minutt, na int64) *Varsel {
 	if len(signal) < 8 {
 		return nil
 	}
-	return &Varsel{Type: "wifi_svak", Tittel: "Svakt Wi-Fi på denne maskinen", Tekst: fmt.Sprintf("Signalet er %.0f %% og koblingen til ruteren %.0f Mbit/s. Da er det trolig Wi-Fi som bremser mer enn linja. Prøv nærmere ruteren, eller med kabel.", median(signal), median(fart)), Kort: "lokalkort"}
+	return &Varsel{Type: "wifi_svak", Tittel: "Svakt Wi-Fi på denne maskinen", Tekst: fmt.Sprintf("Signalet er %.0f %% og koblingen %.0f Mbit/s. Trolig er det Wi-Fi som bremser, ikke linja. Gå nærmere ruteren, eller bruk kabel.", median(signal), median(fart)), Kort: "lokalkort"}
 }
 
 // kortVarsel korter teksten til det systemet kan vise, ved slutten av en setning når det går, ellers ved et ord.
@@ -683,7 +682,7 @@ func tilbakeVarsel(bb []Brudd) *Varsel {
 	if b.D < bruddVarselSek {
 		return nil
 	}
-	tekst := "Det var borte i " + varselVarighet(b.D) + "."
+	tekst := "Borte i " + varselVarighet(b.D) + "."
 	if t := varselAarsak[b.K]; t != "" {
 		tekst += " Årsak: " + t + "."
 	}

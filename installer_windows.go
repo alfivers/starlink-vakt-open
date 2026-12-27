@@ -5,6 +5,7 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"log"
 	"os"
@@ -122,6 +123,10 @@ func overlatTilInstallert(args []string) bool {
 	}
 	if harEgneData(exe) {
 		return false
+	}
+	if !installertOppsatt() && butikkKjorer() { // utgaven fra Microsoft Store måler alt her: vis den, ikke start på nytt med tomme data
+		aapneNettleser(fmt.Sprintf("http://127.0.0.1:%d/", standardPort))
+		return true
 	}
 	maal := installertExe()
 	if _, err := os.Stat(maal); err != nil || nrTil(maal) < egetNr {

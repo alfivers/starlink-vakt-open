@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"sync/atomic"
 	"syscall"
 )
 
@@ -61,10 +62,19 @@ func ryddGammel() {
 	}
 }
 
-func etterAvslutt()  {}
 func stoppTjeneste() {}
 
-func startPaaNytt() {
+// startIgjen settes når en ny versjon er lagt på plass. Den startes først når denne har lagret alt (0.9.12). Før leste den
+// nye filene mens den gamle fortsatt skrev, og de siste minuttene kunne gå tapt.
+var startIgjen atomic.Bool
+
+func startPaaNytt() { startIgjen.Store(true) }
+
+// etterAvslutt kalles sist i main, når alt er lagret og stoppet.
+func etterAvslutt() {
+	if !startIgjen.Load() {
+		return
+	}
 	exe, err := os.Executable()
 	if err != nil {
 		return

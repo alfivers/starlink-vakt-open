@@ -10,6 +10,7 @@ import (
 	"net"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -117,10 +118,22 @@ func (a *App) mistenkerReserve(na int64) bool {
 	return a.paaStarlink() && !n.Brudd && (n.A > 0 || n.B > 0) && na-n.Tid < 15 && a.lokal.utenNettSiden(na)
 }
 
+// linjeUkjent: maskinen er på et annet nett enn det Starlink sist var bekreftet på, og adressen ut mot internett er ikke lest ennå.
+// Det typiske er en bærbar på et hotell med innloggingsside. Svarer antennen, er vi hjemme likevel.
+var linjeUkjent atomic.Bool
+
+func (a *App) paaUkjentNett(na int64) bool {
+	if !linjeUkjent.Load() {
+		return false
+	}
+	d := a.lokal.status().Dish
+	return d == nil || na-d.Tid > 90
+}
+
 // annenLinje brukes for hvert minutt og hver fartstest som lagres.
 func (a *App) annenLinje() bool {
 	paa, _ := reserven.naa()
-	return paa || a.mistenkerReserve(time.Now().Unix())
+	return paa || a.paaUkjentNett(time.Now().Unix()) || a.mistenkerReserve(time.Now().Unix())
 }
 
 // ikkeStarlinkNaa er sann når målingene ikke gjelder linja brukeren har: trafikken går en annen vei enn Starlink, eller
@@ -133,7 +146,7 @@ func (a *App) vurderReserve(hva string, na int64) {
 	if !endret {
 		return
 	}
-	v := Varsel{Type: "reserve", Tittel: "Linja går over en annen vei", Tekst: "Trafikken går ikke ut via Starlink nå. Det kan være reservelinja i ruteren, mobildeling eller VPN. Målingene holdes utenfor tallene for Starlink.", Kort: "k-ping"}
+	v := Varsel{Type: "reserve", Tittel: "Linja går over en annen vei", Tekst: "Trafikken går ikke via Starlink nå. Det kan være reservelinja, mobildeling eller VPN. Målingene holdes utenfor så lenge.", Kort: "k-ping"}
 	if hva == "sl" {
 		v = Varsel{Type: "reserve", Tittel: "Tilbake på Starlink", Tekst: "Trafikken gikk en annen vei i " + varselVarighet(int(varte)) + ". Nå teller målingene for Starlink igjen.", Kort: "k-ping"}
 	}
@@ -146,11 +159,11 @@ func reserveStatus() map[string]any {
 	return map[string]any{"paa": paa, "fra": fra, "vpn": vpnNaa()}
 }
 
-// utenReserve tar bort minuttene som gikk en annen vei enn Starlink.
+// utenReserve tar bort minuttene som gikk en annen vei enn Starlink, eller som ble målt et annet sted.
 func utenReserve(mm []Minutt) []Minutt {
 	ut := make([]Minutt, 0, len(mm))
 	for _, m := range mm {
-		if !m.AL {
+		if !m.AL && !annetSted(m.T) {
 			ut = append(ut, m)
 		}
 	}

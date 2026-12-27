@@ -148,7 +148,7 @@ func macMeny(ctx context.Context, a *App, adr string) {
 	skriv := func() {
 		if t := a.menyTilstand(); menyMerke(t) != forrige || time.Since(skrevet) >= 30*time.Second {
 			if os.WriteFile(fil, []byte(t), 0o600) == nil {
-				forrige, skrevet = menyMerke(t), time.Now()
+				forrige, skrevet = menyMerke(t), time.Now().Round(0) // vanlig klokke: den andre står stille når maskinen sover
 			}
 		}
 	}
@@ -164,9 +164,9 @@ func macMeny(ctx context.Context, a *App, adr string) {
 		}
 	}()
 	// Skriptet avslutter seg selv når livstegnet i fila er for gammelt, og det blir det når maskinen har sovet. Da vises
-	// ikonet på nytt (0.9.7). Dør det med en gang flere ganger på rad, er det noe annet, og da gir vi oss.
-	for feil := 0; feil < 3 && ctx.Err() == nil; {
-		start := time.Now()
+	// ikonet på nytt (0.9.7). Dør det med en gang flere ganger på rad, ventes det ti minutter.
+	for feil := 0; ctx.Err() == nil; {
+		start := time.Now().Round(0)
 		os.WriteFile(fil, []byte(a.menyTilstand()), 0o600) // et ferskt livstegn, ellers avslutter skriptet straks igjen
 		if !macIkon(ctx, a, adr, fil) {
 			return
@@ -176,9 +176,13 @@ func macMeny(ctx context.Context, a *App, adr string) {
 		} else {
 			feil = 0
 		}
+		vent := 3 * time.Second
+		if feil >= 3 {
+			feil, vent = 0, 10*time.Minute
+		}
 		select {
 		case <-ctx.Done():
-		case <-time.After(3 * time.Second):
+		case <-time.After(vent):
 		}
 	}
 	<-ctx.Done()

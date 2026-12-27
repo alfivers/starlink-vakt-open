@@ -1,5 +1,30 @@
 Linjevakt (tidligere Starlink-vakt): hva som er nytt, nyeste øverst.
 
+## 0.9.12
+- Nytt: oppsettet er kortet ned til tre enkle steg.
+- Nytt: velg stedet ditt rett på kartet. Du kan også skrive en GPS-posisjon, for eksempel 59.4172, 10.4834. Fint for hytter og steder uten gateadresse.
+- Nytt: du får beskjed før det kommer snø, sterk vind eller kraftig regn der du er. Etterpå kan du se om linja merket det.
+- Nytt: Historikk heter nå Statistikk. En kalender viser hvilke dager som var uten brudd, og et eget kort viser hvordan linja tåler snø, vind og regn.
+- Nytt: stopper programmet av en feil, kan rapporten sendes til oss av seg selv, så vi får rettet den. Du velger selv, og kan slå det av i innstillingene.
+- Nytt: har du Starlink både hjemme og på hytta? Programmet merker at antennen er en annen, og spør én gang. Hvert sted får egen adresse, eget vær og egen statistikk, og byttet går av seg selv neste gang. Har du bare byttet antenne, fortsetter alt som før.
+- Nytt: har du valgt fiber eller et annet nett, men går ut via Starlink, spør programmet om du vil bytte.
+- Bedre: beskjedene på skjermen er kortere og sier hva som skjedde, når det skjedde og hva det trolig kommer av.
+- Bedre: under Norge Rundt er linja di med mye tidligere i «Når svarer nettet raskest?» og «Hvilken ukedag er best?». Et klokkeslett vises etter fem minutter med måling, og en ukedag etter en halv time.
+- Bedre: er linja bra, sier programmet hva den holder til etter to minutter. Før tok det fem eller mer.
+- Bedre: programvareversjonen i antennen vises nå for alle, ikke bare i «For nerder».
+- Bedre: har du egen ruter og Starlink-ruteren i bypass, sier programmet hva som må til for å lese antennen.
+- Bedre: utgaven fra Microsoft Store sier fra når en nyere versjon er klar.
+- Bedre: nye brukere får ikke lenger et ekstra spørsmål om deling rett etter oppsettet. Valget står under Norge Rundt og i innstillingene.
+- Rettet: antennen ble vist, men ikke lest, når du hadde valgt fiber og likevel gikk ut via Starlink.
+- Rettet: er du på VPN, sier forsiden det i overskriften, og ikke at linja er god.
+- Rettet: strømbrudd blir oppdaget igjen. Antenner med ny programvare oppgir ikke lenger hvorfor de startet.
+- Rettet: en bærbar på et hotell eller en flyplass med innloggingsside ga falske brudd på Starlink-linja.
+- Rettet: har du programmet fra Microsoft Store, tar ikke en nedlastet utgave over med tomme målinger.
+- Rettet: målinger går ikke tapt når disken er full eller en fil er låst et øyeblikk. En ødelagt fil tas vare på i stedet for å bli skrevet over.
+- Rettet: en Raspberry Pi som starter uten riktig klokke, lagrer ikke lenger brudd på feil tidspunkt.
+- Rettet: ikonet på menylinja på Mac kommer tilbake etter dvale.
+- Rettet: en hastighetstest tatt mens klokka gikk feil, stopper ikke lenger de neste testene.
+
 ## 0.9.11 (27. desember 2026)
 - Nytt: programmet heter nå Linjevakt. Det er det samme programmet, og målingene og innstillingene dine er som før.
 - Nytt: under Norge Rundt ser du hastighet, ping og jitter hos NTE, Telenor, Altibox og de andre. Starlink står med Bolig 100, 200 og Max hver for seg.

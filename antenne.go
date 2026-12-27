@@ -5,7 +5,7 @@ package main
 //
 // Alt her er lesing. Programmet stiller tre faste spørsmål til antennen (status, historikk og
 // hindringskart). Ingen av dem endrer noe, og programmet inneholder ingen kommandoer som omstart,
-// parkering eller innstillinger. Posisjon, serienummer og listen over rutere leses ikke.
+// parkering eller innstillinger. Posisjon og listen over rutere leses ikke. ID-en brukes bare til avtrykket i antenner.go.
 // Ingenting i denne fila sendes fra maskinen.
 
 import (
@@ -35,7 +35,7 @@ var (
 )
 
 var dishOppstart = map[uint64]string{2: "strømmen ble slått av og på", 3: "omstart bestilt fra appen eller Starlink", 4: "programvareoppdatering",
-	5: "nye innstillinger", 6: "antennen startet seg selv på nytt etter en feil", 9: "programvaren krasjet", 13: "programvaren hang seg",
+	5: "nye innstillinger", 6: "antennen startet seg selv på nytt etter en feil", 9: "programvaren krasjet", 13: "programvaren hang seg", 14: "antennen startet seg selv på nytt etter en feil",
 	15: "antennen hang seg"}
 
 var dishOppd = map[uint64]string{2: "laster ned", 3: "kontrollerer", 4: "installerer", 5: "kontrollerer", 6: "venter på omstart", 8: "feilet"}

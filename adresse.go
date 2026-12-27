@@ -80,6 +80,15 @@ func (a *App) apiAdresse(w http.ResponseWriter, r *http.Request, b []byte) {
 	}
 	json.Unmarshal(b, &v)
 	q := strings.TrimSpace(v.Sok)
+	if lat, lon, ok := lesKoordinater(q); ok && len(q) <= 120 {
+		t, feil := punktTreff(r.Context(), lat, lon)
+		if feil != "" {
+			svarJSON(w, map[string]any{"ok": false, "why": feil})
+			return
+		}
+		svarJSON(w, map[string]any{"ok": true, "treff": []adresseTreff{t}})
+		return
+	}
 	if len(q) < 3 || len(q) > 120 {
 		svarJSON(w, map[string]any{"ok": false, "why": "Skriv gate og nummer, gjerne med poststed."})
 		return
