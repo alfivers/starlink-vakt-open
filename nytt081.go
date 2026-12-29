@@ -138,6 +138,9 @@ func (a *App) fartGrunn(na int64) (grunn string, trafikk bool) {
 	if a.annenLinje() {
 		return "linja går ikke over Starlink nå", false
 	}
+	if datagrense() {
+		return "nettet du er på har en datagrense", false
+	}
 	if batteriSpar.Load() {
 		return "maskinen går på batteri", false
 	}

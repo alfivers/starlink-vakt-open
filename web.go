@@ -546,6 +546,7 @@ func (a *App) apiStatus(w http.ResponseWriter, r *http.Request) {
 	ut["skrivebord"] = map[string]bool{"kan": kanSkrivebord && fraMaskinen(r), "paa": harSnarvei()}
 	ut["klokke"] = map[string]bool{"kan": kanSkjules, "paa": cfg.MinimerKlokke}
 	ut["mini"] = map[string]bool{"kan": kanSkjules, "paa": !cfg.MiniAv}
+	ut["to_oppe"], ut["sl_nede"], ut["forste"], ut["datagrense"] = a.toOppeNaa(t), a.slNedeSiden(), a.lager.forsteTiden(t), datagrense()
 	ut["dom"] = a.dom(t)
 	ut["uker"] = a.ukene(t)
 	if fraMaskinen(r) {

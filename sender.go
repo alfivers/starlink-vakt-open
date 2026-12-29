@@ -573,8 +573,12 @@ func (a *App) send(ctx context.Context) error {
 		default:
 		}
 	}
-	if egetNr, _ := strconv.Atoi(versjonNr); iButikk() && egetNr > 0 && svar.Butikk > egetNr { // Windows oppdaterer selv, men kan vente lenge når programmet alltid er i gang
-		a.settOppd("En nyere versjon er klar i Microsoft Store. Windows henter den av seg selv, eller du kan åpne Microsoft Store og hente den nå.", nil)
+	if egetNr, _ := strconv.Atoi(versjonNr); iButikk() && egetNr > 0 && svar.Butikk > egetNr && svar.Butikk != a.hintetNr { // be butikken om den nå, i stedet for ved neste faste sjekk
+		a.hintetNr = svar.Butikk
+		select {
+		case a.butikkNa <- struct{}{}:
+		default:
+		}
 	}
 	if svar.OK {
 		settTakt(svar.Takt)

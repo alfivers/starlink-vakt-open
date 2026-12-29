@@ -277,7 +277,7 @@
     var p = $('hakk-tekst'); if (!p || !serie) return;
     var k = 0, ks = 0; (serie.dogn || []).forEach(function (m) { k += m.k || 0; ks += m.ks || 0; });
     // Rent tilfeldig treffer hvert femte hakk disse sekundene, så det sies bare når andelen er klart høyere.
-    p.textContent = !k ? 'Ingen hakk siste døgn.' : 'Siste døgn: ' + k + ' hakk.' + (k >= 10 && ks / k > 0.35 ? ' ' + ks + ' av dem begynte på sekundene der Starlink legger om satellittene, og er trolig normale.' : '');
+    p.textContent = !k ? 'Ingen hakk siste døgn.' : 'Siste døgn: ' + k + ' hakk.' + (k >= 10 && ks / k > 0.35 && !document.body.classList.contains('ikke-sl') ? ' ' + ks + ' av dem begynte på sekundene der Starlink legger om satellittene, og er trolig normale.' : '');
   }
 
   // ---------- Når antennen ikke svarer: mulig grunn ----------

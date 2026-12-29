@@ -52,8 +52,13 @@
     les('/api/linje?f=a&p=1t').then(function (d) { time = d && d.ok ? d : null; tegnTime(); }).catch(function () { timeHentet = Date.now() - 20000; });
   }
   var TP = [], TM = 60;
+  function forste() { return window.vaktForste ? window.vaktForste(s) : null; }
+  function akse(f) { // den første timen går aksen fra du startet, ikke fra en time siden
+    var x = document.querySelectorAll('.nt-x span'), kort = f && time && time.fra < f.t; if (kort) time.fra = f.t;
+    sett(document.querySelector('.nt-graf p b'), f && time && time.fra >= f.t ? 'Svartid (ping) siden start' : 'Svartid (ping) siste time'); if (f && time && time.fra >= f.t) { sett(x[0], 'Startet kl. ' + kl(f.t)); sett(x[1], ''); } else { sett(x[0], 'For en time siden'); sett(x[1], '30 min siden'); }
+  }
   function tegnTime() {
-    var p = (time && time.p) || []; TP = p;
+    akse(forste()); var p = ((time && time.p) || []).filter(function (q) { return q[0] >= time.fra - (time.steg || 60); }); TP = p;
     ['nt-y1', 'nt-y2', 'nt-hoy'].forEach(function (x) { $(x).hidden = p.length < 2; });
     if (p.length < 2) { $('nt-strek').setAttribute('d', ''); $('nt-flate').setAttribute('d', ''); sett($('nt-norge'), 'kommer etter noen minutter med målinger'); return; }
     var v = p.map(function (q) { return q[1]; }), hoy = Math.max.apply(null, v), lav = Math.min.apply(null, v), qh = v.indexOf(hoy), n = (time.brudd || []).length;
@@ -67,8 +72,8 @@
     fl += 'L' + X(p[p.length - 1][0]).toFixed(1) + ' 112L' + fra + ' 112Z';
     $('nt-strek').setAttribute('d', d); $('nt-flate').setAttribute('d', fl);
     var g = $('nt-brudd'); g.textContent = ''; (time.brudd || []).forEach(function (b) { var a = (b[0] - time.fra) / (time.til - time.fra) * 800, w = Math.max(4, b[1] / (time.til - time.fra) * 800); g.appendChild(sv('rect', { x: Math.max(0, a).toFixed(1), y: 0, width: w.toFixed(1), height: 112 })); });
-    sett($('nt-y1'), k(TM) + ' ms'); sett($('nt-y2'), k(TM / 2) + ' ms'); $('nt-y1').style.top = '0px'; $('nt-y2').style.top = '56px';
-    var h = $('nt-hoy'); sett(h, k(hoy) + ' ms'); h.style.top = Math.max(18, Y(hoy) - 3) + 'px'; h.style.left = Math.max(4, Math.min(96, X(p[qh][0]) / 8)) + '%';
+    sett($('nt-y1'), k(TM) + ' ms'); sett($('nt-y2'), k(TM / 2) + ' ms'); $('nt-y1').style.top = '0px'; $('nt-y2').style.top = '92px';
+    var h = $('nt-hoy'); sett(h, k(hoy) + ' ms'); h.style.top = Math.max(18, Y(hoy) * 184 / 112 - 6) + 'px'; h.style.left = Math.max(4, Math.min(96, X(p[qh][0]) / 8)) + '%';
     sett($('nt-norge'), 'mellom ' + k(lav) + ' og ' + k(hoy) + ' ms, ' + (n ? flere(n, 'brudd', 'brudd') : 'ingen brudd'));
   }
   $('nt-fl').addEventListener('pointermove', function (e) {
@@ -86,7 +91,7 @@
     var p = pingNaa();
     if ((s.naa || {}).Brudd && !window.vaktSpol) p = -1; // under et brudd finnes det ingen svartid
     sett($('nt-ping'), p > 0 ? k(p) : '–'); $('nt-ping').classList.toggle('uten-tall', !(p > 0));
-    var v = vanligPing(), r = s.sammen && s.sammen.radar && s.sammen.radar.norge, g = gruppe(), l2 = '';
+    var v = forste() ? 0 : vanligPing(), r = s.sammen && s.sammen.radar && s.sammen.radar.norge, g = gruppe(), l2 = '';
     if (window.vaktSpol) l2 = ''; else if (erSl()) l2 = r && r.ping > 0 ? 'Snitt målinger Norge siste time: ' + k(r.ping) + ' ms' : s.sammen && s.sammen.norge && s.sammen.norge.ping > 0 ? 'Vanlig i Norge siste 7 dager: ' + k(s.sammen.norge.ping) + ' ms' : '';
     else if (g && g.ping > 0) l2 = 'Andre på ' + g.navn.toLowerCase() + ': ' + k(g.ping) + ' ms';
     var u = $('nt-ping-u'), sum = v + l2 + !!window.vaktSpol; if (u.getAttribute('data-sum') === sum) return; u.setAttribute('data-sum', sum); u.textContent = '';
@@ -125,8 +130,18 @@
     ms('rut', 'Ping til ruteren', 'Turen hjemme i huset'); if (erSl()) ms('pop', 'Ping til bakkestasjonen', 'Målt av antennen selv');
     var t = V('tap'); l.push(['tap', 'Pakketap', t >= 0 ? k(t, 1) + ' %' : '–', null, '', t < 0 ? 'Ikke målt da' : t > 0 ? 'I det minuttet' : 'Alt kom fram']); visTall(l);
   }
+  // Den første timen: det som er kjent med en gang. Resten av tallene trenger et døgn.
+  function visForste() {
+    var f = s.siste_fart, d = dish(), w = (s.lokal || {}).wifi, l = [], r = (s.lokal || {}).ruter_ms;
+    l.push(['fart1', 'Første hastighetstest', f ? k(f.ned) : '–', f ? k(f.opp) : null, f ? 'Mbit/s' : '', f ? fartMot() : (s.status || {}).fart_kjorer ? 'Tester nå' : 'Kommer om et øyeblikk']);
+    if (erSl()) l.push(['ant1', 'Antennen', d && d.hindring != null ? k(Math.max(0, 100 - d.hindring), d.hindring > 0 && d.hindring < 1 ? 2 : 1) : '–', null, d && d.hindring != null ? ' % fri sikt' : '', !d ? 'Får ikke lest antennen' : d.hindring == null ? 'Sikten er ikke målt ennå' : { godt: 'God sikt mot himmelen', middels: 'Litt i veien', daarlig: 'Mye i veien' }[window.vaktGrense.hindring(d.hindring)] || '']);
+    if (w && w.signal) l.push(['wifi1', 'Wi-Fi på denne PC-en', String(w.signal), null, ' %', [w.baand, { godt: 'Godt signal', middels: 'Middels signal', daarlig: 'Svakt signal' }[window.vaktGrense.wifi(w.signal)]].filter(Boolean).join('. ')]);
+    if (!erSl() || !(w && w.signal)) l.push(['rut1', 'Ping til ruteren', r > 0 ? k(r, r < 10 ? 1 : 0) : '–', null, r > 0 ? ' ms' : '', 'Turen hjemme i huset']);
+    visTall(l);
+  }
   function visTopp() {
     if (window.vaktSpol) { visSpolt(); return; }
+    if (forste()) { visForste(); return; }
     var f = s.siste_fart, b = brukNaa(), v = vanligFart(), d = window.vaktData, V = window.vaktVinduer, a = window.vaktAbo, lb = linjebruk(), sl = erSl(), l = [];
     l.push(['fart', 'Siste hastighetstest' + (f ? ', ' + dag(f.t) + ' kl. ' + kl(f.t) : ''), f ? k(f.ned) : '–', f ? k(f.opp) : null, f ? 'Mbit/s' : '', f ? fartMot() : 'Trykk «Hastighetstest»']);
     var bn = b.ned < 0 ? '' : v.ned > 0 ? andel(b.ned / v.ned * 100) + ' av linja ned, ' + (v.opp > 0 ? andel(Math.max(0, b.opp) / v.opp * 100) : '–') + ' opp.' + (lb ? ' Siste døgn: ' + andel(lb.snitt) + ' i snitt' : '') : 'Andelen av linja kommer etter første hastighetstest';

@@ -111,6 +111,7 @@
     var navn = a.navn.charAt(0).toUpperCase() + a.navn.slice(1);
     $('mnd-etter').disabled = a.m >= denne; $('mnd-for').disabled = !(mndData.forste > 0) || a.dager && a.dager.length && a.dager[0].t <= mndData.forste;
     b.textContent = ''; $('mnd-dager').textContent = ''; $('mnd-liten').textContent = '';
+    if (window.vaktKost) window.vaktKost(x.min > 0 ? a : null);
     if (!(x.min > 0)) { $('mnd-dom').textContent = navn + ': ingen målinger.'; return; }
     function mot(naa, for_, d, e, vist) { return for_ == null || !y ? '' : (Math.abs(naa - for_) < Math.pow(10, -d) ? 'Som måneden før' : 'Måneden før: ' + k(vist == null ? for_ : vist, d) + e); }
     var oppe = window.vaktOppe(x.oppetid);

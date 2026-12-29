@@ -229,7 +229,7 @@
     fliser(); innsikt(); funfacts(); kalender(); grafer(); tabell();
   }
   // Temaene. Kortene har faste plasser, og et kort som ikke står her, vises under «Oversikt».
-  var TEMA = { ping: ['histping', 'k-ping', 'jitterkort', 'timekort', 'ukegrafer', 'fysikkkort', 'merkekort'], brudd: ['k-brudd', 'stormkort'], fart: ['histfart', 'k-fart', 'jordahistkort'], vaer: ['vaerkort', 'taalerkort', 'stormkort'], logg: ['loggkort', 'varselkort', 'stattabkort'] }, tema = 'over';
+  var TEMA = { ping: ['histping', 'k-ping', 'jitterkort', 'timekort', 'ukegrafer', 'fysikkkort', 'merkekort'], brudd: ['k-brudd', 'stormkort'], fart: ['histfart', 'k-fart', 'lastkort', 'jordahistkort'], vaer: ['vaerkort', 'taalerkort', 'stormkort'], logg: ['loggkort', 'varselkort', 'stattabkort'] }, tema = 'over';
   function iTema(id, t) { return t === 'over' ? !Object.keys(TEMA).some(function (x) { return TEMA[x].indexOf(id) >= 0; }) : TEMA[t].indexOf(id) >= 0; }
   function visTema(t) {
     tema = t;

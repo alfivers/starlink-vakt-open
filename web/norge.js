@@ -178,7 +178,7 @@
       if (r && r.fylker && r.fylker.length) {
         k = kort(g, 'Fylkene den siste timen'); var u = el('ul', null, 'nr-fylker');
         r.fylker.forEach(function (x) { var li = el('li'); li.appendChild(el('i', null, { godt: 'ok', middels: 'warn', daarlig: 'bad' }[window.vaktGrense.omraade(x.brudd, x.av)] || '')); li.appendChild(el('b', x.navn)); li.appendChild(el('span', (x.brudd ? x.brudd + ' av ' + x.av + ' med brudd' : 'Ingen brudd, ' + linjer(x.av)) + (VAER[x.vaer] ? ' · ' + VAER[x.vaer].toLowerCase() : ''))); u.appendChild(li); });
-        k.appendChild(u); fot(k, 'Et fylke vises når minst én linje måler der. Tallet sier hvor mange det bygger på.');
+        k.appendChild(u); fot(k, 'Bare linjer på Starlink er med. Et fylke vises når minst én av dem måler der, og tallet sier hvor mange det bygger på.');
       }
       if (d.punkt && d.punkt.length) {
         k = kort(g, 'Hvor går trafikken ut på internett?', d.punkt.length === 1 ? 'Alle går ut i ' + d.punkt[0].navn : 'De fleste går ut i ' + d.punkt[0].navn);

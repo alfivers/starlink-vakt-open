@@ -167,13 +167,17 @@ func winFabrikk(klasse string, iid *iGUID) (unsafe.Pointer, error) {
 }
 
 // winVent venter til en IAsyncOperation er ferdig. Resultatet hentes etterpå med GetResults (funksjon 8).
-func winVent(op unsafe.Pointer) error {
+func winVent(op unsafe.Pointer) error { return winVentTil(op, 10*time.Second) }
+
+func winVentTil(op unsafe.Pointer, tak time.Duration) error {
 	var info unsafe.Pointer
 	if r := comKall(op, 0, uintptr(unsafe.Pointer(&iidAsync)), uintptr(unsafe.Pointer(&info))); int32(r) < 0 || info == nil {
 		return errors.New("IAsyncInfo mangler")
 	}
 	defer comKall(info, 2)
-	for frist := time.Now().Add(10 * time.Second); time.Now().Before(frist); time.Sleep(10 * time.Millisecond) {
+	steg := 10 * time.Millisecond
+	for frist := time.Now().Add(tak); time.Now().Before(frist); time.Sleep(steg) {
+		steg = min(steg+5*time.Millisecond, 500*time.Millisecond)
 		var st int32
 		if r := comKall(info, 7, uintptr(unsafe.Pointer(&st))); int32(r) < 0 {
 			return errors.New("Windows svarte ikke")

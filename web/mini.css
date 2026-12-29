@@ -21,3 +21,9 @@
 @container mini (max-width:285px){.mini-topp{display:none}.mini-h b{font-size:15px}.mini-f div:nth-child(3){display:none}.mini-f{grid-template-columns:auto auto}.mini-p{gap:8px}.mini-t strong{font-size:38px}}
 @container mini (max-height:205px){.mini-f span{display:none}.mini-h p{-webkit-line-clamp:1}}
 @container mini (max-height:150px){.mini-f{display:none}.mini-t strong{font-size:34px}}
+/* Nytt utseende (29.12.2026): samme nøytrale flater som nytt.css */
+:root{--natt:#0b0d13;--tekst:#eef0f5;--dempet:#a9afbd}
+.mini{background:#12151d}.mini.brudd{background:#2a151b}
+.mini-h button{border-radius:9px;background:#262b38}.mini-h button:hover{background:#323949}
+.mini-topp{text-shadow:0 0 4px #12151d,0 0 4px #12151d}
+.mini-f{border-top-color:rgba(238,240,245,.12)}

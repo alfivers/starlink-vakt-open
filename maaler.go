@@ -93,6 +93,7 @@ type Minutt struct {
 	VS bool    `json:"vs,omitempty"` // antennen varmet (snøsmelting) dette minuttet
 	Mx float32 `json:"mx,omitempty"` // den tregeste pingen (0.8.1), så toppene ikke forsvinner i snittet
 	AL bool    `json:"al,omitempty"` // linja gikk en annen vei enn Starlink, se reserve.go
+	SN bool    `json:"sn,omitempty"` // antennen var uten nett mens reservelinja bar trafikken (0.9.13)
 	SP bool    `json:"sp,omitempty"` // maskinen sparte strøm, så svartidene kan være for høye (0.9.11)
 	WS int     `json:"ws,omitempty"` // Wi-Fi: signalet i prosent (0 = kabel eller ukjent). Blir på maskinen, bortsett fra det vanlige for døgnet når brukeren har sagt ja, se delhjem.go
 	WF int     `json:"wf,omitempty"` // Wi-Fi: farten på koblingen til ruteren, Mbit/s
@@ -139,6 +140,7 @@ type Maaler struct {
 	bruddAL  bool      // og slik var det da bruddet som pågår, begynte
 
 	reserve   func() bool     // går linja en annen vei enn Starlink nå?
+	slNede    func() bool     // er Starlink nede mens en reservelinje bærer trafikken? (0.9.13)
 	intervall func() int      // sekunder mellom pingene, valgt av brukeren (nil = standard)
 	tredjeOk  atomic.Int64    // når det tredje målet sist svarte (levNaa, 0 = aldri). Følger ikke klokka på maskinen
 	sendtSek  [2]atomic.Int64 // sekundet hvert mål sist ble pinget i, så den tette målingen ikke pinger det samme en gang til
@@ -798,6 +800,7 @@ func (m *Maaler) lagreMinutt(start time.Time, buf []pingSvar, vbuf []float64) {
 	mn.IN, mn.I4, mn.I6 = ekstra.minuttVeier()
 	if m.reserve != nil {
 		mn.AL = m.reserve()
+		mn.SN = mn.AL && m.slNede != nil && m.slNede()
 	}
 	m.mu.Lock()
 	m.alSist = mn.AL // et brudd som begynner nå, hører til linja dette minuttet gikk over

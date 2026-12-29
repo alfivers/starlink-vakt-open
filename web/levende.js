@@ -133,7 +133,7 @@
       note: 'Signalet mellom denne maskinen og ruteren. Over 60 % er godt. Svakt Wi-Fi gir lav fart og hakking, selv om linja er bra.' }
   ];
 
-  var kjede = [], valgt = LEDD.net, peker = null, br = 99, brFarge = F.bad, obs = false, smal = false, hodeB = 0;
+  var kjede = [], valgt = LEDD.net, peker = null, br = 99, brFarge = F.bad, obs = false, utenom = false, smal = false, hodeB = 0;
   MAAL.forEach(function (m) {
     var b = el('button', null, m.kl || (m.bred ? 'bred' : '')), v = el('b'), kv = el('canvas'); b.type = 'button';
     m.navn = document.createTextNode(m.n); m.un = m.u ? el('i', m.u) : null; var sp = el('span'); sp.appendChild(m.navn); b.appendChild(sp); v.appendChild(document.createTextNode('–')); v.appendChild(el('small', m.e)); b.appendChild(v); if (m.un) b.appendChild(m.un);
@@ -229,13 +229,14 @@
 
   // ---------- Hvor på veien stopper det? ----------
   function finnBrudd() {
-    br = 99; brFarge = F.bad; obs = false;
+    br = 99; brFarge = F.bad; obs = false; utenom = false;
     var d = svar.dish || {}, n = (s && s.naa) || {}, i = function (x) { return kjede.indexOf(LEDD[x]); };
     if (window.vaktSpol) {
       var b = window.vaktSpol.brudd; if (!b) return;
       br = b.k === 'lokal' ? 0 : !sl ? i('rut') : b.k === 'hindring' ? i('ant') : b.k === 'antenne' ? i('rut') : b.k === 'nett' ? i('sat') : i('bak');
       if (b.k === 'hindring') brFarge = F.warn; return;
     }
+    utenom = !!(window.vaktReserve && window.vaktReserve(s)); if (utenom) { br = i('ant'); return; } // antennen er uten nett, men resten går en annen vei
     if (!s || s.fraLager || s.pause) return;
     if (s.dom && s.dom.uten_nett) { br = 0; return; }
     if (sl && d.hindret && !n.Brudd) { obs = true; return; } // noe i veien, men linja virker: bare antennen merkes
@@ -285,7 +286,7 @@
   function kjedeTall(dt) {
     kjede.forEach(function (l, i) {
       var feil = br < 99 && i === br + 1 || i === br && l === LEDD.ant, varsel = !feil && obs && l === LEDD.ant;
-      var kl = 'lv-ledd' + (varsel ? ' obs' : feil && i > br ? (brFarge === F.warn ? ' obs' : ' feil') : i > br ? ' borte' : ''); if (l.b.className !== kl) l.b.className = kl;
+      var kl = 'lv-ledd' + (varsel ? ' obs' : feil && i > br ? (brFarge === F.warn ? ' obs' : ' feil') : i > br && !(utenom && l === LEDD.net) ? ' borte' : ''); if (l.b.className !== kl) l.b.className = kl;
       if (i) { var ks = 'lv-strek' + (i - 1 === br ? ' brutt' : i - 1 > br ? ' borte' : ''); if (l.strek.className !== ks) l.strek.className = ks; }
       var tekst = tallet(l, dt);
       if (l.to) { // PC og antenne: både ned og opp

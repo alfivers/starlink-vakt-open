@@ -306,6 +306,8 @@
     if (L.slag === 'brudd') { fl.className = 'helt bad'; settTekst('v-status-u', 'Ingen svar fra nettet siden ' + tid(n.BruddFra) + '. ' + (annetNett(s) && n.Aarsak !== 'lokal' ? 'Ligger feilen utenfor huset, er det leverandøren som må rette den. Sjekk at boksen deres har strøm, og start den på nytt hvis det varer.' : bruddRaad[n.Aarsak] || 'Sjekk at antennen har strøm og fri sikt mot himmelen.') + (n.Aarsak === 'lokal' || annetNett(s) ? '' : ' Er det bare deg? Se fra mobilen: starlink.iversenonline.no/bare-meg.html')); return; }
     if (L.slag === 'test') { fl.className = 'helt ok'; settTekst('v-status-u', 'Det tar omtrent et halvt minutt. Tallene kommer her mens testen går.'); return; }
     if (L.slag === 'ujevn') { fl.className = 'helt middels'; settTekst('v-status-u', 'Noen pinger kommer ikke fram akkurat nå.'); return; }
+    var rf = window.vaktReserve ? window.vaktReserve(s) : 0;
+    if (rf) { fl.className = 'helt middels'; settTekst('v-status', 'Reservelinja er i bruk'); settTekst('v-status-u', 'Starlink har vært borte siden kl. ' + tid(rf).replace(':', '.') + '. Nettet ditt går en annen vei så lenge.'); return; }
     // På VPN går pingen gjennom tunnelen. Da skal ikke overskriften si noe om linja. Antennens egen ping gjelder Starlink alene.
     if (s.reserve && s.reserve.vpn) {
       var dp = s.lokal && s.lokal.dish && s.lokal.dish.pop_ping, vp = n.A > 0 ? n.A : n.B > 0 ? n.B : L.ping; fl.className = 'helt';
@@ -315,6 +317,7 @@
     var nivaa = L.niva, p = L.ping, tap = L.tap;
     var pt = (L.kvarter ? 'Pingen siste kvarter er ' : 'Pingen er ') + Math.round(p) + ' ms', fersk = L.fersk, tekst = pt + (fersk === 'godt' ? '. Det er vanlig på Starlink.' : fersk === 'middels' ? '. Linja holder til det meste, men er litt dårligere enn vanlig.' : '. Du kan merke det i samtaler og spill.');
     if (annetNett(s) && fersk === 'godt') tekst = pt + '. Det er bra.';
+    var fo = window.vaktForste ? window.vaktForste(s) : null; if (fo && fersk === 'godt' && nivaa === 'godt') { settTekst('v-status', 'Linja ser god ut så langt'); tekst = window.vaktMaalt(fo); }
     if (tap >= 0.5) tekst += ' Siste kvarter forsvant ' + komma(tap) + ' % av pakkene.';
     fl.className = 'helt ' + (nivaa === 'godt' ? 'ok' : nivaa === 'daarlig' ? 'bad' : nivaa);
     settTekst('v-status-u', tekst);
@@ -1092,7 +1095,7 @@
     ledd.forEach(function (x) { if (/^Starlinks nett/.test(x.navn)) punkt = x.ms; else if (x.navn !== 'Starlink-antennen') ruter = Math.max(ruter, x.ms); });
     if (!l.paa || !(ut > 0) || !ruter || n.Brudd) { boks.hidden = true; return; }
     var deler = [['hjemme', 'Hjemme hos deg', Math.min(ruter, ut)]];
-    if (punkt > ruter && punkt < ut) { deler.push(['rom', 'Opp til satellitten og ned til bakken', punkt - ruter]); deler.push(['ute', 'Videre ut på internett', ut - punkt]); }
+    if (punkt > ruter && punkt < ut && !document.body.classList.contains('ikke-sl')) { deler.push(['rom', 'Opp til satellitten og ned til bakken', punkt - ruter]); deler.push(['ute', 'Videre ut på internett', ut - punkt]); }
     else deler.push(['ute', 'Resten av veien', Math.max(0, ut - ruter)]);
     var linje = $('pd-linje'), tekst = $('pd-tekst'); linje.textContent = ''; tekst.textContent = '';
     deler.forEach(function (d) {

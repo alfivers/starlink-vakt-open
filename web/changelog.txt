@@ -1,5 +1,16 @@
 Linjevakt (tidligere Starlink-vakt): hva som er nytt, nyeste øverst.
 
+## 0.9.13 (29. desember 2026)
+- Nytt: roligere og ryddigere utseende i hele programmet. Alt ligger der det lå før.
+- Nytt: den første timen ser du hva som alt er målt, og når resten kommer. Før sto mye tomt.
+- Nytt: har du en reservelinje, viser forsiden to tall: hvor mye Starlink har vært oppe, og hvor mye nettet ditt har vært oppe.
+- Nytt: under Statistikk og Fart ser du pingen i ro og når linja er full, test for test.
+- Nytt: månedsrapporten viser hva som kostet mest nettid.
+- Nytt: egen programfil for Windows på ARM, for PC-er med Snapdragon.
+- Bedre: utgaven fra Microsoft Store ser selv etter nye versjoner og installerer dem når Windows tillater det.
+- Bedre: automatiske hastighetstester hoppes over når Windows sier at nettet har en datagrense.
+- Bedre: har du fiber, mobilt bredbånd eller et annet nett, er kort og tekster som bare gjelder Starlink borte.
+
 ## 0.9.12 (27. desember 2026)
 - Nytt: oppsettet er kortet ned til tre enkle steg.
 - Nytt: velg stedet ditt rett på kartet. Du kan også skrive en GPS-posisjon, for eksempel 59.4172, 10.4834. Fint for hytter og steder uten gateadresse.

@@ -119,6 +119,7 @@ type App struct {
 	fartNa       chan struct{}
 	sendNa       chan struct{} // ber om sending med en gang
 	oppdNa       chan bool
+	butikkNa     chan struct{} // serveren sier at en ny versjon er godkjent i Microsoft Store (0.9.13)
 	hintetNr     int           // siste versjonsnummer serveren har hintet om (bare brukt av sendeløkka)
 	nettTreff    int           // sendinger på rad der serveren kjente igjen Starlink, se nettvalg.go
 	installerNa  chan int      // versjonsnummeret brukeren har godkjent
@@ -156,7 +157,7 @@ func tilfeldigHex(n int) string {
 }
 
 func nyApp(dir string) (*App, error) {
-	a := &App{dir: dir, port: standardPort, token: tilfeldigHex(16), fartNa: make(chan struct{}, 1), sendNa: make(chan struct{}, 1), oppdNa: make(chan bool, 1), installerNa: make(chan int, 1), fartEndret: make(chan struct{}, 1)}
+	a := &App{dir: dir, port: standardPort, token: tilfeldigHex(16), fartNa: make(chan struct{}, 1), sendNa: make(chan struct{}, 1), oppdNa: make(chan bool, 1), butikkNa: make(chan struct{}, 1), installerNa: make(chan int, 1), fartEndret: make(chan struct{}, 1)}
 	a.cfg = Config{FartHver: fartTre, AutoOppdater: true}
 	if c, ok := lesInnstillinger(dir); ok {
 		a.cfg = c
@@ -215,6 +216,7 @@ func nyApp(dir string) (*App, error) {
 		return a.cfg.PingHver
 	}
 	a.maal.reserve = a.ikkeStarlinkNaa
+	a.maal.slNede = a.reserveNede
 	a.maal.lokal = a.lokal
 	a.cfg.Lat, a.cfg.Lon = rundSted(a.cfg.Lat, a.cfg.Lon)
 	if a.cfg.Ruter != "" && ruterAdresse(a.cfg.Ruter) == nil {

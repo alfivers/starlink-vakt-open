@@ -81,6 +81,7 @@ var oppdKlient = sendKlient
 func (a *App) oppdaterLokke(ctx context.Context) {
 	if iButikk() { // nye versjoner kommer fra Microsoft Store. Programmet verken ser etter eller henter en programfil selv
 		a.settOppd("Du har versjon "+versjon+". Microsoft Store oppdaterer programmet.", nil)
+		a.butikkOppdaterLokke(ctx)
 		return
 	}
 	// Den forrige programfila beholdes den første timen, så en oppdatering kan rulles tilbake for hånd.

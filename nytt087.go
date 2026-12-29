@@ -308,6 +308,7 @@ type Maaned struct {
 	Sum   HistSum     `json:"sum"`
 	Dager []HistPunkt `json:"dager"` // hver dag i måneden, også de uten målinger
 	Verst *HistPunkt  `json:"verst,omitempty"`
+	Kost  []Kostnad   `json:"kost"` // tiden uten nett etter årsak, den dyreste først (0.9.13)
 }
 
 func (l *Lager) maaned(m, na time.Time) *Maaned {
@@ -335,7 +336,9 @@ func (l *Lager) maaned(m, na time.Time) *Maaned {
 			x.Verst = &v
 		}
 	}
-	x.Sum = summer(&alt, slutt-fra.Unix(), l.alleBrudd(fra.Unix()), l.alleFart(fra.Unix()), fra.Unix(), slutt, mm)
+	bb := l.alleBrudd(fra.Unix())
+	x.Sum = summer(&alt, slutt-fra.Unix(), bb, l.alleFart(fra.Unix()), fra.Unix(), slutt, mm)
+	x.Kost = kostnader(bb, fra.Unix(), slutt)
 	return x
 }
 

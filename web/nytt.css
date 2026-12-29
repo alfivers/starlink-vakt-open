@@ -1,0 +1,119 @@
+/* Forslag til nytt utseende, bare en prøve. Metode: unslop av Damir Sokolovsky (@heydamir), CC BY 4.0. Lastes sist. */
+/* 1. Farger: nøytral natt i stedet for marineblått overalt, én aksent */
+:root{--bg:#0b0d13;--panel:#12151d;--panel2:#1b1f29;--line:rgba(238,240,245,.09);--fg:#eef0f5;--fg2:#c9ceda;--mute:#9aa1b1;--loft:#1b1f29;--dus:#aab1c0;--toppbg:#0b0d13f2;--glow:transparent;
+ --pri:#6fd0ff;--ok:#5fcf97;--okk:rgba(95,207,151,.3);--warn:#f0b65c;--warnk:rgba(240,182,92,.32);--bad:#f2777a;--badk:rgba(242,119,122,.34);--glass:#1b1f29;--c-ned:#5fcf97;--c-tom:#1b1f29;--c-j:#aab1c0;--up:#aab1c0;--r:14px}
+html{background:var(--bg)}
+h1,h2,.delhode h2,.kort h2{font-weight:600;letter-spacing:0}
+b,strong{font-weight:600}
+/* 2. Knapper: én fylt knapp, resten rolige. Samme hjørne overalt */
+button,.knapp,.valg button,.delskjul,.lv>.handlinger button,.fartpanel button,.nerdknapp{border-radius:9px;font-weight:500}
+button.pri,.valg button.paa{background:var(--pri);color:#06202f;border-color:transparent;font-weight:600}
+.valg{border-radius:11px;background:var(--panel2)}.valg button.paa{background:#2c3240;color:var(--fg)}
+.topp{padding:12px 24px}.topp-h{gap:4px}
+.topp .nerdknapp{background:none;color:var(--mute);font-size:14px;padding:4px 12px}.topp .nerdknapp:hover{background:var(--panel2);color:var(--fg)}
+.lenkeknapp{border-radius:4px}
+/* 3. Menyen */
+.side a,.side .side-lenke{border-radius:8px;font-size:14px;color:var(--fg2);min-height:36px}
+.side .ik{stroke:var(--mute);stroke-width:1.5}.side a.paa{font-weight:500}
+.unm button[aria-current]{font-weight:500}.side-sok,.side-bunn .side-oppd{border-radius:8px!important;background:var(--panel2)}
+.side-bunn .side-oppd{background:none!important;color:var(--mute);padding-left:0}
+/* 4. Toppen: dommen, så grafen som det ene store */
+.lv .helt,.lv .helt.ok,.lv .helt.middels,.lv .helt.bad{--panel:#12151d;--panel2:#1b1f29;--line:rgba(238,240,245,.09);--fg:#eef0f5;--mute:#aab1c0;--warn:#f0b65c;--bad:#f2777a;border-radius:16px 16px 0 0}
+.lv-foto{height:300px;opacity:.8}.lv-foto i{filter:saturate(.75)}
+.lv-foto::after{background:linear-gradient(180deg,transparent 0,rgba(18,21,29,.55) 150px,var(--panel) 296px),linear-gradient(90deg,var(--panel) 8%,rgba(18,21,29,.6) 44%,transparent)}
+#lv-c{height:230px;opacity:.6;-webkit-mask-image:linear-gradient(90deg,transparent 52%,#000 78%),linear-gradient(#000 45%,transparent);mask-image:linear-gradient(90deg,transparent 52%,#000 78%),linear-gradient(#000 45%,transparent);-webkit-mask-composite:source-in;mask-composite:intersect}
+.nt-hode{padding:32px 32px 0}
+.lv .helt .dom{font-size:36px;font-weight:600;gap:12px}.lv .helt .dom .puls{width:10px;height:10px}.helt.ok .puls{animation:none;box-shadow:none}
+.lv .helt .dom-tekst{font-size:16px;margin-top:8px;color:var(--fg2)}
+.lv .brafor{gap:4px 20px;margin-top:12px;font-size:14px}
+.brafor span,.brafor .brafor-godt,.brafor .brafor-middels,.brafor .brafor-daarlig{padding:0;border:0;border-radius:0;background:none;color:var(--fg2)}
+.brafor b{font-weight:400}.brafor .brafor-godt b{color:var(--fg2)}.brafor .brafor-godt::before{content:"";display:inline-block;width:6px;height:6px;margin-right:8px;border-radius:50%;background:var(--ok);vertical-align:2px}
+.brafor .brafor-middels::before,.brafor .brafor-daarlig::before{content:"";display:inline-block;width:6px;height:6px;margin-right:8px;border-radius:50%;background:var(--warn);vertical-align:2px}.brafor .brafor-daarlig::before{background:var(--bad)}
+.nt-puls{grid-template-columns:204px minmax(0,1fr);gap:32px;padding-top:36px}
+.nt-fl,.nt-fl svg{height:184px}
+.nt-stor b{font-size:92px}.nt-stor p{line-height:20px}
+#nt-strek{stroke-width:2.5}#nt-brudd rect{opacity:.28}.nt-graf p b,.nt-fl .nt-hoy{font-weight:500}
+/* 5. Tallene på én rad, med skille i stedet for piler i farger */
+.nt-tall{margin:32px 32px 0;padding:24px 0 0;border-top:1px solid var(--line)}
+.nt-tall b{font-weight:500;font-size:24px}.nt-tall b s{color:var(--mute);font-size:17px}.nt-bruk i{background:var(--fg2)}
+/* 6. Kjennetegnet: ruta fra PC-en til internett som én sammenhengende linje */
+.lv-kjede{margin-top:32px;padding:28px 24px 0;border-top:1px solid var(--line)}
+.lv-ledd,.lv-ledd:active:not(:disabled){width:auto;min-width:84px;padding-bottom:20px}
+.lv-ledd .lv-ikon,.lv-ledd:hover .lv-ikon{width:44px;height:44px;background:var(--panel);border:1.5px solid rgba(95,207,151,.55)}
+.lv-ledd:hover .lv-ikon{background:var(--panel2)}
+.lv-ledd svg{width:20px;height:20px;stroke:var(--fg2);stroke-width:1.5}
+.lv-ledd .lv-navn{font-weight:500;font-size:14px}
+.lv-strek{height:1.5px;margin:22px -20px 0;background:rgba(95,207,151,.55)}
+.lv-ledd[aria-pressed=true] .lv-ikon{background:var(--acc);border-color:var(--acc)}
+.lv-ledd[aria-pressed=true]::after{display:none}
+.lv-ledd.feil .lv-ikon{background:#4a2027;border-color:var(--bad)}.lv-ledd.obs .lv-ikon{background:#46351b;border-color:var(--warn)}
+.nt-punkt{background:var(--panel2);border-radius:0 0 16px 16px;padding:28px 32px}
+.nt-punkt h2{font-weight:600}#nt-p-fakta dd{font-weight:500}#nt-p-fakta div{border-color:var(--line)}
+.lv>.handlinger{margin-top:20px;padding:0;gap:8px}.lv>.handlinger button:not(.pri){background:var(--panel2)}.lv>.handlinger button:not(.pri):hover{background:#262b38}
+.adrmas{border-color:transparent;border-radius:12px;padding:14px 20px;background:var(--panel)}.adrmas .pri{background:var(--panel2);color:var(--fg);font-weight:500}.adrmas button:not(.pri){background:none;color:var(--mute)}
+.spol{border-radius:12px;padding:14px 20px}
+/* 7. Delene: overskrift, dom i ren tekst, flate kort */
+.delnav{padding:8px 0}.delnav a{border-radius:8px;font-size:14px}.delnav a.godt small{color:var(--mute)}
+.delhode{margin:48px 0 16px;padding-top:0;border-top:0}.delhode h2{font-size:22px}
+.delhode .deldom{padding:0;border:0;background:none;font-size:14px;font-weight:400}.delhode .deldom.godt{color:var(--mute)}
+.delskjul{background:none;color:var(--mute)}
+.kort{border-radius:14px;padding:24px}
+.bk,.bk:hover{background:var(--panel);border-color:transparent;border-radius:14px;transform:none;padding:18px 20px 60px}
+.bk:hover{background:var(--panel2)}.bk[aria-expanded=true]{background:var(--panel2);border-color:var(--acc)}
+.bk b{font-size:26px;font-weight:500}
+.bx-graf .st{stroke:#59617a}.bx-graf .fl{fill:#59617a;opacity:.12}.bk[aria-expanded=true] .st{stroke:var(--acc)}.bk[aria-expanded=true] .fl{fill:var(--acc)}
+.bx-graf rect{fill:#3b4254}.bx-graf .hoyest{fill:var(--acc)}.bx-maal{background:#2a2f3c;left:20px;right:20px}.bx-maal i{background:var(--fg2)}
+.bx-prikk{left:20px;right:20px}.bx-prikk i{height:6px;background:var(--ok);opacity:.8}.bx-prikk .nei{background:var(--warn)}
+.vaernaa .naaflis{background:var(--panel2);border-color:transparent;border-radius:10px;padding:14px 16px}.vaernaa .naaflis b,.vaernaa .naaflis.stor b{font-weight:500}
+.nt-soyler i{background:#3b4254}
+@media (max-width:1240px){.nt-tall>div{margin-bottom:20px}}
+@media (max-width:760px){.nt-puls{grid-template-columns:minmax(0,1fr);padding-top:22px}.nt-tall{margin:24px 18px 0;padding-top:20px}.lv-ledd,.lv-ledd:active:not(:disabled){min-width:0;width:56px}.lv-ledd .lv-ikon{width:40px;height:40px}.lv-strek{margin:20px -8px 0}.lv-kjede{padding:20px 4px 0}.lv .helt .dom{font-size:27px}.nt-hode{padding:20px 18px 0}}
+.lv-foto{-webkit-mask-image:linear-gradient(#000 30%,transparent 96%);mask-image:linear-gradient(#000 30%,transparent 96%)}
+@media (min-width:761px){.nt-puls{grid-template-columns:240px minmax(0,1fr);gap:20px}}
+.naaflis .nf-graf path,.lv-maal .bx-graf path{stroke-width:1.5}
+.nr-helt{background:var(--panel);border-color:transparent}
+.nr-puls i{animation:none;box-shadow:none}
+.nr-kort{border-color:transparent}
+.nr-skala{background:#2a2f3c}
+.nr-valg button[aria-pressed="true"]{background:#2c3240;color:var(--fg)}
+.vv-valg input:checked+span{color:#fff}.toast{color:#06202f}.toast{border-radius:10px}
+
+/* === Runde 2 (29.12.2026): samme knapper og farger som nettstedet === */
+:root{--pri:#1f76a6;--b2:#17303f;--b2h:#1d3c4f;--b2t:#a8e1ff}
+button.pri,.adrmas .pri{background:#1f76a6;color:#fff}button.pri:hover{background:#2784b6;border-color:transparent}
+.adrmas .pri{background:var(--b2);color:var(--b2t)}
+/* Skjemaer, faner og piller på de andre sidene */
+input,select,textarea{background:#0b0d13;border-color:rgba(238,240,245,.22);border-radius:9px}
+.pille,.pille.ok,.pille.warn,.pille.bad{background:var(--panel2);border-color:transparent;font-size:13px}
+button:hover,.knapp:hover{border-color:transparent;background:#262b38}
+/* 8. Den første tiden: det som er kjent nå, og det som kommer */
+.forste-time .spol,.forste-time .spol-brudd,.forste-time [data-gr=dogn],.forste-time [data-hopp=dogn]{display:none!important}
+.forste-time .nt-tall{grid-template-columns:repeat(3,minmax(0,1fr))}
+.fo-plan{margin:32px 32px 0;padding-top:28px;border-top:1px solid var(--line)}.fo-plan h2{font-size:17px;margin:0 0 20px}
+.fo-plan ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+.fo-plan li{position:relative;padding:24px 16px 0 0;display:flex;flex-direction:column;gap:4px;color:var(--mute);font-size:14px;line-height:1.4}
+.fo-plan li b{color:var(--fg);font-weight:500;font-size:15px}
+.fo-plan li::before{content:"";position:absolute;left:0;top:4px;width:10px;height:10px;box-sizing:border-box;border-radius:50%;border:1.5px solid #59617a;background:var(--panel);z-index:1}
+.fo-plan li::after{content:"";position:absolute;left:10px;right:0;top:8px;height:1.5px;background:#2c3240}.fo-plan li:last-child::after{display:none}
+.fo-plan li.klar::before{background:var(--ok);border-color:var(--ok)}
+.fo-plan>p{margin:20px 0 0;color:var(--mute);font-size:14px}
+/* 9. To tall når reservelinja har tatt over */
+.to-oppe{margin:32px 32px 0;padding-top:28px;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr;gap:40px}
+.to-oppe h2{font-size:15px;font-weight:500;margin:0;color:var(--fg2)}.to-oppe b{display:block;font-size:44px;font-weight:300;line-height:1.2;font-variant-numeric:tabular-nums}.to-oppe b small{font-size:18px;color:var(--mute)}
+.to-oppe p{margin:8px 0 0;font-size:14px;color:var(--mute)}.to-akse,.to-oppe .to-akse{display:flex;justify-content:space-between;font-size:13px;margin-top:4px;color:var(--mute)}
+.to-spor{position:relative;height:10px;margin-top:12px;border-radius:3px;background:rgba(95,207,151,.5);overflow:hidden}.to-spor i{position:absolute;top:0;bottom:0;min-width:3px;background:var(--bad)}
+.reserve-naa .nt-tall,.reserve-naa .nt-punkt,.reserve-naa .brafor{display:none!important}
+/* 10. Ping når linja er full, og hva som kostet mest nettid */
+.la-boks{position:relative;margin-top:16px}.la-boks svg{display:block;width:100%;height:160px;overflow:visible}
+.la-boks span{position:absolute;left:0;top:-2px;font-size:12px;color:var(--mute);background:var(--panel);padding-right:6px}.la-boks #last-y2{top:72px}
+.la-ro,.la-full{fill:none;stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round}.la-ro{stroke:var(--ok)}.la-full{stroke:var(--pri)}.la-pkt{stroke-width:7;stroke-linecap:round}
+.la-nett{stroke:var(--line);vector-effect:non-scaling-stroke}.pk.la-pro{background:var(--ok)}.pk.la-pfull{background:var(--pri)}
+.kost-tittel{font-size:16px;font-weight:600;margin:24px 0 12px}.kost-liste{list-style:none;margin:0 0 20px;padding:0;display:grid;gap:10px}
+.kost-liste li{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr) minmax(96px,auto) 72px;gap:16px;align-items:center;font-size:14px}.kost-liste b{font-weight:500;text-align:right}.kost-liste small{color:var(--mute);font-size:13px}
+.kost-strek{height:8px;border-radius:3px;background:var(--panel2);overflow:hidden}.kost-strek i{display:block;height:100%;background:var(--fg2)}
+@media (max-width:760px){.forste-time .nt-tall{grid-template-columns:1fr}.fo-plan,.to-oppe{margin:24px 18px 0}.to-oppe{grid-template-columns:1fr;gap:28px}.fo-plan ol{grid-template-columns:1fr}.fo-plan li{padding:0 0 18px 24px}.fo-plan li::after{left:4px;top:12px;bottom:-4px;right:auto;width:1.5px;height:auto}
+.kost-liste li{grid-template-columns:minmax(0,1fr) auto;gap:4px 12px}.kost-strek{grid-column:1/-1;grid-row:2}.kost-liste small{display:none}}
+.lv-strek.brutt{background:repeating-linear-gradient(90deg,var(--bad) 0 6px,transparent 6px 12px)}.lv-strek.borte{opacity:.4}
+.reserve-naa .lv-ledd.borte b,.reserve-naa .lv-ledd.feil b{visibility:hidden}.reserve-naa .lv-ledd[aria-pressed=true] .lv-ikon{background:var(--panel);border-color:rgba(95,207,151,.55)}.reserve-naa .lv-ledd[aria-pressed=true] svg{stroke:var(--fg2)}
+/* Tekst bare for andre nett enn Starlink kan stå midt i en setning */
+body.ikke-sl span.annet-bare{display:inline}
