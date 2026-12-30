@@ -64,6 +64,13 @@ type Fart struct {
 	WF int    `json:"wf,omitempty"` // Wi-Fi: farten på koblingen til ruteren, Mbit/s
 	WB string `json:"wb,omitempty"` // Wi-Fi: båndet
 	UB bool   `json:"ub,omitempty"` // langt under det vanlige: testet en gang til
+	// Fra 0.9.15, også bare på maskinen: hva selve maskinen og kabelen gjorde under testen
+	SB int  `json:"sb,omitempty"` // strømmer som falt ut underveis
+	LF int  `json:"lf,omitempty"` // kabel: farten kortet er koblet med, Mbit/s
+	LH bool `json:"lh,omitempty"` // kabel: halv dupleks
+	RF int  `json:"rf,omitempty"` // feil på vei inn til kortet mens testen gikk
+	LT int  `json:"lt,omitempty"` // det meste denne maskinen kan måle, Mbit/s (eldre Raspberry Pi)
+	KS bool `json:"ks,omitempty"` // ned langt under opp uten at pingen steg: se på kabelen
 }
 
 func nyttLager(dir string) *Lager {

@@ -94,5 +94,6 @@ func (a *App) merkFart(f *Fart) {
 // fartTilSending er testen slik den sendes: uten koblingen på maskinen og uten våre egne merker.
 func fartTilSending(f Fart) Fart {
 	f.KO, f.WS, f.WF, f.WB, f.UB = "", 0, 0, "", false
+	f.SB, f.LF, f.LH, f.RF, f.LT, f.KS = 0, 0, false, 0, 0, false
 	return f
 }

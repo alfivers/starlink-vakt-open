@@ -424,6 +424,18 @@
     if (!anker && !annetNett(s)) { anker = 'starlink'; navn = 'Starlink-ruteren'; }
     return [anker, navn];
   }
+  // 0.9.15: det maskinen og kabelen viste under testen. Står bare når det er noe å si.
+  function fartMerk(f) {
+    var t = '';
+    if (f.sb > 4) t += ' Forbindelsen til testserveren falt ut flere ganger, så tallet kan være for lavt.';
+    else if (f.sb > 0) t += (f.sb === 1 ? ' Én strøm' : ' ' + f.sb + ' strømmer') + ' falt ut underveis og ble erstattet.';
+    if (f.lh) t += ' Kabelen er koblet med halv dupleks (' + f.lf + ' Mbit/s). Det gir ofte treg nedlasting: prøv en annen kabel eller port.';
+    else if (f.lf > 0 && f.lf < 1000) t += ' Kabelen er koblet med ' + f.lf + ' Mbit/s' + (f.ned >= f.lf * 0.8 ? ', og det er det meste denne maskinen kan måle. Linja kan være raskere.' : '.');
+    else if (f.lt > 0 && f.ned >= f.lt * 0.8) t += ' Denne maskinen kan måle høyst rundt ' + f.lt + ' Mbit/s, så linja kan være raskere.';
+    if (f.rf > 0) t += ' Nettverkskortet fikk ' + f.rf + ' feil på vei inn mens testen gikk: prøv en annen kabel eller port.';
+    if (f.ks) t += ' Nedlastingen er mye lavere enn opplastingen, og pingen steg ikke. Da er det oftest kabelen, porten eller maskinen som holder igjen, ikke linja.' + (f.rf > 0 || f.lh ? '' : ' Prøv en annen kabel eller port i ruteren.');
+    return t;
+  }
   function visDNS(s) {
     var d = s.dns, kort = $('dnskort'); if (!kort) return;
     kort.hidden = !d; if (!d) return;
@@ -839,7 +851,7 @@
       settTekst('i-id', s.id || '–');
       visKart(s.punkt);
       var fd = s.siste_fart;
-      settTekst('v-fart-detalj', fd ? 'Siste test: ping i ro ' + ms(fd.ping) + (fd.pned ? ', under nedlasting ' + ms(fd.pned) : '') + (fd.popp ? ', under opplasting ' + ms(fd.popp) : '') + (fd.colo ? '. Cloudflare-datasenter: ' + fd.colo : '') + '. Brukte ' + Math.round(fd.mb) + ' MB.' + (fd.ko === 'kabel' ? ' Målt med kabel.' : fd.ko === 'wifi' ? ' Målt på Wi-Fi' + (fd.wb ? ' (' + fd.wb + ')' : '') + (fd.wf > 0 && fd.wf < 2 * fd.ned ? '. Koblingen til ruteren er ' + fd.wf + ' Mbit/s, så det kan være Wi-Fi som holder igjen.' : '.') : '') + (fd.ub ? ' Mye lavere enn vanlig hos deg, så den testes en gang til.' : '') : '');
+      settTekst('v-fart-detalj', fd ? 'Siste test: ping i ro ' + ms(fd.ping) + (fd.pned ? ', under nedlasting ' + ms(fd.pned) : '') + (fd.popp ? ', under opplasting ' + ms(fd.popp) : '') + (fd.colo ? '. Cloudflare-datasenter: ' + fd.colo : '') + '. Brukte ' + Math.round(fd.mb) + ' MB.' + (fd.ko === 'kabel' ? ' Målt med kabel.' : fd.ko === 'wifi' ? ' Målt på Wi-Fi' + (fd.wb ? ' (' + fd.wb + ')' : '') + (fd.wf > 0 && fd.wf < 2 * fd.ned ? '. Koblingen til ruteren er ' + fd.wf + ' Mbit/s, så det kan være Wi-Fi som holder igjen.' : '.') : '') + (fd.ub ? ' Mye lavere enn vanlig hos deg, så den testes en gang til.' : '') + fartMerk(fd) : '');
       visSammen(s.sammen, s.egen7); visMaaling(s); visVerve(s); visVaerFlis();
       // Programmet lukker vinduer med nøyaktig tittelen «Linjevakt». Visningen av en annen maskin skal ikke rammes.
       if (!lagret) { var tittel = s.kan_endre ? 'Linjevakt' : 'Linjevakt (hjemmenett)'; if (document.title !== tittel) document.title = tittel; }

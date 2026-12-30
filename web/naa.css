@@ -32,7 +32,7 @@ table{border-collapse:collapse}
 
 /* Nettet mitt: kortene står samlet etter undermenyen */
 #oversikt.s-nettet{display:flex;flex-direction:column}#oversikt.s-nettet>*{min-width:0;flex:none}
-#oversikt.s-nettet:not(.egen-rekke)>.ug-1{order:1}#oversikt.s-nettet:not(.egen-rekke)>.ug-2{order:2}#oversikt.s-nettet:not(.egen-rekke)>.ug-3{order:3}#oversikt.s-nettet:not(.egen-rekke)>.ug-4{order:4}#oversikt.s-nettet:not(.egen-rekke)>.ug-5{order:5}#oversikt.s-nettet:not(.egen-rekke)>.ug-6{order:6}#oversikt.s-nettet:not(.egen-rekke)>.ug-7{order:7}
+#oversikt.s-nettet:not(.egen-rekke)>.ug-1{order:1}#oversikt.s-nettet:not(.egen-rekke)>.ug-2{order:2}#oversikt.s-nettet:not(.egen-rekke)>.ug-3{order:3}#oversikt.s-nettet:not(.egen-rekke)>.ug-4{order:4}#oversikt.s-nettet:not(.egen-rekke)>.ug-5{order:5}#oversikt.s-nettet:not(.egen-rekke)>.ug-6{order:6}#oversikt.s-nettet:not(.egen-rekke)>.ug-7{order:7}#oversikt.s-nettet:not(.egen-rekke)>.ug-8{order:8}
 
 /* ---------- Toppen ---------- */
 .lv .helt,.lv .helt.ok,.lv .helt.middels,.lv .helt.bad{height:auto;min-height:0;padding:0 0 1px;border:0;border-radius:22px 22px 0 0;background:var(--panel);isolation:isolate;overflow:hidden}

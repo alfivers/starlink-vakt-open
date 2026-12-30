@@ -375,7 +375,7 @@
     s = e.detail.s; token = e.detail.token;
     var d = s.lokal && s.lokal.dish;
     if (d && !s.fraLager && s.ser_bruk !== false) { naRad.push([d.ned || 0, d.opp || 0]); if (naRad.length > 150) naRad.shift(); }
-    $('forbrukkort').hidden = s.ser_bruk === false && !s.fraLager;
+    $('forbrukkort').hidden = $('enhetkort').hidden = s.ser_bruk === false && !s.fraLager; // andre skjermer hjemme ser begge når forbruket vises der (0.9.15)
     $('fb-na').textContent = d ? tall(d.ned || 0) + ' / ' + tall(d.opp || 0) + ' Mbit/s' : '–';
     visAntennen(); tegnNa();
     var fk = !!(s.status && s.status.fart_kjorer); $('b-fart').classList.toggle('jobber', fk); if (forrigeFart && !fk && $('fartpanel').hidden) toast('Hastighetstesten er ferdig'); forrigeFart = fk;

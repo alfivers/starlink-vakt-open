@@ -590,7 +590,10 @@ func (a *App) apiStatus(w http.ResponseWriter, r *http.Request) {
 		// Andre på hjemmenettet ser målingene, men ikke enhetens ID, postnummeret, stedet, adressene i nettet,
 		// navnetjeneren eller varslene (de kan nevne enheter).
 		ut["id"], ut["ruter"], ut["postnr"], ut["sted"], ut["lokal"] = "", "", "", nil, a.lokalMedSml().forAndre(a.serBruk(r))
-		ut["dns"], ut["varsler"] = nil, map[string]any{"logg": []Varsel{}, "stille_til": 0, "aktiv": ""}
+		ut["varsler"] = map[string]any{"logg": []Varsel{}, "stille_til": 0, "aktiv": ""}
+		if !a.serBruk(r) { // navnetjeneren følger samme valg som forbruket og enhetene (0.9.15)
+			ut["dns"] = nil
+		}
 	}
 	svarJSON(w, ut)
 }

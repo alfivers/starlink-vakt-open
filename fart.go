@@ -84,6 +84,11 @@ var sisteColo atomic.Value
 
 var fartKlient = &http.Client{Timeout: 30 * time.Second}
 
+// fartBrudd teller strømmene som falt ut i testen som går. Hver retning får erstattet opptil fartBruddMaks.
+var fartBrudd atomic.Int64
+
+const fartBruddMaks = 4
+
 func (a *App) fartLokke(ctx context.Context) {
 	nyttForsok := false     // en planlagt test som feilet, prøves én gang til etter et kvarter
 	var ventTil time.Time   // en planlagt test venter på ledig linje, høyst til dette tidspunktet
@@ -229,6 +234,10 @@ func (a *App) fartLokke(ctx context.Context) {
 			f.UB = true // kan være noen i huset som brukte linja, eller en treg testserver: sjekk før tallet blir stående
 			kontroll = time.Now().Add(15 * time.Minute)
 		}
+		f.KS = fartKabelMistenkt(f) // etter at vi vet om testen gikk over Starlink
+		if planlagt && !erKontroll && (f.KS || f.SB > fartBruddMaks) && kontroll.IsZero() {
+			kontroll = time.Now().Add(15 * time.Minute) // kan være tilfeldig: se om det gjentar seg
+		}
 		rekord := rekordVarsel(f, a.lager.alleFart(0))
 		a.lager.leggTilFart(f)
 		if rekord != nil {
@@ -301,7 +310,10 @@ func maalFart(ctx context.Context, m *Maaler) (Fart, error) {
 	var f Fart
 	f.T = time.Now().Unix()
 	f.Ping = hvilePing(m.lager.minutter(f.T-5*60), m.naa().A)
+	foer, ute := koblingNaa(), int64(0)
+	fartBrudd.Store(0)
 	ned, nb, pn, err := overfor(ctx, true)
+	ute += fartBrudd.Swap(0)
 	f.MB = float32(float64(nb) / 1e6) // også når testen feiler: det er brukt
 	if err != nil {
 		return f, err
@@ -314,6 +326,7 @@ func maalFart(ctx context.Context, m *Maaler) (Fart, error) {
 	}
 	f.Ned, f.Opp = float32(ned), float32(opp)
 	f.PNed, f.POpp = pn, po
+	merkKobling(&f, foer, koblingNaa(), int(ute+fartBrudd.Load()))
 	if c, ok := sisteColo.Load().(string); ok {
 		f.Colo = c
 	}
@@ -404,10 +417,18 @@ func overfor(ctx context.Context, ned bool) (mbit float64, totalt int64, lastPin
 					if _, nei := e.(avvist); nei {
 						feil.Store(&e)
 						stopp() // ingen vits i å fortsette
-					} else {
-						feil.CompareAndSwap(nil, &e)
+						return
 					}
-					return
+					// En strøm som faller ut, erstattes (0.9.15). Før ble den borte, og testen viste for lavt uten å si fra.
+					if fartBrudd.Add(1) > fartBruddMaks {
+						feil.CompareAndSwap(nil, &e)
+						return
+					}
+					select {
+					case <-c.Done():
+						return
+					case <-time.After(200 * time.Millisecond):
+					}
 				}
 			}
 		}()
