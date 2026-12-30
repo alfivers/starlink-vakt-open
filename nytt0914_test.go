@@ -63,6 +63,11 @@ func TestLevendePaaAndreEnheter(t *testing.T) {
 	a := &App{lager: nyttLager(t.TempDir()), lokal: &Lokal{}}
 	a.cfg.LAN = true // vilkårene er ikke godtatt, så målingen startes ikke her
 	na := time.Now().Unix()
+	forbruket.mu.Lock() // uten noe målt forbruk er svaret tomt
+	dager, tid := forbruket.Dager, forbruket.tid
+	forbruket.Dager, forbruket.tid = []ForbrukTid{{D: time.Unix(na, 0).Format("2006-01-02"), Ned: 3e9, Opp: 1e9}}, na
+	forbruket.mu.Unlock()
+	defer func() { forbruket.mu.Lock(); forbruket.Dager, forbruket.tid = dager, tid; forbruket.mu.Unlock() }()
 	for felt, v := range map[int]float32{levNed: 50, levOpp: 5, levPCN: 7, levPCO: 1} {
 		levende.legg(felt, na, v)
 	}
