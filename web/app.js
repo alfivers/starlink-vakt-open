@@ -411,7 +411,7 @@
     }
     lokalRad(boks, 'Hindring', komma(d.hindring, d.hindring < 1 ? 2 : 1) + ' %', (d.hindret_naa ? 'Sikten er hindret akkurat nå' : { godt: 'Fri sikt', middels: 'Litt i veien', daarlig: 'Mye i veien, vurder å flytte antennen' }[G.hindring(d.hindring)]) + (d.hindr_sek > 0 && d.hindr_mellom > 0 ? ' · typisk ' + varighet(Math.round(d.hindr_sek)) + ' hver gang, ' + varighet(d.hindr_mellom) + ' mellom' : ''), G.verst(G.hindring(d.hindring), d.hindret_naa ? 'middels' : 'godt'));
     lokalRad(boks, 'Antennens egen ping', ms(d.pop_ping), 'Til Starlink-punktet' + (d.pop_tap > 0 ? ' · ' + komma(d.pop_tap) + ' % tap' : ''), (karakterPing(d.pop_ping) || [''])[0]);
-    if (nerd) lokalRad(boks, 'Trafikk nå', komma(d.ned) + ' / ' + komma(d.opp), 'Mbit/s ned/opp' + (d.hw ? ' · ' + d.hw : '') + (d.sw ? ' · ' + d.sw : ''));
+    if (nerd && status && status.ser_bruk !== false) lokalRad(boks, 'Trafikk nå', komma(d.ned) + ' / ' + komma(d.opp), 'Mbit/s ned/opp' + (d.hw ? ' · ' + d.hw : '') + (d.sw ? ' · ' + d.sw : ''));
     visAntenneMer(boks, d, l.hist);
     (d.varsler || []).forEach(function (v) { lokalRad(boks, 'Varsel fra antennen', varselNavn[v] || v, nerd ? v : '', v === 'is_heating' || v === 'install_pending' || v === 'is_power_save_idle' ? '' : 'middels'); });
   }
@@ -854,7 +854,7 @@
       stedForrige = stedNr || stedForrige;
       if (forsteGang) {
         forsteGang = false;
-        $('i-fart').value = String(s.fart_hver); $('i-auto').checked = s.auto_oppdater; $('i-deler').checked = s.deler !== false; $('i-lan').checked = s.lan; $('i-autostart').checked = s.autostart; $('i-skrivebord-rad').hidden = !(s.skrivebord && s.skrivebord.kan); $('i-skrivebord').checked = !!(s.skrivebord && s.skrivebord.paa);
+        $('i-fart').value = String(s.fart_hver); $('i-auto').checked = s.auto_oppdater; $('i-deler').checked = s.deler !== false; $('i-lan').checked = s.lan; $('i-lan-bruk').checked = !!s.lan_bruk; $('i-lan-bruk-rad').hidden = !s.lan; $('i-autostart').checked = s.autostart; $('i-skrivebord-rad').hidden = !(s.skrivebord && s.skrivebord.kan); $('i-skrivebord').checked = !!(s.skrivebord && s.skrivebord.paa);
         $('i-ping').value = String(s.ping_hver || 5); $('i-ant-hver').value = String(s.ant_hver || 0); $('i-wifi-hver').value = String(s.wifi_hver || 0); $('i-ruter').value = s.ruter || ''; $('i-tilkobling').value = s.tilkobling || ''; $('i-fart-tak').value = String(s.fart_tak || 0); $('i-lokal').checked = s.lokal_paa != null ? !!s.lokal_paa : !!(s.lokal && s.lokal.paa);
         $('i-behold').value = String(s.behold || 400); beholdNaa = s.behold || 400; $('i-fart-smart').checked = s.fart_smart !== false; $('i-batteri').checked = !s.batteri || s.batteri.paa !== false; $('i-klokke').checked = !!(s.klokke && s.klokke.paa); $('i-klokke-rad').hidden = !(s.klokke && s.klokke.kan); $('i-mini').checked = !s.mini || s.mini.paa !== false; $('i-mini-rad').hidden = !(s.mini && s.mini.kan);
         $('i-strom-sone').value = s.strom_sone || ''; $('i-strom-nett').value = s.strom_nett == null ? 45 : s.strom_nett;
@@ -1361,9 +1361,10 @@
     'i-ant-hver': ['ant_hver', tallFra], 'i-wifi-hver': ['wifi_hver', tallFra], 'i-fart': ['fart_hver', tallFra], 'i-ping': ['ping_hver', tallFra], 'i-fart-tak': ['fart_tak', tallFra], 'i-behold': ['behold', tallFra],
     'i-ruter': ['ruter', function (e) { return e.value.trim(); }], 'i-postnr': ['postnr', function (e) { return e.value.trim(); }],
     'i-strom-nett': ['strom_nett', function (e) { var v = tallFra(e); if (isNaN(v)) { v = 45; e.value = 45; } return Math.max(0, Math.min(300, v)); }], // tomt felt betyr standarden, ikke gratis nettleie
-    'i-deler': 'deler', 'i-krasj': 'krasj_send', 'i-auto': 'auto_oppdater', 'i-lan': 'lan', 'i-lokal': 'lokal', 'i-fart-smart': 'fart_smart', 'i-batteri': 'batteri', 'i-klokke': 'klokke', 'i-mini': 'mini',
+    'i-deler': 'deler', 'i-krasj': 'krasj_send', 'i-auto': 'auto_oppdater', 'i-lan': 'lan', 'i-lan-bruk': 'lan_bruk', 'i-lokal': 'lokal', 'i-fart-smart': 'fart_smart', 'i-batteri': 'batteri', 'i-klokke': 'klokke', 'i-mini': 'mini',
     'i-varsel': 'varsel', 'i-varsel-kval': 'varsel_kval', 'i-varsel-ant': 'varsel_ant', 'i-varsel-morgen': 'varsel_morgen', 'i-varsel-vaer': 'varsel_vaer', 'i-varsel-natt': 'varsel_natt'
   };
+  $('i-lan').addEventListener('change', function () { $('i-lan-bruk-rad').hidden = !this.checked; });
   Object.keys(LAGRES).forEach(function (id) {
     var e = $(id), hva = LAGRES[id], bryter = e.type === 'checkbox';
     e.addEventListener('change', function () {

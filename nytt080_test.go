@@ -25,7 +25,7 @@ func TestBareMaskinen(t *testing.T) {
 func TestForAndre(t *testing.T) {
 	vei := []Ledd{{Navn: "Ruter", Adr: "192.168.1.1", Ms: 2}}
 	l := LokalStatus{Ruter: "192.168.1.1", Vei: vei, Wifi: &Wifi{Signal: 80, Punkt: "aa:bb"}}
-	u := l.forAndre()
+	u := l.forAndre(false)
 	if u.Ruter != "" || u.Vei[0].Adr != "" || u.Vei[0].Ms != 2 || u.Wifi.Punkt != "" || u.Wifi.Signal != 80 {
 		t.Errorf("ble %+v", u)
 	}

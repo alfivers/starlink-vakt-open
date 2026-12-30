@@ -338,7 +338,11 @@ func (a *App) sjekkGrense() {
 	}
 }
 
-func (a *App) apiForbruk(w http.ResponseWriter, _ *http.Request) {
+func (a *App) apiForbruk(w http.ResponseWriter, r *http.Request) {
+	if !a.serBruk(r) {
+		http.Error(w, "", http.StatusForbidden)
+		return
+	}
 	a.mu.Lock()
 	grense, dag := a.cfg.ForbrukGrense, max(a.cfg.ForbrukDag, 1)
 	a.mu.Unlock()

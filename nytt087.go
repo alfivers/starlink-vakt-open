@@ -69,7 +69,7 @@ func (a *App) apiSpol(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	trafikk := []ForbrukTid{}
-	if fraMaskinen(r) { // forbruket er stengt for andre på hjemmenettet, slik som i /api/forbruk
+	if a.serBruk(r) { // samme valg som i /api/forbruk
 		forbruket.mu.Lock()
 		for _, t := range forbruket.Timer {
 			if innenfor(t.T, fra-3600, til) {
@@ -287,7 +287,7 @@ func (a *App) apiFortelling(w http.ResponseWriter, r *http.Request) {
 	na := time.Now()
 	fra := midnatt(na).AddDate(0, 0, -1).Unix()
 	var timer []ForbrukTid
-	if fraMaskinen(r) {
+	if a.serBruk(r) {
 		forbruket.mu.Lock()
 		timer = slices.Clone(forbruket.Timer)
 		forbruket.mu.Unlock()

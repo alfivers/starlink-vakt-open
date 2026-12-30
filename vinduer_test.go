@@ -164,7 +164,7 @@ func TestKronerIdag(t *testing.T) {
 	}
 }
 
-// Andre på hjemmenettet skal ikke se forbruket eller enhetene.
+// Andre på hjemmenettet skal ikke se forbruket eller enhetene når det er skjult.
 func TestVinduerForAndre(t *testing.T) {
 	dir := t.TempDir()
 	a := &App{dir: dir, lager: nyttLager(dir), maal: &Maaler{}}

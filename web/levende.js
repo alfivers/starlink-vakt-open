@@ -18,6 +18,9 @@
 
   // ---------- Siste verdi: fra den tette målingen, ellers fra den vanlige statusen ----------
   // Gamle tall er ikke «nå»: under pause og etter dvale vises en strek til neste måling kommer.
+  // Forbruket vises på andre enheter hjemme bare når det er slått på (0.9.14).
+  var SKJULT = 'Forbruket vises bare på maskinen Linjevakt kjører på. Vil du se det her også, slår du på «Vis forbruket på andre enheter» under Innstillinger på den maskinen.';
+  function skjult() { return !!s && !s.fraLager && s.ser_bruk === false; }
   function reserve(f) {
     if (!s || s.fraLager || s.pause) return -1;
     var n = s.naa || {}, l = s.lokal || {}, d = l.dish, na = Date.now() / 1000, grense = 2 * (s.ping_hver || 5) + 5;
@@ -26,6 +29,7 @@
     if (f === 'b') return fersk ? n.B : -1;
     if (f === 'v') return fersk && n.V > 0 ? n.V : -1;
     if (f === 'rut') return l.ruter_tid && na - l.ruter_tid < Math.max(grense, 90) ? l.ruter_ms : -1;
+    if (skjult() && (f === 'ned' || f === 'opp')) return -1; // 0 fra programmet betyr her at tallet er holdt tilbake
     if (d && f === 'ned') return d.ned || 0;
     if (d && f === 'opp') return d.opp || 0;
     if (d && f === 'pop') return d.pop_ping > 0 ? d.pop_ping : -1; // 0 betyr her at tallet mangler, ikke at punktet er stille
@@ -99,8 +103,8 @@
     };
   }
   var MAAL = [
-    { n: 'Antenne ned akkurat nå', ns: 'Antenne ned', u: 'hele huset, ikke bare denne PC-en', under: merkeAntenne, f: 'ned', d: 1, e: 'Mbit/s', slBare: true, t: 'Ned gjennom antennen', knapp: 'Åpne forbruket', til: 'forbrukkort', fakta: trafikk('ned', 'Lastet ned'), note: 'Det hele huset laster ned akkurat nå, lest fra antennen hvert sekund.' },
-    { n: 'Antenne opp akkurat nå', ns: 'Antenne opp', u: 'hele huset, ikke bare denne PC-en', under: merkeAntenne, f: 'opp', farge: 'opp', d: 1, e: 'Mbit/s', slBare: true, t: 'Opp gjennom antennen', knapp: 'Åpne forbruket', til: 'forbrukkort', fakta: trafikk('opp', 'Sendt opp'), note: 'Det hele huset sender akkurat nå: videosamtaler, sikkerhetskopi og bilder til skyen.' },
+    { n: 'Antenne ned akkurat nå', ns: 'Antenne ned', u: 'hele huset, ikke bare én PC', under: merkeAntenne, f: 'ned', d: 1, e: 'Mbit/s', slBare: true, t: 'Ned gjennom antennen', knapp: 'Åpne forbruket', til: 'forbrukkort', fakta: trafikk('ned', 'Lastet ned'), note: 'Det hele huset laster ned akkurat nå, lest fra antennen hvert sekund.' },
+    { n: 'Antenne opp akkurat nå', ns: 'Antenne opp', u: 'hele huset, ikke bare én PC', under: merkeAntenne, f: 'opp', farge: 'opp', d: 1, e: 'Mbit/s', slBare: true, t: 'Opp gjennom antennen', knapp: 'Åpne forbruket', til: 'forbrukkort', fakta: trafikk('opp', 'Sendt opp'), note: 'Det hele huset sender akkurat nå: videosamtaler, sikkerhetskopi og bilder til skyen.' },
     { n: 'Antennens egen ping', u: 'Starlink-linja alene, uten Wi-Fi, ruter og VPN', under: merkeAntenne, f: 'pop', d: 0, e: 'ms', slBare: true, t: 'Antennens egen ping til Starlink', knapp: HIST, til: 'k-ping',
       fakta: function () { return tall3('pop', 0, 'ms').concat([['Pakketap', tx('ptap', 0, '%')]]); }, note: 'Antennen måler selv svartiden til Starlinks bakkestasjon. Tallet gjelder Starlink-linja alene. Wi-Fi, ruter og VPN på maskinen din påvirker det ikke.' },
     { n: 'Denne PC-en ned akkurat nå', ns: 'PC ned', u: 'bare denne maskinen', f: 'pcn', d: 1, e: 'Mbit/s', annetBare: true, t: 'Ned på denne PC-en', knapp: 'Se hastighetstestene', til: 'k-fart', fakta: function () { return tall3('pcn', 1, 'Mbit/s'); }, note: 'Det denne maskinen laster ned akkurat nå. Resten av huset er ikke med.' },
@@ -178,7 +182,7 @@
 
   // ---------- Ruta under linja: hva punktet sier akkurat nå ----------
   var TITTEL = {
-    pc: function () { var w = wifi(), q = ((s && s.lokal) || {}).wifi; if (!w) return ['Denne PC-en', q ? 'På Wi-Fi, men signalet kan ikke leses nå.' : 'Programmet ser ikke noe Wi-Fi-signal. Maskinen kan stå på kabel.']; return [w.signal >= 60 ? 'Wi-Fi-en er god' : w.signal >= 40 ? 'Wi-Fi-en er grei' : 'Wi-Fi-en er svak', w.signal + ' % signal' + (w.baand ? ' på ' + w.baand : '') + '.' + (w.signal < 40 ? ' Bruk maskinen nærmere ruteren en stund, og se om det hjelper.' : '')]; },
+    pc: function () { var w = wifi(), q = ((s && s.lokal) || {}).wifi; if (!w) return [s && s.kan_endre === false && !s.fraLager ? 'PC-en Linjevakt kjører på' : 'Denne PC-en', q ? 'På Wi-Fi, men signalet kan ikke leses nå.' : 'Programmet ser ikke noe Wi-Fi-signal. Maskinen kan stå på kabel.']; return [w.signal >= 60 ? 'Wi-Fi-en er god' : w.signal >= 40 ? 'Wi-Fi-en er grei' : 'Wi-Fi-en er svak', w.signal + ' % signal' + (w.baand ? ' på ' + w.baand : '') + '.' + (w.signal < 40 ? ' Bruk maskinen nærmere ruteren en stund, og se om det hjelper.' : '')]; },
     rut: function () { var v = siste('rut'); if (stum()) return ['Ruteren svarer ikke på måling', LEDD.rut.note()]; if (rettPaa()) return ['Du står rett på antennen', LEDD.rut.note()]; if (v < 0) return ['Ruteren', 'Venter på neste måling.']; if (v === 0) return ['Ruteren svarer ikke', 'Er nettet ellers i orden, kan ruteren ha hoppet over en måling.']; return [v < 10 ? 'Ruteren svarer raskt' : v < 25 ? 'Ruteren svarer greit' : 'Ruteren svarer tregt', v < 25 ? 'Turen hjemme i huset er i orden.' : 'Det er turen hjemme i huset som tar tid: Wi-Fi, kabel eller ruteren selv.']; },
     ant: function () {
       var d = s && s.lokal && s.lokal.dish; if (!d) return ['Får ikke lest antennen', 'Det er vanlig med egen ruter. Resten av målingene virker som før.'];
@@ -367,7 +371,7 @@
     var til = Math.max(2, Math.floor(N * andel));
     if (v2) kurve(x, v2, 0, til, X, Y, bunn, stil.opp, false, false);
     var p = kurve(x, v, 0, til, X, Y, bunn, valgt.farge ? stil[valgt.farge] : stil.a, true, erPing(f)); if (p) { x.fillStyle = stil.fg; x.beginPath(); x.arc(p[0], p[1], 3.2, 0, PI2); x.fill(); }
-    var so = sortert(f), tekst = so.length > 1 ? (v2 ? 'Blå er ned, lilla er opp. Høyest ' : 'Vanligvis ' + k(so[so.length >> 1], d) + ', høyest ') + k(so[so.length - 1], d) + ' ' + e : 'Samler tall. Grafen fylles mens du ser på.';
+    var so = sortert(f), tekst = so.length > 1 ? (v2 ? 'Blå er ned, lilla er opp. Høyest ' : 'Vanligvis ' + k(so[so.length >> 1], d) + ', høyest ') + k(so[so.length - 1], d) + ' ' + e : skjult() && /^(ned|opp)$/.test(f) ? 'Vises bare på maskinen Linjevakt kjører på.' : 'Samler tall. Grafen fylles mens du ser på.';
     if (peker != null && so.length) {
       var ix = Math.max(0, Math.min(N - 1, Math.round((peker - v0) / (w - v0 - 5) * (N - 1)))), best = -1;
       for (i = 0; i < 40 && best < 0; i++) best = v[ix - i] >= 0 ? ix - i : v[ix + i] >= 0 ? ix + i : -1;
@@ -457,7 +461,7 @@
   function detaljer() {
     visUnder(); visValg(); hentLang(); punkt();
     MAAL.forEach(function (l) { l.b.setAttribute('aria-pressed', l === valgt ? 'true' : 'false'); });
-    sett($('lv-tittel'), valgt.t); sett($('lv-videre'), valgt.knapp); sett($('lv-note'), typeof valgt.note === 'function' ? valgt.note() : valgt.note);
+    sett($('lv-tittel'), valgt.t); sett($('lv-videre'), valgt.knapp); sett($('lv-note'), skjult() && /^(ned|opp|data|brukt)$/.test(valgt.f) ? SKJULT : typeof valgt.note === 'function' ? valgt.note() : valgt.note);
     fyllDl($('lv-fakta'), valgt.fakta());
   }
   $('lv-videre').addEventListener('click', function () { history.replaceState(null, '', '#' + valgt.til); window.dispatchEvent(new HashChangeEvent('hashchange')); });

@@ -12,7 +12,7 @@ Vi svarer så fort vi kan. Dette er et hobbyprosjekt, så det kan gå noen dager
 - Du kan også melde sårbarheter privat under «Security» på GitHub.
 
 ## Slik er programmet bygget
-- Programmet lytter bare på `127.0.0.1` som standard, og krever en tilfeldig nøkkel for alt som endrer noe. Slår du på visning på hjemmenettet, eller bruker engangskoden for oppsett, lytter det også der. Da slipper bare private adresser inn. De kan se målingene, men ikke endre noe.
+- Programmet lytter bare på `127.0.0.1` som standard, og krever en tilfeldig nøkkel for alt som endrer noe. Slår du på visning på hjemmenettet, eller bruker engangskoden for oppsett, lytter det også der. Da slipper bare private adresser inn. De kan se målingene, men ikke endre noe. De ser også forbruket og navnene på enhetene, til du slår av «Vis forbruket på andre enheter». Adressene til enhetene ser de aldri.
 - Nøkkelen for endringer gis til alt som kommer fra maskinen selv. Programmet skiller derfor ikke mellom brukerkontoer på samme maskin: en annen som er logget inn der, eller som har en SSH-tunnel dit, kan lese og endre det samme som deg.
 - Det tar aldri imot kommandoer fra serveren. Serveren kan bare gi et hint om at en ny versjon finnes.
 - Oppdateringer installeres bare hvis versjonsfila er signert med nøkkelen i `pubkey.go` og filen har riktig kontrollsum. Programmet nekter å gå tilbake til en eldre versjon. Fra 0.8.1 må fila på Windows også være kodesignert av samme utgiver som versjonen som kjører.

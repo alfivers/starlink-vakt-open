@@ -65,7 +65,7 @@
     if (!rot.firstChild) bygg();
     rot.hidden = false;
     var l = s.lokal || {}, dish = l.dish, st = s.status || {}, sl = (st.nett || s.nett || 'sl') === 'sl' || !!dish, naa = s.naa || {}, nede = !!naa.Brudd && !s.pause && !s.fraLager, na = Date.now() / 1000;
-    var egen = s.kan_endre;
+    var egen = !!s.ser_bruk && !s.fraLager; // forbruket vises her
 
     // Stabilitet
     var b = d.brudd, sisteB = b.siste > 0 ? b.siste : b.naar.length ? b.naar[b.naar.length - 1][0] : 0, ute = nede && naa.BruddFra ? na - naa.BruddFra : 0, maalt = d.oppe.idag >= 0;

@@ -298,12 +298,12 @@
   // er de samme som der. Rådet er forsiktig: det sier hva som er målt, og foreslår noe å prøve.
   var abo = null, aboTid = 0;
   function hentAbo() {
-    if (!s || !s.godtatt || s.fraLager || !s.kan_endre || !erSl() || !paaForsiden() || Date.now() - aboTid < 300000) return;
+    if (!s || !s.godtatt || s.fraLager || !s.ser_bruk || !erSl() || !paaForsiden() || Date.now() - aboTid < 300000) return;
     aboTid = Date.now();
     les('/api/forbruk').then(function (d) { abo = d; window.vaktAbo = d; visAbo(); }).catch(function () { abo = null; window.vaktAbo = null; $('abokort').hidden = true; });
   }
   function visAbo() {
-    var kort = $('abokort'), d = abo; kort.hidden = !d || !s || !s.kan_endre; if (kort.hidden) return;
+    var kort = $('abokort'), d = abo; kort.hidden = !d || !s || !s.ser_bruk || !!s.fraLager; if (kort.hidden) return;
     var na = Date.now() / 1000, lv = window.vaktData, V = window.vaktVinduer, b = d.brukt, kap = b && b.kap_ned > 0 ? b.kap_ned : 0;
     var mnd = (d.maaned_ned || 0) + (d.maaned_opp || 0);
     sett($('abo-mnd'), d.dager && d.dager.length ? gb(lv ? lv.mnd_ned + lv.mnd_opp : mnd) : '–');

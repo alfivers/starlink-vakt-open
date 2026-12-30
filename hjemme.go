@@ -167,13 +167,23 @@ func renNavn(s string) string {
 	return string(ut)
 }
 
-func (a *App) apiEnheter(w http.ResponseWriter, _ *http.Request) {
+func (a *App) apiEnheter(w http.ResponseWriter, r *http.Request) {
+	if !a.serBruk(r) {
+		http.Error(w, "", http.StatusForbidden)
+		return
+	}
 	a.mu.Lock()
 	vakt := a.cfg.EnhetVakt
 	a.mu.Unlock()
 	enheter.Lock()
 	defer enheter.Unlock()
-	svarJSON(w, map[string]any{"liste": append([]Enhet{}, enheter.liste...), "tid": enheter.tid, "kjorer": enheter.kjorer, "vakt": vakt})
+	liste := append([]Enhet{}, enheter.liste...)
+	if !fraMaskinen(r) { // andre ser navnene, men ikke adressene
+		for i := range liste {
+			liste[i].Mac, liste[i].IP = "", ""
+		}
+	}
+	svarJSON(w, map[string]any{"liste": liste, "tid": enheter.tid, "kjorer": enheter.kjorer, "vakt": vakt})
 }
 
 func (a *App) apiEnheterStart(w http.ResponseWriter, _ *http.Request, b []byte) {

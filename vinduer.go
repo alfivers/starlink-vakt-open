@@ -489,7 +489,7 @@ func (a *App) apiVinduer(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	ut["vaer"] = vaerUtsikt(timer, na.Unix())
-	if egen { // forbruket og enhetene er stengt for andre på hjemmenettet
+	if a.serBruk(r) {
 		igaar := midnatt(na).AddDate(0, 0, -1).Format("2006-01-02")
 		forbruket.mu.Lock()
 		for _, d := range forbruket.Dager {
@@ -501,8 +501,11 @@ func (a *App) apiVinduer(w http.ResponseWriter, r *http.Request) {
 		enheter.Lock()
 		ut["enheter"] = len(enheter.liste)
 		enheter.Unlock()
-	} else if m, ok := ut["mnd"].(map[string]any); ok {
+	}
+	if m, ok := ut["mnd"].(map[string]any); ok && !a.serBruk(r) { // data mot forrige måned er forbruk
 		ut["mnd"] = map[string]any{"oppe": m["oppe"], "brudd": m["brudd"], "ute": m["ute"], "dager": m["dager"]}
+	}
+	if !egen {
 		delete(ut, "wifi")
 	}
 	a.mu.Lock()

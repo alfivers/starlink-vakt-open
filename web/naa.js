@@ -122,7 +122,8 @@
       if (x[4]) o.b.appendChild(el('small', '', x[4])); if (o.i) o.i.style.width = Math.max(0, Math.min(100, x[6])) + '%';
     });
   }
-  function brukNaa() { var a = erSl() && dish(), n = siste(a ? 'ned' : 'pcn'), o = siste(a ? 'opp' : 'pco'); if (a && n < 0) { n = a.ned || 0; o = a.opp || 0; } return { ned: s.fraLager || s.pause ? -1 : n, opp: s.fraLager || s.pause ? -1 : o, hus: !!a }; }
+  function skjult() { return !!s && !s.fraLager && s.ser_bruk === false; } // forbruket holdes tilbake for denne enheten
+  function brukNaa() { var a = erSl() && dish(), n = siste(a ? 'ned' : 'pcn'), o = siste(a ? 'opp' : 'pco'); if (a && n < 0 && !skjult()) { n = a.ned || 0; o = a.opp || 0; } return { ned: s.fraLager || s.pause ? -1 : n, opp: s.fraLager || s.pause ? -1 : o, hus: !!a }; }
   // Når døgnet spilles av, viser feltene minuttet du ser på, ikke det som gjelder nå.
   function visSpolt() {
     var S = window.vaktSpol, V = function (f) { return S.verdi(f); }, l = [], ms = function (f, n, u) { var x = V(f); l.push([f, n, x > 0 ? k(x, x < 10 ? 1 : 0) : '–', null, x > 0 ? ' ms' : '', x > 0 ? u : 'Ikke målt da']); };
@@ -144,12 +145,12 @@
     if (forste()) { visForste(); return; }
     var f = s.siste_fart, b = brukNaa(), v = vanligFart(), d = window.vaktData, V = window.vaktVinduer, a = window.vaktAbo, lb = linjebruk(), sl = erSl(), l = [];
     l.push(['fart', 'Siste hastighetstest' + (f ? ', ' + dag(f.t) + ' kl. ' + kl(f.t) : ''), f ? k(f.ned) : '–', f ? k(f.opp) : null, f ? 'Mbit/s' : '', f ? fartMot() : 'Trykk «Hastighetstest»']);
-    var bn = b.ned < 0 ? '' : v.ned > 0 ? andel(b.ned / v.ned * 100) + ' av linja ned, ' + (v.opp > 0 ? andel(Math.max(0, b.opp) / v.opp * 100) : '–') + ' opp.' + (lb ? ' Siste døgn: ' + andel(lb.snitt) + ' i snitt' : '') : 'Andelen av linja kommer etter første hastighetstest';
-    l.push(['bruk', b.hus ? 'Hele huset bruker nå' : 'Denne PC-en bruker nå', b.ned < 0 ? '–' : mb(b.ned), b.ned < 0 ? null : mb(Math.max(0, b.opp)), b.ned < 0 ? '' : 'Mbit/s', bn, b.ned > 0 && v.ned > 0 ? b.ned / v.ned * 100 : 0]);
+    var bn = b.ned < 0 ? (b.hus && skjult() ? 'Vises bare på maskinen Linjevakt kjører på' : '') : v.ned > 0 ? andel(b.ned / v.ned * 100) + ' av linja ned, ' + (v.opp > 0 ? andel(Math.max(0, b.opp) / v.opp * 100) : '–') + ' opp.' + (lb ? ' Siste døgn: ' + andel(lb.snitt) + ' i snitt' : '') : 'Andelen av linja kommer etter første hastighetstest';
+    l.push(['bruk', b.hus ? 'Hele huset bruker nå' : s.kan_endre === false && !s.fraLager ? 'PC-en med Linjevakt bruker nå' : 'Denne PC-en bruker nå', b.ned < 0 ? '–' : mb(b.ned), b.ned < 0 ? null : mb(Math.max(0, b.opp)), b.ned < 0 ? '' : 'Mbit/s', bn, b.ned > 0 && v.ned > 0 ? b.ned / v.ned * 100 : 0]);
     if (sl) {
       var m30 = 0, o30 = 0, nd = 0; ((a && a.dager) || []).slice(-30).forEach(function (x) { m30 += x.ned; o30 += x.opp; nd++; });
-      l.push(['data', 'Data på Starlink i dag', d && d.ned >= 0 ? gbt(d.ned) : '–', d && d.ned >= 0 ? gbt(d.opp) : null, d ? 'GB' : '', !dish() && !d ? 'Kommer når antennen er lest' : 'Hele huset.' + (V && V.igaar > 0 ? ' I går: ' + gb(V.igaar) + ' til sammen' : '')]);
-      l.push(['mnd', 'Data på Starlink siste måned', nd ? gbt(m30) : '–', nd ? gbt(o30) : null, nd ? 'GB' : '', nd ? 'Hele huset, siste ' + (nd < 30 ? flere(nd, 'dag', 'dager') : '30 dager') : s.kan_endre ? 'Kommer etter første dag' : 'Vises på maskinen som måler']);
+      l.push(['data', 'Data på Starlink i dag', d && d.ned >= 0 ? gbt(d.ned) : '–', d && d.ned >= 0 ? gbt(d.opp) : null, d ? 'GB' : '', skjult() ? 'Vises bare på maskinen Linjevakt kjører på' : !dish() && !d ? 'Kommer når antennen er lest' : 'Hele huset.' + (V && V.igaar > 0 ? ' I går: ' + gb(V.igaar) + ' til sammen' : '')]);
+      l.push(['mnd', 'Data på Starlink siste måned', nd ? gbt(m30) : '–', nd ? gbt(o30) : null, nd ? 'GB' : '', nd ? 'Hele huset, siste ' + (nd < 30 ? flere(nd, 'dag', 'dager') : '30 dager') : skjult() ? 'Vises bare på maskinen Linjevakt kjører på' : 'Kommer etter første dag']);
     } else {
       var ps = s.ping_snitt && s.ping_snitt.dogn, b30 = V && V.brudd30;
       l.push(['pd', 'Ping siste døgn', ps && ps.a > 0 ? k(ps.a) : '–', null, ps && ps.a > 0 ? ' ms' : '', gruppe() && gruppe().ping > 0 ? 'Andre på ' + gruppe().navn.toLowerCase() + ': ' + k(gruppe().ping) + ' ms' : 'Mot Cloudflare']);
@@ -181,7 +182,7 @@
     linja: [
       { n: 'Ping nå', f: 'a', kort: ['.rk-graf', '.rk-maal'], les: function () { var p = window.vaktSpol ? siste('a') : pingNaa(), v = vanligPing(); return { v: p > 0 ? k(p) : '–', e: p > 0 ? 'ms' : '', u: v ? 'Vanlig ' + k(v) + ' ms' : 'Mot Cloudflare', g: strek(hver(window.vaktSerie('a', 900), 40)) }; } },
       { n: 'Jitter og pakketap', f: 'jit', kort: ['.rk-graf', 'domkort', 'linjanaakort'], les: function () { var j = siste('jit', 30), t = siste('tap', 30); return { v: j >= 0 ? k(j) : '–', e: j >= 0 ? 'ms' : '', u: t >= 0 ? k(t, 1) + ' % av pakkene går tapt' : 'Kommer om et minutt', g: strek(hver(window.vaktSerie('jit', 900), 40)) }; } },
-      { n: 'Huset bruker nå', f: 'ned', f2: 'pcn', kort: ['.rk-graf', 'hendkort'], les: function () { var b = brukNaa(), v = vanligFart().ned; return { n: b.hus ? 'Huset bruker nå' : 'PC-en bruker nå', v: b.ned < 0 ? '–' : mb(b.ned), e: b.ned < 0 ? '' : 'Mbit/s ned', u: b.ned >= 0 && v ? andel(b.ned / v * 100) + ' av det vanlige hos deg' : 'Fra ' + (b.hus ? 'antennen' : 'denne maskinen'), g: strek(hver(window.vaktSerie(b.hus ? 'ned' : 'pcn', 900), 40)) }; } },
+      { n: 'Huset bruker nå', f: 'ned', f2: 'pcn', kort: ['.rk-graf', 'hendkort'], les: function () { var b = brukNaa(), v = vanligFart().ned; return { n: b.hus ? 'Huset bruker nå' : 'PC-en bruker nå', v: b.ned < 0 ? '–' : mb(b.ned), e: b.ned < 0 ? '' : 'Mbit/s ned', u: b.ned >= 0 && v ? andel(b.ned / v * 100) + ' av det vanlige hos deg' : b.hus && skjult() ? 'Vises bare på maskinen Linjevakt kjører på' : 'Fra ' + (b.hus ? 'antennen' : 'denne maskinen'), g: strek(hver(window.vaktSerie(b.hus ? 'ned' : 'pcn', 900), 40)) }; } },
       { n: 'Klar for', kort: ['videokort'], les: function () { var K = (window.vaktVinduer || {}).klar || {}, nede = (s.naa || {}).Brudd && !s.pause, l = [K.samtale, K.film, K.spill], n = l.filter(function (x) { return x === 'ja' || x === 'greit'; }).length, m = l.filter(Boolean).length; if (nede) n = 0; return { v: m ? n + ' av ' + m : '–', e: '', u: m ? 'Videosamtale' + (K.film ? ', film i 4K' : '') + ' og spill' : 'Kommer om noen minutter', g: m ? prikker(n, m) : null }; } }
     ],
     antennen: [
@@ -195,8 +196,8 @@
       } }
     ],
     hjemme: [
-      { n: 'Data i dag', sl: true, kort: ['datakort'], les: function () { var d = window.vaktData, V = window.vaktVinduer; return { v: d && d.ned >= 0 ? gbt(d.ned + d.opp) : '–', e: d ? 'GB' : '', u: V && V.igaar > 0 ? 'I går ' + gb(V.igaar) : 'Ned og opp til sammen', g: soyler(dagsTimer()) }; } },
-      { n: 'Linja i bruk siste døgn', sl: true, kort: ['abokort'], les: function () { var b = linjebruk(); return b ? { v: b.snitt < 1 ? 'Under 1' : k(b.snitt), e: '% i snitt', u: b.maks >= 0 ? 'Mest kl. ' + kl(b.kl).slice(0, 2) + ': ' + andel(b.maks) : '', g: soyler(b.v) } : { v: '–', e: '', u: !s.kan_endre ? 'Vises på maskinen som måler' : vanligFart().ned ? 'Kommer når antennen har vært lest en stund' : 'Kommer etter første hastighetstest' }; } },
+      { n: 'Data i dag', sl: true, kort: ['datakort'], les: function () { var d = window.vaktData, V = window.vaktVinduer; return { v: d && d.ned >= 0 ? gbt(d.ned + d.opp) : '–', e: d ? 'GB' : '', u: skjult() ? 'Vises bare på maskinen Linjevakt kjører på' : V && V.igaar > 0 ? 'I går ' + gb(V.igaar) : 'Ned og opp til sammen', g: soyler(dagsTimer()) }; } },
+      { n: 'Linja i bruk siste døgn', sl: true, kort: ['abokort'], les: function () { var b = linjebruk(); return b ? { v: b.snitt < 1 ? 'Under 1' : k(b.snitt), e: '% i snitt', u: b.maks >= 0 ? 'Mest kl. ' + kl(b.kl).slice(0, 2) + ': ' + andel(b.maks) : '', g: soyler(b.v) } : { v: '–', e: '', u: skjult() ? 'Vises bare på maskinen Linjevakt kjører på' : vanligFart().ned ? 'Kommer når antennen har vært lest en stund' : 'Kommer etter første hastighetstest' }; } },
       { n: 'Wi-Fi', kort: ['wifikort'], les: function () { var w = (s.lokal || {}).wifi, W = ((window.vaktVinduer || {}).wifi || []).map(function (x) { return x[1]; }); return w && w.signal ? { n: 'Wi-Fi', v: String(w.signal), e: '%', u: [w.baand, w.fart ? w.fart + ' Mbit/s' : ''].filter(Boolean).join(', '), g: strek(W) || maaler(w.signal) } : { n: 'Kobling', v: s.lokal_paa === false ? 'Av' : w && w.ukjent ? 'Wi-Fi' : 'Kabel', e: '', u: s.lokal_paa === false ? 'Hjemmenettet måles ikke' : w && w.ukjent ? 'Signalet kan ikke leses' : 'Eller ukjent tilkobling' }; } },
       { n: 'Enheter', kort: ['enhnaakort'], les: function () { var V = window.vaktVinduer, l = s.lokal || {}; return { v: V && V.enheter > 0 ? String(V.enheter) : '–', e: '', u: l.ruter_ms > 0 ? k(l.ruter_ms, l.ruter_ms < 10 ? 1 : 0) + ' ms til ruteren' : 'Se etter enheter under Nettet mitt', g: strek(hver(window.vaktSerie('rut', 900), 40)) }; } }
     ],

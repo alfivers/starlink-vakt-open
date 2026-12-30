@@ -149,7 +149,7 @@ func TestVaktTilgang(t *testing.T) {
 // Andre på hjemmenettet skal ikke se trafikken akkurat nå: det er det samme som forbruket.
 func TestForAndreSkjulerTrafikk(t *testing.T) {
 	l := LokalStatus{Ruter: "192.168.1.1", Dish: &DishStatus{Ned: 42, Opp: 7, Sw: "x"}}
-	ut := l.forAndre()
+	ut := l.forAndre(false)
 	if ut.Dish == nil || ut.Dish.Ned != 0 || ut.Dish.Opp != 0 || ut.Dish.Sw != "x" || ut.Ruter != "" {
 		t.Errorf("forAndre ga %+v", ut.Dish)
 	}

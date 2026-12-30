@@ -195,7 +195,7 @@ func vaerTimer(na int64) []VaerTime {
 func (a *App) apiMiniData(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Query().Has("pc") { // bare farten på denne maskinen: hentes oftere enn resten
 		ut := map[string]any{}
-		if fraMaskinen(r) && a.godtatt() {
+		if a.serBruk(r) && a.godtatt() {
 			if ned, opp, ok := miniPC.les(); ok {
 				ut["ned"], ut["opp"] = ned, opp
 			}
@@ -215,10 +215,12 @@ func (a *App) apiMiniData(w http.ResponseWriter, r *http.Request) {
 		sek += b.D
 	}
 	ut := map[string]any{"punkter": append([]Minutt{}, a.lager.alleMinutter(na-3600)...), "brudd": antall, "planlagt": plan, "ute": sek, "viktig": []Viktig{}}
-	if fraMaskinen(r) && a.godtatt() {
+	if a.serBruk(r) && a.godtatt() {
 		if d := forbruket.idag(time.Now(), 0, 0); d != nil { // alt som har gått gjennom antennen i dag, til ruta «Data i dag»
 			ut["data"] = map[string]any{"ned": d["ned"], "opp": d["opp"]}
 		}
+	}
+	if fraMaskinen(r) && a.godtatt() {
 		timer := vaerTimer(na)
 		if len(timer) > 0 && timer[0].T <= na {
 			ut["vaer"] = timer[0]

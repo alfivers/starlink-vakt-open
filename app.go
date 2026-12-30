@@ -41,6 +41,7 @@ type Config struct {
 	AutoOppdater   bool             `json:"auto_oppdater"`              // installer signerte versjoner automatisk. Brukeren velger ved oppstart, standard på
 	HarSendt       bool             `json:"har_sendt,omitempty"`        // noe er sendt til starlink.iversenonline.no fra denne installasjonen
 	LAN            bool             `json:"lan,omitempty"`              // vis oversikten for andre på hjemmenettet (bare lesing)
+	LANSkjulBruk   bool             `json:"lan_skjul_bruk,omitempty"`   // skjul forbruket for andre enheter når oversikten vises på hjemmenettet (0.9.14). Vises fra start
 	PingHver       int              `json:"ping_hver,omitempty"`        // sekunder mellom pingene: 2, 5 (standard), 10, 30 eller 60
 	Ping5          bool             `json:"ping5,omitempty"`            // flyttet fra gammel standard (10 s) til ny (5 s), gjøres bare én gang
 	Ruter          string           `json:"ruter,omitempty"`            // ruterens adresse hvis brukeren har skrevet den selv. Tom = finn selv

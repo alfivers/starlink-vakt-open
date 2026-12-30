@@ -97,7 +97,7 @@ func (a *App) apiLinje(w http.ResponseWriter, r *http.Request) {
 	fra := na - p[0]
 	ut := map[string]any{"ok": true, "fra": fra, "til": na, "steg": p[1]}
 	if felt == "ned" {
-		if !fraMaskinen(r) || p[0] < 86400 { // forbruket er stengt for andre på hjemmenettet, og minuttene lagres ikke
+		if !a.serBruk(r) || p[0] < 86400 { // samme valg som i /api/forbruk, og minuttene lagres ikke
 			ut["ok"] = false
 			svarJSON(w, ut)
 			return

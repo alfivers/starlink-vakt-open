@@ -77,9 +77,9 @@ func (a *App) startWeb(ctx context.Context) error {
 	mux.HandleFunc("/api/hook", a.endring(a.apiHook))
 	mux.HandleFunc("/api/sno", a.apiSno)
 	mux.HandleFunc("/api/innsikt", a.apiInnsikt)
-	mux.HandleFunc("/api/forbruk", bareMaskinen(a.apiForbruk))
+	mux.HandleFunc("/api/forbruk", a.apiForbruk)
 	mux.HandleFunc("/api/forbruk/grense", a.endring(a.apiForbrukGrense))
-	mux.HandleFunc("/api/enheter", bareMaskinen(a.apiEnheter))
+	mux.HandleFunc("/api/enheter", a.apiEnheter)
 	mux.HandleFunc("/api/enheter/start", a.endring(a.apiEnheterStart))
 	mux.HandleFunc("/api/ruter-klienter", a.endring(a.apiRuterKlienter))
 	mux.HandleFunc("/api/upnp", a.endring(a.apiUpnp))
@@ -271,6 +271,16 @@ func fraMaskinen(r *http.Request) bool {
 	return err == nil && net.ParseIP(h).IsLoopback()
 }
 
+// serBruk: forbruket vises på maskinen selv, og på andre enheter hjemme når oversikten vises på hjemmenettet og eieren ikke har skjult det.
+func (a *App) serBruk(r *http.Request) bool {
+	if fraMaskinen(r) {
+		return true
+	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.cfg.LAN && !a.cfg.LANSkjulBruk
+}
+
 // bareMaskinen stenger et endepunkt for andre på hjemmenettet, også når oversikten vises der.
 func bareMaskinen(f http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -302,8 +312,8 @@ func tungForAndre(h http.HandlerFunc) http.HandlerFunc {
 	}
 }
 
-// forAndre er det andre på hjemmenettet får se: tallene, uten adressene i nettet.
-func (l LokalStatus) forAndre() LokalStatus {
+// forAndre er det andre på hjemmenettet får se: tallene, uten adressene i nettet. bruk: forbruket er også med.
+func (l LokalStatus) forAndre(bruk bool) LokalStatus {
 	l.Ruter = ""
 	l.Vei = append([]Ledd(nil), l.Vei...)
 	for i := range l.Vei {
@@ -314,7 +324,7 @@ func (l LokalStatus) forAndre() LokalStatus {
 		w.Punkt = ""
 		l.Wifi = &w
 	}
-	if l.Dish != nil { // trafikken akkurat nå er det samme som forbruket: bare på maskinen selv, som i /api/levende
+	if l.Dish != nil && !bruk { // trafikken akkurat nå er det samme som forbruket, og følger samme valg (serBruk)
 		d := *l.Dish
 		d.Ned, d.Opp = 0, 0
 		l.Dish = &d
@@ -531,7 +541,7 @@ func (a *App) apiStatus(w http.ResponseWriter, r *http.Request) {
 	ut := map[string]any{
 		"versjon": versjon, "os": osNavn(), "butikk": iButikk(), "godtatt": cfg.Godtatt != "" && cfg.VilkarNr >= vilkarNr,
 		"postnr": cfg.Postnr, "nett": cfg.Nett, "plan": cfg.Plan, "kit": cfg.Kit, "fart_hver": cfg.FartHver, "auto_oppdater": cfg.AutoOppdater, "deler": !cfg.IkkeDel, "del_mer": cfg.DelMer, "del_fw": cfg.DelFW, "del_hjem": cfg.DelHjem, "hjem_spurt": cfg.HjemSpurt, "krasj_send": cfg.KrasjSend, "nett_spurt": cfg.NettSpurt == nettSpurt, "pause": maalPause.Load(),
-		"lan": cfg.LAN, "status": st, "naa": naa, "lokal_paa": !cfg.LokalAv,
+		"lan": cfg.LAN, "lan_bruk": !cfg.LANSkjulBruk, "ser_bruk": a.serBruk(r), "status": st, "naa": naa, "lokal_paa": !cfg.LokalAv,
 		"oppetid":    sn.oppetid,
 		"siste_fart": a.lager.sisteFart(), "fart7": sn.fart7, "fart_linja": fartForLinja(sn.fart7, sn.fartAL, a.ikkeStarlinkNaa()), "egen7": sn.egen7, "sammen": sam, "kan_endre": fraMaskinen(r),
 		"skrivefeil": skrivefeilNaa(), "autostart": harAutostart(), "pris_nytt": a.hentPrisNytt(), "trenger_kode": !fraMaskinen(r) && a.oppsettAktiv(), "id": cfg.ID, "punkt": pkt, "ko_timer": a.iKo(t),
@@ -579,7 +589,7 @@ func (a *App) apiStatus(w http.ResponseWriter, r *http.Request) {
 	} else {
 		// Andre på hjemmenettet ser målingene, men ikke enhetens ID, postnummeret, stedet, adressene i nettet,
 		// navnetjeneren eller varslene (de kan nevne enheter).
-		ut["id"], ut["ruter"], ut["postnr"], ut["sted"], ut["lokal"] = "", "", "", nil, a.lokalMedSml().forAndre()
+		ut["id"], ut["ruter"], ut["postnr"], ut["sted"], ut["lokal"] = "", "", "", nil, a.lokalMedSml().forAndre(a.serBruk(r))
 		ut["dns"], ut["varsler"] = nil, map[string]any{"logg": []Varsel{}, "stille_til": 0, "aktiv": ""}
 	}
 	svarJSON(w, ut)
@@ -744,6 +754,7 @@ type innst struct {
 	FartHver     *int       `json:"fart_hver"`
 	AutoOppdater *bool      `json:"auto_oppdater"`
 	LAN          *bool      `json:"lan"`
+	LANBruk      *bool      `json:"lan_bruk"`
 	PingHver     *int       `json:"ping_hver"`
 	AntHver      *int       `json:"ant_hver"`      // sekunder, 0 = standard
 	WifiHver     *int       `json:"wifi_hver"`     // minutter, 0 = standard
@@ -866,6 +877,9 @@ func (a *App) bruk(b []byte) (bool, string) {
 	}
 	if in.LAN != nil {
 		a.cfg.LAN = *in.LAN
+	}
+	if in.LANBruk != nil {
+		a.cfg.LANSkjulBruk = !*in.LANBruk
 	}
 	if in.PingHver != nil {
 		a.cfg.PingHver = *in.PingHver

@@ -63,7 +63,7 @@
   // ---------- Antennen: juster og helsekort ----------
   function visAntennen() {
     var d = s.lokal && s.lokal.dish;
-    $('f-trafikk').hidden = !d;
+    $('f-trafikk').hidden = !d || s.ser_bruk === false;
     if (d) $('v-trafikk').textContent = tall(d.ned || 0) + ' / ' + tall(d.opp || 0);
     $('justerkort').classList.toggle('uten', !(d && d.retning));
     $('helsekort').classList.toggle('uten', !d);
@@ -167,10 +167,10 @@
     jobber(k, d.kjorer); $('enh-vakt').checked = d.vakt; $('enh-vakt').disabled = !s.kan_endre;
     if (d.kjorer) { $('enh-status').textContent = 'Leter … det tar noen sekunder.'; setTimeout(hentEnheter, 1500); return; }
     if (!d.tid) return;
-    $('enh-status').textContent = (d.liste.length === 1 ? '1 enhet' : d.liste.length + ' enheter') + ' funnet kl. ' + klokke(d.tid) + '. Trykk på et navn for å endre det.';
+    $('enh-status').textContent = (d.liste.length === 1 ? '1 enhet' : d.liste.length + ' enheter') + ' funnet kl. ' + klokke(d.tid) + '. ' + (s.kan_endre ? 'Trykk på et navn for å endre det.' : 'Navn du har skrevet selv, vises bare på maskinen Linjevakt kjører på.');
     ul.textContent = '';
     d.liste.forEach(function (e) {
-      var li = el('li', e.ny ? 'ny' : ''), inn = el('input'); inn.value = navn[e.mac] || e.navn || ''; inn.placeholder = 'Ukjent enhet'; inn.maxLength = 40; inn.setAttribute('aria-label', 'Navn på ' + e.ip);
+      var li = el('li', e.ny ? 'ny' : ''), inn = el('input'); inn.value = navn[e.mac] || e.navn || ''; inn.placeholder = 'Ukjent enhet'; inn.maxLength = 40; inn.setAttribute('aria-label', e.ip ? 'Navn på ' + e.ip : 'Navn på enheten'); inn.disabled = !s.kan_endre;
       inn.addEventListener('change', function () { navn[e.mac] = inn.value; husk('enhetsnavn', navn); toast('Navnet er lagret'); });
       li.appendChild(inn); li.appendChild(el('span', '', e.ny ? 'Ny' : '')); li.appendChild(el('small', '', e.ip)); ul.appendChild(li);
     });
@@ -374,7 +374,8 @@
   document.addEventListener('vakt-status', function (e) {
     s = e.detail.s; token = e.detail.token;
     var d = s.lokal && s.lokal.dish;
-    if (d && !s.fraLager) { naRad.push([d.ned || 0, d.opp || 0]); if (naRad.length > 150) naRad.shift(); }
+    if (d && !s.fraLager && s.ser_bruk !== false) { naRad.push([d.ned || 0, d.opp || 0]); if (naRad.length > 150) naRad.shift(); }
+    $('forbrukkort').hidden = s.ser_bruk === false && !s.fraLager;
     $('fb-na').textContent = d ? tall(d.ned || 0) + ' / ' + tall(d.opp || 0) + ' Mbit/s' : '–';
     visAntennen(); tegnNa();
     var fk = !!(s.status && s.status.fart_kjorer); $('b-fart').classList.toggle('jobber', fk); if (forrigeFart && !fk && $('fartpanel').hidden) toast('Hastighetstesten er ferdig'); forrigeFart = fk;

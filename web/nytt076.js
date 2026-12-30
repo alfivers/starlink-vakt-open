@@ -227,7 +227,7 @@
       if (h.watt > 0) flis('Strøm', Math.round(h.watt) + ' W', 'Siste kvarter' + (h.watt_maks > h.watt ? ', topp ' + Math.round(h.watt_maks) + ' W' : '') + (st.watt_uten > 0 ? ' · uten varme ca. ' + Math.round(st.watt_uten) + ' W' : ''), '', { ikon: 'strom', graf: 'watt' });
       flis('Sikt', d.hindret_naa ? 'Noe i veien' : 'Fri nå', d.hindring != null ? 'Hindret ' + tall(d.hindring, 2) + ' % av tiden' : '', d.hindret_naa ? 'middels' : '', { ikon: 'sikt' });
       if (d.signal > 0) flis('Signal', Math.round(d.signal) + ' %', d.signal_lavt ? 'Lavt over tid' : 'Antennens eget mål', d.signal_lavt ? 'daarlig' : '', { ring: d.signal });
-      flis('Trafikk', tall(d.ned || 0) + ' / ' + tall(d.opp || 0), 'Mbit/s ned / opp akkurat nå', '', { ikon: 'trafikk', graf: 'ned', graf2: 'opp' });
+      if (s.ser_bruk !== false) flis('Trafikk', tall(d.ned || 0) + ' / ' + tall(d.opp || 0), 'Mbit/s ned / opp akkurat nå', '', { ikon: 'trafikk', graf: 'ned', graf2: 'opp' });
       if (d.pop_ping > 0) flis('Til Starlink-punktet', Math.round(d.pop_ping) + ' ms', 'Antennens egen ping' + (d.pop_tap > 0 ? ' · ' + tall(d.pop_tap) + ' % tap' : ''), '', { ikon: 'parabol', graf: 'pop' });
       if (d.retning) flis('Peker mot', kompass(d.asimut), Math.round((d.asimut + 360) % 360) + '° · ' + Math.round(d.hoyde) + '° over horisonten' + (d.helning ? ' · helning ' + Math.round(d.helning) + '°' : ''), '', { pil: d.asimut });
       if (d.kabel > 0) flis('Kabel', d.kabel >= 1000 ? tall(d.kabel / 1000, d.kabel % 1000 ? 1 : 0) + ' Gbit/s' : d.kabel + ' Mbit/s', 'Antennen til ruteren', d.kabel < 1000 ? 'middels' : '', { ikon: 'kabel' });

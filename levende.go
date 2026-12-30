@@ -216,7 +216,9 @@ func (l *Levende) byteSiden(t, na int64) (ned, opp float64) {
 
 func (a *App) apiLevende(ctx context.Context) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if fraMaskinen(r) && a.godtatt() && r.URL.Query().Get("hvil") == "" { // bare vinduet på maskinen selv setter i gang den tette målingen
+		bruk := a.serBruk(r)
+		// Vinduet på maskinen selv setter i gang den tette målingen. En annen enhet gjør det bare når den får se forbruket.
+		if bruk && a.godtatt() && r.URL.Query().Get("hvil") == "" {
 			levende.til.Store(levNaa() + int64(levHold))
 			a.startLevende(ctx)
 		}
@@ -231,10 +233,11 @@ func (a *App) apiLevende(ctx context.Context) http.HandlerFunc {
 		}
 		p := levende.siden(fra-20, na)
 		ut := map[string]any{"na": na, "rev": naaRev, "p": p}
-		if fraMaskinen(r) { // forbruket vises bare på maskinen selv, som i /api/forbruk
+		if bruk {
 			kn, ko, _ := a.linjeKap(na)
 			ut["data"] = forbruket.idag(time.Unix(na, 0), kn, ko)
-		} else { // og trafikken sekund for sekund er det samme som forbruket
+		}
+		if !bruk { // trafikken sekund for sekund er det samme som forbruket
 			for _, rad := range p {
 				for _, f := range []int{levNed, levOpp, levPCN, levPCO} {
 					rad[1+f] = -1
